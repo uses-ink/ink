@@ -106,3 +106,18 @@ fn a_jpeg_too_heavy_to_be_shown_is_made_at_a_lower_quality() {
     assert_eq!(made(size), free, "one that fits is at the quality asked for");
     assert!(!made(1).is_empty(), "there is always one");
 }
+
+#[test]
+fn a_picture_the_host_cannot_hold_is_not_tried() {
+    let place = Place::shrink(|shrink| shrink.memory = 1);
+    assert_eq!(jpeg(&place, &blob(png(65, 30))), None);
+    assert_eq!(place.shelf.made(), 0, "not even that none can be made of it is kept");
+}
+
+#[test]
+fn a_moving_picture_wider_than_the_copies_gets_no_still() {
+    let mut moving = img_parts::png::Png::from_bytes(png(65, 30).into()).unwrap();
+    let frames = bytes::Bytes::from_static(&[0, 0, 0, 1, 0, 0, 0, 0]);
+    moving.chunks_mut().insert(1, img_parts::png::PngChunk::new(*b"acTL", frames));
+    assert_eq!(jpeg(&Place::default(), &blob(moving.encoder().bytes().to_vec())), None);
+}
