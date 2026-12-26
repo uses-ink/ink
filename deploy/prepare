@@ -5,6 +5,8 @@
 set -eu
 
 : "${ADMIN_PORT:?the port of the sshd of the machine}" "${ADMIN_FROM:?the addresses the machine is run from, as a CIDR}"
+# The most connections to Caddy from one address, or one /64 of IPv6.
+: "${READERS:=200}"
 
 rules() {
 	case $ADMIN_FROM in
@@ -17,6 +19,16 @@ rules() {
 table inet ink
 delete table inet ink
 table inet ink {
+	set four {
+		type ipv4_addr
+		flags dynamic
+		size 65535
+	}
+	set six {
+		type ipv6_addr
+		flags dynamic
+		size 65535
+	}
 	chain input {
 		type filter hook input priority filter; policy drop;
 		ct state established,related accept
@@ -24,6 +36,10 @@ table inet ink {
 		iif lo accept
 		meta l4proto { icmp, ipv6-icmp } accept
 		udp dport 546 accept
+		# The kernel holds a quarter of a megabyte for each connection whose reader takes nothing, and once that is all it has,
+		# uploads stand still too. A browser opens one or two, so this is a school behind one address.
+		tcp dport { 80, 443 } add @four { ip saddr ct count over $READERS } reject with tcp reset
+		tcp dport { 80, 443 } add @six { ip6 saddr & ffff:ffff:ffff:ffff:: ct count over $READERS } reject with tcp reset
 		tcp dport { 22, 80, 443 } accept
 		$family saddr $ADMIN_FROM tcp dport $ADMIN_PORT accept
 	}
@@ -70,6 +86,12 @@ install -m 644 Caddyfile /etc/caddy/
 install -m 755 certificate /etc/letsencrypt/renewal-hooks/deploy/ink
 rules >/etc/nftables.conf
 nft --check --file /etc/nftables.conf
+
+# Of every answer that waits for a slow reader the kernel holds a quarter of a megabyte. By itself it gives TCP a tenth of the memory,
+# which on a small machine is less than all the answers ink gives at once, and then uploads stand still too.
+awk '/^MemTotal/ { page = 4; most = $2 / page / 4; printf "net.ipv4.tcp_mem = %d %d %d\n", most / 2, most * 3 / 4, most }' \
+	/proc/meminfo >/etc/sysctl.d/60-ink.conf
+sysctl --quiet --load=/etc/sysctl.d/60-ink.conf
 
 install -D -m 644 journal.conf /etc/systemd/journald.conf.d/ink.conf
 # Strangers' folders are read by this kernel: it takes its updates, and starts again when one needs it.

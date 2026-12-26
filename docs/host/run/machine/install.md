@@ -31,6 +31,9 @@ does:
 - installs caddy, restic, certbot and nftables.
 - makes two users, `ink` and `ink-backup`. what runs as `ink` cannot read the password of the backup.
 - puts the units, the caddyfile and a firewall in place, and writes `/etc/ink/ink.toml`.
+- lets one address have 200 connections to caddy at once, so nobody fills the memory of the kernel alone. that is enough for a school. if you
+  need more, or a cdn stands before your server and all readers come from its addresses, put `READERS=2000` before `sh`.
+- lets connections use a quarter of the memory, which is more than debian gives them on a small machine.
 - keeps logs for two weeks, installs updates by itself, and restarts the machine at 04:30 when an update needs it.
 - adds 1 GB of swap.
 
