@@ -99,6 +99,9 @@ build:
       --build.threads <COUNT>  How many threads one build may use [default: 2]
       --build.time <TIME>      The longest one build may take [default: 2m]
 
+build.pictures:
+      --build.pictures.time <TIME>  The longest it may take to make the pictures of one upload smaller; what is left goes on with the next upload [default: 30m]
+
 build.ready:
       --build.ready.time <TIME>  How long a build stays in memory for the next one of the same writer; `0s` starts each anew [default: 5m]
 

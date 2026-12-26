@@ -28,6 +28,8 @@ pub struct Worker {
     pub memory: u64,
     /// The most time it may take.
     pub time: Duration,
+    /// The most time the smaller copies of the pictures of one upload may take, all together.
+    pub pictures: Duration,
     /// How many threads a build may use.
     pub threads: NonZeroUsize,
     /// How many pictures of one writer are shrunk at once, each on a thread that gives way to all else.
@@ -101,11 +103,10 @@ impl Worker {
         std::fs::create_dir(&job.folder).or_raise(failed)?;
         let mut hand = self.start(&job, None, self.memory, false)?;
         let Done { report, live, .. } = hand.build(&self.order(Tell::default(), None)).await?;
-        let settled = hand.settled().await?;
-        let said = hand.said().await;
-        if let Some(says) = settled.trouble {
+        if let Some(says) = hand.settled().await?.trouble {
             exn::bail!(Error::Build { says });
         }
+        let said = hand.said().await;
         if live { Ok(said) } else { Err(Error::Build { says: report.trim_end().to_owned() }.into()) }
     }
 

@@ -36,6 +36,7 @@ impl Host {
             program,
             memory,
             time,
+            pictures: time,
             threads: two,
             shrinks: two,
             output: 1 << 26,

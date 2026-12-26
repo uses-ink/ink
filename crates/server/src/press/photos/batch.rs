@@ -7,7 +7,7 @@ use model::{Batch, Blame};
 use rustix::process::Signal;
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 use tokio::process::Child;
-use tokio::time::timeout;
+use tokio::time::{Instant, sleep_until, timeout_at};
 
 use crate::error::Error;
 use crate::press::{Desk, Press};
@@ -23,10 +23,12 @@ pub(super) enum Ended {
     Late,
     /// It was told to, for nobody wants them any more.
     Stopped,
+    /// The time for all pictures of an upload is over: that says nothing of these.
+    Over,
 }
 
 impl Press {
-    /// Has a batch done with so much memory, once that is there, on so many threads.
+    /// Has a batch done with so much memory, once that is there, on so many threads, by the `end` of the time for them all.
     ///
     /// # Errors
     /// When it could not, for a reason that is not in the pictures.
@@ -36,6 +38,7 @@ impl Press {
         batch: &Batch,
         memory: u64,
         threads: NonZeroUsize,
+        end: Instant,
     ) -> exn::Result<Ended, Error> {
         let stop = &desk.photos.stop;
         let failed = || Error::Worker { program: self.worker.program.clone() };
@@ -49,14 +52,18 @@ impl Press {
         let lease = tokio::select! {
             biased;
             () = stop.cancelled() => return Ok(Ended::Stopped),
+            () = sleep_until(end) => return Ok(Ended::Over),
             lease = self.bench.lend(memory) => lease.ok_or_raise(|| Error::Crash)?,
         };
         let memory = lease.bytes().min(self.worker.memory);
         let mut child = self.worker.shrink(&self.job(desk)?, memory, threads).spawn().or_raise(failed)?;
         let mut line = serde_json::to_vec(batch).or_raise(failed)?;
         line.push(b'\n');
+        let late = Instant::now() + self.worker.time;
         let ended = tokio::select! {
-            ended = timeout(self.worker.time, self.heard(&mut child, &line)) => ended.unwrap_or(Ok(Ended::Late)),
+            ended = timeout_at(late.min(end), self.heard(&mut child, &line)) => {
+                ended.unwrap_or(Ok(if late < end { Ended::Late } else { Ended::Over }))
+            }
             () = stop.cancelled() => Ok(Ended::Stopped),
         };
         // It is gone before its memory is lent to another, and before its folders are deleted.

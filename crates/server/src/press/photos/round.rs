@@ -13,7 +13,7 @@ use super::batch::Ended;
 use crate::error::Error;
 use crate::press::build::Came;
 use crate::press::told::Teller;
-use crate::press::{Desk, Press, Tell, Told};
+use crate::press::{Desk, Press, Tell, Told, Worker};
 use crate::took::Took;
 
 /// How it went with the pictures of a site.
@@ -23,6 +23,8 @@ enum Rest {
     Done,
     /// The folder changed: they come with the build of that.
     Newer,
+    /// The time for them is over: they go on with the next upload.
+    Over,
     /// Some stay as they were sent.
     Left,
     /// The server stops.
@@ -36,7 +38,8 @@ impl Press {
     pub(in crate::press) async fn shrink(&self, desk: &Arc<Desk>, tell: Tell, teller: &Teller) {
         let start = Instant::now();
         let _alone = desk.photos.turn().await;
-        let rest = self.rounds(desk, tell, teller).await.unwrap_or_else(|error| {
+        let end = Instant::now() + self.worker.pictures;
+        let rest = self.rounds(desk, tell, teller, end).await.unwrap_or_else(|error| {
             tracing::error!(handle = %desk.handle, error = %Why::of(&error), "pictures could not be shrunk");
             Rest::Left
         });
@@ -44,6 +47,9 @@ impl Press {
             Rest::Done => Line::from("your pictures are smaller now")
                 .and(Tone::Quiet.say(format!(" in {}", Took(start.elapsed())))),
             Rest::Newer => Tone::Quiet.say("the rest of your pictures come with what you sent since").into(),
+            Rest::Over => {
+                Tone::Odd.say("the rest of your pictures took too long, and go on with what you send next").into()
+            }
             Rest::Left => Tone::Odd.say("some of your pictures stay as large as you sent them").into(),
             Rest::Gone => return,
             Rest::Stopped => Tone::Quiet.say("the rest of your pictures come once this server is back").into(),
@@ -61,16 +67,20 @@ impl Press {
         });
     }
 
-    async fn rounds(&self, desk: &Arc<Desk>, tell: Tell, teller: &Teller) -> exn::Result<Rest, Error> {
-        // Each round tries one at least, and each is for a file or a folder, or for the site: what a build says is not to be
-        // believed.
-        for _ in 0..=block_in_place(|| desk.inbox.held()).files + 1 {
+    async fn rounds(&self, desk: &Arc<Desk>, tell: Tell, teller: &Teller, end: Instant) -> exn::Result<Rest, Error> {
+        // Each is for a file or a folder, or for the site, and each round but the last tries as many as a build names: what
+        // it says is not to be believed.
+        for _ in 0..=(block_in_place(|| desk.inbox.held()).files + 1) / Worker::LATER {
             let Some(Left { wants, sent }) = desk.photos.left() else { break };
             let last = wants.last().map(|want| want.file.clone());
-            if !self.shrunk(desk, wants.into()).await? {
-                return Ok(if self.stop.is_cancelled() { Rest::Stopped } else { Rest::Gone });
+            let over = match self.shrunk(desk, wants.into(), end).await? {
+                Ended::Stopped => return Ok(if self.stop.is_cancelled() { Rest::Stopped } else { Rest::Gone }),
+                Ended::Over => true,
+                _ => false,
+            };
+            if !over {
+                desk.photos.tried(last, sent);
             }
-            desk.photos.tried(last, sent);
             // As any other build: how often a site is built is not up to what its builds say.
             self.pace.until_key_ready(&desk.handle).await;
             let asked = Instant::now();
@@ -84,44 +94,47 @@ impl Press {
             if self.build(desk, order, asked, teller).await != Came::Live {
                 return Ok(Rest::Left);
             }
+            // With what was done in time.
+            if over && !desk.photos.done() {
+                return Ok(Rest::Over);
+            }
         }
         Ok(if desk.photos.large() == 0 { Rest::Done } else { Rest::Left })
     }
 
     /// Tries all of these, as many at once as there are cores and memory for; other writers have theirs in between. Whether it
-    /// was let.
-    async fn shrunk(&self, desk: &Desk, mut left: VecDeque<Want>) -> exn::Result<bool, Error> {
+    /// was let: done, stopped or over.
+    async fn shrunk(&self, desk: &Desk, mut left: VecDeque<Want>, end: Instant) -> exn::Result<Ended, Error> {
         while let Some((wants, cost)) = self.part(&mut left) {
             let threads = NonZeroUsize::new(wants.len()).unwrap_or(NonZeroUsize::MIN);
             let need = self.worker.shrinking(cost, threads.get());
-            match self.batch(desk, &Batch::Make(wants.clone()), need, threads).await? {
+            match self.batch(desk, &Batch::Make(wants.clone()), need, threads, end).await? {
                 Ended::Done => {}
-                Ended::Stopped => return Ok(false),
+                ended @ (Ended::Stopped | Ended::Over) => return Ok(ended),
                 // One of them did it. Alone, and with all the memory there may be, it shows which.
                 Ended::Broke | Ended::Late => {
                     for want in &wants {
-                        if !self.alone(desk, want).await? {
-                            return Ok(false);
+                        if let ended @ (Ended::Stopped | Ended::Over) = self.alone(desk, want, end).await? {
+                            return Ok(ended);
                         }
                     }
                 }
             }
         }
-        Ok(true)
+        Ok(Ended::Done)
     }
 
-    /// Tries one, and notes that it cannot be read when it breaks whoever tries. Whether it was let.
-    async fn alone(&self, desk: &Desk, want: &Want) -> exn::Result<bool, Error> {
+    /// Tries one, and notes that it cannot be read when it breaks whoever tries.
+    async fn alone(&self, desk: &Desk, want: &Want, end: Instant) -> exn::Result<Ended, Error> {
         let (one, most) = (NonZeroUsize::MIN, self.worker.memory);
-        let ended = match self.batch(desk, &Batch::Make(vec![want.clone()]), most, one).await? {
+        match self.batch(desk, &Batch::Make(vec![want.clone()]), most, one, end).await? {
             Ended::Broke => {
                 tracing::warn!(handle = %desk.handle, "what waits breaks whoever makes it, and is left out");
-                self.batch(desk, &Batch::Refuse(want.clone()), self.worker.reading(desk.inbox.most()), one).await?
+                self.batch(desk, &Batch::Refuse(want.clone()), self.worker.reading(desk.inbox.most()), one, end).await
             }
             // It may be the machine that is slow, so nothing is said of the picture.
-            ended => ended,
-        };
-        Ok(ended != Ended::Stopped)
+            ended => Ok(ended),
+        }
     }
 
     /// The next of these that fit together, and what they cost.

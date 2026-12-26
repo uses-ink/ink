@@ -80,6 +80,7 @@ impl Run {
             program,
             memory: split.each.0,
             time: self.build.time.0,
+            pictures: self.build.pictures.time.0,
             threads: self.build.threads,
             shrinks: split.cores,
             output: self.writer.site.0,

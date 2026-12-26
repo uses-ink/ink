@@ -14,6 +14,7 @@ fn a_picture_has_the_memory_ink_check_gives_one() {
         program: "ink".into(),
         memory: 1 << 30,
         time: Duration::ZERO,
+        pictures: Duration::ZERO,
         threads: NonZeroUsize::MIN,
         shrinks: NonZeroUsize::MIN,
         output: 0,

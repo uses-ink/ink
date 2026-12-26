@@ -37,7 +37,19 @@ pub struct Build {
     #[arg(id = "build.time", value_name = "TIME", default_value = "2m", value_parser = Time::some)]
     pub time: Time,
     #[command(flatten)]
+    pub pictures: Pictures,
+    #[command(flatten)]
     pub ready: Ready,
+}
+
+/// The smaller copies of pictures, which are made once a site is live.
+#[derive(Debug, Args)]
+#[command(next_help_heading = "build.pictures")]
+#[group(skip)]
+pub struct Pictures {
+    /// The longest it may take to make the pictures of one upload smaller; what is left goes on with the next upload.
+    #[arg(id = "build.pictures.time", value_name = "TIME", default_value = "30m", value_parser = Time::some)]
+    pub time: Time,
 }
 
 /// One that is done, and stays for the next.

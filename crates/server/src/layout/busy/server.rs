@@ -28,6 +28,7 @@ impl Server {
             program: "nothing is built".into(),
             memory: 1,
             time: second,
+            pictures: second,
             threads: one,
             shrinks: one,
             output: 1,

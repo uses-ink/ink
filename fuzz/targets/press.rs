@@ -18,6 +18,7 @@ pub fn of(within: &Within) -> Arc<Press> {
         program: std::env::var("INK_BUILDER").map_or_else(|_| "/bin/false".into(), Into::into),
         memory: 1 << 28,
         time: Duration::from_secs(5),
+        pictures: Duration::from_secs(5),
         threads: NonZeroUsize::MIN,
         shrinks: NonZeroUsize::MIN,
         output: 1 << 20,

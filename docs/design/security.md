@@ -114,6 +114,7 @@ off unless the host turns it on. a bare name (`example.com` alone) has a switch 
   not read what they wrote.
 - it can have itself built again by naming a post that is due soon, at most once each quarter of an hour. all builds of a site together stay within
   `writer.builds`.
+- it can have pictures made smaller for `build.pictures.time` after each of those. that gives way to everything else the machine does.
 - it also runs on the server's own kernel. a hole in a system call it may use is a way out, so please run nothing on that machine but what `deploy/` puts there. that includes caddy with the certificate's key, and the backup with its password.
 - somebody with thousands of addresses all over the internet can take most seats, one from each. only `http.silence`, `ssh.greeting` and your firewall help then.
 - caddy and the kernel keep a quarter of a megabyte for each reader who takes nothing. the firewall of `deploy/prepare` lets one address have 200 connections; without it (containers), one address can slow down uploads and large files on a small machine.

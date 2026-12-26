@@ -37,6 +37,18 @@ fn noted(at: &Path, what: &str) -> usize {
 }
 
 #[test]
+fn a_build_that_always_names_another_picture_is_not_asked_for_ever() {
+    let temp = tempfile::tempdir().unwrap();
+    let town = Town::with(|host| lying(temp.path(), host, "exit 0"));
+    for file in 0..40 {
+        town.put("wren", &format!("{file}.txt"), "Hi.\n");
+    }
+    let sent = town.ssh("wren", &["hi.md"], b"Hi.\n");
+    assert!(sent.ok(), "{}", sent.err);
+    assert_eq!((noted(temp.path(), "ink.shrunk"), noted(temp.path(), "ink.built")), (1, 2), "{}", sent.err);
+}
+
+#[test]
 fn what_builds_name_has_a_site_built_no_more_often_than_its_writer_may() {
     let temp = tempfile::tempdir().unwrap();
     let mut town = Town::with(|host| {
@@ -56,6 +68,20 @@ fn what_builds_name_has_a_site_built_no_more_often_than_its_writer_may() {
     town.stop.cancel();
     town.runtime.block_on(town.served.take().unwrap()).unwrap();
     ssh.wait().unwrap();
+}
+
+#[test]
+fn all_pictures_of_an_upload_have_one_time() {
+    let temp = tempfile::tempdir().unwrap();
+    let town = Town::with(|host| {
+        lying(temp.path(), host, "exec sleep 9");
+        host.worker.pictures = Duration::from_millis(300);
+    });
+    let start = Instant::now();
+    let sent = town.ssh("wren", &["hi.md"], b"Hi.\n");
+    assert!(sent.ok() && sent.err.contains("go on with what you send next"), "{}", sent.err);
+    assert!(start.elapsed() < Duration::from_secs(3), "each had a time of its own");
+    assert_eq!(noted(temp.path(), "ink.shrunk"), 1);
 }
 
 #[test]
