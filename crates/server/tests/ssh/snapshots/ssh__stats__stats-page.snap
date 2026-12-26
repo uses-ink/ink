@@ -1,0 +1,20 @@
+---
+source: crates/server/tests/ssh/stats.rs
+expression: "said(&[\"stats\", \"hi.md\"])"
+---
+
+  stats  /hi/
+  11 reads since January 1, 1970
+
+  11                         ███
+                             ███
+                             ███
+                             ███
+   0 ▁▁▁ ▁▁▁ ▁▁▁ ▁▁▁ ▁▁▁ ▁▁▁ ███
+     Dec 26                today
+
+  best day  11 reads, January 1, 1970
+
+  came from
+    10  news.test
+     1  lobste.rs

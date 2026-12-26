@@ -2,6 +2,7 @@
 //! deletes what a writer sent; and what the next start makes of what is left.
 
 mod backup;
+mod reads;
 mod town;
 mod trace;
 
@@ -35,6 +36,7 @@ fn the_one_that_is_killed() {
         "undo" => assert!(town.inbox(&wren).undo(steps(1)).unwrap()),
         "undo two" => assert!(town.inbox(&wren).undo(steps(2)).unwrap()),
         "publish" => town.publish(&wren, "four"),
+        "settle" => town.read(&wren),
         _ => panic!("nobody does {work}"),
     }
 }
@@ -52,7 +54,7 @@ fn killed(work: &str, swaps: bool, prepare: impl Fn(&Town), check: impl Fn(&Town
     let seen = std::fs::read_to_string(first.join("seen")).unwrap();
     assert!(swaps || seen.contains("/aside"), "{work} swapped the folders all the same: {seen}");
     let points = points(&seen, swaps);
-    assert!(points.len() > 5, "{work} changes hardly anything: {seen}");
+    assert!(points.len() > 3, "{work} changes hardly anything: {seen}");
     let next = AtomicUsize::new(0);
     let some = std::thread::available_parallelism().unwrap().get().min(8);
     std::thread::scope(|scope| {

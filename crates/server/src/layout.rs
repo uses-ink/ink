@@ -130,6 +130,12 @@ impl Layout {
         self.dues().join(handle.as_str())
     }
 
+    /// The day the numbers of everyone last aged.
+    #[must_use]
+    pub fn aged(&self) -> Utf8PathBuf {
+        self.scratch().join("aged")
+    }
+
     /// The folder of when each writer's next post is due, for those who have one that waits.
     #[must_use]
     pub fn aheads(&self) -> Utf8PathBuf {
@@ -186,7 +192,8 @@ mod tests {
         let places = layout.places(&wren);
         let made = [layout.site(&wren), layout.cache(&wren), places.drafts, places.before, places.due, layout.home()];
         assert!(made.iter().all(|path| path.starts_with(layout.scratch())), "{made:?}");
-        let kept = [places.files, places.aside, layout.repo(&wren), layout.about(&wren), layout.secret()];
-        assert!(!kept.iter().any(|path| path.starts_with(layout.scratch())), "{kept:?}");
+        let own = [layout.about(&wren), layout.reads(&wren), layout.repo(&wren)];
+        let kept = own.into_iter().chain([places.files, places.aside, layout.secret()]);
+        kept.for_each(|path| assert!(!path.starts_with(layout.scratch()), "{path}"));
     }
 }

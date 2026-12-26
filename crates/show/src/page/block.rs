@@ -1,7 +1,7 @@
 use unicode_width::UnicodeWidthStr as _;
 
 use super::{Page, Part, Set, Space, Text};
-use crate::bars::{Bars, Chart};
+use crate::bars::Chart;
 use crate::columns::Rows;
 use crate::guy::Guy;
 use crate::words::Line;
@@ -58,7 +58,7 @@ impl Block {
                 }
             }
             Self::Chart(chart) if space.few => {
-                add(Page::EDGE, Text::Line(Bars(&chart.values).to_string().into()), None);
+                add(Page::EDGE, Text::Line(chart.line(space.width.saturating_sub(Page::EDGE))), None);
             }
             Self::Chart(chart) => {
                 for line in chart.lines(space.width.saturating_sub(Page::EDGE)) {

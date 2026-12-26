@@ -11,7 +11,7 @@ no email, no password and no real name are asked for. ink has:
 - the public half of each of your keys, what that computer is called, and when it was last here, to within an hour.
 - every file you sent, and what it takes to take back your last {{ steps }} changes.
 - if you use git, every version you ever pushed, with the name and mail address in each commit.
-- how often your pages were opened.
+- how often your pages were opened, and from which sites.
 - in the server's log, the address you connect from, what you did and how it went.
 {% if github %}
 when you pick a name, ink asks github for the ssh keys of that name, to see whose it is. it sends nothing but the name.
@@ -31,5 +31,13 @@ it clears all that you pushed and leaves your site as it is. your next push send
 
 ## about your readers
 
-no addresses, no cookies, no scripts. ink only [counts](../readers/stats.md) how often a page was opened, and which sites led to
-one.
+there's no cookie and no script, and where a reader connects from isn't kept. ink [counts](../readers/stats.md) how often each
+page is opened, by day, and which site led there. the hours are kept for eight days, for the whole site only.
+
+one thing could say something about someone: the name of the site they came from. if that is a site of their own, whoever writes
+the page can guess who it was. browsers send it unless they are told not to. it goes when nobody came that way for half a year.
+
+the server has to be running for any of this to go, so on a machine that is often off it all takes longer.
+
+an address that leads nowhere is kept only if the site once had a page there. ink also keeps how many people a feed service
+says it fetches for.

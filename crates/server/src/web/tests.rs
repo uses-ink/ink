@@ -1,4 +1,4 @@
-mod counted;
+mod count;
 mod domains;
 mod hall;
 mod own;
@@ -39,11 +39,17 @@ impl Place {
         site.page(Route::home(), format!("<p>{text}</p>")).unwrap();
         site.put("/a/".parse().unwrap(), Media::Html, page("a")).unwrap();
         site.put(Route::file("404.html"), Media::Html, page("lost")).unwrap();
+        site.put("/cv.pdf".parse().unwrap(), Media::Pdf, page("cv")).unwrap();
+        site.put(Route::file("feed.xml"), Media::Atom, page("feed")).unwrap();
         site.keep(Route::stamped("x", Hash::of(b"font").stamp(), "woff2"), Media::Woff2, b"font".to_vec()).unwrap();
         let cheap = Squeeze { brotli: 1, gzip: 1 };
         let mut pack = Pack::open(self.layout.site(&"wren".parse().unwrap()), cheap, Boot::now()).unwrap();
         pack.take(site).unwrap();
         pack.settle(None).unwrap();
+    }
+
+    fn count(&self) -> crate::reads::Count {
+        self.web.reads.of(&"wren".parse().unwrap()).unwrap()
     }
 
     fn ask(&self, host: &str, path: &str, more: &[(HeaderName, &str)]) -> Response {

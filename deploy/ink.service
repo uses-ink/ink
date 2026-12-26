@@ -1,7 +1,9 @@
 [Unit]
 Description=ink: folders sent over ssh, served as sites
-After=network-online.target
-Wants=network-online.target
+# Reads are counted by day, so the clock is set first: what waits for that is there with timesyncd, or with chrony, and each has
+# an end, which is in clock.conf for the first.
+After=network-online.target time-sync.target
+Wants=network-online.target time-sync.target systemd-time-wait-sync.service chrony-wait.service
 
 [Service]
 User=ink

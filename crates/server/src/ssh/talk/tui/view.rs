@@ -5,6 +5,7 @@ use tokio::task::block_in_place;
 use tui::{Hint, Key, View};
 
 use super::super::say::Say;
+use super::numbers::Counted;
 use super::site::Fix;
 use super::{Tab, Visit};
 use crate::door::Computer;
@@ -23,6 +24,8 @@ pub enum Items {
     Changes(Vec<Step>),
     Computers(Vec<Computer>),
     Invites(Vec<Invite>),
+    /// What there are numbers of.
+    Numbers(Box<Counted>),
 }
 
 pub const fn hint(key: Key, shown: &'static str, does: &'static str) -> Hint {
@@ -53,7 +56,7 @@ impl Visit<'_> {
         let (page, hints) = match self.tab {
             Tab::Site => self.front().await,
             Tab::Files => self.folder().await,
-            Tab::Stats => (self.talk.readers(self.desk).unwrap_or_else(Self::broken), Vec::new()),
+            Tab::Stats => self.numbers(),
             Tab::History => match block_in_place(|| self.desk.inbox.history()) {
                 Ok(steps) => {
                     let undo = (!steps.is_empty()).then_some(hint(Key::Char('u'), "u", "undo up to here"));
@@ -95,6 +98,7 @@ impl Visit<'_> {
             Items::Fixes(fixes) => of(fixes, pick).map(|fix| self.mend_at(fix)),
             Items::Files(files) => of(files, pick).map(|(path, found)| self.look(path, found.folder)),
             Items::Changes(steps) => of(steps, pick).map(|step| self.talk.change(pick.min(steps.len() - 1), step)),
+            Items::Numbers(counted) => of(&counted.rows, pick).map(|about| self.figures(counted, about)),
             Items::Computers(all) => of(all, pick).map(|one| self.talk.computer(self.account, one)),
             Items::Invites(invites) => of(invites, pick).map(|invite| {
                 let page = Page::default().line(Tone::Quiet.say("send this to a friend")).gap();
@@ -108,7 +112,7 @@ impl Visit<'_> {
         Page::default().line(Say::cross(Refusal::of(error)))
     }
 
-    fn broken() -> Page {
+    pub(super) fn broken() -> Page {
         Page::default().line(Say::cross(SORRY))
     }
 }

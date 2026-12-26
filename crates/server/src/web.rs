@@ -93,8 +93,9 @@ impl Web {
             return Ok(Some(Self::again("this site is being built again")));
         }
         let asked = Asked { headers, whose: whose.clone(), site };
+        let mut here = None;
         let mut response = match Route::lead(uri.path(), |route| asked.site.get(route).is_some()) {
-            Some(Lead::Here(route)) if !Self::lost(whose, &route) => asked.file(StatusCode::OK, &route)?,
+            Some(Lead::Here(route)) if !Self::lost(whose, &route) => asked.file(StatusCode::OK, here.insert(route))?,
             Some(Lead::Page(page)) => {
                 // Percent-encoded, so it is a value HTTP can carry.
                 let Ok(to) = HeaderValue::from_str(page.href()) else {
@@ -109,7 +110,7 @@ impl Web {
         };
         self.secured(&mut response, front);
         if let (Whose::Writer(handle), false) = (whose, head) {
-            self.count(handle, &asked.site, headers, uri, &response);
+            self.count(handle, &asked.site, headers, uri, here, &response);
         }
         Ok(Some(response))
     }

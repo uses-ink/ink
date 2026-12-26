@@ -143,7 +143,7 @@ impl Talk {
         match ask {
             Ask::Visit => self.visit(desk, account).await,
             Ask::Status => self.status(desk).await,
-            Ask::Stats => self.stats(desk).await,
+            Ask::Stats(numbers) => self.stats(desk, &numbers).await,
             Ask::Help => self.help().await,
             Ask::List { place, long } => self.list(desk, &place, long).await,
             Ask::Read(path) => self.read(desk, &path).await,

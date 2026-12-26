@@ -120,3 +120,13 @@ fn an_address_is_said_without_what_only_a_browser_reads() {
         assert_eq!(Address::spoken(written), said, "{written}");
     }
 }
+
+#[test]
+fn a_site_is_at_its_own_name_under_the_domain_and_at_no_other() {
+    let domain: Address = "https://uses.ink".parse().unwrap();
+    let holds = |host: &str| domain.holds(&"wren".parse().unwrap(), host);
+    assert!(holds("wren.uses.ink") && holds("Wren.Uses.INK."));
+    for other in ["uses.ink", "robin.uses.ink", "a.wren.uses.ink", "wren.uses.ink.test", "wren", ""] {
+        assert!(!holds(other), "{other}");
+    }
+}

@@ -3,6 +3,7 @@ mod done;
 mod eyes;
 mod file;
 mod files;
+mod numbers;
 mod site;
 mod view;
 mod warn;
@@ -20,7 +21,8 @@ use tui::{Did, Key, Keys, Tui};
 use super::Talk;
 use super::say::End;
 use crate::keys::Account;
-use crate::press::{Desk, Told};
+use crate::press::Desk;
+use crate::reads::Span;
 use act::Pending;
 use eyes::Eyes;
 use site::Stood;
@@ -52,6 +54,8 @@ struct Visit<'a> {
     /// What is looked for among all files; nothing when it is empty.
     sought: String,
     items: Items,
+    /// How far back the numbers go.
+    span: Span,
     /// What the last build of all of it said.
     stood: Stood,
     /// What they were asked about.
@@ -95,6 +99,7 @@ impl Talk {
             place,
             sought: String::new(),
             items,
+            span: Span::default(),
             stood: Stood::Unasked,
             pending: None,
             changed: false,
@@ -168,15 +173,6 @@ impl Visit<'_> {
                 }
             }
         }
-    }
-
-    /// How all of it stands, built once for each state of the folder: a writer's builds are paced.
-    async fn stood(&mut self) -> Option<&Told> {
-        if matches!(self.stood, Stood::Unasked | Stood::Stale(_)) {
-            let told = self.talk.built(self.desk).await;
-            self.stood.renew(told);
-        }
-        self.stood.told()
     }
 
     /// Does what a key is for; `true` when they leave.

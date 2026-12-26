@@ -84,6 +84,7 @@ name = "web"
 harness = false
 
 [dev-dependencies]
+proptest.workspace = true
 divan.workspace = true
 vt100.workspace = true
 image.workspace = true

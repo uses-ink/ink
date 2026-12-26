@@ -24,6 +24,7 @@ ports 22, 80 and 443 need root. without it, set `SSH_PORT`, `HTTP_PORT` and `HTT
 - the volume has to be on a disk of the machine. ink renames, links and locks files, and many network disks cannot do that.
 - on kubernetes set `enableServiceLinks: false`. a service called `ink` adds variables that begin with `INK_`, and ink stops at settings
   it does not know.
+- a container takes the clock of its host: see that something sets that one.
 
 ## what a machine of its own has more
 

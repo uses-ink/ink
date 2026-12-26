@@ -65,6 +65,15 @@ impl Stood {
 
 /// The first tab: how the site stands, what there is to fix, and then what else there is to see.
 impl Visit<'_> {
+    /// How all of it stands, built once for each state of the folder: a writer's builds are paced.
+    pub(super) async fn stood(&mut self) -> Option<&Told> {
+        if matches!(self.stood, Stood::Unasked | Stood::Stale(_)) {
+            let told = self.talk.built(self.desk).await;
+            self.stood.renew(told);
+        }
+        self.stood.told()
+    }
+
     pub(super) async fn front(&mut self) -> (Page, Vec<Hint>) {
         let told = self.stood().await;
         let fixes: Vec<Fix> = told.map(|told| Self::fixes(&told.files.files)).unwrap_or_default();

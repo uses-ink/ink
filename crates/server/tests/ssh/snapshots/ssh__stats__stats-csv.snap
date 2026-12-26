@@ -1,0 +1,26 @@
+---
+source: crates/server/tests/ssh/stats.rs
+expression: "said(&[\"stats\", \"--csv\", \"7d\"])"
+---
+type,name,from,count,before
+total,http://wren.localhost,,14,9
+day,1969-12-26,,0,
+day,1969-12-27,,0,
+day,1969-12-28,,0,
+day,1969-12-29,,0,
+day,1969-12-30,,0,
+day,1969-12-31,,2,
+day,1970-01-01,,12,
+page,/hi/,,11,0
+page,/,,2,9
+page,/b/,,1,0
+from,news.test,,10,0
+from,lobste.rs,,1,0
+from,own,,1,0
+from,unsaid,,2,3
+from,other,,0,0
+feed,Feedly,,12,
+lost,/hello/,lobste.rs,1,
+lost,/hello/,news.test,1,
+lost,,unsaid,1,
+lost,,news.test,1,

@@ -3218,6 +3218,7 @@ dependencies = [
  "log",
  "petname",
  "procfs",
+ "proptest",
  "rand 0.10.5",
  "russh",
  "russh-sftp",

@@ -32,7 +32,11 @@ impl Visit<'_> {
         match (&self.items, key) {
             (_, Key::Escape) => self.up().await,
             (Items::Files(_) | Items::Fixes(_) | Items::None, Key::Char('c')) => self.copy_address().await?,
-            (Items::Fixes(_), _) => self.tui.enter(),
+            (Items::Numbers(_), Key::Char('t')) => {
+                (self.span, _) = self.span.next();
+                self.again().await;
+            }
+            (Items::Fixes(_) | Items::Numbers(_), _) => self.tui.enter(),
             (Items::Files(files), key) => {
                 if key == Key::Char('/') {
                     self.tui.find();

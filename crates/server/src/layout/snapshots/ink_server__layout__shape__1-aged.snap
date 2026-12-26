@@ -1,0 +1,6 @@
+---
+source: crates/server/src/layout/shape.rs
+expression: written
+---
+{"day":"2026-12-26","leap":null}
+{"day":"2026-12-26","leap":{"day":"2027-12-26","ran":60,"at":{"boot":"a","seconds":60}}}

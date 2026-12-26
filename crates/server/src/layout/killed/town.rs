@@ -13,6 +13,7 @@ use super::Layout;
 use crate::front::{Book, Fronts, Served, State, Tie, Whose};
 use crate::kept::Kept;
 use crate::keys::Account;
+use crate::reads::{Hit, Reads, Source};
 use crate::writers::Writers;
 
 /// What each writer had in their one post, the first first.
@@ -70,9 +71,8 @@ impl Town {
         let book = Book { tie: Some(tie), next: None, served: vec![Served { name, at }] };
         Kept::at(layout.book(who)).replace(&book).unwrap();
         Kept::at(self.name(who)).replace(&Whose(who.clone())).unwrap();
-        for path in [layout.reads(who), layout.ahead(who)] {
-            Kept::at(path).replace(&at).unwrap();
-        }
+        Kept::at(layout.ahead(who)).replace(&at).unwrap();
+        self.read(who);
         for path in [layout.repo(who).join("HEAD"), layout.cache(who).join("a"), layout.places(who).drafts.join("9")] {
             Layout::make(path.parent().unwrap()).unwrap();
             std::fs::write(path, "something").unwrap();
@@ -115,6 +115,13 @@ impl Town {
         pack.take(site).unwrap();
         pack.settle(None).unwrap();
         inbox.built().unwrap();
+    }
+
+    /// Someone reads the front page, and that is written down.
+    pub fn read(&self, who: &Handle) {
+        let reads = Reads::new(self.0.clone(), || Timestamp::UNIX_EPOCH);
+        reads.note(who, Hit::Read(Route::home(), Source::Unsaid));
+        reads.settle(|_, _| false);
     }
 
     /// What the site says; it is there and whole.

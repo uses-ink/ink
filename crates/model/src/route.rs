@@ -59,6 +59,9 @@ impl FromStr for Route {
 }
 
 impl Route {
+    /// The longest path of a file on a site, in bytes: half of what Linux takes, so the other half is left for where the site is
+    /// put.
+    pub const LONGEST: usize = 2048;
     /// What a path keeps as written; everything else is percent-encoded.
     const KEPT: &'static AsciiSet = &NON_ALPHANUMERIC.remove(b'/').remove(b'-').remove(b'.').remove(b'_').remove(b'~');
     const INDEX: &'static str = "index.html";

@@ -60,12 +60,26 @@ impl<T> Kept<T> {
 impl<T: DeserializeOwned> Kept<T> {
     /// What it holds; `None` when it is not there.
     pub fn read(&self) -> exn::Result<Option<T>, Error> {
+        self.parsed()?.transpose().or_raise(|| self.illegible())
+    }
+
+    /// Moves it to `aside` when it is there and holds something else; `false` when it does not.
+    pub fn shelve(&self, aside: &Utf8Path) -> exn::Result<bool, Error> {
+        if !matches!(self.parsed()?, Some(Err(_))) {
+            return Ok(false);
+        }
+        std::fs::rename(&self.path, aside).and_then(|()| whole::settle(aside)).map(|()| true).or_raise(|| self.failed())
+    }
+
+    fn illegible(&self) -> Error {
+        Error::Illegible { path: self.shown.clone() }
+    }
+
+    /// What is written there, read as a `T`.
+    fn parsed(&self) -> exn::Result<Option<serde_json::Result<T>>, Error> {
         match std::fs::read(&self.path) {
             Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
-            read => read
-                .and_then(|text| Ok(serde_json::from_slice(&text)?))
-                .map(Some)
-                .or_raise(|| Error::Illegible { path: self.shown.clone() }),
+            read => Ok(Some(serde_json::from_slice(&read.or_raise(|| self.illegible())?))),
         }
     }
 }
@@ -83,7 +97,19 @@ impl<T: Serialize> Kept<T> {
 
     /// Writes it over the one that is there.
     pub fn replace(&self, value: &T) -> exn::Result<(), Error> {
-        whole::replace(&self.path, &self.text(value)?).or_raise(|| self.failed())
+        self.put(value)?;
+        self.settle()
+    }
+
+    /// The same, but a power cut may undo it until it is [settled](Self::settle). When this fails, nothing was written.
+    pub fn put(&self, value: &T) -> exn::Result<(), Error> {
+        let written = whole::written(&self.path, &self.text(value)?).or_raise(|| self.failed())?;
+        written.persist(&self.path).map(drop).map_err(|error| error.error).or_raise(|| self.failed())
+    }
+
+    /// Makes sure that what was put there outlasts a power cut.
+    pub fn settle(&self) -> exn::Result<(), Error> {
+        whole::settle(&self.path).or_raise(|| self.failed())
     }
 
     /// What it will hold, once there is a folder for it.

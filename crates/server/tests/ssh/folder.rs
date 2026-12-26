@@ -61,7 +61,7 @@ fn town() -> Town {
     let headers = headers.map(|(name, value)| (name, HeaderValue::from_static(value)));
     let asked = town.web.answer(&Method::GET, HeaderMap::from_iter(headers), "/first/".parse().unwrap());
     assert!(town.runtime.block_on(asked).status().is_success());
-    assert!(town.ssh("wren", &["stats"], b"").ok());
+    town.web.settle();
     town
 }
 

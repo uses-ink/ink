@@ -20,6 +20,8 @@ pub(crate) enum Own {
     About,
     /// How often their pages are read.
     Reads,
+    /// The same from before, when it could not be read and counting began anew.
+    Unread,
     /// What is kept of their domains.
     Domain,
     /// What they sent.
@@ -35,7 +37,7 @@ impl Own {
     const fn folder(self) -> bool {
         match self {
             Self::Folder | Self::Aside | Self::Repo => true,
-            Self::About | Self::Reads | Self::Domain => false,
+            Self::About | Self::Reads | Self::Unread | Self::Domain => false,
         }
     }
 
@@ -43,7 +45,7 @@ impl Own {
     pub(super) const fn stays(self) -> bool {
         match self {
             Self::About => true,
-            Self::Reads | Self::Domain | Self::Folder | Self::Aside | Self::Repo => false,
+            Self::Reads | Self::Unread | Self::Domain | Self::Folder | Self::Aside | Self::Repo => false,
         }
     }
 }
@@ -101,6 +103,12 @@ impl Layout {
     #[must_use]
     pub fn reads(&self, handle: &Handle) -> Utf8PathBuf {
         self.own(handle, Own::Reads)
+    }
+
+    /// Where that is moved when it cannot be read.
+    #[must_use]
+    pub fn unread(&self, handle: &Handle) -> Utf8PathBuf {
+        self.own(handle, Own::Unread)
     }
 
     /// What is kept of one writer's domains.

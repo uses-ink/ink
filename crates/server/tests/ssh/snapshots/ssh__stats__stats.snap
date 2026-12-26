@@ -1,0 +1,34 @@
+---
+source: crates/server/tests/ssh/stats.rs
+expression: "said(&[\"stats\"])"
+---
+
+  stats  48 reads in 30 days, 0 in the 30 days before
+
+  20     █                                                      
+         █                                                      
+         █                             ▂                       █
+         █                             █                       █
+   0 ▁ ▁ █ ▂ ▁ ▁ ▁ █ ▁ ▁ ▁ ▁ ▁ ▁ ▁ ▁ ▁ █ ▁ ▁ ▁ ▁ ▁ ▁ ▁ ▁ ▁ ▁ ▄ █
+     Dec 3                                                 today
+     most on Dec 5: 20
+
+  read most
+    21  /gears/
+    15  /
+    11  /hi/
+     1  /b/
+
+  came from
+    10  news.test
+     6  google.com
+     1  lobste.rs
+    31  others, own pages, not said
+
+  ask  ssh localhost …
+    stats pages    all 4 that were read
+    stats from     all 3 sites that led here
+    stats feed     12 follow it
+    stats lost     1 address leads nowhere
+    stats /gears/  one page, over its life
+    stats 90d      or 7d, 12m, all

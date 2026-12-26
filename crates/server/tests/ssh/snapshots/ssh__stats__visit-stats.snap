@@ -1,0 +1,28 @@
+---
+source: crates/server/tests/ssh/stats.rs
+expression: "seat.press(\"3\").see(\"read most\")"
+---
+  site    files    stats    history    keys    invites
+───────────────────━━━━━────────────────────────────────────────────────────────
+
+  stats  48 reads in 30 days, 0 in the 30 days before
+
+  20     █
+         █
+         █                             ▂                       █
+         █                             █                       █
+   0 ▁ ▁ █ ▂ ▁ ▁ ▁ █ ▁ ▁ ▁ ▁ ▁ ▁ ▁ ▁ ▁ █ ▁ ▁ ▁ ▁ ▁ ▁ ▁ ▁ ▁ ▁ ▄ █
+     Dec 3                                                 today
+     most on Dec 5: 20
+
+  read most
+  › 21  /gears/
+    15  /
+    11  /hi/
+     1  /b/
+
+  came from
+    10  news.test
+     6  google.com
+
+  enter open   t 90d                               19 of 27   ? keys   q leave

@@ -130,3 +130,15 @@ fn a_domain_with_no_site_is_held_to_https_for_a_week_at_most() {
     let response = run(web.answer(&Method::GET, headers, "/".parse().unwrap()));
     assert_eq!(says(&response, header::STRICT_TRANSPORT_SECURITY), "max-age=604800", "{}", response.status());
 }
+
+#[test]
+fn a_link_at_a_writer_s_own_domain_is_one_on_their_own_site() {
+    let place = Place::new();
+    let (proof, web) = fronted(&place);
+    proven(&proof, "blog.example.com");
+    let theirs = |who: &str, host: &str| web.theirs(&who.parse().unwrap(), host);
+    for host in ["blog.example.com", "Blog.Example.com.", "robin.uses.ink"] {
+        assert!(theirs("robin", host) && !theirs("wren", host), "{host}");
+    }
+    assert!(!theirs("robin", "news.example.com"));
+}

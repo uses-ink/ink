@@ -49,19 +49,19 @@ fn a_build_stays_ready_for_the_next_of_the_same_writer_and_one_that_is_gone_is_n
     let mut kept = None;
     let town = Town::with(|host| kept = Some(told(host, "echo in", "echo out")));
     let said = kept.unwrap();
-    let count = |word: &str| std::fs::read_to_string(&said.1).unwrap().lines().filter(|line| *line == word).count();
+    let so_far = || std::fs::read_to_string(&said.1).unwrap();
     for (text, page) in [("One.\n", "One."), ("Two.\n", "Two.")] {
         assert!(town.ssh("wren", &["hi.md"], text.as_bytes()).ok());
         assert!(town.page("wren", "/hi/").contains(page));
     }
-    assert_eq!((count("in"), count("out")), (1, 0));
+    assert_eq!(so_far(), "in\n");
     // Its site is no longer the one it wrote, as when the host puts back a backup: it is of no more use, and says so.
     std::fs::remove_dir_all(town.layout.site(&"wren".parse().unwrap())).unwrap();
     assert!(town.ssh("wren", &["hi.md"], b"Two.\n").ok());
     assert!(town.page("wren", "/hi/").contains("Two."));
-    // The second is tried once more with one that does a single build, which may have ended by now or not.
-    assert_eq!(count("in"), 2);
-    assert!(count("out") >= 1);
+    // It has ended before another begins, which does a single build. That one has answered, and nobody waits for its end: it
+    // may be at it still, or was made to before it could say so.
+    assert!(["in\nout\nin\n", "in\nout\nin\nout\n"].contains(&so_far().as_str()), "{}", so_far());
 }
 
 #[test]

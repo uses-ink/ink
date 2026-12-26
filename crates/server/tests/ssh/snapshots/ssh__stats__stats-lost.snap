@@ -1,0 +1,10 @@
+---
+source: crates/server/tests/ssh/stats.rs
+expression: "said(&[\"stats\", part])"
+---
+
+  lost  addresses that lead nowhere, opened in 30 days
+    2  /hello/            lobste.rs 1, news.test 1
+    2  any you never had  not said 1, news.test 1
+
+  aliases: [/hello/]  at the top of a post leads them there

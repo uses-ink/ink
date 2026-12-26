@@ -30,8 +30,8 @@ use std::time::Duration;
 use disk::Room;
 use governor::{DefaultKeyedRateLimiter, Quota, RateLimiter};
 use jiff::Timestamp;
-use jiff::civil::Date;
-use model::{Absolute, Address, Handle, Why};
+use jiff::civil::DateTime;
+use model::{Absolute, Address, Handle, Route, Why};
 use tokio::sync::{Notify, Semaphore, SetOnce};
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
@@ -184,12 +184,20 @@ impl Press {
         (self.worker.clock)()
     }
 
-    /// How often a writer's pages were read, and what day it is.
+    /// How often a writer's pages were read up to now, and when that is, in UTC. Addresses that lead somewhere again are
+    /// lost no more.
     ///
     /// # Errors
     /// When that cannot be read.
-    pub(crate) fn reads(&self, handle: &Handle) -> exn::Result<(Count, Date), Error> {
-        Ok((self.web.reads.of(handle)?, self.web.reads.today()))
+    pub(crate) fn reads(&self, handle: &Handle) -> exn::Result<(Count, DateTime), Error> {
+        let mut count = self.web.reads.of(handle)?;
+        count.found(|route| self.web.has(handle, route));
+        Ok((count, self.web.reads.now()))
+    }
+
+    /// Whether a writer's site has something there.
+    pub(crate) fn has(&self, handle: &Handle, route: &Route) -> bool {
+        self.web.has(handle, route)
     }
 
     /// Runs work that is to be done before the server stops.

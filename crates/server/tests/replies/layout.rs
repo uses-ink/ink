@@ -90,7 +90,7 @@ fn every_folder_there_was_is_started_on_and_served() {
         for (who, words, says) in [
             ("wren", &["keys"][..], "desk"),
             ("laptop", &["keys"], "laptop"),
-            ("wren", &["stats"], "since January 1, 1970"),
+            ("wren", &["stats", "all"], "since January 1, 1970"),
             ("wren", &["undo"], "notes/"),
         ] {
             let (ok, said) = ssh(folder.path(), &running, who, words);

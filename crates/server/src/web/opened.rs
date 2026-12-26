@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, PoisonError};
 
 use disk::{Error, Published, Sight};
-use model::Handle;
+use model::{Handle, Route};
 
 use super::Web;
 use super::home::Whose;
@@ -14,6 +14,11 @@ impl Web {
     /// Lets go of a site that was taken down, and of the disk it held.
     pub fn forget(&self, handle: &Handle) {
         self.open.write().unwrap_or_else(PoisonError::into_inner).remove(&Whose::Writer(handle.clone()));
+    }
+
+    /// Whether a writer's site has something there; not when it cannot be read.
+    pub(crate) fn has(&self, handle: &Handle, route: &Route) -> bool {
+        self.site(&Whose::Writer(handle.clone())).is_ok_and(|site| site.is_some_and(|site| site.get(route).is_some()))
     }
 
     /// The site as it is now: one opened before is looked at again each time.

@@ -3,7 +3,7 @@ use std::num::NonZeroUsize;
 use model::{Guess, Near, Place};
 use strum::{EnumMessage as _, VariantArray as _};
 
-use super::{Ask, Denied, Want, Wish};
+use super::{Ask, Denied, Numbers, Want, Wish};
 
 /// A word that asks for something: a noun shows something, a verb does something. The last name of each is the one ink calls it by; the others are what someone may
 /// try first.
@@ -54,7 +54,7 @@ impl Verb {
         let asked = match self {
             Self::Help => return Ask::Help,
             Self::Status => self.alone(rest, Ask::Status),
-            Self::Stats => self.alone(rest, Ask::Stats),
+            Self::Stats => Numbers::read(rest).map(Ask::Stats),
             Self::Undo if rest.is_empty() => Ok(Ask::Undo(NonZeroUsize::MIN)),
             Self::Undo => rest.parse().map(Ask::Undo).map_err(|_| Denied::Steps),
             Self::History => self.alone(rest, Ask::History),

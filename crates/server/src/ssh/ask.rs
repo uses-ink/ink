@@ -1,3 +1,4 @@
+mod numbers;
 #[cfg(test)]
 mod tests;
 mod verb;
@@ -12,6 +13,7 @@ use strum::IntoStaticStr;
 
 use super::denied::Denied;
 use super::scp::Scp;
+pub use numbers::{Form, Numbers, Of, Part};
 pub use verb::Verb;
 pub use want::{Change, Want};
 pub use wish::{Act, Wish};
@@ -24,8 +26,8 @@ pub enum Ask {
     Visit,
     /// `ssh uses.ink status`: how the site stands, and all there is to say of it.
     Status,
-    /// `ssh uses.ink stats`: how often its pages are read.
-    Stats,
+    /// `ssh uses.ink stats hi.md 90d`: how often its pages are read.
+    Stats(Numbers),
     /// `ssh uses.ink help`: what can be asked.
     Help,
     /// `ssh uses.ink ls notes`: what is in the folder, or in one inside it.

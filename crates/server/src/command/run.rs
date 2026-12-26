@@ -179,7 +179,7 @@ impl Run {
             tidy
         );
         // What was read while those connected finished.
-        tokio::task::block_in_place(|| web.reads.settle());
+        tokio::task::block_in_place(|| web.settle());
         tracing::info!("stopped");
         known?;
         served.or_raise(|| Error::Listen { address: self.http.listen })?;

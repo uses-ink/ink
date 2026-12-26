@@ -2,7 +2,7 @@ use std::num::NonZeroUsize;
 
 use model::Place;
 
-use super::{Ask, Denied, Scp, Verb, Wish};
+use super::{Ask, Denied, Numbers, Scp, Verb, Wish};
 use crate::ssh::scp::Target;
 
 #[test]
@@ -126,7 +126,7 @@ fn a_word_people_try_first_is_the_one_they_mean() {
         ("revert", Ask::Undo(NonZeroUsize::MIN)),
         ("undo 3", Ask::Undo(NonZeroUsize::new(3).unwrap())),
         ("log", Ask::History),
-        ("views", Ask::Stats),
+        ("views", Ask::Stats(Numbers::default())),
         ("warnings", Ask::Status),
         ("check", Ask::Status),
         ("invite", Ask::Invites),

@@ -15,7 +15,7 @@ mod style;
 mod words;
 mod wrap;
 
-pub use bars::{Bars, Chart};
+pub use bars::{Bars, Chart, Join};
 pub use columns::Columns;
 pub use failure::{Failure, Known};
 pub use guy::Guy;

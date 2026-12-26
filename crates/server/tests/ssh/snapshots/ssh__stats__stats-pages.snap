@@ -1,0 +1,10 @@
+---
+source: crates/server/tests/ssh/stats.rs
+expression: "said(&[\"stats\", part])"
+---
+
+  pages  reads in 30 days, and in the 30 days before
+    21  0  /gears/
+    15  0  /
+    11  0  /hi/
+     1  0  /b/

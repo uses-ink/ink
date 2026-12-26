@@ -56,10 +56,15 @@ impl Place {
 
 const LINK: &str = "https://news.ycombinator.com/";
 
-/// `document` is counted as a read, `empty` is not.
-#[divan::bench(args = ["empty", "document"], sample_count = 2000)]
-fn answer(bencher: Bencher<'_, '_>, dest: &'static str) {
+/// `document` is counted as a read, `empty` is not; after so many others came from a host each.
+#[divan::bench(args = [("empty", 0), ("document", 0), ("document", 2000)], sample_count = 2000)]
+fn answer(bencher: Bencher<'_, '_>, (dest, others): (&'static str, usize)) {
     let place = Place::new();
+    for other in 0..others {
+        let from = format!("https://{other}.example.org/");
+        let page = other % Place::PAGES;
+        assert!(place.as_ref().and_then(|place| place.follow(page, &from, "document")).is_some(), "it is no request");
+    }
     let ask = || place.as_ref()?.follow(0, LINK, dest);
     assert!(ask().is_some(), "there is no page to answer with");
     bencher.bench_local(ask);

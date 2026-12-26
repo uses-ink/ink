@@ -1,7 +1,9 @@
-use model::{Guess, HandleError, PathError, Visible};
+use model::{Either, Guess, HandleError, PathError, Visible};
+use strum::VariantArray as _;
 
-use super::ask::{Act, Change, Verb};
+use super::ask::{Act, Change, Part, Verb};
 use super::scp::Fetch;
+use crate::reads::Span;
 use crate::writers::WordsError;
 
 /// Why what someone asks for on a channel is not done, and what to do instead.
@@ -52,6 +54,18 @@ pub enum Denied {
     /// It says no number of changes.
     #[error("{undo} takes how many changes to undo, like {undo} 2", undo = Verb::Undo)]
     Steps,
+    /// It is about reads, and none of what is known of them.
+    #[error(
+        "{} has no {}: say a page, or {}, and a time: {}",
+        Verb::Stats,
+        Visible::line(.0),
+        Either(Part::VARIANTS),
+        Span::round().map(|(.., typed)| typed).join(" ")
+    )]
+    Stats(String),
+    /// It asks for more days than are told apart.
+    #[error("days are kept for half a year: ask in months, like {} {}", Verb::Stats, Span::year())]
+    Days,
     /// It names someone, or something, that cannot be leaving.
     #[error("{} takes your own name after it, and nothing else", Verb::Leave)]
     Leave,

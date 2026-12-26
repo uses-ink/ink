@@ -1,0 +1,10 @@
+---
+source: crates/server/tests/ssh/stats.rs
+expression: "said(&[\"stats\", part])"
+---
+
+  feed  12 follow it
+
+  12  Feedly
+
+  only services that fetch for many say how many. an app on one computer isn't counted.

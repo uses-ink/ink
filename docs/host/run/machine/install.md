@@ -36,6 +36,7 @@ does:
 - lets connections use a quarter of the memory, which is more than debian gives them on a small machine.
 - keeps logs for two weeks, installs updates by itself, and restarts the machine at 04:30 when an update needs it.
 - adds 1 GB of swap.
+- has ink wait for the clock to be set when the machine starts, for a minute and a half at most, or three minutes with chrony.
 
 it replaces `/etc/caddy/Caddyfile` and `/etc/nftables.conf`. it starts neither ink nor the firewall, because port 22 is still
 yours. you can run it again: your settings stay as they are, but give `READERS` again if you had one. to take back

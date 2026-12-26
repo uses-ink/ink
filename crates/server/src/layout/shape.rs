@@ -21,7 +21,7 @@ use super::writer::Own;
 use crate::front::{Book, Found, Served, State, Tie, Whose};
 use crate::kept::Kept;
 use crate::keys::{Account, Label};
-use crate::reads::Count;
+use crate::reads::{Aged, Count, Day, Hit, Leap, Named, Source, Uptime};
 use crate::writers::{Gone, Open, Writer};
 
 /// Where the files of one kind are.
@@ -33,6 +33,8 @@ enum Place {
     In(&'static str),
     /// One, beside all the folders.
     Root,
+    /// One, beside the folders of what can be made again.
+    Scratch,
 }
 
 /// One kind of kept file: where they are, one of them with all there may be in it, and whether a file reads as one.
@@ -66,6 +68,7 @@ impl Sort {
             Place::Own => all(Layout::new(root).writers()).into_iter().map(|own| own.join(&self.name)).collect(),
             Place::In(folder) => all(root.join(folder)),
             Place::Root => vec![root.join(&self.name)],
+            Place::Scratch => vec![Layout::new(root).scratch().join(&self.name)],
         };
         files.retain(|file| file.exists());
         files
@@ -93,8 +96,15 @@ fn sorts() -> Vec<Sort> {
                 Some(Sort::of(name, Place::Own, &gone.map(writer)))
             }
             Own::Reads => {
+                let (now, hi): (_, model::Route) = (date(2026, 12, 26).at(12, 0, 0, 0), "/hi/".parse().unwrap());
+                let host = Source::Host(Named::read("news.test").unwrap());
                 let mut count = Count::default();
-                count.note(date(2026, 12, 26), &"/hi/".parse().unwrap(), Some("news.test".to_owned()));
+                count.note(now, Hit::Read(hi.clone(), host.clone()));
+                count.note(now, Hit::Read(hi.clone(), Source::Own));
+                count.note(now, Hit::Lost(hi.clone(), host));
+                count.note(now, Hit::Lost(hi.clone(), Source::Own));
+                count.note(now, Hit::Lost(hi, Source::Unsaid));
+                count.note(now, Hit::Feed("Feedly".parse().unwrap(), 12));
                 Some(Sort::of(name, Place::Own, &[count]))
             }
             Own::Domain => {
@@ -127,10 +137,13 @@ fn sorts() -> Vec<Sort> {
                     ties.map(|tie| Book { next: Some(tie.clone()), tie: Some(tie), served: served.clone() }).collect();
                 Some(Sort::of(name, Place::Own, &books))
             }
-            // What they sent, as they sent it, and git's own.
-            Own::Folder | Own::Aside | Own::Repo => None,
+            // What nobody could read, what they sent, as they sent it, and git's own.
+            Own::Unread | Own::Folder | Own::Aside | Own::Repo => None,
         }
     };
+    let up = Uptime { boot: serde_json::from_str("\"a\"").unwrap(), seconds: 60 };
+    let leap = Leap { day: Day(date(2027, 12, 26)), ran: 60, at: up };
+    let seen = [None, Some(leap)].map(|leap| Aged { day: Some(Day(date(2026, 12, 26))), leap });
     let mut sorts: Vec<_> = Own::VARIANTS.iter().copied().filter_map(own).collect();
     let account = Account { handle: wren, key };
     let label = |used| Label { name: "laptop".parse().unwrap(), used };
@@ -138,6 +151,7 @@ fn sorts() -> Vec<Sort> {
         Sort::of("secret", Place::Root, &[Secret::new([7; 32])]),
         // A start makes it again, and reads the one that is there first.
         Sort::of("ahead", Place::In("scratch/ahead"), &[at]),
+        Sort::of("aged", Place::Scratch, &seen),
         Sort::of("keys", Place::In("keys"), &[account]),
         Sort::of("labels", Place::In("labels"), &[label(Some(at)), label(None)]),
         Sort::of("names", Place::In("names"), &[Whose(robin.clone())]),

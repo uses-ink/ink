@@ -1,0 +1,14 @@
+---
+source: crates/server/tests/ssh/stats.rs
+expression: "said(&[\"stats\", part])"
+---
+
+  from  reads in 30 days, and in the 30 days before
+    10  0  news.test
+     6  0  google.com
+     1  0  lobste.rs
+     1  0  your own pages
+    30  0  not said
+
+  not said: typed, or out of a mail, an app or a private page
+  a site has a name here from its second visit on

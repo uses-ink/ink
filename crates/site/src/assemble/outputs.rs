@@ -46,9 +46,6 @@ impl From<Refused> for Problem {
 impl Outputs {
     /// The longest file name common file systems take, in bytes.
     const LONGEST: usize = 255;
-    /// The longest path of a file on the site, in bytes: half of what Linux takes, so the other half is left
-    /// for where the site is put.
-    const PATH: usize = 2048;
 
     /// A site holding only what ink itself writes.
     pub fn new() -> Self {
@@ -90,7 +87,7 @@ impl Outputs {
     }
 
     fn long(file: &Path) -> bool {
-        file.as_str().len() >= Self::PATH || file.parts().any(|part| part.len() > Self::LONGEST)
+        file.as_str().len() >= Route::LONGEST || file.parts().any(|part| part.len() > Self::LONGEST)
     }
 
     /// What is where a file needs a folder.

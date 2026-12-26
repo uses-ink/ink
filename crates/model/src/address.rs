@@ -6,7 +6,7 @@ use std::str::FromStr;
 use percent_encoding::percent_decode_str;
 use url::{Host, Url};
 
-use crate::{Anchor, Handle, Path, Place, Route};
+use crate::{Anchor, Path, Place, Route};
 pub use absolute::Absolute;
 
 /// Where a site lives: a scheme and a host, no path: `https://wren.uses.ink`.
@@ -128,24 +128,6 @@ impl Address {
         Host::parse(text.strip_suffix('.').unwrap_or(text)).ok()
     }
 
-    /// The handle in a host name a browser asks for, when this is the domain sites live under.
-    #[must_use]
-    pub fn handle(&self, host: &str) -> Option<Handle> {
-        let Host::Domain(name) = Self::host(host)? else { return None };
-        let (handle, under) = name.split_once('.')?;
-        // Asked on every request: the name is read once, not put together again to be compared.
-        (self.0.domain()? == under).then(|| handle.parse().ok())?
-    }
-
-    /// The address of a writer's site, when this is the domain sites live under; `None` when it is a bare number,
-    /// which has no names under it.
-    #[must_use]
-    pub fn under(&self, handle: &Handle) -> Option<Self> {
-        let mut url = self.0.clone();
-        url.set_host(Some(&format!("{handle}.{}", self.0.domain()?))).ok()?;
-        Some(Self(url))
-    }
-
     /// The absolute URL of a route on this site.
     #[must_use]
     pub fn at(&self, route: &Route) -> Absolute {
@@ -225,5 +207,6 @@ impl fmt::Display for Address {
     }
 }
 
+mod own;
 #[cfg(test)]
 mod tests;

@@ -43,7 +43,7 @@ pub fn command(line: &[u8]) -> Command {
         Ask::No(why) => command.refusal = Some(why.to_string()),
         Ask::Visit
         | Ask::Status
-        | Ask::Stats
+        | Ask::Stats(_)
         | Ask::Settings
         | Ask::Help
         | Ask::Undo(_)

@@ -9,6 +9,7 @@ use super::Talk;
 use super::say::{End, Say};
 use crate::front::{Book, State, Tie};
 use crate::press::{Desk, Tell, Told};
+use crate::reads::{Over, Span};
 use crate::ssh::ask::Verb;
 use crate::writers::Invite;
 
@@ -18,12 +19,11 @@ impl Talk {
         let (page, live) = self.stands(desk).await;
         let mut asks = Vec::new();
         // Not worth a failure here: `stats` says what is wrong.
-        if let Ok((count, today)) = block_in_place(|| self.press.reads(&desk.handle)) {
-            let days = count.days(today);
-            let lately: u64 = days.iter().sum();
-            if lately > 0 {
-                let bars = Tone::Note.say(Bars(&days).to_string());
-                asks.push(Say::ask(Verb::Stats, &[], Line::from(bars).and("  ").and(Self::reads(lately))));
+        if let Some((count, now)) = self.count(desk) {
+            let over = Over { count: &count, span: Span::default(), now };
+            if over.all().now > 0 {
+                let bars = Tone::Note.say(Bars(&over.bars().counts()).to_string());
+                asks.push(Say::ask(Verb::Stats, &[], Line::from(bars).and("  ").and(Self::total(&over))));
             }
         }
         // An empty folder too may have been a mistake.
