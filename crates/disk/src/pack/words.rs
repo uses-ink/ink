@@ -75,11 +75,18 @@ impl Pack {
         let both = |page: &Worded, read: fn(&Wording) -> &str| {
             [read(&page.head), page.body.as_ref().map_or("", |body| read(body))].concat()
         };
+        // Whoever holds on to the last site sees what is the same without a hash of it.
+        let last = self.last.as_ref().and_then(|last| last.findable.as_ref());
+        let same = |route: &Route, page: &Worded| last.is_some_and(|last| last.pages.get(route) == Some(page));
         let mut catalog = Catalog::default();
         let mut new = Vec::new();
         for (route, page) in pages {
-            let hash = Hash::of([both(page, Wording::plain), both(page, Wording::typed)].concat().as_bytes());
-            let there = known.texts.get(route).filter(|text| text.hash == hash);
+            let there = known.texts.get(route);
+            let hash = match there.filter(|_| same(route, page)) {
+                Some(text) => text.hash,
+                None => Hash::of([both(page, Wording::plain), both(page, Wording::typed)].concat().as_bytes()),
+            };
+            let there = there.filter(|text| text.hash == hash);
             let (plain, typed) = there.map(|text| (text.plain, text.typed)).unwrap_or_default();
             catalog.texts.insert(route.clone(), Text { titled: page.titled.clone(), hash, plain, typed });
             if there.is_none() {
