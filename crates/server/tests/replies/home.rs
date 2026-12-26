@@ -65,10 +65,10 @@ fn a_server_whose_own_site_cannot_be_built_says_so_and_serves_all_others() {
 fn who_waits_for_a_page_whose_builder_hangs_is_answered_after_the_limit() {
     let folder = tempfile::tempdir().unwrap();
     let _writing = writing(&folder);
-    let mut running = Running::start(&folder, &["--build.time", "1s"]);
+    let mut running = Running::start(&folder, &["--build.time", "2s"]);
     let asked = ask(&running, "/");
     let said = running.hear("own pages");
-    assert!(said.contains("ERROR") && said.contains("more than 1 seconds"), "{said}");
+    assert!(said.contains("ERROR") && said.contains("more than 2 seconds"), "{said}");
     let page = answer(asked);
     assert!(page.starts_with("HTTP/1.1 503") && page.contains("\r\nretry-after: 10\r\n"), "{page}");
 }
