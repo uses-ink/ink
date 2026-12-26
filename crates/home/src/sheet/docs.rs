@@ -23,6 +23,9 @@ unspliced::css! {
     }
 
     .text { min-width: 0; }
+    /* The look of the text draws its own line, for pages that have no crayon. */
+    :is(.text, .index) article h1::after { content: none; }
+    .streak { display: block; width: 5rem; height: 0.5 em; margin-top: (gap::HAIR); }
     /* A line of words is as long as one reads well, and what is typed has all the room there is. */
     .text article > :not(pre, .wide, blockquote:has(> pre)), .index article { max-width: 35rem; }
     .text pre { white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -6,6 +6,7 @@ use unspliced::{Render, html};
 
 use crate::Home;
 use crate::docs::menu::{Group, Menu};
+use crate::generated::drawing;
 use crate::preview::Previews;
 use crate::sheet::class;
 use crate::shell::{MAIN, Shell};
@@ -69,6 +70,11 @@ impl Docs {
         }
     }
 
+    /// What a page is called, with a crayon run under it.
+    fn title(title: &str) -> impl Render {
+        html! { h1 { (title) (drawing::WORDS.stretched(class::STREAK)) } }
+    }
+
     /// The first page of all, which shows the groups.
     fn index(site: &Site, section: &Section, groups: &[Group<'_>], card: Option<Route>) -> String {
         let topics = Self::topics(
@@ -80,7 +86,7 @@ impl Docs {
         let body = html! {
             main.class::INDEX id=(MAIN) {
                 article {
-                    h1 { (section.title.as_str()) }
+                    (Self::title(section.title.as_str()))
                     @if let Some(intro) = &section.intro { (Body::new(intro, site, section.look, Scope::Main)) }
                 }
                 (topics)
@@ -99,7 +105,7 @@ impl Docs {
         );
         let text = html! {
             article {
-                h1 { (group.title()) }
+                (Self::title(group.title()))
                 @if let Some(intro) = &section.intro { (Body::new(intro, menu.site, section.look, Scope::Main)) }
             }
             (topics)
@@ -110,7 +116,7 @@ impl Docs {
     fn page(menu: &Menu<'_>, page: &Writing, [before, after]: [Option<&&Writing>; 2], card: Option<Route>) -> String {
         let text = html! {
             article {
-                h1 { (page.title.as_str()) }
+                (Self::title(page.title.as_str()))
                 (Body::new(&page.doc, menu.site, page.look, Scope::Main))
             }
             nav.class::STEPS aria-label="before and after" {
