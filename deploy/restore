@@ -58,7 +58,7 @@ for path in $ink $caddy $domains $settings; do
 done
 
 rm -rf $next $caddy.restoring $domains.restoring $settings.restoring
-mkdir -p $caddy $(dirname $domains) $(dirname $settings)
+mkdir -p $caddy "$(dirname $domains)" "$(dirname $settings)"
 restic --no-cache dump "$RESTORE" $settings >$settings.restoring
 chmod 644 $settings.restoring
 # What the settings are now stays beside, and nothing that is there already is written over.
