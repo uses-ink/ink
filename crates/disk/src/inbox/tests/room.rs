@@ -37,3 +37,12 @@ fn what_is_refused_for_want_of_room_leaves_no_folder_behind() {
     desk.inbox.folders(&path("a/b/c/d/e/f")).unwrap();
     assert_eq!(desk.held(), (6, 0));
 }
+
+#[test]
+fn nothing_written_far_on_counts_nothing() {
+    let desk = Desk::new();
+    let mut draft = desk.inbox.draft(&path("a.md")).unwrap();
+    draft.write(3, b"").unwrap();
+    draft.keep().unwrap();
+    assert_eq!(desk.held(), (1, 0));
+}

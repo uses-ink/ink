@@ -107,6 +107,10 @@ impl Draft {
     /// # Errors
     /// When the file or the folder would hold more than it may.
     pub fn write(&mut self, offset: u64, bytes: &[u8]) -> exn::Result<(), Error> {
+        // As on any disk, nothing written far on makes nothing longer.
+        if bytes.is_empty() {
+            return Ok(());
+        }
         self.grow(offset.saturating_add(bytes.len() as u64))?;
         self.file.write_all_at(bytes, offset).or_raise(|| self.failed())
     }
