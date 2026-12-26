@@ -105,9 +105,13 @@ pub enum Step<'a> {
 }
 
 impl Step<'_> {
+    /// Ctrl-L, which is answered as another size is, at the size before: it is not sent, or the two could not be told
+    /// apart.
+    const REDRAW: u8 = 0x0c;
+
     /// What the terminal sends.
     pub fn bytes(&self) -> Option<Vec<u8>> {
-        Some(match self {
+        let mut bytes = match self {
             Self::Press(keys) => {
                 keys.iter().take(16).map(|&at| KEYS[usize::from(at) % KEYS.len()]).collect::<String>().into_bytes()
             }
@@ -118,7 +122,9 @@ impl Step<'_> {
                 format!("\x1b[<{button};{};{}M", u16::from(x) + 1, u16::from(y) + 1).into_bytes()
             }
             Self::Resize(..) | Self::Send(..) => return None,
-        })
+        };
+        bytes.retain(|&byte| byte != Self::REDRAW);
+        Some(bytes)
     }
 
     pub fn size(&self) -> Option<(u32, u32)> {

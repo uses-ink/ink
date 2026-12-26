@@ -9,6 +9,8 @@ use russh::{Channel, ChannelMsg};
 /// What clears a screen, and what ends a frame.
 const CLEARS: &[u8] = b"\x1b[2J";
 const ENDS: &[u8] = b"\x1b[?2026l";
+/// What goes over to the second screen of a terminal.
+const ALTERNATE: &[u8] = b"\x1b[?1049h";
 
 pub struct Screen {
     seen: vt100::Parser,
@@ -21,14 +23,24 @@ pub struct Screen {
 impl Screen {
     pub fn new(columns: u32, rows: u32) -> Self {
         let size = Self::fit(columns, rows);
-        let [rows_, columns_] = [size.1, size.0].map(|count| NonZeroU16::new(count).unwrap_or(NonZeroU16::MIN));
-        Self { seen: vt100::Parser::new(rows_, columns_, 0), all: Vec::new(), next: size }
+        Self { seen: Self::sized(size), all: Vec::new(), next: size }
     }
 
     /// A visit uses no more than this of any screen.
     fn fit(columns: u32, rows: u32) -> (u16, u16) {
         let within = |count: u32, most: u16| u16::try_from(count).map_or(most, |count| count.min(most));
         (within(columns, 240), within(rows, 100))
+    }
+
+    /// `vt100` panics on a screen of less than this each way, so a model is never smaller, and one that is this small
+    /// is not looked at for long rows.
+    const LEAST: u16 = 2;
+
+    /// A model of a screen of this size.
+    fn sized((columns, rows): (u16, u16)) -> vt100::Parser {
+        let [rows, columns] =
+            [rows, columns].map(|count| NonZeroU16::new(count.max(Self::LEAST)).unwrap_or(NonZeroU16::MIN));
+        vt100::Parser::new(rows, columns, 0)
     }
 
     /// A height that is not this one, to a visit too.
@@ -61,10 +73,12 @@ impl Screen {
                     came.extend_from_slice(&bytes);
                     if let Some(at) = painted(&came) {
                         self.take(&came[..at]);
-                        let (columns, rows) = self.next;
-                        let [rows, columns] =
-                            [rows, columns].map(|count| NonZeroU16::new(count).unwrap_or(NonZeroU16::MIN));
-                        self.seen.screen_mut().set_size(rows, columns);
+                        // A new one: all of it is painted anew, and one that is resized keeps marks of the rows it had.
+                        let alternate = self.seen.screen().alternate_screen();
+                        self.seen = Self::sized(self.next);
+                        if alternate {
+                            self.seen.process(ALTERNATE);
+                        }
                         self.take(&came[at..]);
                         return true;
                     }
@@ -84,7 +98,7 @@ impl Screen {
         let screen = self.seen.screen();
         let (rows, columns) = screen.size();
         let (rows, columns) = (rows.get(), columns.get());
-        if screen.alternate_screen() && columns > 1 && self.next.0 > 1 && self.next.1 > 1 {
+        if screen.alternate_screen() && columns > Self::LEAST && self.next.0 > Self::LEAST && self.next.1 > 1 {
             let wrapped = (0..rows).find(|&row| screen.row_wrapped(row));
             assert!(wrapped.is_none(), "row {wrapped:?} is wider than {columns}:\n{}", screen.contents());
         }
