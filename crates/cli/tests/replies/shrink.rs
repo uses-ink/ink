@@ -105,15 +105,18 @@ fn it_stops_at_its_memory_and_says_what_is_no_fault_of_a_picture() {
     let (mut few, mut enough) = (3_000_000, 1_000_000_000);
     let ended = run(few);
     assert!(!ended.status.success() && threadless(&ended), "not even its threads fit: {ended:?}");
+    // The run that just fits is the one looked at: another with the same bytes can miss by a page.
+    let mut fits = run(enough);
     while enough - few > 1 << 16 {
         let half = u64::midpoint(few, enough);
-        if threadless(&run(half)) {
+        let ended = run(half);
+        if threadless(&ended) {
             few = half;
         } else {
-            enough = half;
+            (enough, fits) = (half, ended);
         }
     }
-    let broke = run(enough).status;
+    let broke = fits.status;
     assert!(!broke.success() && broke.code() != Some(3), "{broke} with {enough} bytes, where the threads just fit");
     std::fs::rename(place.path().join("notes"), place.path().join("gone")).unwrap();
     let lost = shrink(&place, &batch, "1000000000B");
