@@ -35,7 +35,10 @@ fn shrink(place: &Place, batch: &Batch, memory: &str) -> Output {
     ink.env("RAYON_NUM_THREADS", "2");
     let mut child = ink.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
     let mut to = child.stdin.take().unwrap();
-    writeln!(to, "{}", serde_json::to_string(batch).unwrap()).unwrap();
+    // One that stops before it asks for its order leaves nobody to read it.
+    if let Err(error) = writeln!(to, "{}", serde_json::to_string(batch).unwrap()) {
+        assert_eq!(error.kind(), std::io::ErrorKind::BrokenPipe);
+    }
     // It ends with whoever asked, so that is there until it did.
     let ended = child.wait_with_output().unwrap();
     drop(to);
@@ -90,11 +93,28 @@ fn one_noted_as_unread_is_left_out() {
 fn it_stops_at_its_memory_and_says_what_is_no_fault_of_a_picture() {
     let (place, file) = place();
     let batch = Batch::Make(vec![want(file)]);
-    let broke = shrink(&place, &batch, "8000000B").status;
-    assert!(!broke.success() && broke.code() != Some(3), "{broke}");
-    let few = shrink(&place, &batch, "3000000B");
-    assert_eq!(few.status.code(), Some(3), "not even its threads fit");
-    assert!(String::from_utf8_lossy(&few.stderr).contains("error[cli.threads]"));
+    let run = |memory: u64| shrink(&place, &batch, &format!("{memory}B"));
+    // The thread that watches for the one who asked comes first, and where that does not fit it panics: a server reads that
+    // as too much memory, which it is. ink says where it gave up and nothing else.
+    let threadless = |ended: &Output| {
+        let said = String::from_utf8_lossy(&ended.stderr);
+        ["error[cli.threads]", "library/std/src/thread/"].iter().any(|none| said.contains(none))
+    };
+    // Less than the stacks of its two threads, then enough for anything. How much the threads take differs from one
+    // system and allocator to another, so the least that holds them is looked for.
+    let (mut few, mut enough) = (3_000_000, 1_000_000_000);
+    let ended = run(few);
+    assert!(!ended.status.success() && threadless(&ended), "not even its threads fit: {ended:?}");
+    while enough - few > 1 << 16 {
+        let half = u64::midpoint(few, enough);
+        if threadless(&run(half)) {
+            few = half;
+        } else {
+            enough = half;
+        }
+    }
+    let broke = run(enough).status;
+    assert!(!broke.success() && broke.code() != Some(3), "{broke} with {enough} bytes, where the threads just fit");
     std::fs::rename(place.path().join("notes"), place.path().join("gone")).unwrap();
     let lost = shrink(&place, &batch, "1000000000B");
     assert_eq!(lost.status.code(), Some(3));

@@ -5,7 +5,10 @@ mod dir;
 mod error;
 mod folder;
 mod fresh;
+// A writer's folder and the pages of a server, which runs on unix.
+#[cfg(unix)]
 mod inbox;
+#[cfg(unix)]
 mod pack;
 mod refusal;
 mod tally;
@@ -16,7 +19,9 @@ pub use dir::{Dir, Squeeze};
 pub use error::Error;
 pub use folder::Folder;
 pub use fresh::Fresh;
+#[cfg(unix)]
 pub use inbox::{Draft, Found, Held, Hold, Inbox, Places, Room, Step, Still};
+#[cfg(unix)]
 pub use pack::{Boot, Item, Pack, Published, Sight, Span, Stretch};
 pub use refusal::Refusal;
 pub use tally::Tally;

@@ -17,6 +17,34 @@ fn a_site_left_aside_by_a_crash_is_live_again_before_anything_can_fail() {
 }
 
 #[test]
+fn a_file_of_somebodys_in_a_site_left_aside_loses_nothing_of_it() {
+    let (_temp, root) = scratch();
+    let dir = Dir::new(&root, root.with_file_name("notes"), CHEAP);
+    dir.take(&site()).unwrap();
+    let old = root.with_file_name(".public.old");
+    std::fs::rename(&root, &old).unwrap();
+    // As a system or a person may leave one in a folder.
+    std::fs::write(old.join("mine"), "x").unwrap();
+    assert!(matches!(&*dir.take(&site()).unwrap_err(), Error::Foreign { .. }));
+    assert!(root.join("index.html").is_file() && root.join("mine").is_file());
+}
+
+#[test]
+fn a_folder_with_a_file_of_somebodys_is_not_cleared_of_any() {
+    let (_temp, root) = scratch();
+    let dir = Dir::new(&root, root.with_file_name("notes"), CHEAP);
+    dir.take(&site()).unwrap();
+    let old = root.with_file_name(".public.old");
+    std::fs::create_dir(&old).unwrap();
+    for name in [".ink-site", "index.html"] {
+        std::fs::copy(root.join(name), old.join(name)).unwrap();
+    }
+    std::fs::write(old.join("mine"), "x").unwrap();
+    assert!(matches!(&*dir.take(&site()).unwrap_err(), Error::Foreign { .. }));
+    assert!(old.join("index.html").is_file() && old.join(".ink-site").is_file() && old.join("mine").is_file());
+}
+
+#[test]
 fn a_build_stopped_halfway_is_in_no_ones_way() {
     let (temp, root) = scratch();
     let dir = Dir::new(&root, root.with_file_name("notes"), CHEAP);

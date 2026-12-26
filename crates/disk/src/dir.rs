@@ -119,7 +119,8 @@ impl Dir {
             exn::bail!(Error::Link { path: self.root.clone() });
         }
         // A build stopped halfway through a two-step swap left the live site there.
-        if !root.exists() && old.exists() && Held::at(&old)?.is_ok() {
+        // With a file of somebody's put beside it too: it is still the live site, and the build then names the file.
+        if !root.exists() && (old.join(Mark::NAME).is_file() || old.exists() && Held::at(&old)?.is_ok()) {
             std::fs::rename(&old, &root).or_raise(|| Error::Write { path: root.clone() })?;
         }
         let held = Held::at(&root)?.map_err(|file| Error::Foreign { path: self.root.clone(), file })?;

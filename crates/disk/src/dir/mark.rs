@@ -99,6 +99,12 @@ impl Mark {
         Self { about: About::Folder, files, squeeze: None }
     }
 
+    /// A path as the system tells paths apart. A mac and windows take `Pics` and `pics` for one folder, which then has
+    /// the name of whichever was made first.
+    fn folded(path: &str) -> String {
+        if cfg!(any(target_os = "macos", windows)) { path.to_lowercase() } else { path.to_owned() }
+    }
+
     /// Whether ink wrote the file at this path there, a compressed copy or the mark itself.
     pub fn wrote(&self) -> impl Fn(&str) -> bool + use<> {
         let copies = |file: &Path, media: Media| {
@@ -106,9 +112,11 @@ impl Mark {
             Codec::of(media).iter().map(|codec| codec.copy(file).to_string()).chain(past).collect::<Vec<_>>()
         };
         let files = self.files.iter().map(|(route, entry)| (route.output(), entry.media));
-        let known: BTreeSet<String> =
-            files.flat_map(|(file, media)| copies(&file, media).into_iter().chain([file.to_string()])).collect();
-        move |path| path == Self::NAME || path == Self::NEXT || known.contains(path)
+        let known: BTreeSet<String> = files
+            .flat_map(|(file, media)| copies(&file, media).into_iter().chain([file.to_string()]))
+            .map(|file| Self::folded(&file))
+            .collect();
+        move |path| path == Self::NAME || path == Self::NEXT || known.contains(&Self::folded(path))
     }
 }
 
@@ -133,6 +141,13 @@ mod tests {
         let wrote = mark.wrote();
         assert!(["index.html", "index.html.br", "index.html.zst", "my pics/1", Mark::NAME].into_iter().all(&wrote));
         assert!(!["index.html.xz", "my pics", "/", ""].into_iter().any(wrote));
+    }
+
+    #[test]
+    fn a_name_in_other_case_is_ours_only_where_the_system_takes_it_for_the_same() {
+        let entry = Entry { media: Media::Html, keep: Keep::Ask, hash: Hash::of(b"x"), copies: 0 };
+        let mark = Mark::new([(Route::home(), entry)].into());
+        assert_eq!(mark.wrote()("Index.html"), cfg!(any(target_os = "macos", windows)));
     }
 
     #[test]

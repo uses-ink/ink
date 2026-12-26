@@ -1,12 +1,15 @@
 use std::io::BufRead as _;
 
 use clap::Args;
+use disk::Folder;
 use exn::ResultExt;
-use model::{Batch, Size};
+use model::{Batch, Card, Size};
+use site::{Cards, Scan};
+use store::{Disk, Shelf};
 
-use super::Source;
 use super::allowed::Allowed;
-use crate::confine::{self, Reach, Walls};
+use crate::command::source::Source;
+use crate::confine::{Reach, Walls};
 use crate::error::Error;
 
 /// Does the one [`Batch`] stdin has, and puts what it makes in the cache.
@@ -32,7 +35,7 @@ impl Shrink {
 
     pub fn run(mut self) -> exn::Result<(), Error> {
         self.allowed.hold(&mut self.source);
-        confine::memory(self.max_memory, self.max_memory)?;
+        super::memory(self.max_memory, self.max_memory)?;
         // Threads start as the one that starts them is. One that is confined may not ask any more.
         rustix::process::nice(Self::LAST).map_err(std::io::Error::from).or_raise(|| Error::Shrink)?;
         let root = self.source.keep.root()?;
@@ -45,5 +48,36 @@ impl Shrink {
         let kept = self.source.keep.open()?;
         self.source.shrink(&batch, self.together, &kept)?;
         self.source.keep.swept(&kept, 0).map_or(Ok(()), Err)
+    }
+}
+
+impl Source {
+    /// Has what waits for some of the folder's files put into the cache, or one noted as impossible: at most `together` bytes
+    /// of pictures at once.
+    fn shrink(&self, batch: &Batch, together: Size, kept: &Shelf<Disk>) -> exn::Result<(), Error> {
+        let shrink = site::Shrink { together: together.0, ..self.shrink.clone() };
+        let wants = match batch {
+            Batch::Make(wants) => wants.as_slice(),
+            Batch::Refuse(want) => std::slice::from_ref(want),
+        };
+        let cards: Vec<Card> = wants.iter().filter_map(|want| want.card.clone()).collect();
+        let files = wants.iter().filter(|want| want.card.is_none()).map(|want| &want.file);
+        let tree = Folder::new(&self.folder).some(files, Scan::new(self.limits)).or_raise(|| Error::Shrink)?;
+        let pictures: Vec<_> = tree.iter().map(|(_, blob)| blob.clone()).collect();
+        match batch {
+            Batch::Make(_) => {
+                Cards::make(&cards, kept);
+                shrink.make(&pictures, kept);
+            }
+            Batch::Refuse(_) => {
+                for card in &cards {
+                    Cards::refuse(card, kept);
+                }
+                for picture in &pictures {
+                    shrink.refuse(picture, kept);
+                }
+            }
+        }
+        Ok(())
     }
 }

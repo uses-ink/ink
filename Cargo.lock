@@ -2873,7 +2873,7 @@ dependencies = [
 
 [[package]]
 name = "ink-card"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "bytemuck",
  "icu_properties",
@@ -2890,7 +2890,7 @@ dependencies = [
 
 [[package]]
 name = "ink-cli"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "anstream",
  "axum",
@@ -2921,6 +2921,7 @@ dependencies = [
  "notify",
  "rayon",
  "rustix",
+ "same-file",
  "seccompiler",
  "serde",
  "serde_json",
@@ -2934,7 +2935,7 @@ dependencies = [
 
 [[package]]
 name = "ink-disk"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "camino",
  "cap-std",
@@ -2991,7 +2992,7 @@ dependencies = [
 
 [[package]]
 name = "ink-git"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "camino",
  "exn",
@@ -3018,7 +3019,7 @@ dependencies = [
 
 [[package]]
 name = "ink-harness"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "camino",
  "datatest-stable",
@@ -3045,7 +3046,7 @@ dependencies = [
 
 [[package]]
 name = "ink-home"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "exn",
  "include_dir",
@@ -3067,7 +3068,7 @@ dependencies = [
 
 [[package]]
 name = "ink-import"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "ink-model",
  "ink-site",
@@ -3083,7 +3084,7 @@ dependencies = [
 
 [[package]]
 name = "ink-look"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "ink-model",
  "strum",
@@ -3092,7 +3093,7 @@ dependencies = [
 
 [[package]]
 name = "ink-math"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "codex",
  "divan",
@@ -3109,7 +3110,7 @@ dependencies = [
 
 [[package]]
 name = "ink-model"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "blake3",
  "camino",
@@ -3136,7 +3137,7 @@ dependencies = [
 
 [[package]]
 name = "ink-rsync"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "bitflags 2.13.2",
  "camino",
@@ -3160,7 +3161,7 @@ dependencies = [
 
 [[package]]
 name = "ink-server"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "anstream",
  "axum",
@@ -3215,7 +3216,7 @@ dependencies = [
 
 [[package]]
 name = "ink-show"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "annotate-snippets",
  "anstream",
@@ -3233,7 +3234,7 @@ dependencies = [
 
 [[package]]
 name = "ink-site"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
  "bytes",
@@ -3287,7 +3288,7 @@ dependencies = [
 
 [[package]]
 name = "ink-store"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "blake3",
  "camino",
@@ -3300,7 +3301,7 @@ dependencies = [
 
 [[package]]
 name = "ink-tui"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "ansi-to-tui",
  "anstyle",

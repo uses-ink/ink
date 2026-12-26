@@ -3,13 +3,13 @@ mod tests;
 
 use std::collections::BTreeSet;
 use std::io;
-use std::os::unix::fs::MetadataExt;
 use std::path::{Component, Path, PathBuf};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::time::Duration;
 
 use notify::event::{AccessKind, AccessMode, CreateKind, ModifyKind, RenameMode};
 use notify::{Event, EventKind, EventKindMask, RecommendedWatcher, RecursiveMode, Watcher as _};
+use same_file::Handle;
 use tokio::time::Instant;
 
 /// A folder being watched. Changes queue from the moment it is made, so one that comes while a build runs
@@ -19,8 +19,8 @@ pub struct Watch {
     send: Sender<Result<Step, io::Error>>,
     watcher: RecommendedWatcher,
     root: PathBuf,
-    /// The device and inode being watched: a folder moved away and made again is another one.
-    seen: Option<(u64, u64)>,
+    /// The folder being watched, held open: one moved away and made again is another one.
+    seen: Option<Handle>,
     settle: Duration,
 }
 
@@ -203,7 +203,7 @@ impl Watch {
         }
     }
 
-    fn identity(root: &Path) -> Option<(u64, u64)> {
-        root.metadata().ok().map(|found| (found.dev(), found.ino()))
+    fn identity(root: &Path) -> Option<Handle> {
+        Handle::from_path(root).ok()
     }
 }

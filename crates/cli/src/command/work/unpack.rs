@@ -6,7 +6,7 @@ use exn::ResultExt;
 use gix_hash::ObjectId;
 use model::Size;
 
-use crate::confine::{self, Reach, Walls};
+use crate::confine::{Reach, Walls};
 use crate::error::Error;
 
 /// Reads a pack from stdin, and says on stdout what the commit it brings holds.
@@ -37,7 +37,7 @@ pub struct Unpack {
 
 impl Unpack {
     pub fn run(self) -> exn::Result<(), Error> {
-        confine::memory(self.max_memory, self.max_memory)?;
+        super::memory(self.max_memory, self.max_memory)?;
         self.walls.enter(&Reach { read: vec![self.objects.clone()], write: vec![self.incoming.clone()] })?;
         self.walls.alone()?;
         let unpack = git::Unpack {

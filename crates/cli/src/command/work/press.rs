@@ -11,10 +11,9 @@ use show::{Screen, Shown, grid};
 use site::Cache;
 use store::{Disk, Shelf};
 
-use super::Source;
 use super::allowed::Allowed;
-use super::source::Asked;
-use crate::confine::{self, Reach, Walls};
+use crate::command::source::{Asked, Source};
+use crate::confine::{Reach, Walls};
 use crate::error::Error;
 use crate::{Failure, reply};
 
@@ -66,7 +65,7 @@ pub struct Press {
 impl Press {
     pub fn run(mut self) -> exn::Result<(), Error> {
         self.allowed.hold(&mut self.source);
-        confine::memory(self.memory.unwrap_or(self.max_memory), self.max_memory)?;
+        super::memory(self.memory.unwrap_or(self.max_memory), self.max_memory)?;
         let write = vec![self.source.keep.root()?, self.site.clone()];
         for path in &write {
             std::fs::create_dir_all(path).or_raise(|| Error::Folder { path: path.clone() })?;

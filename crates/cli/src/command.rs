@@ -1,4 +1,3 @@
-mod allowed;
 mod build;
 mod check;
 mod completions;
@@ -7,12 +6,11 @@ mod import;
 mod keep;
 mod man;
 mod new;
-mod press;
 mod serve;
 mod shipped;
-mod shrink;
 mod source;
-mod unpack;
+// All that only a server asks for, and needs unix for, is in here.
+#[cfg(unix)]
 mod work;
 
 use std::process::ExitCode;
@@ -20,13 +18,12 @@ use std::process::ExitCode;
 use camino::Utf8PathBuf;
 use clap::builder::{NonEmptyStringValueParser, TypedValueParser};
 use clap::{Parser, Subcommand};
-use model::Blame;
-use rustix::event::{PollFd, PollFlags, poll};
-use rustix::io::Errno;
 
 use crate::Failure;
 use crate::error::Error;
+pub use shipped::ship;
 use source::Source;
+#[cfg(unix)]
 pub use work::Work;
 
 /// A little website for your words: a folder of markdown becomes a site.
@@ -64,6 +61,7 @@ enum Command {
     /// Print the manual page, or write one for each command into a folder.
     #[command(hide = true, after_help = Ink::EXITS)]
     Man(man::Man),
+    #[cfg(unix)]
     #[command(flatten)]
     Work(Work),
 }
@@ -95,6 +93,7 @@ impl Ink {
             Command::Explain(command) => command.run(),
             Command::Completions(command) => command.run(),
             Command::Man(command) => command.run(),
+            #[cfg(unix)]
             Command::Work(work) => work.run(),
         }
     }
@@ -103,16 +102,4 @@ impl Ink {
 /// A folder as an argument names it: an empty name is none, and is a mistake in the command.
 fn folder() -> impl TypedValueParser<Value = Utf8PathBuf> {
     NonEmptyStringValueParser::new().map(Utf8PathBuf::from)
-}
-
-/// Ends this process with stdin, wherever it is, for whoever asked is gone then: a site is put in place in one step, and so
-/// is each thing in the cache.
-fn tether() {
-    std::thread::spawn(|| {
-        let stdin = std::io::stdin();
-        // Asked for nothing, it wakes only when the other end is closed.
-        let mut end = [PollFd::new(&stdin, PollFlags::empty())];
-        while let Ok(0) | Err(Errno::INTR) = poll(&mut end, None) {}
-        std::process::exit(Blame::Machine.exit().into());
-    });
 }

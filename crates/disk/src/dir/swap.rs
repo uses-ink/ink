@@ -22,15 +22,22 @@ impl Dir {
         }
     }
 
-    /// The folder the output is in, locked until the handle is dropped, so two builds write one after the
-    /// other. The lock is on the folder itself and leaves no file behind.
+    /// What a build holds until the handle is dropped, so two builds write one after the other: the folder the
+    /// output is in, which leaves no file behind, or on windows, which locks no folder, a file in it.
     pub(super) fn lock(root: &Utf8Path) -> exn::Result<File, Error> {
         let place = || Error::Place { path: root.to_string() };
         let parent = root.parent().ok_or_else(place)?;
         let failed = || Error::Write { path: parent.to_owned() };
         std::fs::create_dir_all(parent).or_raise(failed)?;
-        let folder = File::open(parent).or_raise(failed)?;
-        folder.lock().or_raise(failed)?;
-        Ok(folder)
+        let held = if cfg!(windows) {
+            let name = root.file_name().ok_or_else(place)?;
+            let file = root.with_file_name(format!(".{name}.lock"));
+            File::options().create(true).truncate(false).write(true).open(file)
+        } else {
+            File::open(parent)
+        };
+        let held = held.or_raise(failed)?;
+        held.lock().or_raise(failed)?;
+        Ok(held)
     }
 }

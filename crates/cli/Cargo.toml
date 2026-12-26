@@ -1,11 +1,23 @@
 [package]
 name = "ink-cli"
 description = "Makes a website of a folder of markdown"
-version = "0.0.0"
+version.workspace = true
 edition.workspace = true
 publish.workspace = true
 license.workspace = true
 rust-version.workspace = true
+repository.workspace = true
+
+# `cargo binstall --git <repository>` finds the archives `cargo xtask dist` makes.
+[package.metadata.binstall]
+pkg-url = "{ repo }/releases/download/v{ version }/{ bin }-{ target }{ archive-suffix }"
+bin-dir = "{ bin }{ binary-ext }"
+pkg-fmt = "tgz"
+# Somebody else's build of a crate of this name is not ink.
+disabled-strategies = ["quick-install"]
+
+[package.metadata.binstall.overrides.'cfg(windows)']
+pkg-fmt = "zip"
 
 [[bin]]
 name = "ink"
@@ -26,9 +38,7 @@ clap_mangen.workspace = true
 disk.workspace = true
 etcetera.workspace = true
 exn.workspace = true
-git.workspace = true
 import.workspace = true
-gix-hash.workspace = true
 icu_locale.workspace = true
 headers.workspace = true
 jiff.workspace = true
@@ -36,7 +46,7 @@ look.workspace = true
 model.workspace = true
 notify.workspace = true
 rayon.workspace = true
-rustix.workspace = true
+same-file.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 serde_with.workspace = true
@@ -47,6 +57,12 @@ strum.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
 unspliced.workspace = true
+
+# Only what a server asks for needs these.
+[target.'cfg(unix)'.dependencies]
+git.workspace = true
+gix-hash.workspace = true
+rustix.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]
 landlock.workspace = true

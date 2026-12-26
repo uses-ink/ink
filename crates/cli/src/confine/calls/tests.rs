@@ -61,12 +61,17 @@ fn every_call_a_build_has_no_use_for_is_refused() {
     assert_eq!(answered(&[(libc::SYS_getpid, 0)]), format!("{}:0\n", libc::SYS_getpid));
 }
 
+/// A number of a call, which one C library has signed and another not.
+fn number(of: impl TryInto<u64, Error: std::fmt::Debug>) -> u64 {
+    of.try_into().unwrap()
+}
+
 #[test]
 fn no_file_that_is_ready_has_another_process_signalled() {
     let (own, ask) = (libc::SYS_fcntl, libc::SYS_ioctl);
     let owners = [(own, Calls::SETOWN), (own, Calls::SETOWN_EX), (ask, Calls::FIOSETOWN), (ask, Calls::SIOCSPGRP)];
     assert_eq!(answered(&owners), "");
-    let (get, size) = (u64::from(libc::F_GETFL.cast_unsigned()), libc::TIOCGWINSZ);
+    let (get, size) = (u64::from(libc::F_GETFL.cast_unsigned()), number(libc::TIOCGWINSZ));
     assert_eq!(answered(&[(own, get), (ask, size)]), format!("{own}:{get}\n{ask}:{size}\n"));
 }
 

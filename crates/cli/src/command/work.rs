@@ -1,10 +1,22 @@
-use clap::Subcommand;
-use show::Screen;
+mod allowed;
+mod press;
+mod shrink;
+mod unpack;
 
-use super::press::Press;
-use super::shrink::Shrink;
-use super::unpack::Unpack;
+use clap::Subcommand;
+use exn::ResultExt;
+use model::{Blame, Size};
+use rustix::event::{PollFd, PollFlags, poll};
+use rustix::io::Errno;
+use rustix::process::{Resource, Rlimit, setrlimit};
+use show::Screen;
+use store::{Disk, Shelf};
+
+use crate::command::keep::Keep;
 use crate::error::Error;
+use press::Press;
+use shrink::Shrink;
+use unpack::Unpack;
 
 /// What a server has a process apart do with what one writer sent. It runs these itself, as commands of its own program.
 #[derive(Debug, Subcommand)]
@@ -40,5 +52,33 @@ impl Work {
             let place = panic.location().map_or_else(|| "an unknown place".to_owned(), ToString::to_string);
             Screen::print(&format!("ink gave up at {place}\n"));
         }));
+    }
+}
+
+/// Stops this process when it takes more than `now` memory, which others can raise to `most`; once it is confined, it
+/// cannot itself.
+fn memory(now: Size, most: Size) -> exn::Result<(), Error> {
+    let limit = Rlimit { current: Some(now.0), maximum: Some(most.0) };
+    setrlimit(Resource::Data, limit).map_err(std::io::Error::from).or_raise(|| Error::Memory { most })
+}
+
+/// Ends this process with stdin, wherever it is, for whoever asked is gone then: a site is put in place in one step, and so
+/// is each thing in the cache.
+fn tether() {
+    std::thread::spawn(|| {
+        let stdin = std::io::stdin();
+        // Asked for nothing, it wakes only when the other end is closed.
+        let mut end = [PollFd::new(&stdin, PollFlags::empty())];
+        while let Ok(0) | Err(Errno::INTR) = poll(&mut end, None) {}
+        std::process::exit(Blame::Machine.exit().into());
+    });
+}
+
+impl Keep {
+    /// The same, when anything was put there after `made` things were: a sweep looks at all there is. Gives back what
+    /// went wrong.
+    fn swept(&self, kept: &Shelf<Disk>, made: u64) -> Option<exn::Exn<Error>> {
+        let swept = (kept.made() > made).then(|| self.sweep(kept)).flatten();
+        Self::told(kept, swept).map(|(trouble, _)| trouble)
     }
 }

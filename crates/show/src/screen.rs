@@ -1,5 +1,4 @@
 use std::io::Write as _;
-use std::os::fd::AsFd;
 
 use annotate_snippets::renderer::DecorStyle;
 use annotate_snippets::{Group, Renderer};
@@ -28,17 +27,17 @@ impl Screen {
     /// Standard error as it is: colour for a terminal, unless `NO_COLOR` or `TERM=dumb` say no.
     #[must_use]
     pub fn stderr() -> Self {
-        Self::of(&std::io::stderr())
+        Self::of(&std::io::stderr(), terminal_size::terminal_size_of(std::io::stderr()))
     }
 
     /// Standard output, likewise.
     #[must_use]
     pub fn stdout() -> Self {
-        Self::of(&std::io::stdout())
+        Self::of(&std::io::stdout(), terminal_size::terminal_size_of(std::io::stdout()))
     }
 
-    fn of(stream: &(impl RawStream + AsFd)) -> Self {
-        let width = terminal_size::terminal_size_of(stream).map_or(Self::WIDTH, |(width, _)| usize::from(width.0));
+    fn of(stream: &impl RawStream, size: Option<(terminal_size::Width, terminal_size::Height)>) -> Self {
+        let width = size.map_or(Self::WIDTH, |(width, _)| usize::from(width.0));
         Self::new(anstream::AutoStream::choice(stream) != ColorChoice::Never, width)
     }
 

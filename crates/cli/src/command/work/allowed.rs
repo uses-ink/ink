@@ -4,8 +4,8 @@ use clap::Args;
 use model::Size;
 use site::Limits;
 
-use super::Source;
-use super::keep::Keep;
+use crate::command::keep::Keep;
+use crate::command::source::Source;
 
 /// What a server allows the writer whose folder a process of its own works on.
 #[derive(Debug, Args)]

@@ -3,8 +3,6 @@ use std::io::{ErrorKind, Result, Write as _};
 
 use camino::Utf8Path;
 use exn::{IteratorExt as _, ResultExt};
-use rustix::fs::{CWD, RenameFlags, renameat_with};
-use rustix::io::Errno;
 use tempfile::NamedTempFile;
 
 use crate::error::Error;
@@ -78,6 +76,10 @@ pub fn written(path: &Utf8Path, text: &[u8]) -> Result<NamedTempFile> {
 /// # Errors
 /// When the folder it is in cannot be read.
 pub fn settle(path: &Utf8Path) -> Result<()> {
+    // Windows lets no program flush a folder.
+    if cfg!(windows) {
+        return Ok(());
+    }
     File::open(folder(path))?.sync_all()
 }
 
@@ -88,10 +90,9 @@ pub(crate) fn swap(root: &Utf8Path, next: &Utf8Path, old: &Utf8Path) -> exn::Res
     if !root.exists() {
         return std::fs::rename(next, root).or_raise(failed);
     }
-    let paths = (next.as_std_path(), root.as_std_path());
-    match renameat_with(CWD, paths.0, CWD, paths.1, RenameFlags::EXCHANGE) {
-        Err(Errno::INVAL | Errno::NOSYS | Errno::OPNOTSUPP) => {}
-        done => return done.map_err(std::io::Error::from).or_raise(failed),
+    #[cfg(any(target_os = "linux", target_vendor = "apple"))]
+    if exchanged(next, root).or_raise(failed)? {
+        return Ok(());
     }
     std::fs::rename(root, old).or_raise(failed)?;
     if let Err(error) = std::fs::rename(next, root) {
@@ -103,6 +104,21 @@ pub(crate) fn swap(root: &Utf8Path, next: &Utf8Path, old: &Utf8Path) -> exn::Res
         tracing::error!(%error, "what was at {root} before is left at {old}");
     }
     Ok(())
+}
+
+/// Swaps two folders in one step, where the system and the file system can.
+#[cfg(any(target_os = "linux", target_vendor = "apple"))]
+fn exchanged(next: &Utf8Path, root: &Utf8Path) -> Result<bool> {
+    use rustix::fs::{CWD, RenameFlags, renameat_with};
+    use rustix::io::Errno;
+
+    // The last two are one number on linux and two on a mac.
+    let cannot = [Errno::INVAL, Errno::NOSYS, Errno::OPNOTSUPP, Errno::NOTSUP];
+    match renameat_with(CWD, next.as_std_path(), CWD, root.as_std_path(), RenameFlags::EXCHANGE) {
+        Ok(()) => Ok(true),
+        Err(error) if cannot.contains(&error) => Ok(false),
+        Err(error) => Err(error.into()),
+    }
 }
 
 /// The folder a path is in.

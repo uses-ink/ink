@@ -5,6 +5,7 @@ members = ["crates/*", "fuzz"]
 default-members = ["crates/*"]
 
 [workspace.package]
+version = "0.1.0"
 edition = "2024"
 publish = false
 license = "AGPL-3.0-or-later"
@@ -101,6 +102,7 @@ regex-automata = "0.4.19"
 regex-syntax = "0.8.12"
 rand = "0.10.5"
 rayon = "1.12.0"
+same-file = "1.0.6"
 rustix = { version = "1.1.6", features = ["event", "fs", "process", "thread", "time"] }
 seccompiler = "0.5.0"
 ravif = { version = "0.13.0", default-features = false }
@@ -109,6 +111,7 @@ russh-sftp = { version = "4.0.0", features = ["raw-string"] }
 serde = { version = "1", features = ["derive"] }
 serde-saphyr = "3.1.0"
 serde_json = "1"
+sha2 = "0.11.3"
 serde_with = { version = "3.25.0", default-features = false, features = ["macros", "std"] }
 smol_str = "0.3.7"
 shlex = "2.0.1"
@@ -116,6 +119,7 @@ ssh-key = { version = "0.7", default-features = false, features = ["serde"] }
 syn = { version = "3.0.10", features = ["full", "visit"] }
 strsim = "0.11.1"
 strum = { version = "0.28.0", features = ["derive"] }
+tar = { version = "0.4.47", default-features = false }
 termina = "0.4.0"
 terminal_size = "0.4.4"
 thiserror = "2.0.21"
@@ -141,6 +145,7 @@ vello_cpu = { version = "0.5.0", default-features = false, features = ["std", "t
 vt100 = "0.18.1"
 walkdir = "3.1.1"
 winnow = "1.0.5"
+zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2"] }
 wuff = { version = "0.2.10", default-features = false, features = ["brotli"] }
 xxhash-rust = { version = "0.8.21", features = ["xxh64"] }
 imagesize = "0.15.0"

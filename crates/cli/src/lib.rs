@@ -1,6 +1,8 @@
 //! The `ink` command: build, check and preview a folder as a site, on your own machine.
 
 mod command;
+// Only the commands a server runs are ever kept to folders.
+#[cfg(unix)]
 mod confine;
 mod error;
 mod finding;
@@ -10,7 +12,9 @@ mod reply;
 mod told;
 mod watch;
 
-pub use command::{Ink, Work};
+#[cfg(unix)]
+pub use command::Work;
+pub use command::{Ink, ship};
 pub use error::Error;
 pub use line::Line;
 

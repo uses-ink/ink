@@ -53,20 +53,13 @@ impl Keep {
         }
     }
 
-    /// The same, when anything was put there after `made` things were: a sweep looks at all there is. Gives back what
-    /// went wrong.
-    pub fn swept(&self, kept: &Shelf<Disk>, made: u64) -> Option<exn::Exn<Error>> {
-        let swept = (kept.made() > made).then(|| self.sweep(kept)).flatten();
-        Self::told(kept, swept).map(|(trouble, _)| trouble)
-    }
-
-    fn sweep(&self, kept: &Shelf<Disk>) -> Option<exn::Exn<store::Error>> {
+    pub(super) fn sweep(&self, kept: &Shelf<Disk>) -> Option<exn::Exn<store::Error>> {
         kept.store().sweep(self.most.0).err()
     }
 
     /// What went wrong with the cache since the last time, and how many times more: one full disk fails every write
     /// alike, so a few tell enough.
-    fn told(kept: &Shelf<Disk>, swept: Option<exn::Exn<store::Error>>) -> Option<(exn::Exn<Error>, usize)> {
+    pub(super) fn told(kept: &Shelf<Disk>, swept: Option<exn::Exn<store::Error>>) -> Option<(exn::Exn<Error>, usize)> {
         let mut troubles = kept.troubles().into_iter().chain(swept);
         let told: Vec<_> = troubles.by_ref().take(3).collect();
         (!told.is_empty()).then(|| (told.into_iter().raise(Error::Cache), troubles.count()))

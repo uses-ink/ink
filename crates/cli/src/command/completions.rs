@@ -15,7 +15,7 @@ pub struct Completions {
 }
 
 #[derive(Debug, Clone, Copy, ValueEnum)]
-enum Shell {
+pub(super) enum Shell {
     Bash,
     Zsh,
     Fish,
@@ -33,17 +33,36 @@ impl Completions {
   ink completions nushell | save -f ~/.config/nushell/completions/ink.nu";
 
     pub fn run(self) -> exn::Result<(), Error> {
+        std::io::stdout().lock().write_all(&self.shell.script()).or_raise(|| Error::Reply)
+    }
+}
+
+impl Shell {
+    /// What completes ink's commands in this shell.
+    pub fn script(self) -> Vec<u8> {
         let mut command = shipped::commands();
         // Into memory first: the writer of these panics on a pipe that closes.
         let mut out = Vec::new();
-        match self.shell {
-            Shell::Bash => generate(Posix::Bash, &mut command, "ink", &mut out),
-            Shell::Zsh => generate(Posix::Zsh, &mut command, "ink", &mut out),
-            Shell::Fish => generate(Posix::Fish, &mut command, "ink", &mut out),
-            Shell::Elvish => generate(Posix::Elvish, &mut command, "ink", &mut out),
-            Shell::Powershell => generate(Posix::PowerShell, &mut command, "ink", &mut out),
-            Shell::Nushell => generate(Nushell, &mut command, "ink", &mut out),
+        match self {
+            Self::Bash => generate(Posix::Bash, &mut command, "ink", &mut out),
+            Self::Zsh => generate(Posix::Zsh, &mut command, "ink", &mut out),
+            Self::Fish => generate(Posix::Fish, &mut command, "ink", &mut out),
+            Self::Elvish => generate(Posix::Elvish, &mut command, "ink", &mut out),
+            Self::Powershell => generate(Posix::PowerShell, &mut command, "ink", &mut out),
+            Self::Nushell => generate(Nushell, &mut command, "ink", &mut out),
         }
-        std::io::stdout().lock().write_all(&out).or_raise(|| Error::Reply)
+        out
+    }
+
+    /// The name each shell looks for.
+    pub fn file(self) -> &'static str {
+        match self {
+            Self::Bash => "ink.bash",
+            Self::Zsh => "_ink",
+            Self::Fish => "ink.fish",
+            Self::Elvish => "ink.elv",
+            Self::Powershell => "_ink.ps1",
+            Self::Nushell => "ink.nu",
+        }
     }
 }

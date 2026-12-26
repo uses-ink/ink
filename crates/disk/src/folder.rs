@@ -1,4 +1,5 @@
 mod got;
+mod listed;
 mod seen;
 #[cfg(test)]
 mod tests;
@@ -207,11 +208,15 @@ impl Folder {
         let mut entries = Vec::new();
         for entry in dir.entries().or_raise(read)?.take(room.saturating_add(1)) {
             let entry = entry.or_raise(read)?;
-            let name = entry.file_name().into_string().map(|name| path.join(name));
+            // With `/` on every system, as a path of a site is written.
+            let name = entry.file_name().into_string().map(|name| match path.as_str() {
+                "" => name.into(),
+                folder => format!("{folder}/{name}").into(),
+            });
             let kind = entry.file_type().or_raise(read)?;
             // One that is gone or changed its kind since is looked at when it is read.
             let found = if stamped && kind.is_file() { entry.metadata().ok() } else { None };
-            let stamp = found.filter(cap_std::fs::Metadata::is_file).as_ref().map(Stamp::of);
+            let stamp = found.as_ref().and_then(Stamp::of);
             entries.push(Entry { name, kind, stamp });
         }
         // As text: they are in one folder, so a path need not be taken apart to be compared.

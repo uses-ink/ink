@@ -142,6 +142,7 @@ impl Disk {
     /// The file whose lock says who may write.
     fn lock(&self) -> exn::Result<File, Error> {
         let path = self.root.join("lock");
+        // Windows locks no file that is opened only to append.
         File::options().create(true).read(true).append(true).open(&path).or_raise(|| Error::Write { path })
     }
 

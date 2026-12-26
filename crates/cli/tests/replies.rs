@@ -9,12 +9,16 @@ use insta_cmd::assert_cmd_snapshot;
 
 #[path = "replies/ci.rs"]
 mod ci;
+#[cfg(target_os = "linux")]
 #[path = "replies/hand.rs"]
 mod hand;
+// What a server runs, tried as it runs it: on linux.
+#[cfg(target_os = "linux")]
 #[path = "replies/press.rs"]
 mod press;
 #[path = "replies/preview.rs"]
 mod preview;
+#[cfg(target_os = "linux")]
 #[path = "replies/shrink.rs"]
 mod shrink;
 #[path = "replies/start.rs"]
@@ -111,6 +115,8 @@ fn a_build() {
     assert!(place.path().join("public/gears/index.html").is_file());
 }
 
+// A mac has no file that is always full.
+#[cfg(target_os = "linux")]
 #[test]
 fn a_reply_cut_short_is_a_failure() {
     let place = Place::new();
@@ -120,6 +126,7 @@ fn a_reply_cut_short_is_a_failure() {
 }
 
 /// What goes wrong around a build: the code of each is on its first line.
+#[cfg(target_os = "linux")]
 #[test]
 fn what_a_command_needs_is_named_when_it_is_missing() {
     let place = Place::new();

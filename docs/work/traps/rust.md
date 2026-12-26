@@ -8,3 +8,5 @@
 - `headers` 0.4.2 panics in debug builds on an etag with a space in it (`If-None-Match: " "`). look at the value before `typed_get`.
 - annotate-snippets panics on a range that ends inside a letter, and counts a byte order mark as a column. count on `Blob::text`, never on the bytes that were sent.
 - jiff 1.x calls it `to_zoned_datetime`, older docs say `to_zoned`.
+- `libc`'s `ioctl` numbers are `u64` with glibc and `i32` with musl. build the tests for musl too.
+- `cargo check` for a mac or windows stops at `blake3`'s C. `cargo zigbuild clippy --target ...` brings the headers.

@@ -1,8 +1,7 @@
 use std::collections::BTreeMap;
 
 use camino::Utf8Path;
-use cap_std::fs::{Metadata, MetadataExt as _};
-use rustix::time::{ClockId, clock_gettime};
+use cap_std::fs::Metadata;
 use site::Blob;
 
 /// The files of a folder as they were last read, by path.
@@ -14,6 +13,7 @@ pub struct Seen {
 
 /// What a file system says of a file that is another once the file holds something else. A program sets the date of a
 /// file as it likes, and never when it was changed last.
+#[cfg(target_os = "linux")]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Stamp {
     /// Its device and number there.
@@ -23,17 +23,38 @@ pub struct Stamp {
     changed: (i64, i64),
 }
 
+#[cfg(target_os = "linux")]
 impl Stamp {
-    /// The stamp of the file this is about.
-    pub fn of(found: &Metadata) -> Self {
-        Self { file: (found.dev(), found.ino()), size: found.len(), changed: (found.ctime(), found.ctime_nsec()) }
+    /// The stamp of the file this is about; none when it is about something else.
+    pub fn of(found: &Metadata) -> Option<Self> {
+        use cap_std::fs::MetadataExt as _;
+        let changed = (found.ctime(), found.ctime_nsec());
+        found.is_file().then(|| Self { file: (found.dev(), found.ino()), size: found.len(), changed })
     }
 
     /// Whether a change made from now on gives it another. The clock that stamps files goes in steps, so one made in the
     /// step of the last would not.
     pub fn settled(self) -> bool {
+        use rustix::time::{ClockId, clock_gettime};
         let now = clock_gettime(ClockId::RealtimeCoarse);
         self.changed < (now.tv_sec, now.tv_nsec)
+    }
+}
+
+/// Elsewhere ink knows no clock that stamps files, so it takes no file for what it was: there is no stamp, and every
+/// file is read again.
+#[cfg(not(target_os = "linux"))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Stamp {}
+
+#[cfg(not(target_os = "linux"))]
+impl Stamp {
+    pub fn of(_: &Metadata) -> Option<Self> {
+        None
+    }
+
+    pub fn settled(self) -> bool {
+        match self {}
     }
 }
 

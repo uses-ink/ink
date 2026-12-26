@@ -5,9 +5,9 @@ use clap::Args;
 use disk::Folder;
 use exn::{OptionExt, ResultExt};
 use jiff::Timestamp;
-use model::{Address, Batch, Card, Quoted, Size};
+use model::{Address, Quoted};
 use show::Shown;
-use site::{Blob, Build, Cache, Cards, Limits, Scan, Shrink};
+use site::{Blob, Build, Cache, Limits, Scan, Shrink};
 use store::{Disk, Shelf};
 
 use super::keep::Keep;
@@ -100,35 +100,6 @@ impl Source {
     /// The address of a site that stays on this machine.
     pub fn local(port: u16) -> exn::Result<Address, Error> {
         Address::local(port).ok_or_raise(|| Error::Serve { port })
-    }
-
-    /// Has what waits for some of the folder's files put into the cache, or one noted as impossible: at most `together` bytes
-    /// of pictures at once.
-    pub fn shrink(&self, batch: &Batch, together: Size, kept: &Shelf<Disk>) -> exn::Result<(), Error> {
-        let shrink = Shrink { together: together.0, ..self.shrink.clone() };
-        let wants = match batch {
-            Batch::Make(wants) => wants.as_slice(),
-            Batch::Refuse(want) => std::slice::from_ref(want),
-        };
-        let cards: Vec<Card> = wants.iter().filter_map(|want| want.card.clone()).collect();
-        let files = wants.iter().filter(|want| want.card.is_none()).map(|want| &want.file);
-        let tree = Folder::new(&self.folder).some(files, Scan::new(self.limits)).or_raise(|| Error::Shrink)?;
-        let pictures: Vec<_> = tree.iter().map(|(_, blob)| blob.clone()).collect();
-        match batch {
-            Batch::Make(_) => {
-                Cards::make(&cards, kept);
-                shrink.make(&pictures, kept);
-            }
-            Batch::Refuse(_) => {
-                for card in &cards {
-                    Cards::refuse(card, kept);
-                }
-                for picture in &pictures {
-                    shrink.refuse(picture, kept);
-                }
-            }
-        }
-        Ok(())
     }
 
     /// Puts the smaller copies of these pictures into the cache.

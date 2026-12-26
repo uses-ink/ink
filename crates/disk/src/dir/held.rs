@@ -60,9 +60,16 @@ impl Held {
         Ok(files)
     }
 
-    /// The path of a file from the folder it was found in.
+    /// The path of a file from the folder it was found in, as a mark has it: with `/` on every system, and composed on a
+    /// mac, which may keep a letter and its accent apart and takes both for one name.
     fn name(from: &Utf8Path, file: &Path) -> String {
-        file.strip_prefix(from).unwrap_or(file).to_string_lossy().into_owned()
+        let inside = file.strip_prefix(from).unwrap_or(file);
+        let parts: Vec<_> = inside.components().map(|part| part.as_os_str().to_string_lossy()).collect();
+        let name = parts.join("/");
+        match name.parse::<model::Path>() {
+            Ok(composed) if cfg!(target_os = "macos") => composed.to_string(),
+            _ => name,
+        }
     }
 
     /// The mark of a folder, an empty one when it has none. `None` when a file of that name is no mark: it is
@@ -75,8 +82,8 @@ impl Held {
         }
     }
 
-    /// Deletes a folder, if there is one: every file ink wrote there and no other, its mark last. Stopped halfway, or
-    /// by a file of somebody's, what is left is still known for ink's.
+    /// Deletes a folder, if there is one and all in it is ink's: its mark last, so that stopped halfway what is left is
+    /// still known for ink's. With a file of somebody's in it, nothing is deleted.
     pub(super) fn clear(path: &Utf8Path) -> exn::Result<(), Error> {
         let read = || Error::Read { path: path.to_owned() };
         let write = || Error::Write { path: path.to_owned() };
@@ -84,8 +91,9 @@ impl Held {
             return Ok(());
         }
         let foreign = |file: String| Error::Foreign { path: path.to_owned(), file };
-        let Some(mark) = Self::mark(path)? else { exn::bail!(foreign(Mark::NAME.to_owned())) };
-        if let Some(file) = Self::empty(path, path.as_std_path(), &mark.wrote()).or_raise(write)? {
+        // All of it is looked at before the first file goes.
+        let held = Self::at(path)?.map_err(foreign)?;
+        if let Some(file) = Self::empty(path, path.as_std_path(), &held.mark.wrote()).or_raise(write)? {
             exn::bail!(foreign(file));
         }
         match std::fs::remove_file(path.join(Mark::NAME)) {

@@ -10,8 +10,7 @@ use camino::Utf8PathBuf;
 use clap::Args;
 use clap::builder::{PossibleValuesParser, TypedValueParser as _};
 use exn::{IteratorExt as _, ResultExt};
-use model::{Confine, Size};
-use rustix::process::{Resource, Rlimit, setrlimit};
+use model::Confine;
 use strum::VariantNames as _;
 
 use crate::Failure;
@@ -87,24 +86,19 @@ impl Walls {
     }
 }
 
-/// Stops this process when it takes more than `now` memory, which others can raise to `most`; once it is confined, it
-/// cannot itself.
-///
-/// # Errors
-/// When the system does not take the limit.
-pub fn memory(now: Size, most: Size) -> exn::Result<(), Error> {
-    let limit = Rlimit { current: Some(now.0), maximum: Some(most.0) };
-    setrlimit(Resource::Data, limit).map_err(std::io::Error::from).or_raise(|| Error::Memory { most })
-}
-
 #[cfg(not(target_os = "linux"))]
 impl Reach {
     /// Holds nothing: ink knows no way to do it on this system.
     ///
     /// # Errors
-    /// Never.
-    fn keep(&self, _confine: Confine) -> std::io::Result<Vec<std::io::Error>> {
-        Ok(vec![std::io::ErrorKind::Unsupported.into()])
+    /// When a folder is not there.
+    fn keep(&self, _: Confine) -> std::io::Result<Vec<std::io::Error>> {
+        for folder in self.read.iter().chain(&self.write) {
+            std::fs::metadata(folder)?;
+        }
+        let folders: Vec<_> = self.read.iter().chain(&self.write).map(|folder| folder.as_str()).collect();
+        let lack = format!("nothing keeps a build to {} on this system", model::Every(&folders));
+        Ok(vec![std::io::Error::new(std::io::ErrorKind::Unsupported, lack)])
     }
 
     /// Lets no other thread start.

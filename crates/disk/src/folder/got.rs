@@ -2,11 +2,10 @@ use std::io::{Read as _, Result};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use camino::Utf8Path;
-use cap_std::fs::{Dir, OpenOptions, OpenOptionsExt as _};
-use rustix::fs::OFlags;
-use rustix::io::Errno;
+use cap_std::fs::Dir;
 use site::Blob;
 
+use super::listed::Listed;
 use super::seen::Stamp;
 
 /// What was found where a file was when its folder was listed.
@@ -26,11 +25,8 @@ pub enum Got {
 impl Got {
     /// Reads what is at `path` now, when it has less than `most` bytes and no more than are `left` for all.
     pub fn read(dir: &Dir, path: &Utf8Path, most: u64, left: &AtomicU64) -> Result<Self> {
-        // Without waiting or following, or a pipe put in the file's place would hold ink up and a link lead away.
-        let how = OFlags::NONBLOCK | OFlags::NOFOLLOW;
-        let flags = OpenOptions::new().read(true).custom_flags(how.bits().cast_signed()).clone();
-        let file = match dir.open_with(path, &flags) {
-            Err(error) if Errno::from_io_error(&error) == Some(Errno::LOOP) => return Ok(Self::Link),
+        let file = match dir.open_with(path, &Listed::options()) {
+            Err(error) if Listed::met_a_link(&error) => return Ok(Self::Link),
             opened => opened?,
         };
         let found = file.metadata()?;
@@ -45,7 +41,7 @@ impl Got {
         if fits.is_err() {
             return Ok(Self::Full);
         }
-        let stamp = Some(Stamp::of(&found)).filter(|stamp| stamp.settled());
+        let stamp = Stamp::of(&found).filter(|stamp| stamp.settled());
         // The file may grow while it is read, so the limit holds here too.
         let size = usize::try_from(found.len()).unwrap_or(0).saturating_add(1);
         let mut bytes = Vec::with_capacity(size);

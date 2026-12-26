@@ -58,6 +58,15 @@ fn files_come_in_order_with_their_folders() {
 }
 
 #[test]
+fn a_name_a_mac_keeps_apart_is_read_composed() {
+    let place = Place::new();
+    std::fs::write(place.root.join("cafe\u{301}.md"), "x").unwrap();
+    let tree = place.read().unwrap();
+    let names: Vec<_> = tree.iter().map(|(path, _)| path.to_string()).collect();
+    assert_eq!(names, ["caf\u{e9}.md"]);
+}
+
+#[test]
 fn a_link_is_refused_and_leads_nowhere() {
     let place = Place::new();
     symlink("../secret.md", place.root.join("a.md")).unwrap();
@@ -67,6 +76,8 @@ fn a_link_is_refused_and_leads_nowhere() {
     assert_eq!(place.read().unwrap().iter().count(), 0);
 }
 
+// A mac makes no pipe through `rustix`.
+#[cfg(target_os = "linux")]
 #[test]
 fn what_took_a_files_place_since_the_folder_was_listed_is_not_followed_or_waited_for() {
     let place = Place::new();
@@ -126,6 +137,8 @@ fn a_folder_that_cannot_be_looked_at_is_not_called_missing() {
     assert!(matches!(&*Folder::new(secret).check().unwrap_err(), Error::File { .. }));
 }
 
+// Only linux says enough of a file to take it for what it was.
+#[cfg(target_os = "linux")]
 #[test]
 fn a_folder_that_lasts_reads_a_file_again_once_it_was_changed_however_that_was_hidden() {
     let place = Place::new();
@@ -150,9 +163,10 @@ fn a_folder_that_lasts_reads_a_file_again_once_it_was_changed_however_that_was_h
     assert_eq!(folder.read(Scan::new(LIMITS)).unwrap().iter().count(), 1);
 }
 
+#[cfg(target_os = "linux")]
 fn settled(path: &camino::Utf8Path) -> bool {
     let dir = cap_std::fs::Dir::open_ambient_dir(path.parent().unwrap(), cap_std::ambient_authority()).unwrap();
-    super::Stamp::of(&dir.metadata(path.file_name().unwrap()).unwrap()).settled()
+    super::Stamp::of(&dir.metadata(path.file_name().unwrap()).unwrap()).is_some_and(super::Stamp::settled)
 }
 
 #[test]

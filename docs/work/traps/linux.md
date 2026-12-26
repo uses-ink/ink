@@ -6,3 +6,6 @@
 - `perf --call-graph dwarf` lost the stack of nine samples in ten. build with `-Cforce-frame-pointers=yes` and record with `-g`.
 - `systemd-run -p MemoryMax=8G` does not hold a rootless container, which has a cgroup of its own. pass `--memory` to podman.
 - a container that tries the backup units needs `--cap-add DAC_READ_SEARCH`.
+- mimalloc, tried in static builds, failed every push: it takes memory in large blocks, more than a push's limit of 32 MiB. try an allocator against the
+  server's tests built with it.
+- a system without `/tmp` (an image from scratch) cannot run `ink-server`: the builder is proved in a folder there.
