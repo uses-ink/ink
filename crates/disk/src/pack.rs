@@ -32,7 +32,7 @@ pub use published::Published;
 pub use sight::Sight;
 pub use stretch::Stretch;
 pub use words::Shelved;
-use words::Words;
+use words::{Catalog, Words};
 
 /// A site in one file, to be served from there. It starts with a [`Head`], which says where in it the list of the site's
 /// files is. Another build adds what is new at the end, and its list, and then changes the head: a reader sees one site or
@@ -59,6 +59,8 @@ pub struct Pack {
     list: List,
     /// The files of that site, when they are kept to compare the next with.
     last: Option<Artifacts>,
+    /// What the catalog there lists, and where that is, when it is kept for the same.
+    catalog: Option<(Span, Catalog)>,
 }
 
 impl Pack {
@@ -97,8 +99,7 @@ impl Pack {
     pub fn take(&mut self, artifacts: Artifacts) -> exn::Result<(), Error> {
         self.stands()?;
         self.lighten()?;
-        let path = self.path();
-        let failed = || Error::Write { path: path.clone() };
+        let failed = || Error::Write { path: self.path() };
         let mut out = Self::end(&self.file).or_raise(failed)?;
         let mut files = BTreeMap::new();
         for (route, artifact) in artifacts.iter() {
@@ -112,7 +113,7 @@ impl Pack {
             };
             files.insert(route.clone(), item);
         }
-        let words = self.worded(artifacts.findable.as_ref(), &mut out)?;
+        let (words, catalog) = self.worded(artifacts.findable.as_ref(), &mut out)?.unzip();
         if !self.placed || files != self.list.files || words != self.list.words || self.account != self.list.account {
             let List { squeeze, boot, record, .. } = &self.list;
             // Where no one can tell later whether the system ran on, it is safe on the disk before it is live. So it is
@@ -128,6 +129,7 @@ impl Pack {
         }
         if self.last.is_some() {
             self.last = Some(artifacts);
+            self.catalog = words.map(|words| words.catalog).zip(catalog);
         }
         Ok(())
     }

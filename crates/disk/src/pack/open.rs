@@ -47,6 +47,6 @@ impl Pack {
         };
         let named = placed && list.safe;
         let account = list.account.clone();
-        Ok(Self { folder, _own: own, squeeze, by: None, account, file, placed, named, list, last: None })
+        Ok(Self { folder, _own: own, squeeze, by: None, account, file, placed, named, list, last: None, catalog: None })
     }
 }

@@ -1,5 +1,6 @@
 mod shelved;
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::BufWriter;
@@ -84,14 +85,15 @@ impl Pack {
         &self,
         findable: Option<&Findable>,
         out: &mut BufWriter<&File>,
-    ) -> exn::Result<Option<Words>, Error> {
+    ) -> exn::Result<Option<(Words, Catalog)>, Error> {
         let Some(Findable { masthead, pages }) = findable else { return Ok(None) };
         let failed = || Error::Write { path: self.path() };
-        let known = self.list.words.map(|words| self.parsed::<Catalog>(words.catalog)).transpose()?.flatten();
-        let mut known = known.unwrap_or_default();
-        // Another ink may have written it, or a build that was taken over.
-        let bytes = self.file.metadata().or_raise(failed)?.len();
-        known.texts.retain(|_, text| text.plain.within(bytes) && text.typed.within(bytes));
+        let kept =
+            self.catalog.as_ref().filter(|(span, _)| self.list.words.is_some_and(|words| words.catalog == *span));
+        let known = match kept {
+            Some((_, kept)) => Cow::Borrowed(kept),
+            None => Cow::Owned(self.known()?),
+        };
         let both = |page: &Worded, read: fn(&Wording) -> &str| {
             [read(&page.head), page.body.as_ref().map_or("", |body| read(body))].concat()
         };
@@ -128,11 +130,20 @@ impl Pack {
             Some(words) => words.masthead,
             None => Self::told(out, masthead)?,
         };
-        let place = match self.list.words.filter(|_| known == catalog) {
+        let place = match self.list.words.filter(|_| *known == catalog) {
             Some(words) => words.catalog,
             None => Self::told(out, &catalog)?,
         };
-        Ok(Some(Words { masthead, catalog: place, texts: catalog.bytes() }))
+        Ok(Some((Words { masthead, catalog: place, texts: catalog.bytes() }, catalog)))
+    }
+
+    /// What the catalog there lists. Another ink may have written it, or a build that was taken over.
+    fn known(&self) -> exn::Result<Catalog, Error> {
+        let there = self.list.words.map(|words| self.parsed::<Catalog>(words.catalog)).transpose()?.flatten();
+        let mut there = there.unwrap_or_default();
+        let bytes = self.file.metadata().or_raise(|| Error::Write { path: self.path() })?.len();
+        there.texts.retain(|_, text| text.plain.within(bytes) && text.typed.within(bytes));
+        Ok(there)
     }
 
     /// Copies all of it to another pack.
