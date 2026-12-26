@@ -14,6 +14,7 @@ use std::time::Duration;
 use axum::Router;
 use axum::extract::State;
 use axum::http::{HeaderMap, Uri};
+use axum::middleware::map_response;
 use axum::serve::ListenerExt as _;
 use clap::Args;
 use disk::Folder;
@@ -53,7 +54,8 @@ pub struct Serve {
 const SETTLE: Duration = Duration::from_millis(150);
 
 impl Serve {
-    /// Nobody but whoever sits at this computer can ask for a page, so the addresses of drafts keep nothing secret.
+    /// Every user of this computer can ask for every page, drafts too, and that is accepted: the addresses of drafts
+    /// are the same at each start, so that a bookmark and an open tab live through one.
     const DRAFTS: Option<Secret> = Some(Secret::new([0; 32]));
 
     pub fn run(self) -> exn::Result<(), Error> {
@@ -144,7 +146,9 @@ impl Serve {
                 .fallback(move |State(site): State<watch::Receiver<Live>>, headers: HeaderMap, uri: Uri| async move {
                     Self::answer(site, port, &headers, &uri).await
                 })
-                .with_state(site);
+                .with_state(site)
+                // Of every answer: no page of another site may embed it, or learn that it is there.
+                .layer(map_response(Self::ours));
             axum::serve(listener, app)
                 .with_graceful_shutdown(async move {
                     // The sender goes with the builder, so this also ends when a build panics.

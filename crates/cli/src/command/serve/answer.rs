@@ -1,3 +1,5 @@
+use std::future::{Ready, ready};
+
 use axum::body::Body;
 use axum::http::{HeaderMap, HeaderName, HeaderValue, StatusCode, Uri, header};
 use axum::response::Response;
@@ -51,6 +53,13 @@ impl Serve {
             Some(missing) => Self::file(StatusCode::NOT_FOUND, missing, &live),
             None => Self::plain(StatusCode::NOT_FOUND, "nothing here"),
         }
+    }
+
+    /// The answer, for pages of the preview alone to use.
+    pub(super) fn ours(mut answer: Response) -> Ready<Response> {
+        let policy = HeaderName::from_static("cross-origin-resource-policy");
+        answer.headers_mut().insert(policy, HeaderValue::from_static("same-origin"));
+        ready(answer)
     }
 
     pub(super) fn plain(status: StatusCode, text: &'static str) -> Response {

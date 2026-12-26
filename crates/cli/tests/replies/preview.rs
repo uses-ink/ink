@@ -126,6 +126,17 @@ fn a_picture_is_shown_as_it_is_until_its_smaller_copies_are_made() {
 }
 
 #[test]
+fn no_page_of_another_site_may_use_an_answer() {
+    let (place, _) = shrink::place();
+    let preview = Preview::start(place.ink(&["serve", "notes", "--cache", "cache", "--port", "0"]));
+    let port = preview.port();
+    for path in ["/canal.png", "/", "/nothing", "/.ink/live.js"] {
+        let answer = Preview::get(port, path).to_ascii_lowercase();
+        assert!(answer.contains("cross-origin-resource-policy: same-origin\r\n"), "{path}: {answer}");
+    }
+}
+
+#[test]
 fn a_folder_that_is_moved_away_is_said_once() {
     let place = Place::new();
     let preview = Preview::start(place.ink(&["serve", "notes", "--cache", "cache", "--port", "0"]));
