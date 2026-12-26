@@ -13,7 +13,7 @@ use crate::{Either, Elsewhere, Gate, Lang, Look, Me, Signup, Zone};
 pub enum Key {
     /// Where the site lives; the host sets it.
     Address,
-    /// Old addresses that lead here.
+    /// Old addresses that lead here; for a site, those its feed had.
     Aliases,
     /// The writer's name.
     Author,
@@ -92,6 +92,7 @@ impl Key {
         Self::Lang,
         Self::Author,
         Self::Feed,
+        Self::Aliases,
         Self::Credit,
         Self::Timezone,
         Self::Me,

@@ -29,6 +29,15 @@ impl Feed {
     /// The namespace of what ink says to someone who opens a feed in a browser.
     const NOTES: &'static str = "https://uses.ink/ns/feed";
 
+    /// How the name of a feed ends, by which servers tell its kind.
+    const ENDS: [&'static str; 3] = ["xml", "atom", "rss"];
+
+    /// Whether a feed may be at an address.
+    #[must_use]
+    pub fn fits(route: &Route) -> bool {
+        route.output().extension().is_some_and(|end| Self::ENDS.contains(&end.as_str()))
+    }
+
     /// Where a feed lives.
     #[must_use]
     pub fn place() -> Route {
@@ -106,6 +115,9 @@ impl Emit for Feed {
             Ok(())
         })?;
         let (route, bytes) = xml.finish();
+        for old in &site.feeds {
+            out.put(old.clone(), Media::Atom, bytes.clone())?;
+        }
         out.put(route, Media::Atom, bytes)?;
         Ok(())
     }

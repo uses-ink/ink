@@ -2,11 +2,11 @@
 //! show wider than it is worth, and else as it was sent, as one ink can make no JPEG of is, an AVIF among them. It is
 //! so for every post, not only those the feed has now: mails that were sent and readers that took one keep its address.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use image::RgbaImage;
-use model::{Holder, Media, Path, Picture, Report, Route, Site, Variant};
+use model::{Holder, Media, Path, Picture, Report, Route, Site, Variant, Want};
 use rayon::prelude::*;
 use store::{Jpeg, Shelf, Store};
 
@@ -87,6 +87,13 @@ impl Mail<'_> {
             }
         }
         wants
+    }
+
+    /// Notes that the JPEG of a picture is left for later; its copies may be too.
+    pub fn wait(wants: &mut BTreeMap<Path, Want>, file: Path, cost: u64) {
+        let want =
+            wants.entry(file.clone()).or_insert(Want { file, cost: 0, card: None, smaller: false, mailed: false });
+        (want.cost, want.mailed) = (want.cost.max(cost), true);
     }
 }
 

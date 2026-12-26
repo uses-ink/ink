@@ -111,6 +111,7 @@ impl Parts {
         let tags = tags.list.into_iter().zip(lists.tags).map(|(tag, list)| Tag { name: tag.name, list }).collect();
         Site {
             feed,
+            feeds: Vec::new(),
             settings,
             home,
             series: series::Named(named).all(&writings),

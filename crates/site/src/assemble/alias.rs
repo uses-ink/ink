@@ -1,7 +1,9 @@
-use model::{Address, FileId, Holder, Key, Media, Misfit, Problem, Report, Route};
+use model::{Address, FileId, Holder, Key, Media, Misfit, Path, Problem, Report, Route};
 
 use super::outputs::Outputs;
 use super::text::Text;
+use crate::Feed;
+use crate::settings::File;
 use crate::table::Typed;
 
 /// Old addresses and where each leads now.
@@ -31,6 +33,37 @@ impl Aliases {
             }
         }
         Self(aliases)
+    }
+
+    /// Takes the addresses the feed had before, which `_ink.toml` names: a feed reader follows no page that sends it on, so the
+    /// feed is given there too.
+    pub fn feeds(
+        address: &Address,
+        root: Option<(&(Path, File), FileId)>,
+        outputs: &mut Outputs,
+        report: &mut Report,
+    ) -> Vec<Route> {
+        let Some(((path, file), line)) = root else {
+            return Vec::new();
+        };
+        let mut take = |written: &str| {
+            let wanted = || Misfit {
+                key: Key::Aliases,
+                text: written.to_owned(),
+                wanted: "an old address of your feed, like /index.xml".to_owned(),
+            };
+            let from = address.route(written).filter(Feed::fits).ok_or_else(|| Problem::SettingsValue(wanted()))?;
+            let taken = outputs.take(&from, Media::Atom, Holder::File(path.clone()));
+            taken.map(|()| from).map_err(|refused| refused.alias(written))
+        };
+        let mut feeds = Vec::new();
+        for Typed { value, spot } in file.aliases() {
+            match take(value) {
+                Ok(from) => feeds.push(from),
+                Err(problem) => report.note(line, [spot.note(problem)]),
+            }
+        }
+        feeds
     }
 
     fn misfit(written: &str) -> Problem {

@@ -138,6 +138,7 @@ impl<'a, S: Store> Assembly<'a, S> {
         let pages = pages.chain(found.home.as_ref().map(|home| (&front, home)));
         let pages = pages.chain(sections.iter().filter_map(|s| Some((&s.route, s.readme.as_ref()?))));
         let mut aliases = Aliases::take(&settings.address, pages, &mut outputs, report);
+        let feeds = Aliases::feeds(&settings.address, root.as_ref().zip(line), &mut outputs, report);
 
         let tags = Tags::take(&placed, &mut outputs, report);
         aliases.0.extend(tags.lead_on(&mut outputs));
@@ -155,7 +156,7 @@ impl<'a, S: Store> Assembly<'a, S> {
         let links = Links::new(&placed, &sections, &pictures, found.home.as_ref(), &aliases, names, report)
             .hiding(&drafts, [&settings.address, &settings.given])
             .carrying(&files)
-            .and(tags.index.iter().chain(lists.routes()).cloned())
+            .and(tags.index.iter().chain(lists.routes()).chain(feeds.iter().filter(|_| feed)).cloned())
             .and(Reserved::linkable(feed))
             .guessing(self.host.limits.notes);
         let (home, footer, lost, style) = (found.home, found.footer, found.lost, found.style.map(|(_, css)| css));
@@ -178,12 +179,10 @@ impl<'a, S: Store> Assembly<'a, S> {
         };
         let mut site = parts.order(&links, report);
         file::stray(report);
+        site.feeds = feeds;
         let mail = picture::Mail { shrinking: &shrinking, tree: self.tree };
         for (file, cost) in mail.place(&mut site, &mut outputs, self.shelf, report) {
-            // One picture may wait for both.
-            let want =
-                wants.entry(file.clone()).or_insert(Want { file, cost: 0, card: None, smaller: false, mailed: false });
-            (want.cost, want.mailed) = (want.cost.max(cost), true);
+            picture::Mail::wait(&mut wants, file, cost);
         }
         if self.host.cards {
             let known = self.known.map(|known| &mut known.cards);

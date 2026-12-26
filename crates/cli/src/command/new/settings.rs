@@ -26,6 +26,7 @@ impl Commented {
             Key::Lang => ("the language you write in", r#"lang = "en""#),
             Key::Author => ("your name in the feed", r#"author = "wren""#),
             Key::Feed => ("a feed of your posts at /feed.xml", "feed = true"),
+            Key::Aliases => ("where your feed was before, so its readers stay", r#"aliases = ["/index.xml"]"#),
             Key::Credit => ("\"made with ink\" under every page of a site ink hosts", "credit = true"),
             Key::Timezone => ("where the day of a post begins", r#"timezone = "Europe/Berlin""#),
             Key::Me => (
@@ -42,7 +43,6 @@ impl Commented {
                 ("files that go up though no page links to them, like [\"cv.pdf\", \"press/\"]", "unlinked = []")
             }
             Key::Address
-            | Key::Aliases
             | Key::Contents
             | Key::Date
             | Key::Draft

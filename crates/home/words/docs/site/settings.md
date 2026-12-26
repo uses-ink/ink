@@ -24,6 +24,7 @@ timezone = "Europe/Berlin"
 | `lang` | the language you write in; a screen reader picks its voice by it |
 | `author` | your name in the feed, if it is not the title |
 | `feed` | a feed at `/feed.xml` once there are posts; `false` for none |
+| `aliases` | addresses your feed had before, like `["/index.xml"]`: ink gives the feed there too, so nobody who reads it has to do a thing |
 | `credit` | "made with ink" at the bottom of every page ink hosts; `false` takes it away |
 | `timezone` | where the day of a post begins, `UTC` if you don't say |
 | `me` | where else you are: a mail address (readers see ["reply by mail"](../readers/follow.md#writing-back)), an account like `@wren@social.example` ([a search for your site's name finds it](../readers/follow.md#a-search)), or a page of yours, which mastodon and others then see is yours |

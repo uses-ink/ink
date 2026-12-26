@@ -45,6 +45,8 @@ pub struct Site {
     pub files: Vec<File>,
     /// Whether it has a feed: feeds are on and there is a post to put in one.
     pub feed: bool,
+    /// Where the feed was before, and is still given.
+    pub feeds: Vec<Route>,
     /// The writer's own CSS, loaded after the look.
     pub style: Option<Arc<str>>,
     /// What shows under every page.

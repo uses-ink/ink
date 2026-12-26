@@ -12,6 +12,8 @@ programs that show nothing else. one that moves, or lets the page show through, 
 neither. ink makes no jpg of an avif, a gif or an svg, so they go as they are, and a program that cannot show one shows its
 description.
 
+if your feed had another address before, name it under `aliases` in `{{ settings }}`, and its readers stay.
+
 a jpg your site has published stays as long as its post, its picture and the feed do, for mails that are out show it. it
 counts toward the size of your site like any file. when there is no room, only pictures that have no jpg yet go without one.
 

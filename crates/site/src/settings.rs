@@ -27,6 +27,7 @@ pub struct File {
     author: Option<String>,
     credit: Option<bool>,
     feed: Option<bool>,
+    aliases: Vec<Typed<String>>,
     timezone: Option<Zone>,
     me: Vec<Me>,
     mentions: Option<Elsewhere>,
@@ -75,6 +76,11 @@ impl File {
         self.math
     }
 
+    /// The addresses the feed had before, as written.
+    pub(crate) fn aliases(&self) -> &[Typed<String>] {
+        &self.aliases
+    }
+
     /// Reads `_ink.toml`.
     ///
     /// # Errors
@@ -94,6 +100,7 @@ impl File {
             author: table.value(Key::Author).map(|author| author.value),
             feed: table.noted(feed).map(|feed| feed.value),
             credit: table.noted(credit).map(|credit| credit.value),
+            aliases: table.list(Key::Aliases),
             timezone: table.value(Key::Timezone).map(|zone| zone.value),
             me: me.into_iter().map(|entry| entry.value).collect(),
             account,

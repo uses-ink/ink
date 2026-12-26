@@ -1,0 +1,14 @@
+A feed is given at the addresses it had before, so nobody who reads it has to do a thing.
+-- _ink.toml --
+aliases = ["/index.xml", "/news/atom.xml", "/old/"]
+-- 2026-01-01-a.md --
+# A
+
+[the feed](/index.xml)
+-- @check --
+route /index.xml: same /feed.xml
+route /news/atom.xml: same /feed.xml
+route /index.xml: header content-type "application/xml"
+route /index.xml: header access-control-allow-origin "*"
+route /old/: none
+report: holds "wanted an old address of your feed"
