@@ -2,6 +2,8 @@
 Description=ink: a backup soon after a writer is closed, deleted or let in again
 # There until a backup that went well knows of it. `ink-backup.service` names it `parted.taken` while it runs.
 ConditionPathExistsGlob=/var/lib/ink/scratch/parted*
+# The timer runs from `prepare` on, and there may be no backup yet.
+ConditionPathExists=/etc/ink/backup.env
 
 [Service]
 Type=oneshot

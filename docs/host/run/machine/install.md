@@ -31,6 +31,8 @@ does:
 - installs caddy, restic, certbot and nftables.
 - makes two users, `ink` and `ink-backup`. what runs as `ink` cannot read the password of the backup.
 - puts the units, the caddyfile and a firewall in place, and writes `/etc/ink/ink.toml`.
+- turns on the timer that asks for a new backup when somebody is gone. it does nothing until there is
+  [a backup](../../care/backup/README.md).
 - lets one address have 200 connections to caddy at once, so nobody fills the memory of the kernel alone. that is enough for a school. if you
   need more, or a cdn stands before your server and all readers come from its addresses, put `READERS=2000` before `sh`.
 - lets connections use a quarter of the memory, which is more than debian gives them on a small machine.
@@ -39,5 +41,5 @@ does:
 - has ink wait for the clock to be set when the machine starts, for a minute and a half at most, or three minutes with chrony.
 
 it replaces `/etc/caddy/Caddyfile` and `/etc/nftables.conf`. it starts neither ink nor the firewall, because port 22 is still
-yours. you can run it again: your settings stay as they are, but give `READERS` again if you had one. to take back
-the memory it gives connections, delete `/etc/sysctl.d/60-ink.conf` and restart the machine.
+yours. you can run it again, which is also how [an update](../../care/updates.md) goes: your settings stay as they are, but give
+`READERS` again if you had one. to take back the memory it gives connections, delete `/etc/sysctl.d/60-ink.conf` and restart the machine.

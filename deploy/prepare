@@ -67,12 +67,17 @@ id ink >/dev/null 2>&1 || useradd --system --home-dir /var/lib/ink --shell /usr/
 id ink-backup >/dev/null 2>&1 ||
 	useradd --system --user-group --home-dir /nonexistent --shell /usr/sbin/nologin ink-backup
 
-install -m 755 ink-server /usr/local/bin/
+# The one that was there stays beside as `ink-server.before`, the way back from an update. Run again with the same one,
+# this touches neither.
+cmp -s ink-server /usr/local/bin/ink-server || install -b --suffix=.before -m 755 ink-server /usr/local/bin/
 install -m 755 restore /usr/local/sbin/ink-restore
 install -m 644 ink.service ink-backup.service ink-backup.timer ink-expire.service ink-expire.timer \
 	ink-parted.service ink-parted.timer \
 	ink-restore.service ink-room.service ink-room.timer /etc/systemd/system/
-install -D -m 644 ping.conf /etc/systemd/system/ink-backup.service.d/ping.conf
+# A host who took the address out of the backup's settings wants no word sent, and a backup without one would fail.
+if [ ! -e /etc/ink/backup.env ] || grep -q '^PING_BACKUP=' /etc/ink/backup.env; then
+	install -D -m 644 ping.conf /etc/systemd/system/ink-backup.service.d/ping.conf
+fi
 install -D -m 644 clock.conf /etc/systemd/system/systemd-time-wait-sync.service.d/ink.conf
 install -d /etc/ink /etc/caddy /etc/caddy/ink /etc/systemd/system/caddy.service.d /etc/letsencrypt/renewal-hooks/deploy
 install -d -m 750 -g caddy /etc/ink/tls
@@ -115,4 +120,6 @@ swapon --all
 
 systemctl restart systemd-journald.service
 systemctl daemon-reload
+# It starts no backup until there are settings for one (`ink-parted.service`).
+systemctl enable --now ink-parted.timer
 echo 'ready: free port 22 for ink next, as docs/host/run/machine/ssh.md says'

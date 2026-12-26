@@ -1,18 +1,39 @@
 # updates
 
-read the [changelog](../../../CHANGELOG.md), then [build the new `ink-server`](../run/machine/install.md#build-the-server) and copy it to
-the machine. first let it look at what is there, which changes nothing:
+read the [changelog](../../../CHANGELOG.md), then [build the new `ink-server`](../run/machine/install.md#build-the-server). on the
+machine, take the old folder away (`rm -r ~<you>/ink`), and copy the new `deploy` folder there as the first time.
+
+first let the new ink look at what is there, which changes nothing:
 
 ```sh
-./ink-server check --config /etc/ink/ink.toml
+~<you>/ink/ink-server check
 ```
 
-then:
+then back up, and run `prepare` with the same three values as the first time. it writes the firewall anew, so if you have changed
+the address in `/etc/nftables.conf`, give the new one.
 
 ```sh
-systemctl start ink-backup.service
-install -b --suffix=.before -m 755 ink-server /usr/local/bin/
-systemctl restart ink.service
+systemctl start ink-backup.service &&
+  DOMAIN=example.com ADMIN_PORT=2200 ADMIN_FROM=<your address>/32 sh ~<you>/ink/prepare
+```
+
+it ends with `ready`, and keeps the ink that was there as `/usr/local/bin/ink-server.before`. that backup is the last one of the
+old ink, so write down its id for the way back:
+
+```sh
+systemd-run --pipe --wait -p EnvironmentFile=/etc/ink/backup.env restic --no-cache snapshots --host whole --latest 1
+```
+
+with [domains of their own](../domains/on.md), copy the two files for caddy again, unless you changed yours. then:
+
+```sh
+systemctl restart ink.service caddy.service
+```
+
+that goes well even when ink does not start. so ask it, a few seconds later, and read what it warned of:
+
+```sh
+ink-server health
 journalctl -u ink -p warning --since -5min
 ```
 
@@ -24,18 +45,30 @@ again, and each stays up as it was until its turn.
 ```sh
 mv /usr/local/bin/ink-server.before /usr/local/bin/ink-server
 systemctl restart ink.service
+ink-server health
 ```
 
-sometimes a new ink writes its files in a way the old one cannot read. `check` tells you before you install it, and then the way back is
-the backup you just made, [as an older day](restore/older.md).
+if the old ink stops at a setting it does not know, `journalctl -u ink` names it. take it out of `/etc/ink/ink.toml` and start
+again.
+
+sometimes a new ink writes its files in a way the old one cannot read. `check` tells you before you install it. then put the old
+`ink-server` back as above, but do not start it: bring back the backup from before the update, [as an older day](restore/older.md),
+with the id you wrote down. the newest backup may be of the new ink already.
 
 ## in containers
 
-in `deploy/`:
+make [a backup](backup/container.md) first. then in `deploy/`, keep the image you have, once. a second time would keep the new one in
+its place.
 
 ```sh
 podman tag localhost/ink localhost/ink:before
+```
+
+then:
+
+```sh
 podman-compose build && podman-compose down && podman-compose up -d
+podman exec ink ink-server health
 ```
 
 and back:
@@ -43,6 +76,9 @@ and back:
 ```sh
 podman-compose down && IMAGE=localhost/ink:before podman-compose up -d
 ```
+
+a setting in `.env` that the old ink does not know has to go first. if the old ink cannot read what the new one wrote,
+`podman volume rm ink` after the `down`, and [put back](restore/container.md) the file you made before the update.
 
 ## the machine
 
