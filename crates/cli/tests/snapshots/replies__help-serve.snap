@@ -17,13 +17,14 @@ Arguments:
   [FOLDER]  The folder to read [default: .]
 
 Options:
-      --port <PORT>  The port on this machine to serve on [default: 4747, or the next free one]
-      --open         Open the preview in your browser
-      --json         Print the report to stdout as JSON, one object per line
-      --short        Print each thing to put right on a line of its own, as editors and CI read them
-      --all          List every file, however many there are
-      --now <TIME>   Build as if it were this time, like 2027-01-01T00:00Z: posts of a later day wait
-  -h, --help         Print help
+      --port <PORT>      The port on this machine to serve on [default: 4747, or the next free one]
+      --lan[=<ADDRESS>]  Let others on your network open it too, at the address it prints
+      --open             Open the preview in your browser
+      --json             Print the report to stdout as JSON, one object per line
+      --short            Print each thing to put right on a line of its own, as editors and CI read them
+      --all              List every file, however many there are
+      --now <TIME>       Build as if it were this time, like 2027-01-01T00:00Z: posts of a later day wait
+  -h, --help             Print help
 
 Cache:
       --cache <FOLDER>  Where pictures are kept between builds [default: ink in your cache folder]

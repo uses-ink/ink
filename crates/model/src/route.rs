@@ -119,6 +119,12 @@ impl Route {
         Self::new(Place::At(Path::made(format_args!("{}{name}", &Self::DRAFTS[1..]))), true)
     }
 
+    /// Where a browser brings the key of a preview shared on a network, under a name no site can have.
+    #[must_use]
+    pub fn door(key: &str) -> Self {
+        Self::new(Place::At(Path::made(format_args!(".ink/key/{key}"))), false)
+    }
+
     /// The route as a log may hold it: whoever reads one learns the address of no draft.
     #[must_use]
     pub fn logged(&self) -> &str {

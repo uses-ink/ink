@@ -13,11 +13,14 @@ mod source;
 #[cfg(unix)]
 mod work;
 
+use std::ffi::OsString;
+use std::net::IpAddr;
 use std::process::ExitCode;
 
 use camino::Utf8PathBuf;
 use clap::builder::{NonEmptyStringValueParser, TypedValueParser};
-use clap::{Parser, Subcommand};
+use clap::error::ErrorKind;
+use clap::{CommandFactory as _, Parser, Subcommand};
 
 use crate::Failure;
 use crate::error::Error;
@@ -77,6 +80,19 @@ impl Ink {
         let failure = Failure::of(&failure);
         failure.print();
         ExitCode::from(failure.blame().exit())
+    }
+
+    /// The command that was typed.
+    #[must_use]
+    pub fn asked() -> Self {
+        let words: Vec<OsString> = std::env::args_os().collect();
+        // `--lan` takes its address after `=` alone, which clap does not say when one follows a space.
+        let mut after = words.iter().skip_while(|word| *word != "--lan").skip(1);
+        if let Some(address) = after.next().and_then(|word| word.to_str()?.parse::<IpAddr>().ok()) {
+            let says = format!("write it as --lan={address}, with no space");
+            Self::command().error(ErrorKind::InvalidValue, says).exit()
+        }
+        Self::parse_from(words)
     }
 
     /// Runs the command.

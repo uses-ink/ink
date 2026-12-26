@@ -1,3 +1,5 @@
+use std::net::Ipv4Addr;
+
 use camino::Utf8PathBuf;
 use model::{Blame, Coded, Either, Near, Quoted, Size};
 use strum::VariantArray as _;
@@ -125,6 +127,40 @@ pub enum Error {
         /// The port.
         port: u16,
     },
+    /// There is no network to share the preview on.
+    #[error("this computer has no address of a local network to share the preview on")]
+    #[strum(serialize = "cli.lan")]
+    Lan,
+    /// The address asked for is this computer's own.
+    #[error("{address} is this computer itself, which no phone reaches")]
+    #[strum(serialize = "cli.loopback")]
+    Loopback {
+        /// What was given.
+        address: Ipv4Addr,
+    },
+    /// The address asked for is one that others than neighbours may reach.
+    #[error("{address} may be reached by strangers, and the preview goes unencrypted")]
+    #[strum(serialize = "cli.public")]
+    Public {
+        /// What was given.
+        address: Ipv4Addr,
+    },
+    /// No network of this computer has the address asked for.
+    #[error("this computer is in no network as {address}")]
+    #[strum(serialize = "cli.absent")]
+    Absent {
+        /// What was given.
+        address: Ipv4Addr,
+    },
+    /// Several networks could be meant, and none is picked for the writer.
+    #[error("this computer is in several networks: {found}")]
+    #[strum(serialize = "cli.several")]
+    Several {
+        /// Each address with the name of its interface.
+        found: String,
+        /// The first of them.
+        one: Ipv4Addr,
+    },
     /// No diagnostic has this code.
     #[error("no diagnostic is called {code}")]
     #[strum(serialize = "cli.code")]
@@ -143,6 +179,12 @@ impl Coded for Error {
 
     fn help(&self) -> String {
         let help = match self {
+            Self::Lan | Self::Public { .. } => {
+                "ink shares on private and link-local addresses alone: any other, 100.64.x.x too, may have strangers on it"
+            }
+            Self::Loopback { .. } => "give --lan the address this computer has in a network, or none",
+            Self::Absent { .. } => "ink serve --lan finds the address by itself where there is one",
+            Self::Several { one, .. } => return format!("add the one your phone is in to --lan, like --lan={one}"),
             Self::Strict { .. } => "put them right, or leave --strict out",
             Self::Build => "the report says which file or setting",
             Self::Write => "the previous site is untouched",
@@ -182,7 +224,14 @@ impl Coded for Error {
     fn blame(&self) -> Blame {
         match self {
             Self::Build | Self::Import | Self::New { .. } | Self::Strict { .. } => Blame::Folder,
-            Self::Code { .. } | Self::Engine { .. } | Self::Inside { .. } | Self::Nowhere { .. } => Blame::Usage,
+            Self::Public { .. }
+            | Self::Absent { .. }
+            | Self::Loopback { .. }
+            | Self::Several { .. }
+            | Self::Code { .. }
+            | Self::Engine { .. }
+            | Self::Inside { .. }
+            | Self::Nowhere { .. } => Blame::Usage,
             Self::Stopped => Blame::Ink,
             _ => Blame::Machine,
         }

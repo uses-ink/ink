@@ -137,6 +137,36 @@ fn no_page_of_another_site_may_use_an_answer() {
 }
 
 #[test]
+fn a_program_is_told_the_address_in_a_line_of_its_own() {
+    let place = Place::new();
+    let preview = Preview::start(place.ink(&["serve", "notes", "--cache", "cache", "--port", "0", "--json"]));
+    let said = Preview::until(&preview.out, "serving");
+    assert!(said.lines().all(|line| line.starts_with('{')), "{said}");
+}
+
+#[test]
+fn an_address_written_apart_from_lan_is_told_how_it_is_written() {
+    let place = Place::new();
+    for words in [&["serve", "--lan", "192.168.1.5"][..], &["serve", "notes", "--lan", "192.168.1.5"]] {
+        let done = place.ink(words).output().unwrap();
+        let said = String::from_utf8_lossy(&done.stderr);
+        assert!(done.status.code() == Some(2) && said.contains("--lan=192.168.1.5"), "{words:?}: {said}");
+    }
+}
+
+#[test]
+fn an_address_strangers_may_reach_is_refused_and_says_why() {
+    let place = Place::new();
+    for address in ["8.8.8.8", "100.64.3.4", "0.0.0.0"] {
+        let words = ["serve", "notes", "--cache", "cache", &format!("--lan={address}")];
+        let done = place.ink(&words).output().unwrap();
+        let said = String::from_utf8_lossy(&done.stderr);
+        let told = said.contains("cli.public") && said.contains("unencrypted");
+        assert!(done.status.code() == Some(2) && told, "{address}: {said}");
+    }
+}
+
+#[test]
 fn a_folder_that_is_moved_away_is_said_once() {
     let place = Place::new();
     let preview = Preview::start(place.ink(&["serve", "notes", "--cache", "cache", "--port", "0"]));

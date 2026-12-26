@@ -131,6 +131,11 @@ that does not, from `crates/model/codes/`, which the harness builds. An error br
 | `cli.threads` | the threads of a build could not be started |
 | `cli.shrink` | the pictures could not be shrunk, for a reason that is not in them |
 | `cli.unpack` | what was pushed could not be read, for a reason that is not in it |
+| `cli.lan` | `ink serve --lan` found no network to share the preview on |
+| `cli.loopback` | the address given to `--lan` is this computer itself |
+| `cli.public` | the address given to `--lan` may be reached by strangers |
+| `cli.absent` | the address given to `--lan` is none of this computer's |
+| `cli.several` | `ink serve --lan` found several networks, and picks none |
 | `cli.serve` | the preview could not listen |
 | `cli.watch` | the folder could not be watched, or a change may have been missed |
 | `cli.stopped` | the preview stopped rebuilding (a bug in ink) |

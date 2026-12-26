@@ -8,6 +8,7 @@ use model::{Artifact, Keep, Lead, Media, Route};
 use tokio::sync::watch;
 
 use super::Serve;
+use super::lan::Lan;
 use super::live::Live;
 
 impl Serve {
@@ -16,14 +17,31 @@ impl Serve {
 
     /// The file at the request's path, a redirect to the page it names without its slash, or the 404 page.
     /// A request naming another host is refused, so a page elsewhere cannot read the preview through DNS
-    /// rebinding.
-    pub(super) async fn answer(site: watch::Receiver<Live>, port: u16, headers: &HeaderMap, uri: &Uri) -> Response {
+    /// rebinding. On the network, who does not bring the key is refused too.
+    pub(super) async fn answer(
+        site: watch::Receiver<Live>,
+        lan: Option<&Lan>,
+        port: u16,
+        headers: &HeaderMap,
+        uri: &Uri,
+    ) -> Response {
         let ours = headers.typed_get::<Host>().is_some_and(|host| {
             // A browser leaves the port out when it is the one of plain HTTP.
-            matches!(host.hostname(), "localhost" | "127.0.0.1" | "[::1]") && host.port().unwrap_or(80) == port
+            let named = match lan {
+                None => matches!(host.hostname(), "localhost" | "127.0.0.1" | "[::1]"),
+                Some(lan) => host.hostname().parse() == Ok(lan.network.ip),
+            };
+            named && host.port().unwrap_or(80) == port
         });
         if !ours {
-            return Self::plain(StatusCode::MISDIRECTED_REQUEST, "ink serves this preview to localhost only");
+            // On a network, the wrong name is told no more than the wrong key.
+            return match lan {
+                None => Self::plain(StatusCode::MISDIRECTED_REQUEST, "ink serves this preview to localhost only"),
+                Some(_) => Lan::nothing(),
+            };
+        }
+        if let Some(refused) = lan.and_then(|lan| lan.stops(port, headers, uri)) {
+            return refused;
         }
         if let Some(own) = Live::answer(site.clone(), headers, uri).await {
             return own;

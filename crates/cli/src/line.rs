@@ -66,6 +66,11 @@ pub enum Line<'a> {
         #[serde(skip_serializing_if = "Option::is_none")]
         bytes: Option<[usize; 2]>,
     },
+    /// The preview is listening.
+    Serving {
+        /// An address to open.
+        url: &'a str,
+    },
     /// The site is written.
     Built {
         /// How many files it has.

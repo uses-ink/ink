@@ -35,16 +35,21 @@ clap.workspace = true
 clap_complete.workspace = true
 clap_complete_nushell.workspace = true
 clap_mangen.workspace = true
+data-encoding.workspace = true
 disk.workspace = true
 etcetera.workspace = true
 exn.workspace = true
 import.workspace = true
 icu_locale.workspace = true
 headers.workspace = true
+hyper.workspace = true
+hyper-util.workspace = true
+if-addrs.workspace = true
 jiff.workspace = true
 look.workspace = true
 model.workspace = true
 notify.workspace = true
+rand.workspace = true
 rayon.workspace = true
 same-file.workspace = true
 serde.workspace = true
@@ -74,6 +79,7 @@ image.workspace = true
 insta.workspace = true
 insta-cmd.workspace = true
 tempfile.workspace = true
+tokio = { workspace = true, features = ["test-util"] }
 
 [lints]
 workspace = true

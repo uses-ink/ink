@@ -12,6 +12,7 @@ to report a hole, see [SECURITY.md](../../SECURITY.md).
 | a writer | a folder: names, markdown, settings, css, pictures | script on a page, files of others, a crash, work without end |
 | a stranger | the ssh port | an account, someone's folder, the server's time |
 | a web page | the browser of someone who runs `ink serve` | to read their preview |
+| a neighbour | the same network as someone who runs `ink serve --lan` | to read their preview and drafts |
 
 ## what a page can hold
 
@@ -63,6 +64,7 @@ begins. the table in `key/tests` has every way that was tried. what ink does not
 | a reader who takes nothing of what is sent loses the connection after `http.silence`, and past `http.connections` answers at once, the most crowded address or network gives one up. who reads is told by the connection, or by the proxy the host named | `Readers`, `Seated`, `Proxy` |
 | names and texts of strangers cannot steer a terminal (one exception is under *known, and accepted*) | `Visible` |
 | no other web page can read the preview of `ink serve`. it answers to `localhost` only, by the `Host` header, no answer may be embedded elsewhere (`Cross-Origin-Resource-Policy`), and its own addresses also look at `Sec-Fetch-Site` | `crates/cli/src/command/serve.rs` |
+| `ink serve --lan` listens beside `localhost` on one private or link-local address. a request ink can read that brings no key gets the same empty 404, whatever it asks; one that is no request it can read gets hyper's own bare 400, 414 or 431, which says nothing of the site. the key is new at each start. connections are at most 512, and at most half of the files ink may open; a request's head has at most 16 KiB and 30 s | `crates/cli/src/command/serve/lan.rs`, `seats.rs`, `networks.rs` |
 
 ## builds
 
@@ -107,6 +109,8 @@ off unless the host turns it on. a bare name (`example.com` alone) has a switch 
 - somebody with thousands of addresses all over the internet can take most seats, one from each. only `http.silence`, `ssh.greeting` and your firewall help then.
 - caddy and the kernel keep a quarter of a megabyte for each reader who takes nothing. the firewall of `deploy/prepare` lets one address have 200 connections; without it (containers), one address can slow down uploads and large files on a small machine.
 - other users of the same computer can read all of what `ink serve` shows.
+- `ink serve --lan` is plain http: who watches the network sees the key and the pages. the key stays in the history of the browser that opened it, and a browser sends its cookie to every web server on the same address, whatever the port. a stranger on the network can keep a phone out for as long as they like by holding all connections: ink gives no address a share of its own. the computer's own preview is not held up.
+- `ink check` and `ink serve` go where `.git` leads, as git does for a worktree: a link, or a `gitdir:` or `commondir` in a repository someone else made, can lead to the git config of another folder. they take the address of the remote `ink` from there and nothing else.
 - whoever can write to the cache can put wrong pictures in it. on the server that is the builder of that one writer.
 
 if you think one of these should not be accepted, open an issue.

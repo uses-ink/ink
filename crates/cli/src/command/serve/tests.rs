@@ -1,9 +1,17 @@
+use std::sync::Arc;
+
 use axum::http::{HeaderMap, HeaderName, HeaderValue, StatusCode, header};
+use clap::{Args as _, FromArgMatches as _};
 use model::{Artifacts, Fate, Guess, Media, Near, Problem, Report, Route};
+use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::watch;
 
 use super::Serve;
+use super::lan::Lan;
 use super::live::Live;
+use super::networks::Network;
+use super::seats;
 
 fn run<T>(work: impl Future<Output = T>) -> T {
     tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap().block_on(work)
@@ -15,7 +23,7 @@ fn ask(host: &'static str, path: &'static str) -> axum::response::Response {
     site.keep(Route::file("a.css"), Media::Css, *b"a").unwrap();
     let (_send, site) = watch::channel(Live::first(site));
     let headers = HeaderMap::from_iter([(header::HOST, HeaderValue::from_static(host))]);
-    run(Serve::answer(site, 4747, &headers, &path.parse().unwrap()))
+    run(Serve::answer(site, None, 4747, &headers, &path.parse().unwrap()))
 }
 
 #[test]
@@ -92,4 +100,73 @@ fn a_save_has_a_page_asked_for_again_and_not_what_its_name_says_is_the_same() {
     let kept = |path| ask("localhost:4747", path).headers()[header::CACHE_CONTROL].clone();
     assert_eq!(kept("/a/"), "no-store");
     assert_eq!(kept("/a.css"), "max-age=31536000, immutable");
+}
+
+#[test]
+fn a_shared_preview_lets_in_who_brings_the_key_and_tells_all_others_nothing() {
+    let preview = || Lan::on(Network { name: "wlan0".to_owned(), ip: "192.168.1.5".parse().unwrap() });
+    let lan = preview();
+    let ask = |host: &str, path: &str, cookie: Option<&str>| {
+        let mut site = Artifacts::within(1 << 10);
+        site.put("/a/".parse::<Route>().unwrap(), Media::Html, b"a".to_vec()).unwrap();
+        let (_send, site) = watch::channel(Live::first(site));
+        let mut headers = HeaderMap::from_iter([(header::HOST, HeaderValue::from_str(host).unwrap())]);
+        headers.extend(cookie.map(|cookie| (header::COOKIE, HeaderValue::from_str(cookie).unwrap())));
+        let path = path.parse().unwrap();
+        let answer = Serve::answer(site, Some(&lan), 4747, &headers, &path);
+        let (head, body) = run(answer).into_parts();
+        (head.status, head.headers, run(axum::body::to_bytes(body, 1 << 10)).unwrap())
+    };
+    let host = "192.168.1.5:4747";
+    let nothing = ask(host, "/a/", None);
+    assert!(nothing.0 == StatusCode::NOT_FOUND && nothing.2.is_empty(), "{nothing:?}");
+    let door = lan.door().href().to_owned();
+    let key = door.strip_prefix("/.ink/key/");
+    assert!(key.is_some_and(|key| key.len() == 16), "{door}");
+    let wrong = preview().door().href().to_owned();
+    for (host, path, cookie) in [
+        (host, "/", None),
+        (host, "/nothing", None),
+        (host, "/.ink/next", None),
+        (host, &*wrong, None),
+        (host, "/a/", Some(format!("ink-4747={wrong}"))),
+        (host, "/a/", Some(format!("ink-80={door}"))),
+        ("localhost:4747", &*door, None),
+        ("evil.test:4747", "/a/", Some(format!("ink-4747={door}"))),
+        ("192.168.1.5:80", &*door, None),
+    ] {
+        assert_eq!(ask(host, path, cookie.as_deref()), nothing, "{host} {path} {cookie:?}");
+    }
+    let (status, headers, _) = ask(host, &door, None);
+    assert_eq!((status, &headers[header::LOCATION]), (StatusCode::SEE_OTHER, &HeaderValue::from_static("/")));
+    let cookie = headers[header::SET_COOKIE].to_str().unwrap();
+    assert!(cookie.ends_with("HttpOnly; SameSite=Lax"), "{cookie}");
+    assert_eq!(ask(host, "/a/", cookie.split(';').next()).0, StatusCode::OK);
+}
+
+#[test]
+fn open_asks_for_this_computers_address_which_holds_no_key() {
+    let asked = Serve::augment_args(clap::Command::new("serve")).get_matches_from(["serve", "--open"]);
+    let serve = Serve::from_arg_matches(&asked).unwrap();
+    let lan = Lan::on(Network { name: "wlan0".to_owned(), ip: "192.168.1.5".parse().unwrap() });
+    let opened = serve.greet(4747, Some(&lan), None, None).unwrap().map(|url| url.to_string());
+    assert_eq!(opened.as_deref(), Some("http://localhost:4747/"));
+}
+
+#[tokio::test]
+async fn an_answer_to_a_network_tells_nobody_elsewhere_where_it_came_from() {
+    let lan = Arc::new(Lan::on(Network { name: "wlan0".to_owned(), ip: "192.168.1.5".parse().unwrap() }));
+    let door = lan.door().href().to_owned();
+    let (_send, site) = watch::channel(Live::first(Artifacts::within(1 << 10)));
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    tokio::spawn(seats::serve(listener, Serve::app(site, 4747, Some(lan)), 1));
+    let mut line = TcpStream::connect(address).await.unwrap();
+    let ask = format!("GET {door} HTTP/1.1\r\nHost: 192.168.1.5:4747\r\nConnection: close\r\n\r\n");
+    line.write_all(ask.as_bytes()).await.unwrap();
+    let mut answer = String::new();
+    line.read_to_string(&mut answer).await.unwrap();
+    for header in ["referrer-policy: no-referrer", "cross-origin-resource-policy: same-origin"] {
+        assert!(answer.contains(header), "{header}: {answer}");
+    }
 }

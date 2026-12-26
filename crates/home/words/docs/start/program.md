@@ -18,6 +18,12 @@ the first makes a folder with a post and its settings in it. the second shows th
 save a file. the third says what would be on the site and what is wrong. `ink explain ink.link.missing` says what a code in
 that report means.
 
+`ink serve blog --lan` also shows it to a phone on your network, at an address with a key in it that is new at each start.
+whoever is on that network and has the address can read all of it, drafts too, and it goes unencrypted. your browser keeps the
+address in its history, and sends the key's cookie to every web server on the same address of your computer, whatever its port;
+the key is worth nothing once `ink serve` has ended. in several networks, or a vpn, ink names them, and you pick one, like
+`--lan=192.168.1.5`.
+
 ## build it for another host
 
 ```sh

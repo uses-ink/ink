@@ -1,9 +1,13 @@
 mod answer;
 mod browser;
+mod greet;
+mod lan;
 mod later;
 mod live;
+mod networks;
 mod panel;
 mod port;
+mod seats;
 #[cfg(test)]
 mod tests;
 mod wrong;
@@ -20,22 +24,20 @@ use clap::Args;
 use disk::Folder;
 use exn::ResultExt;
 use jiff::ZonedDateTime;
-use model::{Address, Artifacts, Blame, Coded as _, Route, Secret};
-use show::{Line, Screen, Tone};
-use site::Built;
+use model::{Address, Artifacts, Blame, Coded as _, Secret};
+use show::Screen;
 use tokio::sync::watch;
 
 use super::Source;
 use super::source::Asked;
 use crate::Failure;
 use crate::error::Error;
-use crate::publish::Publish;
-use crate::reply;
-use crate::told::Told;
 use crate::watch::Watch;
 use browser::Browser;
+use lan::Lan;
 use later::Later;
 use live::Live;
+use networks::{Network, Wanted};
 use port::Listen;
 use wrong::Wrong;
 
@@ -43,6 +45,9 @@ use wrong::Wrong;
 pub struct Serve {
     #[arg(long, help = Listen::help())]
     port: Option<u16>,
+    /// Let others on your network open it too, at the address it prints.
+    #[arg(long, value_name = "ADDRESS", num_args = 0..=1, require_equals = true, default_missing_value = "")]
+    lan: Option<Wanted>,
     /// Open the preview in your browser.
     #[arg(long)]
     open: bool,
@@ -64,10 +69,14 @@ impl Serve {
         let unwatched = || Error::Watch { path: folder.clone() };
         let mut files = Folder::new(&folder).lasting();
         files.check().or_raise(unwatched)?;
-        let Listen { listener, port, taken } = Listen::on(self.port)?;
+        let chosen = self.lan.map(|wanted| Network::choose(wanted, Network::all()?)).transpose()?;
+        let lan = chosen.map(|network| Arc::new(Lan::on(network)));
+        let Listen { listener, outer, port, taken } = Listen::on(lan.as_ref().map(|lan| lan.network.ip), self.port)?;
         let failed = || Error::Serve { port };
         let mut watch = Watch::new(folder.as_std_path(), SETTLE).or_raise(unwatched)?;
         let address = Source::local(port)?;
+        let drafts = lan.as_ref().map_or(Self::DRAFTS, |lan| Some(lan.drafts));
+
         // As it will be online, where the ink that hosts it says so under every page.
         let hosted = format!("https://{}", Source::HOSTED).parse::<Address>().or_raise(failed)?;
         let kept = self.source.keep.open()?;
@@ -75,7 +84,7 @@ impl Serve {
         let source = self.source.clone();
         let mut later = Later::new(source.clone(), kept.clone(), watch.made())?;
         let mut rebuild = move |files: &mut Folder, saved: bool| -> exn::Result<_, Error> {
-            let online = Asked { ink: Some(&hosted), secret: Self::DRAFTS, ..source.asked(&address) };
+            let online = Asked { ink: Some(&hosted), secret: drafts, ..source.asked(&address) };
             let asked = Asked { served: true, later: true, ..online };
             let made = source.make(files, &mut cache, asked);
             source.keep.tidy(&kept);
@@ -141,14 +150,14 @@ impl Serve {
             let listener = tokio::net::TcpListener::from_std(listener).or_raise(failed)?.tap_io(|stream| {
                 let _ = stream.set_nodelay(true);
             });
-            self.greet(port, taken, built.as_deref())?;
-            let app = Router::new()
-                .fallback(move |State(site): State<watch::Receiver<Live>>, headers: HeaderMap, uri: Uri| async move {
-                    Self::answer(site, port, &headers, &uri).await
-                })
-                .with_state(site)
-                // Of every answer: no page of another site may embed it, or learn that it is there.
-                .layer(map_response(Self::ours));
+            if let Some(home) = self.greet(port, lan.as_deref(), taken, built.as_deref())? {
+                Browser::open(&home);
+            }
+            if let Some(outer) = outer {
+                let outer = tokio::net::TcpListener::from_std(outer).or_raise(failed)?;
+                tokio::spawn(seats::serve(outer, Self::app(site.clone(), port, lan), seats::most()));
+            }
+            let app = Self::app(site, port, None);
             axum::serve(listener, app)
                 .with_graceful_shutdown(async move {
                     // The sender goes with the builder, so this also ends when a build panics.
@@ -164,30 +173,25 @@ impl Serve {
         Ok(())
     }
 
+    /// What answers one listener: this computer's, or with `lan` a network's.
+    fn app(site: watch::Receiver<Live>, port: u16, lan: Option<Arc<Lan>>) -> Router {
+        Router::new()
+            .fallback(move |State(site): State<watch::Receiver<Live>>, headers: HeaderMap, uri: Uri| {
+                let lan = lan.clone();
+                async move {
+                    let answer = Self::answer(site, lan.as_deref(), port, &headers, &uri).await;
+                    if lan.is_some() { Lan::seal(answer) } else { answer }
+                }
+            })
+            .with_state(site)
+            // Of every answer: no page of another site may embed it, or learn that it is there.
+            .layer(map_response(Self::ours))
+    }
+
     /// A line across the screen with the time, over each report.
     fn rule() {
         let screen = Screen::stderr();
         let time = ZonedDateTime::now().strftime("%H:%M:%S").to_string();
         Screen::print(&format!("\n{}\n", screen.rule(&time)));
-    }
-
-    /// Where the preview is, and what to do now.
-    fn greet(&self, port: u16, taken: Option<u16>, built: Option<&Built>) -> exn::Result<(), Error> {
-        let origin = Source::local(port)?;
-        let home = origin.at(&Route::home());
-        let shown = Line::from(Tone::Strong.say(home.to_string()).to(home.clone())).draw(&Screen::stdout());
-        let other = taken.map(|taken| format!(", {taken} is in use")).unwrap_or_default();
-        reply::say(format_args!("\n  serving {} on {shown}  (ctrl-c stops{other})", self.source.folder))?;
-        if let Some(built) = built {
-            if built.report.files().is_empty() {
-                Told::default().next(self.source.first()).print();
-            } else if let Some((says, step)) = Publish::of(&self.source.folder, built).step() {
-                Told::default().under(Line::from(Tone::Ink.say(says)), [step]).print();
-            }
-        }
-        if self.open {
-            Browser::open(&home);
-        }
-        Ok(())
     }
 }
