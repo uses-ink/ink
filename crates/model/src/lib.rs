@@ -1,5 +1,6 @@
 //! The vocabulary of ink: every type that crosses a stage or a crate.
 
+mod account;
 mod address;
 mod anchor;
 mod artifact;
@@ -44,6 +45,7 @@ mod visible;
 mod why;
 mod zone;
 
+pub use account::{Account, AccountError};
 pub use address::{Absolute, Address, AddressError, Local, Reference};
 pub use anchor::{Anchor, Href};
 pub use artifact::{Artifact, Artifacts, Keep};

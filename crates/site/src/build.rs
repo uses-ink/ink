@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use jiff::Timestamp;
-use model::{Artifacts, Emit, Failed, Gate, Mailed, Origins, Path, Report, Site, Want};
+use model::{Account, Artifacts, Emit, Failed, Gate, Mailed, Origins, Path, Report, Site, Want};
 use rayon::prelude::*;
 use store::Store;
 
@@ -30,6 +30,8 @@ pub struct Built {
     pub origins: Origins,
     /// The server its writer sends it to, as the settings say.
     pub server: Option<Gate>,
+    /// The account a search for its name is to find.
+    pub account: Option<Account>,
     /// When the next post that waits is due, and another build would publish it.
     pub next: Option<Timestamp>,
     /// What it left for later, by the file it is for.
@@ -92,6 +94,7 @@ impl<E: Emit> Build<E> {
             report,
             origins: assembled.origins,
             server: assembled.server,
+            account: assembled.account,
             next: assembled.next,
             wants: assembled.wants,
         })

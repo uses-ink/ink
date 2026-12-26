@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 use std::str::FromStr;
 
 use crate::math::Notation;
-use crate::{Address, Elsewhere, Gate, Key, Look, Mail, Me, Path, Signup, Zone};
+use crate::{Account, Address, Elsewhere, Gate, Key, Look, Mail, Me, Path, Signup, Zone};
 
 /// A site's resolved settings. Every field is set: defaults and layers were applied before.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -46,7 +46,16 @@ impl Settings {
     pub fn mail(&self) -> Option<&Mail> {
         self.me.iter().find_map(|me| match me {
             Me::Mail(mail) => Some(mail),
-            Me::Page(_) => None,
+            Me::Account(_) | Me::Page(_) => None,
+        })
+    }
+
+    /// The account a search for the site finds: the first in `me`.
+    #[must_use]
+    pub fn account(&self) -> Option<&Account> {
+        self.me.iter().find_map(|me| match me {
+            Me::Account(account) => Some(account),
+            Me::Mail(_) | Me::Page(_) => None,
         })
     }
 
@@ -54,7 +63,7 @@ impl Settings {
     pub fn pages(&self) -> impl Iterator<Item = &Elsewhere> {
         self.me.iter().filter_map(|me| match me {
             Me::Page(page) => Some(page),
-            Me::Mail(_) => None,
+            Me::Mail(_) | Me::Account(_) => None,
         })
     }
 }

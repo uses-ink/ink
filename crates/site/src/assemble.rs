@@ -19,7 +19,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use jiff::Timestamp;
 use model::math::Notation;
-use model::{Origins, Path, Problem, Report, Route, Site, Unfed, Want};
+use model::{Effect, Origins, Path, Problem, Report, Route, Site, Unfed, Want};
 use store::{Shelf, Store};
 
 use crate::emit::Reserved;
@@ -52,6 +52,8 @@ pub struct Assembled {
     pub origins: Origins,
     /// The server its writer sends it to, as the settings say.
     pub server: Option<model::Gate>,
+    /// The account a search for its name is to find.
+    pub account: Option<model::Account>,
     /// When the next post that waits is due.
     pub next: Option<Timestamp>,
     /// What is left for later, by the file it is for.
@@ -102,6 +104,12 @@ impl<'a, S: Store> Assembly<'a, S> {
         }
         let settings = resolved.settings;
         let server = settings.server.clone();
+        // The site itself has no accounts: a search that came back to it would go round.
+        let account = settings.account().filter(|account| account.host() != settings.address.name()).cloned();
+        if let (Some(line), Some(spot), Some(found)) = (line, resolved.account, &account) {
+            let asked = format!("@{}@{}", found.name(), settings.address.name());
+            report.note(line, [spot.note(Problem::MeEffect(Effect::Find(asked, found.clone())))]);
+        }
 
         let mut outputs = Outputs::new();
         let today = settings.timezone.day(self.host.now);
@@ -174,6 +182,6 @@ impl<'a, S: Store> Assembly<'a, S> {
             let cards = Cards::place(&mut site, self.host.shrink.later, &mut outputs, self.shelf, known, report);
             wants.extend(cards.into_iter().map(|want| (want.file.clone(), want)));
         }
-        Ok(Assembled { site, report: std::mem::take(report), origins: resolved.origins, server, next, wants })
+        Ok(Assembled { site, report: std::mem::take(report), origins: resolved.origins, server, account, next, wants })
     }
 }

@@ -6,8 +6,8 @@ use crate::markdown::Spot;
 use crate::table::{Fault, Table, Toml, Typed, Words};
 use model::math::Notation;
 use model::{
-    Diagnostic, Effect, Elsewhere, Gate, Key, Lang, Look, Mail, Me, Origin, Origins, Path, Problem, Settings, Signup,
-    Zone,
+    Account, Diagnostic, Effect, Elsewhere, Gate, Key, Lang, Look, Mail, Me, Origin, Origins, Path, Problem, Settings,
+    Signup, Zone,
 };
 
 const WORDS: Words = Words {
@@ -32,6 +32,8 @@ pub struct File {
     mentions: Option<Elsewhere>,
     newsletter: Option<Typed<Signup>>,
     server: Option<Gate>,
+    /// Where the account in `me` is typed.
+    account: Option<Spot>,
     notes: Vec<Diagnostic>,
 }
 
@@ -57,6 +59,8 @@ pub struct Resolved {
     pub origins: Origins,
     /// Where `newsletter` is typed, for what only the whole site can say of it.
     pub newsletter: Option<Spot>,
+    /// Where the account in `me` is typed.
+    pub account: Option<Spot>,
     /// Unknown keys and values of the wrong kind.
     pub notes: Vec<Diagnostic>,
 }
@@ -77,6 +81,7 @@ impl File {
         let (feed, credit) = (table.flag(Key::Feed), table.flag(Key::Credit));
         let me = table.list(Key::Me);
         let told = Self::told(&me);
+        let account = me.iter().find(|entry| matches!(entry.value, Me::Account(_))).map(|entry| entry.spot);
         let mut file = Self {
             title: table.value(Key::Title).map(|title| title.value),
             description: table.value(Key::Description).map(|description| description.value),
@@ -88,6 +93,7 @@ impl File {
             credit: table.noted(credit).map(|credit| credit.value),
             timezone: table.value(Key::Timezone).map(|zone| zone.value),
             me: me.into_iter().map(|entry| entry.value).collect(),
+            account,
             mentions: table.value(Key::Mentions).map(|taker| taker.value),
             newsletter: table.value(Key::Newsletter),
             server: table.value(Key::Server).map(|server| server.value),
@@ -97,17 +103,28 @@ impl File {
         Ok(file)
     }
 
-    /// What the entries of `me` that are no pages do, told where each is typed.
+    /// What the entries of `me` that are no pages do, told where each is typed. What a search for an account finds is
+    /// told once the site is known.
     fn told(me: &[Typed<Me>]) -> Vec<Diagnostic> {
-        let mut replies = None;
+        let (mut replies, mut found) = (None, None::<&Account>);
         let mut told = Vec::new();
         for Typed { value, spot } in me {
-            let Me::Mail(mail) = value else { continue };
-            told.push(spot.note(match replies {
-                None => Problem::MeEffect(Effect::Reply(mail.clone())),
-                Some(first) => Problem::MeEffect(Effect::Nothing(Me::Mail(Mail::clone(first)))),
-            }));
-            replies = replies.or(Some(mail));
+            match value {
+                Me::Mail(mail) => {
+                    told.push(spot.note(match replies {
+                        None => Problem::MeEffect(Effect::Reply(mail.clone())),
+                        Some(first) => Problem::MeEffect(Effect::Nothing(Me::Mail(Mail::clone(first)))),
+                    }));
+                    replies = replies.or(Some(mail));
+                }
+                Me::Account(account) => {
+                    told.extend(
+                        found.map(|first| spot.note(Problem::MeEffect(Effect::Nothing(Me::Account(first.clone()))))),
+                    );
+                    found = found.or(Some(account));
+                }
+                Me::Page(_) => {}
+            }
         }
         told
     }
@@ -141,6 +158,7 @@ impl Resolved {
         let (readme, heading) = home.map_or((Origin::Host, None), |(path, title)| (Origin::Front(path), Some(title)));
         let titles = [(heading, readme), (file.title, from())];
         let typed = file.newsletter.as_ref().map(|typed| typed.spot);
+        let account = file.account;
         let settings = Settings {
             address: origins.pick(Key::Address, (host.address.clone(), Origin::Host), []),
             given: host.given.clone().unwrap_or_else(|| host.address.clone()),
@@ -173,6 +191,6 @@ impl Resolved {
             ),
             server: origins.pick(Key::Server, (None, Origin::Default), [(file.server.map(Some), from())]),
         };
-        Self { settings, origins, newsletter: typed, notes: file.notes }
+        Self { settings, origins, newsletter: typed, account, notes: file.notes }
     }
 }

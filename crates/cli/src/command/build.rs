@@ -65,6 +65,15 @@ impl Build {
             let screen = Screen::stdout();
             let (mark, out) = (screen.tint(Tone::Good, "\u{2713}"), screen.tint(Tone::Strong, self.out.as_str()));
             reply::say(format_args!("  {mark} {out}  {files} files"))?;
+            if let Some(account) = &built.account {
+                // A folder of files cannot answer a question, so the host has to.
+                let (name, host) = (account.name(), self.address.name());
+                reply::say(format_args!(
+                    "  a search for @{name}@{host} needs an answer from your host. if it can redirect, send \
+                     /.well-known/webfinger to {}",
+                    account.finger()
+                ))?;
+            }
         }
         if let Some(left) = left {
             // The new site is live, so this is no failure.

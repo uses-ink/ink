@@ -1,5 +1,6 @@
 mod count;
 mod domains;
+mod finger;
 mod hall;
 mod own;
 
@@ -34,6 +35,11 @@ impl Place {
     }
 
     fn publish(&self, text: &str) {
+        self.publish_for(text, "");
+    }
+
+    /// The same, for a writer with this account.
+    fn publish_for(&self, text: &str, account: &str) {
         let mut site = Artifacts::within(1 << 20);
         let page = |text: &str| format!("<p>{text}</p>").into_bytes();
         site.page(Route::home(), format!("<p>{text}</p>")).unwrap();
@@ -44,6 +50,7 @@ impl Place {
         site.keep(Route::stamped("x", Hash::of(b"font").stamp(), "woff2"), Media::Woff2, b"font".to_vec()).unwrap();
         let cheap = Squeeze { brotli: 1, gzip: 1 };
         let mut pack = Pack::open(self.layout.site(&"wren".parse().unwrap()), cheap, Boot::now()).unwrap();
+        pack.answer(account.parse().ok());
         pack.take(site).unwrap();
         pack.settle(None).unwrap();
     }

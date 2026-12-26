@@ -139,7 +139,8 @@ impl Value for Elsewhere {
 
 impl Value for Me {
     fn wanted() -> String {
-        "a mail address, or a whole address like https://example.com/wren".to_owned()
+        "a mail address, an account like @wren@social.example, or a whole address like https://example.com/wren"
+            .to_owned()
     }
 }
 

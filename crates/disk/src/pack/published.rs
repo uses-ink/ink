@@ -5,7 +5,7 @@ use std::time::SystemTime;
 
 use camino::{Utf8Path, Utf8PathBuf};
 use exn::{OptionExt, ResultExt};
-use model::{Codec, Hash, Route};
+use model::{Account, Codec, Hash, Route};
 
 use super::{Boot, Item, List, Pack, Sight, Stretch};
 use crate::error::Error;
@@ -32,6 +32,12 @@ impl Published {
     #[must_use]
     pub fn by(&self) -> Option<Hash> {
         self.list.by
+    }
+
+    /// The account a search for its name finds.
+    #[must_use]
+    pub fn account(&self) -> Option<&Account> {
+        self.list.account.as_ref()
     }
 
     /// What the site has at a route.

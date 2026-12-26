@@ -1,0 +1,11 @@
+An account in `me` is what a search for the site's name finds. No page links to it or names it, and a second one does
+nothing.
+-- _ink.toml --
+me = ["@bo@social.example", "@bo@other.example", "@bo"]
+-- about.md --
+Me.
+-- @check --
+file _ink.toml: codes ink.settings.value, ink.me.effect, ink.me.effect
+page /: lacks `link[rel=me]`
+page /: lacks `a[href*="social.example"]`
+page /about/: lacks `.reply`

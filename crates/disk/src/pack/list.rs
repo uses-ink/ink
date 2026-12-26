@@ -3,7 +3,7 @@ use std::fs::File;
 use std::io::BufWriter;
 
 use exn::ResultExt;
-use model::{Codec, Hash, Keep, Media, Route, Size};
+use model::{Account, Codec, Hash, Keep, Media, Route, Size};
 use serde::{Deserialize, Serialize};
 use serde_with::{DisplayFromStr, serde_as};
 
@@ -31,6 +31,10 @@ pub struct List {
     pub files: BTreeMap<Route, Item>,
     /// What the builder said of the site.
     pub record: Option<Span>,
+    /// The account a search for the site's name finds, which changes with the site.
+    #[serde_as(as = "Option<DisplayFromStr>")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub account: Option<Account>,
 }
 
 /// One file of a site.

@@ -1,6 +1,7 @@
 mod boot;
 mod head;
 mod list;
+mod open;
 mod published;
 mod settle;
 mod sight;
@@ -11,12 +12,12 @@ mod write;
 
 use std::collections::BTreeMap;
 use std::fs::File;
-use std::io::{ErrorKind, Write as _};
+use std::io::Write as _;
 use std::os::unix::fs::{FileExt as _, MetadataExt as _};
 
 use camino::Utf8PathBuf;
 use exn::ResultExt;
-use model::{Artifact, Artifacts, Hash, Record, Route};
+use model::{Account, Artifact, Artifacts, Hash, Record, Route};
 
 use crate::Squeeze;
 use crate::error::Error;
@@ -43,6 +44,8 @@ pub struct Pack {
     squeeze: Squeeze,
     /// What makes the sites it takes, beside their folder.
     by: Option<Hash>,
+    /// The account of the sites it takes.
+    account: Option<Account>,
     file: File,
     /// Whether the file is in its place, and not beside it, where no reader looks.
     placed: bool,
@@ -63,44 +66,9 @@ impl Pack {
     /// How much is written at once.
     const PIECE: usize = 64 << 10;
 
-    /// The pack in `folder`, which is made when it is not there, for sites compressed as `squeeze` says. It waits for
-    /// whoever writes there now. `boot` is when this system was started.
-    ///
-    /// # Errors
-    /// When the folder cannot be read or written.
-    pub fn open(folder: impl Into<Utf8PathBuf>, squeeze: Squeeze, boot: Option<Boot>) -> exn::Result<Self, Error> {
-        let folder = folder.into();
-        let failed = || Error::Write { path: folder.clone() };
-        std::fs::create_dir_all(&folder).or_raise(failed)?;
-        let own = File::open(&folder).or_raise(failed)?;
-        own.lock().or_raise(failed)?;
-        let made = Hash::digest(&(squeeze.digest(), Self::LAYOUT));
-        let there = match File::options().read(true).write(true).open(folder.join(Self::NAME)) {
-            Err(error) if error.kind() == ErrorKind::NotFound => None,
-            opened => {
-                let file = opened.or_raise(failed)?;
-                let read = Head::list(&file, boot.as_ref());
-                let read = read.or_raise(|| Error::Read { path: folder.join(Self::NAME) })?;
-                let list = read.list.filter(|list| list.holds(boot.as_ref()) && list.squeeze == made);
-                // The first head leads nowhere: it is the second again, or readers go on finding it so.
-                if let Some(second) = read.behind.filter(|_| list.is_some()) {
-                    second.put(&file).or_raise(failed)?;
-                }
-                list.map(|list| (file, list))
-            }
-        };
-        let placed = there.is_some();
-        // Else beside what is there: it may be served still.
-        let (file, list) = match there {
-            // What is written to it from now on is of this start, whichever the site is of.
-            Some((file, list)) => (file, List { boot, ..list }),
-            None => (
-                Self::beside(&folder)?,
-                List { squeeze: made, by: None, boot, safe: false, files: BTreeMap::new(), record: None },
-            ),
-        };
-        let named = placed && list.safe;
-        Ok(Self { folder, _own: own, squeeze, by: None, file, placed, named, list, last: None })
+    /// Has the next site it takes send a search for its name on to this account.
+    pub fn answer(&mut self, account: Option<Account>) {
+        self.account = account;
     }
 
     /// The same, which holds on to the files it takes, to tell faster what is new in the next.
@@ -141,12 +109,13 @@ impl Pack {
             };
             files.insert(route.clone(), item);
         }
-        if !self.placed || files != self.list.files {
+        if !self.placed || files != self.list.files || self.account != self.list.account {
             let List { squeeze, boot, record, .. } = &self.list;
             // Where no one can tell later whether the system ran on, it is safe on the disk before it is live. So it is
             // when it takes the place of a file, with whose name goes all a power cut would have left.
             let safe = boot.is_none() || (!self.placed && self.folder.join(Self::NAME).exists());
-            let next = List { squeeze: *squeeze, by: self.by, boot: boot.clone(), safe, files, record: *record };
+            let (by, boot, record, account) = (self.by, boot.clone(), *record, self.account.clone());
+            let next = List { squeeze: *squeeze, by, boot, safe, files, record, account };
             let head = next.put(&mut out)?;
             out.flush().or_raise(failed)?;
             drop(out);

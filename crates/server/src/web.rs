@@ -2,6 +2,7 @@ mod accept;
 mod ask;
 mod broken;
 mod count;
+mod finger;
 mod front;
 mod hall;
 mod home;
@@ -93,6 +94,12 @@ impl Web {
             return Ok(Some(Self::again("this site is being built again")));
         }
         let asked = Asked { headers, whose: whose.clone(), site };
+        if let Whose::Writer(handle) = whose
+            && let Some(mut response) = self.finger(handle, &asked.site, uri)?
+        {
+            self.secured(&mut response, front);
+            return Ok(Some(response));
+        }
         let mut here = None;
         let mut response = match Route::lead(uri.path(), |route| asked.site.get(route).is_some()) {
             Some(Lead::Here(route)) if !Self::lost(whose, &route) => asked.file(StatusCode::OK, here.insert(route))?,

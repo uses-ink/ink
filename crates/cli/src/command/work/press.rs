@@ -134,6 +134,7 @@ impl Press {
             let wants = self.wants(&made.built.wants, order.after);
             let files = if order.whole { Filed::all(&made.built.report, self.filing()) } else { Filing::default() };
             let answer = Answer::Live { report, sole, files, next: made.built.next, wants };
+            pack.answer(made.built.account);
             pack.take(made.built.artifacts).or_raise(|| Error::Write)?;
             Ok(answer)
         });

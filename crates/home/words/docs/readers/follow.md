@@ -43,6 +43,18 @@ every post and page then ends with "reply by mail", and so does each post in you
 whoever replies learns the address, so use one made for this. ink writes it in codes, so it stands nowhere as text, which
 keeps off some of the robots that collect addresses, and not all.
 
+## a search
+
+if you have an account on mastodon or the like, name it in `{{ settings }}`:
+
+```toml
+me = ["@wren@social.example"]
+```
+
+someone who searches there for your name at your site, like `@wren@wren.example`, finds that account and can follow it.
+the account stays where it is. a folder built with `ink build` cannot answer such a search by itself, so it says what your
+host has to send on.
+
 ## finding a post
 
 your home page lists your posts, newest first. tags have pages of their own, listed at `/tags/`.

@@ -139,3 +139,19 @@ fn completions_and_manual_pages_leave_out_what_a_server_runs() {
     assert!(place.path().join("pages/ink-check.1").is_file());
     assert!(!place.path().join("pages/ink-unpack.1").exists());
 }
+
+#[test]
+fn a_build_with_an_account_says_what_the_host_has_to_answer() {
+    let place = Place::new();
+    let built = || {
+        let words = ["build", "notes", "--address", "https://wren.example", "--cache", "cache"];
+        let done = place.ink(&words).output().unwrap();
+        assert!(done.status.success(), "{done:?}");
+        String::from_utf8_lossy(&done.stderr).into_owned() + &String::from_utf8_lossy(&done.stdout)
+    };
+    assert!(!built().contains("webfinger"));
+    std::fs::write(place.path().join("notes/_ink.toml"), "me = [\"@bo@social.example\"]\n").unwrap();
+    let said = built();
+    let to = "https://social.example/.well-known/webfinger?resource=acct%3Abo%40social.example";
+    assert!(said.contains("a search for @bo@wren.example") && said.contains(to), "{said}");
+}
