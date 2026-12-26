@@ -6,7 +6,6 @@ use gix_odb::store::init::Options;
 
 use crate::HASH;
 use crate::error::{Error, Refusal, Result};
-use crate::repo::broken;
 
 /// The objects ink has, and those that just came.
 pub struct Objects([gix_odb::Handle; 2]);
@@ -27,8 +26,8 @@ impl Objects {
 
     /// The kind of an object and how many bytes it takes; `None` when it is not here.
     pub fn header(&self, id: ObjectId) -> Result<Option<(Kind, u64)>> {
-        for store in &self.0 {
-            if let Some(header) = store.try_header(&id).map_err(broken)? {
+        for (came, store) in self.stores() {
+            if let Some(header) = store.try_header(&id).map_err(|error| Self::unread(came, error))? {
                 return Ok(Some((header.kind, header.size)));
             }
         }
@@ -43,8 +42,8 @@ impl Objects {
     /// The bytes of an object, which must be of this kind.
     pub fn find(&self, id: ObjectId, kind: Kind) -> Result<Vec<u8>> {
         let mut bytes = Vec::new();
-        for store in &self.0 {
-            let found = store.try_find(&id, &mut bytes).map_err(broken)?;
+        for (came, store) in self.stores() {
+            let found = store.try_find(&id, &mut bytes).map_err(|error| Self::unread(came, error))?;
             if let Some(found) = found.map(|found| found.kind) {
                 if found != kind {
                     exn::bail!(Error::Refused(Refusal::Broken { id }));
@@ -53,6 +52,17 @@ impl Objects {
             }
         }
         exn::bail!(Self::missing(id))
+    }
+
+    /// Each store, and whether it is the one of what just came.
+    fn stores(&self) -> impl Iterator<Item = (bool, &gix_odb::Handle)> {
+        [false, true].into_iter().zip(&self.0)
+    }
+
+    /// Why a store cannot be read: what just came is as a stranger packed it, so there the push is at fault.
+    fn unread(came: bool, error: impl std::error::Error + Send + Sync + 'static) -> exn::Exn<Error> {
+        let why = if came { Error::Refused(Refusal::Pack) } else { Error::Repo };
+        exn::Exn::new(error).raise(why)
     }
 
     /// Says that an object is not here, and what to do.

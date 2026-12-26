@@ -59,6 +59,19 @@ impl Pack {
         self.add(Kind::Commit, text.as_bytes())
     }
 
+    /// Adds a file once more, told as a change of nothing to itself, which no git does.
+    pub fn itself(&mut self, id: ObjectId, bytes: &[u8]) {
+        let length = u8::try_from(bytes.len()).unwrap();
+        // How long it was and is, and a copy of all of it.
+        let change = [length, length, 0x90, length];
+        self.body.push(7 << 4 | u8::try_from(change.len()).unwrap());
+        self.body.extend_from_slice(id.as_slice());
+        let mut packed = ZlibEncoder::new(&mut self.body, Compression::fast());
+        packed.write_all(&change).unwrap();
+        packed.finish().unwrap();
+        self.count += 1;
+    }
+
     pub fn end(&self) -> Vec<u8> {
         let mut pack = [b"PACK", &2_u32.to_be_bytes()[..], &self.count.to_be_bytes(), &self.body].concat();
         let mut hasher = gix_hash::hasher(HASH);

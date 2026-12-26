@@ -80,6 +80,17 @@ fn what_is_not_a_whole_commit_is_refused() {
     refused(&many, none, "pack");
 }
 
+#[test]
+fn a_file_that_is_a_change_of_itself_is_a_fault_of_the_push() {
+    let mut pack = Pack::default();
+    let file = pack.add(Kind::Blob, b"Hi.\n");
+    pack.itself(file, b"Hi.\n");
+    let top = pack.tree(&[("100644", "a.md", file)]);
+    let tip = pack.commit(top);
+    let said = read(&pack.end(), tip);
+    assert!(said.contains("{\"refused\"") && said.contains("pack") && !said.contains("{\"file\""), "{said}");
+}
+
 /// Git writes a name down once, however many files are in a folder of that name.
 #[test]
 fn a_name_longer_than_any_that_opens_is_cut_and_its_file_left() {
