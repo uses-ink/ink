@@ -21,13 +21,14 @@ impl Talk {
         let limits = rsync::Limits { said, notes };
         let (from, to) = (pass.heard(from), pass.heard(to));
         let intake = rsync::Intake::new(Arc::clone(&desk.inbox), words, rand::random(), limits, from, to);
-        let rsync::Outcome { tally, ended, told, dry } = intake.run().await;
+        let rsync::Outcome { mut tally, ended, told, dry } = intake.run().await;
         let taken = pass.taken();
         drop(pass);
-        // The names are on the disk before anyone hears of them.
+        // The names are on the disk before anyone hears of them. When that is not known, the files are there all the same:
+        // they are told of, with what went wrong, and built.
         if let Err(error) = tokio::task::block_in_place(|| desk.inbox.settle()) {
             tracing::error!(handle = %desk.handle, error = %Why::of(&error), "what an rsync sent is not known to be safe");
-            return self.say.sorry().await;
+            tally.refuse(disk::Refusal::of(&error));
         }
         if let Err(error) = &ended {
             tracing::debug!(handle = %desk.handle, error = %Why::of(error), "an rsync ended early");

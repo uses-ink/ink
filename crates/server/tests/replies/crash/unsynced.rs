@@ -2,14 +2,20 @@
 //! to change it says that it did not work.
 
 use std::io::Write as _;
-use std::process::{Command, Stdio};
+use std::process::{Command, Output, Stdio};
 
 use crate::place::Place;
 use crate::running::{Running, like};
 use crate::server;
+use crate::soon::soon;
 
 /// Runs a client of this machine against the server, and whether it says it was done.
 fn done(place: &Place, running: &Running, program: &str, words: &[&str], input: &str) -> bool {
+    ran(place, running, program, words, input).status.success()
+}
+
+/// The same, with all it said.
+fn ran(place: &Place, running: &Running, program: &str, words: &[&str], input: &str) -> Output {
     let at = running.at("ssh");
     let (host, port) = at.split_once(':').unwrap();
     let key = place.at("wren").display().to_string();
@@ -28,10 +34,19 @@ fn done(place: &Place, running: &Running, program: &str, words: &[&str], input: 
         _ => client.args(&options).arg(host).args(words),
     };
     client.current_dir(place.0.path()).env_remove("SSH_AUTH_SOCK");
-    let mut child = client.stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap();
+    let mut child = client.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
     // One that is refused may stop reading.
     let _ = child.stdin.take().unwrap().write_all(input.as_bytes());
-    child.wait().unwrap().success()
+    child.wait_with_output().unwrap()
+}
+
+/// A server on which every sync of wren's folder fails.
+fn unsyncing(place: &Place) -> Running {
+    let folder = place.at("ink/writers/wren/folder").canonicalize().unwrap();
+    let mut strace = Command::new("strace");
+    strace.args(["-f", "-qq", "--kill-on-exit", "--seccomp-bpf", "-o", "/dev/null"]);
+    strace.args(["-e", "trace=fsync", "-e", "inject=fsync:error=EIO", "-P"]).arg(&folder);
+    Running::of(like(strace, &server(&place.0, &Running::WORDS)))
 }
 
 /// A repository with one commit of one file, and where it is pushed to.
@@ -59,22 +74,7 @@ fn nothing_is_told_done_while_its_name_may_not_be_on_the_disk() {
         std::fs::write(place.at(name), "New.\n").unwrap();
     }
     repository(&place);
-    let folder = place.at("ink/writers/wren/folder").canonicalize().unwrap();
-
-    let mut strace = Command::new("strace");
-    strace.args([
-        "-f",
-        "-qq",
-        "--kill-on-exit",
-        "-o",
-        "/dev/null",
-        "-e",
-        "trace=fsync",
-        "-e",
-        "inject=fsync:error=EIO",
-    ]);
-    strace.arg("-P").arg(&folder);
-    let running = Running::of(like(strace, &server(&place.0, &Running::WORDS)));
+    let running = unsyncing(&place);
     let url = format!("ssh://{}/", running.at("ssh"));
     let told: Vec<_> = [
         ("a pipe", "ssh", &["piped.md"][..], "New.\n"),
@@ -95,4 +95,28 @@ fn nothing_is_told_done_while_its_name_may_not_be_on_the_disk() {
     .map(|(way, ..)| way)
     .collect();
     assert_eq!(told, Vec::<&str>::new(), "told done though the folder could not be synced");
+}
+
+#[test]
+fn what_could_not_be_synced_is_said_without_a_path_and_is_built_all_the_same() {
+    let place = Place::new();
+    let running = place.start();
+    assert!(done(&place, &running, "ssh", &["kept.md"], "There.\n"));
+    place.settled();
+    drop(running);
+    std::fs::write(place.at("rsynced.md"), "New.\n").unwrap();
+    let running = unsyncing(&place);
+    let sent = ran(&place, &running, "rsync", &["rsynced.md"], "");
+    let put = ran(&place, &running, "sftp", &[], "mkdir more\n");
+    for answer in [&sent, &put] {
+        let said = String::from_utf8_lossy(&answer.stderr);
+        assert!(!said.contains(place.0.path().to_str().unwrap()), "{said}");
+    }
+    let said = String::from_utf8_lossy(&sent.stderr);
+    assert!(sent.status.code() == Some(23) && said.contains("could not write your folder"), "{said}");
+    let site = camino::Utf8PathBuf::from_path_buf(place.at("ink/scratch/writers/wren/site")).unwrap();
+    soon("what was sent is not on the site", || {
+        let site = disk::Published::open(&site, disk::Boot::now().as_ref()).unwrap().unwrap();
+        site.get(&"/rsynced/".parse().unwrap()).is_some()
+    });
 }

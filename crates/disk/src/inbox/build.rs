@@ -62,10 +62,10 @@ impl Inbox {
     pub fn settle(&self) -> exn::Result<(), Error> {
         let _turn = self.names.turn();
         let held = self.lock();
-        let files = self.files().try_clone().or_raise(|| Error::Read { path: self.places.files.clone() })?;
+        let files = self.files().try_clone().or_raise(|| Error::Read { path: Self::ROOT.into() })?;
         let folders = self.names.take();
         // What changes from here on need not wait for the disk.
         drop(held);
-        self.names.settle(folders, &files).or_raise(|| Error::Write { path: self.places.files.clone() })
+        self.names.settle(folders, &files).or_raise(|| Error::Write { path: Self::ROOT.into() })
     }
 }
