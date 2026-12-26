@@ -2,57 +2,64 @@
 
 mod keys;
 
+use std::time::Duration;
+
+use disk::Hold;
+
 use super::{Writers, account, town};
 use crate::writers::Gone;
 
-/// Has both done at once, so many times, and counts how often what the second did is lost.
-fn both(
-    times: u8,
-    first: impl Fn(&Writers, &model::Handle) + Sync,
-    lost: impl Fn(&Writers, &model::Handle) -> bool,
-) -> usize {
-    let wren: model::Handle = "wren".parse().unwrap();
-    (0..times)
-        .filter(|_| {
-            let (_temp, writers) = town();
-            writers.admit(&account("wren", 1)).unwrap();
-            let barrier = std::sync::Barrier::new(2);
-            std::thread::scope(|scope| {
-                scope.spawn(|| {
-                    barrier.wait();
-                    writers.allow(&wren, Some(model::Size(1000))).unwrap();
-                });
-                scope.spawn(|| {
-                    barrier.wait();
-                    first(&writers, &wren);
-                });
-            });
-            lost(&writers, &wren)
-        })
-        .count()
+/// Asks for `late` while another has their turn, who does `meanwhile` and lets go. What both did has to last. On a machine
+/// too slow to start `late` in time this shows less, and never fails for it.
+fn overtaken<T: Send>(turn: Hold, late: impl FnOnce() -> T + Send, meanwhile: impl FnOnce(&Hold)) -> T {
+    std::thread::scope(|scope| {
+        let late = scope.spawn(late);
+        // Long enough for it to have looked at all it looks at before its turn.
+        std::thread::sleep(Duration::from_millis(100));
+        assert!(!late.is_finished(), "it did not wait for its turn");
+        meanwhile(&turn);
+        drop(turn);
+        late.join().unwrap()
+    })
+}
+
+/// wren, who is here with one key, and whose turn it is.
+fn admitted() -> (tempfile::TempDir, Writers, model::Handle, Hold) {
+    let (temp, writers) = town();
+    writers.admit(&account("wren", 1)).unwrap();
+    let wren = "wren".parse().unwrap();
+    let turn = writers.held(&wren).unwrap();
+    (temp, writers, wren, turn)
+}
+
+const ROOM: Option<model::Size> = Some(model::Size(1000));
+
+#[test]
+fn room_given_as_someone_goes_does_not_bring_them_back() {
+    for gone in [Gone::Left, Gone::Closed] {
+        let (_temp, writers, wren, turn) = admitted();
+        let go = |turn: &Hold| writers.rewrite(turn, &wren, |writer| writer.gone = Some(gone)).unwrap();
+        overtaken(turn, || writers.allow(&wren, ROOM).unwrap(), go);
+        let writer = writers.find(&wren).unwrap().unwrap();
+        assert_eq!((writer.gone, writer.room), (Some(gone), ROOM));
+    }
 }
 
 #[test]
-fn one_who_leaves_while_the_host_gives_room_is_gone() {
-    let back = both(200, |writers, wren| writers.leave(wren).unwrap(), |writers, wren| !writers.closed(wren).unwrap());
-    assert_eq!(back, 0, "of 200 who left, so many are not marked as gone");
+fn one_who_goes_as_they_are_given_room_is_gone_and_has_it() {
+    for gone in [Gone::Left, Gone::Closed] {
+        let (_temp, writers, wren, turn) = admitted();
+        let go = || match gone {
+            Gone::Left => writers.leave(&wren).unwrap(),
+            Gone::Closed => assert_eq!(writers.close(&wren).unwrap(), gone),
+        };
+        overtaken(turn, go, |turn| writers.rewrite(turn, &wren, |writer| writer.room = ROOM).unwrap());
+        let writer = writers.find(&wren).unwrap().unwrap();
+        assert_eq!((writer.gone, writer.room), (Some(gone), ROOM));
+    }
 }
 
-#[test]
-fn room_given_while_someone_is_closed_is_kept() {
-    let lost = both(
-        200,
-        |writers, wren| {
-            writers.close(wren).unwrap();
-        },
-        |writers, wren| {
-            let writer = writers.find(wren).unwrap().unwrap();
-            writer.gone.is_none() || writer.room.is_none()
-        },
-    );
-    assert_eq!(lost, 0, "of 200, so many lost one of the two");
-}
-
+/// In rounds: `join` holds the lock from the record to the key, and one let go too early shows only so, by chance.
 #[test]
 fn invites_of_a_new_writer_outlast_room_given_as_they_sign_up() {
     let wren: model::Handle = "wren".parse().unwrap();
@@ -81,35 +88,25 @@ fn invites_of_a_new_writer_outlast_room_given_as_they_sign_up() {
 }
 
 #[test]
-fn one_who_leaves_while_the_host_closes_them_has_left() {
-    let wren: model::Handle = "wren".parse().unwrap();
-    let closed = (0..200)
-        .filter(|_| {
-            let (_temp, writers) = town();
-            writers.admit(&account("wren", 1)).unwrap();
-            at_once(|| drop(writers.leave(&wren)), || drop(writers.close(&wren)));
-            writers.gone(&wren).unwrap() != Some(Gone::Left)
-        })
-        .count();
-    assert_eq!(closed, 0, "of 200 who left, so many are on record as closed");
+fn one_who_leaves_and_is_closed_has_left_whichever_came_first() {
+    for first in [Gone::Left, Gone::Closed] {
+        let (_temp, writers, wren, turn) = admitted();
+        let second = || match first {
+            Gone::Left => assert_eq!(writers.close(&wren).unwrap(), Gone::Left),
+            Gone::Closed => writers.leave(&wren).unwrap(),
+        };
+        overtaken(turn, second, |turn| writers.rewrite(turn, &wren, |writer| writer.gone = Some(first)).unwrap());
+        assert_eq!(writers.gone(&wren).unwrap(), Some(Gone::Left));
+    }
 }
 
 /// As the server finishes with one while the host's command deletes them.
 #[test]
 fn two_who_delete_a_writer_at_once_are_both_done() {
-    for round in 0..20 {
-        let (_temp, writers) = town();
-        let wren: model::Handle = "wren".parse().unwrap();
-        (0..20).for_each(|seed| writers.admit(&account("wren", round * 12 + seed)).unwrap());
-        writers.close(&wren).unwrap();
-        std::thread::scope(|scope| {
-            let both = [(); 2].map(|()| scope.spawn(|| writers.delete(&wren)));
-            for done in both {
-                done.join().unwrap().unwrap();
-            }
-        });
-        assert_eq!(writers.keys().list().unwrap().there, []);
-    }
+    let (_temp, writers, wren, turn) = admitted();
+    writers.rewrite(&turn, &wren, |writer| writer.gone = Some(Gone::Closed)).unwrap();
+    overtaken(turn, || writers.delete(&wren).map(drop).unwrap(), |turn| assert!(writers.depart(turn, &wren).unwrap()));
+    assert_eq!(writers.keys().list().unwrap().there, []);
 }
 
 fn at_once(one: impl FnOnce() + Send, two: impl FnOnce() + Send) {

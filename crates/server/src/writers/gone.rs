@@ -132,7 +132,7 @@ impl Writers {
         Ok(if keyed { Return::Back } else { Return::Keyless })
     }
 
-    fn depart(&self, hold: &Hold, handle: &Handle) -> exn::Result<bool, Error> {
+    pub(super) fn depart(&self, hold: &Hold, handle: &Handle) -> exn::Result<bool, Error> {
         self.mark(hold, handle, |writer| writer.gone = Some(Gone::Left))?;
         self.sweep(hold, handle)
     }
