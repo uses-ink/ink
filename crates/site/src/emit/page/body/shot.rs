@@ -1,11 +1,12 @@
 use std::num::NonZeroU32;
 
 use look::{structure, tints};
-use model::{Link, Media, Picture, Site, Tint, Variant};
+use model::{Absolute, Link, Media, Picture, Site, Tint, Variant};
 use unspliced::image::{Sizes, Wide};
 use unspliced::{AsUrl, Class, Halt, Out, Renderable, Valid, html, value};
 
-use super::{Medium, Scope, Shown};
+use super::abroad::Way;
+use super::{Scope, Shown};
 use crate::emit::flow::Voice;
 use crate::emit::words::Words;
 
@@ -27,11 +28,19 @@ impl Renderable for Shot<'_> {
         let (alt, title) = (self.alt, self.title);
         let route = match self.target {
             Link::Route(route, _) => route,
+            Link::Web(url) if self.shown.abroad.is_some() => {
+                return Sent { src: &self.shown.out(url), alt, title, size: None }.render_to(out);
+            }
             Link::Web(url) => return Img { src: url, alt, title, size: None, tint: None, paper: false }.render_to(out),
             Link::Anchor(_) | Link::Gone => return alt.render_to(out),
         };
         let picture = self.shown.pictures.get(route);
         let (size, tint) = (picture.and_then(|p| p.size), picture.and_then(|p| p.tint));
+        // Where the page's sheet does not reach, a picture is one plain `img`: a mail program knows no other.
+        if let Some(abroad) = self.shown.abroad {
+            let size = size.map(|size| abroad.fitted(size));
+            return Sent { src: &Way::<Absolute>::Whole(abroad.address.at(route)), alt, title, size }.render_to(out);
+        }
         let dark = picture.and_then(|p| p.dark.as_ref()).and_then(|route| self.shown.pictures.get(route));
         // A drawing with one of its own for the dark needs no paper there.
         let paper = picture.is_some_and(|p| p.media == Media::Svg) && dark.is_none();
@@ -48,6 +57,22 @@ impl Renderable for Shot<'_> {
             }
         }
         .render_to(out)
+    }
+}
+
+/// A picture as it is sent away: what it shows and how large, and no more.
+struct Sent<'a, U> {
+    src: &'a U,
+    alt: &'a str,
+    title: Option<&'a str>,
+    size: Option<(u32, u32)>,
+}
+
+impl<U: AsUrl> Renderable for Sent<'_, U> {
+    fn render_to(&self, out: &mut Out<'_>) -> Result<(), Halt> {
+        let Self { src, alt, title, size } = *self;
+        let (width, height) = size.unzip();
+        html! { img src=(src) alt=(alt) title=[title] width=[width] height=[height]; }.render_to(out)
     }
 }
 
@@ -90,15 +115,8 @@ impl Renderable for Tile<'_> {
         let lang = self.site.settings.lang.as_ref();
         let (words, voice) = (Words::of(lang), Voice::of(lang));
         let pictures = &self.site.pictures;
-        let shown = Shown {
-            pictures,
-            sizes: self.sizes,
-            scope: Scope::Main,
-            medium: Medium::Page,
-            words,
-            voice,
-            opening: None,
-        };
+        let shown =
+            Shown { pictures, sizes: self.sizes, scope: Scope::Main, abroad: None, words, voice, opening: None };
         let target = Link::Route(self.picture.route.clone(), None);
         Shot { target: &target, alt: "", title: None, shown: &shown }.render_to(out)
     }

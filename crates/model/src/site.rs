@@ -3,6 +3,7 @@ mod tag;
 
 use std::cmp::Reverse;
 use std::collections::BTreeMap;
+use std::num::NonZeroU32;
 use std::sync::Arc;
 
 use jiff::civil::Date;
@@ -33,6 +34,9 @@ pub struct Site {
     pub index: Option<Route>,
     /// Every picture, by where it is served.
     pub pictures: BTreeMap<Route, Picture>,
+    /// How wide a picture is at most where no sheet of a page sizes it, as in a feed: the narrowest width the host makes
+    /// copies in.
+    pub narrowest: Option<NonZeroU32>,
     /// The cards of pages that have no picture, by where the page lives.
     pub cards: BTreeMap<Route, Preview>,
     /// Every file served as it was sent.

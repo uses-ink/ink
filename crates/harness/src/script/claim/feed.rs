@@ -35,11 +35,11 @@ pub enum Field {
 
 impl Clause for Fact {
     fn parse(subject: &[Token], tokens: &[Token]) -> Result<Option<Self>, Error> {
-        use Token::{Text as T, Word as W};
+        use Token::{Selector as S, Text as T, Word as W};
         Ok(Some(match (subject, tokens) {
             ([W(head)], [W(verb), rest @ ..]) if head == "feed" && verb == "count" => Self::Count(Bound::parse(rest)?),
             ([W(head)], _) if head == "feed" => Self::Titles(Token::texts(tokens)?),
-            ([W(head), T(title)], [W(field), T(value)]) if head == "item" => {
+            ([W(head), T(title)], [W(field), T(value) | S(value)]) if head == "item" => {
                 let field = field.parse().map_err(|_| Error::expected(Either(Field::VARIANTS), field))?;
                 Self::Item(title.clone(), field, value.clone())
             }

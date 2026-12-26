@@ -1,5 +1,6 @@
 mod ledger;
 mod licensed;
+mod mailed;
 mod page;
 #[cfg(test)]
 mod tests;
@@ -9,6 +10,7 @@ use std::fmt;
 
 pub use ledger::Ledger;
 pub use licensed::Licensed;
+pub use mailed::Mailed;
 pub use page::{Anchors, Formulas, Head, Ids, Inert, Links};
 pub use view::View;
 
@@ -29,7 +31,7 @@ pub trait Law {
 }
 
 /// The laws every case keeps unless it says otherwise.
-pub type Laws = (Links, Anchors, Inert, Head, Ids, Formulas, Ledger, Licensed);
+pub type Laws = (Links, Anchors, Inert, Head, Ids, Formulas, Ledger, Licensed, Mailed);
 
 /// One broken law, where, and how.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -86,6 +88,7 @@ tuple!(A, B, C, D, E);
 tuple!(A, B, C, D, E, F);
 tuple!(A, B, C, D, E, F, G);
 tuple!(A, B, C, D, E, F, G, H);
+tuple!(A, B, C, D, E, F, G, H, I);
 
 impl fmt::Display for Breach {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {

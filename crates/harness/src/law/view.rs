@@ -5,6 +5,8 @@ use model::{Artifacts, Media, Report};
 use quick_xml::events::Event;
 use scraper::{ElementRef, Html};
 
+use crate::outcome::Item;
+
 /// One build as the laws read it: its files, its report, and its pages parsed once.
 pub struct View<'a> {
     /// The files.
@@ -14,6 +16,7 @@ pub struct View<'a> {
     pages: Vec<(String, Html)>,
     drawings: Vec<(String, Html)>,
     lists: Vec<(String, quick_xml::Result<Vec<String>>)>,
+    feeds: Vec<(String, Vec<Item>)>,
     hrefs: BTreeSet<String>,
 }
 
@@ -29,7 +32,10 @@ impl<'a> View<'a> {
         };
         let lists = artifacts.iter().filter(|(_, a)| matches!(a.media, Media::Atom | Media::Xml));
         let lists = lists.map(|(route, a)| (route.href().to_owned(), Self::listed(&a.bytes))).collect();
-        Self { artifacts, report, pages: read(Media::Html), drawings: read(Media::Svg), lists, hrefs }
+        let feeds = artifacts.iter().filter(|(_, a)| a.media == Media::Atom);
+        let feeds = feeds.map(|(route, a)| (route.href().to_owned(), Item::all(&String::from_utf8_lossy(&a.bytes))));
+        let (pages, drawings, feeds) = (read(Media::Html), read(Media::Svg), feeds.collect());
+        Self { artifacts, report, pages, drawings, lists, feeds, hrefs }
     }
 
     /// Every page, by href.
@@ -45,6 +51,11 @@ impl<'a> View<'a> {
     /// Every feed and sitemap, by href, with the URLs it lists; an error when it is no XML.
     pub fn lists(&self) -> impl Iterator<Item = (&str, &quick_xml::Result<Vec<String>>)> {
         self.lists.iter().map(|(route, urls)| (route.as_str(), urls))
+    }
+
+    /// Every feed, by href, with its entries.
+    pub fn feeds(&self) -> impl Iterator<Item = (&str, &[Item])> {
+        self.feeds.iter().map(|(route, items)| (route.as_str(), items.as_slice()))
     }
 
     /// The URLs in the `<loc>` of a sitemap and the `<link>` of a feed.

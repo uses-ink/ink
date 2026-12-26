@@ -53,6 +53,11 @@ impl Id {
     pub(super) fn on(&self, page: &Route) -> String {
         format!("{}#{}", page.href(), self.0)
     }
+
+    /// The id itself.
+    pub(super) fn as_str(&self) -> &str {
+        &self.0
+    }
 }
 
 impl AsId for Id {

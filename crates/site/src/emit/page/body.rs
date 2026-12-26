@@ -1,3 +1,4 @@
+mod abroad;
 mod block;
 mod cell;
 mod code;
@@ -19,6 +20,7 @@ use super::id::{Part, Scope};
 use crate::emit::flow::{Flow, Voice};
 use crate::emit::words::{Tongue, Words};
 use crate::emit::xml::Quoted;
+use abroad::Abroad;
 use block::Blocks;
 pub use code::Command;
 use code::Pieces;
@@ -31,7 +33,8 @@ struct Shown<'a> {
     pictures: &'a BTreeMap<Route, Picture>,
     sizes: Sizes<2>,
     scope: Scope,
-    medium: Medium,
+    /// Set when it is read away from its page.
+    abroad: Option<Abroad<'a>>,
     words: &'static Words,
     /// What it stands in.
     voice: Voice<'a>,
@@ -65,13 +68,16 @@ impl<'a> Body<'a> {
         Self { words: Words::of(lang), voice: Voice::of(lang), ..self }
     }
 
-    /// The document as text that holds HTML, the way a feed has it.
-    pub(in crate::emit) fn quoted(&self) -> Quoted {
+    /// The document on the page at `page`, as text that holds HTML, the way a feed has it.
+    pub(in crate::emit) fn quoted(&self, page: &'a Route) -> Quoted {
+        let abroad = Abroad { address: &self.site.settings.address, page, narrowest: self.site.narrowest };
         // A reader of a feed knows nothing of the page, and starts from the left.
         let quote = || {
-            Quoted::of(&Fresh(Self { voice: Voice { flow: Flow::Ltr, ..self.voice }, ..*self }, Medium::Feed).html())
+            let body = Self { voice: Voice { flow: Flow::Ltr, ..self.voice }, ..*self };
+            Quoted::of(&Fresh(body, Some(abroad)).html())
         };
-        self.doc.drawn(Medium::Feed, || self.from(), quote).unwrap_or_else(|| quote().into()).into()
+        let from = || Hash::digest(&(self.from(), abroad));
+        self.doc.drawn(Medium::Feed, from, quote).unwrap_or_else(|| quote().into()).into()
     }
 
     /// The hash of all that decides how the document is drawn, besides itself.
@@ -109,23 +115,23 @@ impl<'a> Body<'a> {
 
 impl Renderable for Body<'_> {
     fn render_to(&self, out: &mut Out<'_>) -> Result<(), Halt> {
-        match self.doc.drawn(Medium::Page, || self.from(), || Fresh(*self, Medium::Page).html()) {
+        match self.doc.drawn(Medium::Page, || self.from(), || Fresh(*self, None).html()) {
             Some(drawn) => Raw::trusted(&drawn).render_to(out),
-            None => Fresh(*self, Medium::Page).render_to(out),
+            None => Fresh(*self, None).render_to(out),
         }
     }
 }
 
 /// A document drawn now, for one place.
-struct Fresh<'a>(Body<'a>, Medium);
+struct Fresh<'a>(Body<'a>, Option<Abroad<'a>>);
 
 impl Renderable for Fresh<'_> {
     fn render_to(&self, out: &mut Out<'_>) -> Result<(), Halt> {
-        let Self(Body { doc, site, look, scope, words, voice }, medium) = *self;
+        let Self(Body { doc, site, look, scope, words, voice }, abroad) = *self;
         let flow = voice.flow;
-        let opening = doc.blocks.first().filter(|_| medium == Medium::Page);
+        let opening = doc.blocks.first().filter(|_| abroad.is_none());
         let shown =
-            &Shown { pictures: &site.pictures, sizes: Sheets::sizes(look), scope, medium, words, voice, opening };
+            &Shown { pictures: &site.pictures, sizes: Sheets::sizes(look), scope, abroad, words, voice, opening };
         Blocks(&doc.blocks, shown, flow).render_to(out)?;
         if doc.notes.is_empty() {
             return Ok(());
@@ -155,7 +161,7 @@ struct Note<'a> {
 impl Renderable for Note<'_> {
     fn render_to(&self, out: &mut Out<'_>) -> Result<(), Halt> {
         let Blocks(blocks, shown, flow) = self.blocks;
-        let back = shown.scope.id(Part::Cite(Cite { number: self.n, nth: 1 }));
+        let back = shown.down(Part::Cite(Cite { number: self.n, nth: 1 }));
         let Words { back: word, cited, .. } = shown.words;
         let way = cited(self.n);
         match blocks.split_last() {

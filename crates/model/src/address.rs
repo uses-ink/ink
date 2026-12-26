@@ -136,6 +136,12 @@ impl Address {
         Absolute(url)
     }
 
+    /// What a link to another site leads to from anywhere: one that names no scheme takes this site's.
+    #[must_use]
+    pub fn whole(&self, written: &str) -> Option<Absolute> {
+        self.0.join(written).ok().map(Absolute)
+    }
+
     /// Reads a link `written` in the file at `from`.
     ///
     /// # Errors

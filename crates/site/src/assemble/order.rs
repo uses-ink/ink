@@ -1,10 +1,10 @@
+mod home;
+
 use std::collections::BTreeMap;
+use std::num::NonZeroU32;
 use std::sync::Arc;
 
-use model::{
-    FileId, Form, Home, List, Listed, Lost, Picture, Report, Section, SectionId, Settings, Site, Tag, Writing,
-    WritingId,
-};
+use model::{FileId, List, Lost, Picture, Report, Section, SectionId, Settings, Site, Tag, Writing, WritingId};
 use rayon::prelude::*;
 
 use super::alias::Aliases;
@@ -38,6 +38,8 @@ pub struct Parts {
     pub style: Option<Arc<str>>,
     /// Pictures.
     pub pictures: Vec<Picture>,
+    /// The narrowest width copies of them are made in.
+    pub narrowest: Option<NonZeroU32>,
     /// Files to take home.
     pub files: Vec<model::File>,
     /// Old addresses and where they lead.
@@ -49,10 +51,6 @@ pub struct Parts {
 }
 
 impl Parts {
-    /// The most entries a menu has. It is on every page, so a long one costs its length on each of them, and
-    /// nobody reads it.
-    const MENU: usize = 12;
-
     /// Orders the parts into a site: links resolved, lists sorted, the menu made.
     pub fn order(self, links: &Links, report: &mut Report) -> Site {
         let Self {
@@ -66,6 +64,7 @@ impl Parts {
             lost,
             style,
             pictures,
+            narrowest,
             files,
             aliases,
             tags,
@@ -121,6 +120,7 @@ impl Parts {
             tags,
             index,
             pictures: pictures.into_iter().map(|picture| (picture.route.clone(), picture)).collect(),
+            narrowest,
             cards: BTreeMap::new(),
             files,
             style,
@@ -167,51 +167,5 @@ impl Parts {
             }
         });
         list.collect()
-    }
-
-    /// The pages that are in no section, by title.
-    fn pages(writings: &[Writing]) -> Vec<Listed> {
-        let pages = writings.iter().filter(|writing| writing.section.is_none() && writing.form == Form::Page);
-        let mut pages: Vec<_> = pages
-            .map(|page| Listed {
-                title: page.title.clone(),
-                route: page.route.clone(),
-                description: page.description.clone(),
-                lang: page.lang.clone(),
-            })
-            .collect();
-        pages.sort();
-        pages
-    }
-
-    fn home(
-        readme: Option<Text<FileId>>,
-        posts: List,
-        pages: Vec<Listed>,
-        sections: &[Section],
-        settings: &Settings,
-        links: &Links,
-        report: &mut Report,
-    ) -> Home {
-        let tops = sections.iter().filter(|section| section.source.depth() == 0);
-        let mut tops: Vec<Listed> = tops
-            .map(|section| Listed {
-                title: section.title.clone(),
-                route: section.route.clone(),
-                description: section.description.clone(),
-                lang: section.lang.clone(),
-            })
-            .collect();
-        tops.sort();
-        let entries: Vec<Listed> = pages.into_iter().chain(tops).collect();
-        let many = entries.len() > Self::MENU;
-        let menu = entries.iter().filter(|_| !many).map(|entry| (entry.title.clone(), entry.route.clone())).collect();
-        let bare = readme.is_none() && posts.ids().next().is_none();
-        let list = if many || bare { entries } else { Vec::new() };
-        let title = readme.as_ref().and_then(|r| r.title.clone()).filter(|title| *title != settings.title);
-        let description = readme.as_ref().and_then(|r| r.description.clone());
-        let look = readme.as_ref().and_then(|r| r.look).unwrap_or(settings.look);
-        let (intro, image) = readme.map(|text| text.resolve(links, report)).unzip();
-        Home { title, description, look, image: image.flatten(), intro: intro.map(Resolved::prose), posts, menu, list }
     }
 }

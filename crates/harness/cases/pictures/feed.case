@@ -1,0 +1,36 @@
+In the feed a post is read away from its page: every address is whole, and a picture is one plain `img`, no wider than the
+narrowest copy.
+-- @host --
+widths = 16, 32
+-- 2026-01-01-ride.md --
+# Ride
+
+![the canal](pics/canal.png)
+
+![a plan](plan.svg)
+
+![far away](//pictures.test/a.png)
+
+## Gears
+
+[up](#gears) [about](about.md) [elsewhere](//x.test/y)[^1]
+
+[^1]: A note.
+-- about.md --
+# About
+Me.
+-- plan.svg --
+<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><path d="M0 0h10" stroke="#000000"/></svg>
+-- plan.dark.svg --
+<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><path d="M0 0h10" stroke="#ffffff"/></svg>
+-- @picture pics/canal.png 40x20 --
+-- @check --
+item "Ride": holds `<img src="https://wren.uses.ink/pics/canal.png" alt="the canal" width="16" height="8">`
+item "Ride": holds `<img src="https://wren.uses.ink/plan.svg" alt="a plan" width="10" height="10">`
+item "Ride": holds `<img src="https://pictures.test/a.png" alt="far away">`
+item "Ride": holds `<a href="https://wren.uses.ink/ride/#gears">up</a>`
+item "Ride": holds `<a href="https://wren.uses.ink/about/">about</a>`
+item "Ride": holds `href="https://x.test/y"`
+item "Ride": holds `<a href="https://wren.uses.ink/ride/#note:1"`
+item "Ride": holds `<a href="https://wren.uses.ink/ride/#ref:1"`
+page /ride/: attr `picture source[type="image/avif"]` type "image/avif"

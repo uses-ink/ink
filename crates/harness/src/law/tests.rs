@@ -157,3 +157,24 @@ fn a_font_without_its_licence_breaks_licensed() {
     assert_eq!(with(&["/ink/quill.0f3a91c2d4e5.woff2", "/ink/fonts.txt"]), Vec::<&str>::new());
     assert_eq!(with(&["/shoe.woff2"]), Vec::<&str>::new(), "a writer's own font is theirs to answer for");
 }
+
+#[test]
+fn an_entry_of_a_feed_that_counts_on_its_page_breaks_mailed() {
+    let feed = |content: &str| {
+        let text = content.replace('<', "&lt;").replace('>', "&gt;");
+        let feed = format!(r#"<feed><entry><content type="html">{text}</content></entry></feed>"#);
+        let mut artifacts = site("");
+        artifacts.put("/feed.xml".parse().unwrap(), Media::Atom, feed.into_bytes()).unwrap();
+        laws(&artifacts)
+    };
+    assert_eq!(feed(r#"<img src="https://web.test/a.png"><a href="https://x.test/">x</a>"#), Vec::<&str>::new());
+    for wrong in [
+        r#"<img src="/a.png">"#,
+        r##"<a href="#a">x</a>"##,
+        r#"<img src="https://x.test/gone.jpg">"#,
+        "<picture></picture>",
+        r#"<img srcset="https://web.test/a.png 1x">"#,
+    ] {
+        assert_eq!(feed(wrong), ["mailed"], "{wrong}");
+    }
+}

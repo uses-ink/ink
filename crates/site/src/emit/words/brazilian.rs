@@ -10,6 +10,6 @@ pub const WORDS: Words = Words {
     nearby: "Continue lendo",
     years: "Anos",
     sections: "Seções",
-    feed: "Isto é um feed. Coloque o endereço num leitor de feeds para saber das novas publicações.",
+    feed: "Isto é um feed. Coloque o endereço num leitor de feeds para saber das novas publicações, ou num serviço que envie feeds por e-mail.",
     ..portuguese::WORDS
 };

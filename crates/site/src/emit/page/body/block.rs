@@ -1,5 +1,5 @@
 use look::structure;
-use model::{Anchor, Block, Callout, Definition, Inline, Level, Link, Medium};
+use model::{Anchor, Block, Callout, Definition, Inline, Level, Link};
 use unspliced::keyword::{Dir, Role};
 use unspliced::{Class, Halt, Out, Render, Renderable, html};
 
@@ -111,7 +111,7 @@ impl Renderable for Heading<'_> {
         let Self { level, anchor, text, shown, turn } = *self;
         let id = || shown.scope.id(Part::Heading(anchor));
         // Named by its text alone: the link beside it would be read as part of the name.
-        let label = (shown.medium == Medium::Page).then(|| Inline::plain(text));
+        let label = shown.abroad.is_none().then(|| Inline::plain(text));
         let label = label.as_deref();
         let inside = html! { (Inlines(text, shown)) (Here(anchor, shown)) };
         match level {
@@ -130,7 +130,7 @@ struct Here<'a>(&'a Anchor, &'a Shown<'a>);
 impl Renderable for Here<'_> {
     fn render_to(&self, out: &mut Out<'_>) -> Result<(), Halt> {
         let Self(anchor, shown) = *self;
-        if shown.medium == Medium::Feed {
+        if shown.abroad.is_some() {
             return Ok(());
         }
         html! { a.structure::ANCHOR href=(shown.scope.id(Part::Heading(anchor))) aria-label=(shown.words.anchor) {} }

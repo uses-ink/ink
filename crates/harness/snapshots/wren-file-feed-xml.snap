@@ -5,7 +5,7 @@ source: crates/harness/src/outcome/snapshot.rs
 <?xml-stylesheet href="/ink/feed.87341bbf755c.css" type="text/css"?>
 <feed xmlns="http://www.w3.org/2005/Atom" xml:base="https://wren.uses.ink/" xml:lang="en">
 <ink-note xmlns="https://uses.ink/ns/feed">
-<p>This is a feed. Put its address into a feed reader to hear of new posts.</p>
+<p>This is a feed. Put its address into a feed reader to hear of new posts, or into a service that sends feeds as mail.</p>
 </ink-note>
 <title>wren’s notes</title>
 <subtitle>Notes on bikes and bread.</subtitle>
@@ -24,7 +24,7 @@ source: crates/harness/src/outcome/snapshot.rs
 <updated>2026-12-18T00:00:00Z</updated>
 <category term="bikes"/>
 <summary>Counting teeth on a 1974 roadster.</summary>
-<content type="html">&lt;p&gt;The roadster has 46 teeth up front and 22 at the back&lt;sup id=&quot;ref:1&quot;&gt;&lt;a href=&quot;#note:1&quot; aria-label=&quot;note 1&quot;&gt;1&lt;/a&gt;&lt;/sup&gt;, so one turn of the pedals is 2.09 turns of the wheel.&lt;/p&gt;&lt;h2 id=&quot;counting-teeth&quot;&gt;Counting teeth&lt;/h2&gt;&lt;p&gt;&lt;picture&gt;&lt;source type=&quot;image/avif&quot; srcset=&quot;/pics/canal.png-16w.avif 16w&quot; sizes=&quot;(max-width:40rem) calc(100vw - 2.25rem), (min-width:42.75rem) 39.375rem, calc(100vw - 3.375rem)&quot;&gt;&lt;img src=&quot;/pics/canal.png&quot; alt=&quot;the canal ride&quot; class=&quot;tint-grey&quot; width=&quot;40&quot; height=&quot;20&quot; loading=&quot;lazy&quot; decoding=&quot;async&quot;&gt;&lt;/picture&gt;&lt;/p&gt;&lt;p&gt;a torn photo&lt;/p&gt;&lt;p&gt;See &lt;a href=&quot;/bread/&quot;&gt;the bread post&lt;/a&gt; and &lt;a href=&quot;/about/#me&quot;&gt;about me&lt;/a&gt;, or a page that is not there.&lt;/p&gt;&lt;div class=&quot;wide&quot; tabindex=&quot;0&quot; role=&quot;group&quot; aria-label=&quot;Table&quot;&gt;&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;bike&lt;/th&gt;&lt;th scope=&quot;col&quot; class=&quot;right&quot;&gt;front&lt;/th&gt;&lt;th scope=&quot;col&quot; class=&quot;right&quot;&gt;back&lt;/th&gt;&lt;th scope=&quot;col&quot; class=&quot;right&quot;&gt;ratio&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;&lt;tr&gt;&lt;td&gt;roadster&lt;/td&gt;&lt;td class=&quot;right&quot;&gt;46&lt;/td&gt;&lt;td class=&quot;right&quot;&gt;22&lt;/td&gt;&lt;td class=&quot;right&quot;&gt;2.09&lt;/td&gt;&lt;/tr&gt;&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;&lt;blockquote role=&quot;note&quot; class=&quot;callout&quot;&gt;&lt;p&gt;&lt;strong&gt;Note&lt;/strong&gt;&lt;/p&gt;&lt;p&gt;Count twice. Chains lie.&lt;/p&gt;&lt;/blockquote&gt;&lt;section class=&quot;notes&quot;&gt;&lt;ol&gt;&lt;li id=&quot;note:1&quot;&gt;&lt;p&gt;I counted twice. &lt;a href=&quot;#ref:1&quot; aria-label=&quot;back to where note 1 is cited&quot;&gt;back&lt;/a&gt;&lt;/p&gt;&lt;/li&gt;&lt;/ol&gt;&lt;/section&gt;</content>
+<content type="html">&lt;p&gt;The roadster has 46 teeth up front and 22 at the back&lt;sup id=&quot;ref:1&quot;&gt;&lt;a href=&quot;https://wren.uses.ink/gear-ratios/#note:1&quot; aria-label=&quot;note 1&quot;&gt;1&lt;/a&gt;&lt;/sup&gt;, so one turn of the pedals is 2.09 turns of the wheel.&lt;/p&gt;&lt;h2 id=&quot;counting-teeth&quot;&gt;Counting teeth&lt;/h2&gt;&lt;p&gt;&lt;img src=&quot;https://wren.uses.ink/pics/canal.png&quot; alt=&quot;the canal ride&quot; width=&quot;16&quot; height=&quot;8&quot;&gt;&lt;/p&gt;&lt;p&gt;a torn photo&lt;/p&gt;&lt;p&gt;See &lt;a href=&quot;https://wren.uses.ink/bread/&quot;&gt;the bread post&lt;/a&gt; and &lt;a href=&quot;https://wren.uses.ink/about/#me&quot;&gt;about me&lt;/a&gt;, or a page that is not there.&lt;/p&gt;&lt;div class=&quot;wide&quot; tabindex=&quot;0&quot; role=&quot;group&quot; aria-label=&quot;Table&quot;&gt;&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;bike&lt;/th&gt;&lt;th scope=&quot;col&quot; class=&quot;right&quot;&gt;front&lt;/th&gt;&lt;th scope=&quot;col&quot; class=&quot;right&quot;&gt;back&lt;/th&gt;&lt;th scope=&quot;col&quot; class=&quot;right&quot;&gt;ratio&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;&lt;tr&gt;&lt;td&gt;roadster&lt;/td&gt;&lt;td class=&quot;right&quot;&gt;46&lt;/td&gt;&lt;td class=&quot;right&quot;&gt;22&lt;/td&gt;&lt;td class=&quot;right&quot;&gt;2.09&lt;/td&gt;&lt;/tr&gt;&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;&lt;blockquote role=&quot;note&quot; class=&quot;callout&quot;&gt;&lt;p&gt;&lt;strong&gt;Note&lt;/strong&gt;&lt;/p&gt;&lt;p&gt;Count twice. Chains lie.&lt;/p&gt;&lt;/blockquote&gt;&lt;section class=&quot;notes&quot;&gt;&lt;ol&gt;&lt;li id=&quot;note:1&quot;&gt;&lt;p&gt;I counted twice. &lt;a href=&quot;https://wren.uses.ink/gear-ratios/#ref:1&quot; aria-label=&quot;back to where note 1 is cited&quot;&gt;back&lt;/a&gt;&lt;/p&gt;&lt;/li&gt;&lt;/ol&gt;&lt;/section&gt;</content>
 </entry>
 <entry xml:base="https://wren.uses.ink/bread/">
 <title>Bread, fourth try</title>
@@ -32,7 +32,7 @@ source: crates/harness/src/outcome/snapshot.rs
 <link rel="alternate" href="https://wren.uses.ink/bread/"/>
 <published>2026-11-30T00:00:00Z</published>
 <updated>2026-11-30T00:00:00Z</updated>
-<content type="html">&lt;ul&gt;&lt;li&gt;&lt;label&gt;&lt;input type=&quot;checkbox&quot; checked disabled&gt; flour&lt;/label&gt;&lt;/li&gt;&lt;li&gt;&lt;label&gt;&lt;input type=&quot;checkbox&quot; disabled&gt; patience&lt;/label&gt;&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Back to &lt;a href=&quot;/gear-ratios/#counting-teeth&quot;&gt;the gears&lt;/a&gt;, not the draft.&lt;/p&gt;</content>
+<content type="html">&lt;ul&gt;&lt;li&gt;&lt;label&gt;&lt;input type=&quot;checkbox&quot; checked disabled&gt; flour&lt;/label&gt;&lt;/li&gt;&lt;li&gt;&lt;label&gt;&lt;input type=&quot;checkbox&quot; disabled&gt; patience&lt;/label&gt;&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Back to &lt;a href=&quot;https://wren.uses.ink/gear-ratios/#counting-teeth&quot;&gt;the gears&lt;/a&gt;, not the draft.&lt;/p&gt;</content>
 </entry>
 <entry xml:base="https://wren.uses.ink/notes/shelves/">
 <title>Shelves</title>
@@ -40,6 +40,6 @@ source: crates/harness/src/outcome/snapshot.rs
 <link rel="alternate" href="https://wren.uses.ink/notes/shelves/"/>
 <published>2026-10-01T00:00:00Z</published>
 <updated>2026-10-01T00:00:00Z</updated>
-<content type="html">&lt;p&gt;Up &lt;a href=&quot;/about/&quot;&gt;one level&lt;/a&gt;.&lt;/p&gt;</content>
+<content type="html">&lt;p&gt;Up &lt;a href=&quot;https://wren.uses.ink/about/&quot;&gt;one level&lt;/a&gt;.&lt;/p&gt;</content>
 </entry>
 </feed>

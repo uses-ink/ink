@@ -93,7 +93,7 @@ impl Emit for Feed {
                     }
                     xml.open("content", &[("type", "html")], |xml| {
                         let body = Body::new(&post.doc, site, post.look, Scope::Main).speaking(post.lang.as_ref());
-                        xml.quote(&body.quoted())
+                        xml.quote(&body.quoted(&post.route))
                     })
                 })?;
             }

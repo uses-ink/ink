@@ -1,5 +1,5 @@
 use look::structure;
-use model::{Called, Href, Inline, Link, Mark};
+use model::{Called, Inline, Link, Mark};
 use unspliced::{AsUrl, Halt, Out, Render, Renderable, html};
 
 use super::Shown;
@@ -53,7 +53,7 @@ impl<'a> Inlines<'a> {
                 Inline::Picture { target, alt, title } => { (Shot { target, alt, title: title.as_deref(), shown }) },
                 Inline::Break => { br; },
                 Inline::Note(cite) => {
-                    sup id=(shown.scope.id(Part::Cite(*cite))) { a href=(shown.scope.id(Part::Note(cite.number))) aria-label=[shown.noted(cite.number)] { (cite.number) } }
+                    sup id=(shown.scope.id(Part::Cite(*cite))) { a href=(shown.down(Part::Note(cite.number))) aria-label=[shown.noted(cite.number)] { (cite.number) } }
                 },
             }
         }
@@ -84,9 +84,9 @@ pub struct Anchored<'a, T> {
 impl<T: Renderable + Copy> Renderable for Anchored<'_, T> {
     fn render_to(&self, out: &mut Out<'_>) -> Result<(), Halt> {
         match self.target {
-            Link::Route(route, anchor) => self.link(Href::to(route, anchor.as_ref())).render_to(out),
-            Link::Anchor(anchor) => self.link(self.shown.scope.id(Part::Heading(anchor))).render_to(out),
-            Link::Web(url) => self.link(url.clone()).render_to(out),
+            Link::Route(route, anchor) => self.link(self.shown.leads(route, anchor.as_ref())).render_to(out),
+            Link::Anchor(anchor) => self.link(self.shown.down(Part::Heading(anchor))).render_to(out),
+            Link::Web(url) => self.link(self.shown.out(url)).render_to(out),
             Link::Gone => self.text.render_to(out),
         }
     }

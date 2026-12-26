@@ -150,6 +150,7 @@ impl<'a, S: Store> Assembly<'a, S> {
             lost,
             style,
             pictures,
+            narrowest: self.host.shrink.widths.iter().min().copied(),
             files,
             aliases,
             tags,
