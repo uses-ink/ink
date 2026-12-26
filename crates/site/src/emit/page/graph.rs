@@ -6,7 +6,7 @@ pub struct Graph<'a> {
     pub title: &'a str,
     /// The site's name.
     pub site: &'a str,
-    /// Whether it is a writing or a list, and not the front.
+    /// Whether it is a writing, and no list of them.
     pub article: bool,
     pub url: String,
     pub description: Option<&'a str>,

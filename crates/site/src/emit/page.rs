@@ -161,6 +161,7 @@ impl Pages {
             description: writing.description.as_deref().or(summary.as_deref()),
             look: writing.look,
             lang: writing.lang.as_ref(),
+            article: true,
             published: writing.date(),
             updated: writing.updated,
             image: site.preview(writing.image.as_ref(), Some(&writing.doc)),

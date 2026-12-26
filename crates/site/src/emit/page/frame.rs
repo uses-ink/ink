@@ -27,6 +27,8 @@ pub struct Frame<'a> {
     pub image: Option<&'a Picture>,
     /// The text of the page, which may say what that picture shows.
     pub doc: Option<&'a Prose>,
+    /// Whether it is a post or a page, and no list of them.
+    pub article: bool,
     /// The page's look.
     pub look: Look,
     /// The language it is in.
@@ -44,7 +46,8 @@ impl<'a> Frame<'a> {
     pub fn of(site: &'a Site, route: &'a Route) -> Self {
         let (look, lang) = (site.settings.look, site.settings.lang.as_ref());
         let (title, description, image, published, updated) = (None, None, None, None, None);
-        Self { site, route, title, description, image, doc: None, look, lang, published, updated, hidden: false }
+        let (article, doc, hidden) = (false, None, false);
+        Self { site, route, title, description, image, doc, article, look, lang, published, updated, hidden }
     }
 
     /// The whole document around `main`.
@@ -96,7 +99,7 @@ impl<'a> Frame<'a> {
         let graph = Graph {
             title: self.title.unwrap_or(name),
             site: name,
-            article: self.title.is_some(),
+            article: self.article,
             url: canonical.to_string(),
             description,
             published: self.published,

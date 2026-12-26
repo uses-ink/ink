@@ -14,6 +14,9 @@ page /: texts `nav[aria-label="Years"] a` "2026", "2025", "2019"
 page /: attrs `nav[aria-label="Years"] a` href "/#year:2026", "/page/2/#year:2025", "/page/2/#year:2019"
 page /page/2/: attrs `nav[aria-label="Years"] a` href "/#year:2026", "/page/2/#year:2025", "/page/2/#year:2019"
 page /page/2/: has `h2[id="year:2019"]`
+page /: attr `meta[property="og:type"]` content "website"
+page /page/2/: attr `meta[property="og:type"]` content "website"
+page /c/: attr `meta[property="og:type"]` content "article"
 -- @then --
 -- @remove 2025-01-01-a.md --
 -- @remove 2019-01-01-z.md --
