@@ -120,6 +120,8 @@ ravif = { version = "0.13.0", default-features = false }
 russh = { version = "0.66.2", default-features = false, features = ["aws-lc-rs", "cipher-aes-ctr", "cipher-aes-gcm", "kex-ecdh", "kex-mlkem", "key-ecdsa", "key-rsa"] }
 russh-sftp = { version = "4.0.0", features = ["raw-string"] }
 auditable-extract = { version = "0.3", default-features = false }
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
+rustls-native-certs = "0.8"
 serde = { version = "1", features = ["derive"] }
 serde-saphyr = "3.1.0"
 serde_json = "1"
@@ -157,9 +159,11 @@ url = "2.5.9"
 vello_cpu = { version = "0.5.0", default-features = false, features = ["std", "text", "u8_pipeline"] }
 vt100 = "0.18.1"
 walkdir = "3.1.1"
+webpki-roots = "1.0"
 winnow = "1.0.5"
 zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2"] }
 wuff = { version = "0.2.10", default-features = false, features = ["brotli"] }
+x509-cert = { version = "0.3.1", default-features = false }
 xxhash-rust = { version = "0.8.21", features = ["xxh64"] }
 imagesize = "0.15.0"
 jpeg-encoder = "0.7.1"
