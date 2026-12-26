@@ -7,3 +7,5 @@ builds may be copied, changed and published as part of that site on any terms. t
 
 if you change ink and let others use it, let them have the code too: *source* at the foot of a server's own pages leads to the `repository`
 that `Cargo.toml` names, so name yours there. the fonts have licenses of their own, in `crates/look/fonts/`.
+
+what writes jpegs in ink is based in part on the work of the independent jpeg group.
