@@ -94,6 +94,7 @@ fn an_import_goes_alone() {
         "<style>@import url(https://evil.test/a;b.css) screen; .a { fill: red }</style>",
         "<style>@IMPORT 'a.css'; .a { fill: red }</style>",
         "<style><![CDATA[@import \"x;y\"; .a > b { fill: red }]]></style>",
+        "<style><![CDATA[@import url(https://evil.test/a;b.css); .a { fill: red }]]></style>",
     ] {
         let clean = served(&svg(style), Media::Svg).bytes;
         assert!(holds(&clean, b"fill: red") && holds(&clean, b".a"), "{}", String::from_utf8_lossy(&clean));
