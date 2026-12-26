@@ -3,7 +3,7 @@ mod folder;
 use std::borrow::Cow;
 use std::collections::BTreeSet;
 
-use model::{Artifacts, Media, Report};
+use model::{Artifacts, Media, Report, Route};
 use quick_xml::events::Event;
 use scraper::{ElementRef, Html};
 
@@ -29,7 +29,9 @@ impl<'a> View<'a> {
     /// The view of one build.
     #[must_use]
     pub fn new(artifacts: &'a Artifacts, report: &'a Report) -> Self {
-        let hrefs = artifacts.iter().map(|(route, _)| route.href().to_owned()).collect();
+        // Nobody builds the page a site is searched on: whoever serves the site draws it.
+        let search = artifacts.findable.iter().map(|_| Route::search().href().to_owned());
+        let hrefs = artifacts.iter().map(|(route, _)| route.href().to_owned()).chain(search).collect();
         let read = |media: Media| {
             let parse = |bytes| Html::parse_document(&String::from_utf8_lossy(bytes));
             let of = artifacts.iter().filter(move |(_, a)| a.media == media);

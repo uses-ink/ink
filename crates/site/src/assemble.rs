@@ -153,7 +153,7 @@ impl<'a, S: Store> Assembly<'a, S> {
             .hiding(&drafts, [&settings.address, &settings.given])
             .carrying(&files)
             .and(tags.index.iter().chain(lists.routes()).chain(feeds.iter().filter(|_| feed)).cloned())
-            .and(Reserved::linkable(feed))
+            .and(Reserved::linkable(feed).chain(search.then(Route::search)))
             .guessing(self.host.limits.notes);
         let (home, footer, lost, style) = (found.home, found.footer, found.lost, found.style.map(|(_, css)| css));
         let parts = order::Parts {

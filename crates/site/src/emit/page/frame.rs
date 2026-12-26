@@ -80,8 +80,7 @@ impl<'a> Frame<'a> {
         // The home page may list them itself.
         let menu =
             menu.iter().filter(|_| *self.route != Route::home() || site.is_none_or(|site| site.home.list.is_empty()));
-        let menu: Vec<_> = menu.collect();
-        let look = self.look;
+        let (menu, look): (Vec<_>, _) = (menu.collect(), self.look);
         // The site's name heads its home page, unless the readme has a title of its own.
         let (home, first) = (Route::home(), self.title.is_none() && site.is_none_or(|site| site.home.title.is_none()));
         let whose = (*self.route == home).then_some(micro::CARD);

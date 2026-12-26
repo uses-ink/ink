@@ -1,7 +1,7 @@
 //! What stands under every page: the writer's own footer, then the ways to follow the site, then what made it.
 
 use look::structure;
-use model::{Look, Route};
+use model::{Look, Route, Site};
 use unspliced::keyword::Dir;
 use unspliced::{Halt, Out, Renderable, html};
 
@@ -34,12 +34,14 @@ impl Renderable for End<'_> {
         let signup =
             site.and_then(|site| site.settings.newsletter.as_ref().filter(|_| site.feed || !site.settings.feed));
         let credit = credit.map(|ink| ink.at(&Route::home()));
-        let ways = signup.is_some() || feed.is_some() || credit.is_some();
+        let search = site.is_some_and(Site::sought).then(Route::search);
+        let ways = search.is_some() || signup.is_some() || feed.is_some() || credit.is_some();
         html! {
             @if footer.is_some() || ways {
                 footer.structure::END lang=[lang.clone()] dir=[turn] {
                     @if let Some((site, footer)) = footer { div { (Body::new(footer, site, look, Scope::Footer)) } }
                     @if ways { p.structure::BELOW {
+                        @if let Some(search) = &search { a href=(search) { (here.ink(words, words.search)) } " " }
                         @if let Some(signup) = signup { a href=(signup) { (here.ink(words, words.by_mail)) } " " }
                         @if let Some(feed) = feed { a href=(feed) { "rss" } }
                         @if let Some(credit) = &credit { " " a.structure::CREDIT href=(credit) { (here.ink(words, html! { (words.credit) strong { "ink" } })) } }

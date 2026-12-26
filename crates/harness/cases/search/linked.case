@@ -1,0 +1,19 @@
+The pages lead to the search once a list goes on on a second page. A writer may link to it before that.
+-- @host --
+list = 2
+-- 2026-12-03-c.md --
+# C
+[look for more](/search/)
+-- 2026-12-02-b.md --
+# B
+-- 2026-12-01-a.md --
+# A
+-- @check --
+page /: has `footer p a[href="/search/"]:first-child`
+page /a/: has `footer p a[href="/search/"]`
+page /c/: has `main a[href="/search/"]`
+-- @then --
+-- @remove 2026-12-01-a.md --
+-- @check --
+page /: lacks `a[href="/search/"]`
+page /c/: has `main a[href="/search/"]`

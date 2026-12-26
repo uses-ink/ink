@@ -17,11 +17,8 @@ impl Sitemap {
 impl Emit for Sitemap {
     fn emit(&self, site: &Site, out: &mut Artifacts, _report: &mut Report) -> exn::Result<(), Failed> {
         let address = &site.settings.address;
-        let sections = site.sections.iter().map(|section| &section.writings);
-        let lists =
-            std::iter::once(&site.home.posts).chain(sections).chain(site.tags.iter().filter_map(|t| t.list.as_ref()));
         let mut entries: Vec<(Route, Option<String>)> =
-            lists.flat_map(|list| &list.leaves).map(|leaf| (leaf.route.clone(), None)).collect();
+            site.lists().flat_map(|list| &list.leaves).map(|leaf| (leaf.route.clone(), None)).collect();
         entries.extend(site.index.iter().map(|index| (index.clone(), None)));
         entries.extend(site.writings.iter().map(|w| (w.route.clone(), w.changed().map(|d| d.to_string()))));
         let mut xml = Xml::start(Self::route())?;
