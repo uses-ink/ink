@@ -6,7 +6,7 @@ use camino::Utf8PathBuf;
 use clap::Args;
 use disk::{Boot, Folder, Pack, Squeeze};
 use exn::ResultExt;
-use model::{Address, Answer, Blame, Filed, Filing, Hash, Order, Path, Size, Want, Wants};
+use model::{Address, Answer, Blame, Filed, Filing, Hash, Letters, Order, Path, Size, Want, Wants};
 use show::{Screen, Shown, Tone, glyph, grid};
 use site::Cache;
 use store::Disk;
@@ -122,6 +122,7 @@ impl Press {
     ) -> exn::Result<Answer, Error> {
         // It goes into a page, whose lines are a little in from the edge.
         let screen = Screen::new(order.colour, Screen::WIDTH - usize::from(grid::EDGE));
+        let screen = if order.letters == Letters::Few { screen.with_few() } else { screen };
         let rows = if order.whole { Shown::Off } else { Shown::Glance };
         let asked = Asked {
             name: self.name.as_deref(),

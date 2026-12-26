@@ -86,10 +86,10 @@ impl Screen {
         }
     }
 
-    /// The same one, with few letters beyond those of a keyboard.
+    /// The same one, with few letters beyond those of a keyboard: notes are drawn with those alone.
     #[must_use]
     pub fn with_few(self) -> Self {
-        Self { few: true, ..self }
+        Self { renderer: self.renderer.decor_style(DecorStyle::Ascii), few: true, ..self }
     }
 
     /// What a page is set in to go on it.
@@ -129,7 +129,7 @@ impl Screen {
     pub fn rule(&self, label: &str) -> String {
         let room = self.width.min(Self::WIDTH);
         let used = label.chars().count() + 4;
-        let dash = |count: usize| "\u{2500}".repeat(count);
+        let dash = |count: usize| if self.few { "-" } else { "\u{2500}" }.repeat(count);
         self.tint(Tone::Quiet, &format!("{} {label} {}", dash(2), dash(room.saturating_sub(used))))
     }
 

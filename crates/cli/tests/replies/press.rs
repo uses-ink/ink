@@ -28,7 +28,7 @@ fn a_build_after_another_says_what_is_new_whoever_does_it() {
     assert!(hand.live(false).contains("gears.md"));
     place.write("gears.md", "Teeth, again.\n");
     std::fs::remove_file(place.path().join("notes/plan.md")).unwrap();
-    let new = "~ gears.md  page     /gears/\n- plan.md   removed\n\n1 page, 1 removed, 3 as before\n";
+    let new = "~ gears.md  page     /gears/\n- plan.md   removed\n\n1 changed, 1 removed, 3 as before\n";
     assert_eq!(hand.live(false), new);
     assert!(place.page("/gears/").unwrap().contains("Teeth, again."));
     assert!(hand.live(true).contains("canal.md"), "all of it, when that is asked for");

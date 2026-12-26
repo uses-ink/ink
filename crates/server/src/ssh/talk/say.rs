@@ -6,8 +6,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use disk::Tally;
-use model::Gate;
 use model::Sole;
+use model::{Gate, Letters};
 use russh::server::Msg;
 use russh::{ChannelWriteHalf, Error};
 use show::glyph;
@@ -62,20 +62,26 @@ impl End {
 }
 
 impl Say {
+    fn letters(&self) -> Letters {
+        if self.terminal.is_some_and(|terminal| terminal.few) { Letters::Few } else { Letters::All }
+    }
+
+    /// How a build is to be told of here: with all there is to say when `whole`.
+    pub(super) fn telling(&self, whole: bool) -> Tell {
+        Tell { colour: self.colour, letters: self.letters(), whole }
+    }
+
     /// What words for people are drawn on.
     pub(super) fn screen(&self) -> Screen {
         let Some(terminal) = self.terminal else { return Screen::wide(self.colour) };
         let screen = Screen::new(self.colour, terminal.width.into());
-        if terminal.few { screen.with_few() } else { screen }
+        if self.letters() == Letters::Few { screen.with_few() } else { screen }
     }
 
     /// What is typed here for these words, its beginning in the background: the words are what is new.
     pub(super) fn typed(&self, verb: impl Into<Option<Verb>>, words: &[&str]) -> Line {
         let line = Line::from(Tone::Quiet.say(self.gate.ssh(&[])));
-        let line = match verb.into() {
-            Some(verb) => line.and(" ").and(Tone::Strong.say(verb.to_string())),
-            None => line,
-        };
+        let line = verb.into().iter().fold(line, |line, verb| line.and(" ").and(Tone::Strong.say(verb.to_string())));
         words.iter().fold(line, |line, word| line.and(" ").and((*word).to_owned()))
     }
 
@@ -113,7 +119,7 @@ impl Say {
 
     /// [`publish`](Self::publish), and what became of the one file that was sent.
     pub(super) async fn published(&self, press: &Arc<Press>, desk: &Arc<Desk>) -> Result<(End, Option<Sole>), Error> {
-        let mut telling = press.publish(desk, Tell { colour: self.colour, whole: false });
+        let mut telling = press.publish(desk, self.telling(false));
         let first = telling.first().await;
         let sole = first.sole.clone();
         let end = self.outcome(first).await?;

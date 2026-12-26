@@ -6,6 +6,17 @@ use serde_with::{DisplayFromStr, serde_as};
 
 use crate::{Address, Card, Change, Filing, Path, Secret, Sole};
 
+/// The letters a terminal has.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Letters {
+    /// All that a page is drawn with.
+    #[default]
+    All,
+    /// Few beyond those of a keyboard.
+    Few,
+}
+
 /// What a server asks of the program that builds one writer's site: one build of the folder as it is now. It gets two
 /// [`Answer`]s, each a line of JSON like this.
 #[serde_as]
@@ -32,6 +43,8 @@ pub struct Order {
     pub secret: Option<Secret>,
     /// Whether the report is in colour.
     pub colour: bool,
+    /// What the terminal it is told on can show.
+    pub letters: Letters,
 }
 
 /// What that program says to an [`Order`]: how the build went, then that it is ready for another.

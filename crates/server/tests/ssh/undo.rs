@@ -62,7 +62,7 @@ fn what_ink_said_is_said_again_when_asked() {
     let check = town.ssh("wren", &[], b"");
     assert!(check.ok() && check.out.contains("ink.link.missing") && check.out.contains("2 pages"), "{}", check.out);
     let after = town.ssh("wren", &["c.md"], b"Fine.\n");
-    assert!(after.err.contains("1 page, 2 as before"), "asking changes nothing: {}", after.err);
+    assert!(after.err.contains("1 new, 2 as before"), "asking changes nothing: {}", after.err);
 }
 
 #[test]

@@ -9,7 +9,7 @@ use tokio::time::sleep;
 
 use super::Talk;
 use super::say::{End, Say};
-use crate::press::{Desk, Share, Tell};
+use crate::press::{Desk, Share};
 use crate::ssh::sftp::{Changes, Sftp};
 
 impl Talk {
@@ -62,7 +62,7 @@ impl Talk {
             }
         };
         let (say, press, settle) = (&self.say, &self.press, self.pace.settle);
-        let tell = Tell { colour: say.colour, whole: false };
+        let tell = say.telling(false);
         let built = async {
             let (mut built, mut end) = (0, End::Done);
             loop {

@@ -10,7 +10,6 @@ use super::view::Items;
 use super::{Tab, Visit};
 use crate::door::Shut;
 use crate::keys::{Name, Which};
-use crate::press::Tell;
 
 /// What is done once a question is answered.
 impl Visit<'_> {
@@ -143,7 +142,7 @@ impl Visit<'_> {
 
     /// Builds the site once the folder has changed as `done` says, and says that and what came of it.
     async fn changed(&mut self, done: Line) -> Line {
-        let tell = Tell { colour: self.talk.say.colour, whole: false };
+        let tell = self.talk.say.telling(false);
         let told = self.talk.press.publish(self.desk, tell).first().await;
         self.changed = true;
         self.stood.age();

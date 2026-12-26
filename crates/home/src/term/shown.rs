@@ -121,7 +121,7 @@ impl Shown<'_> {
             Self::line(&[(Good, "+"), (Plain, " 2025-12-28-fixed.md  "), (Quiet, "post"), (Plain, "     /fixed/")]),
             Self::line(&[(Gone, "-"), (Plain, " old.md               "), (Gone, "removed")]),
             vec![],
-            Self::line(&[(Plain, "1 post, 1 removed, 13 as before")]),
+            Self::line(&[(Plain, "1 new, 1 removed, 13 as before")]),
             self.live(" in 18.6 ms"),
         ]
     }
@@ -133,7 +133,7 @@ impl Shown<'_> {
             Self::typed(format!("git push ink {}", Gate::BRANCH)),
             told(Self::line(&[(Good, "+"), (Plain, " 2026-08-21-rye.md  "), (Quiet, "post"), (Plain, "  /rye/")])),
             told(vec![]),
-            told(Self::line(&[(Plain, "1 post, 13 as before")])),
+            told(Self::line(&[(Plain, "1 new, 13 as before")])),
             told(self.live(" in 18.6 ms")),
         ]
     }
@@ -143,7 +143,7 @@ impl Shown<'_> {
             Self::typed(self.here.gate.scp("about.md")),
             Self::line(&[(Odd, "~"), (Plain, " about.md  "), (Quiet, "page"), (Plain, "  /about/")]),
             vec![],
-            Self::line(&[(Plain, "1 page, 13 as before")]),
+            Self::line(&[(Plain, "1 changed, 13 as before")]),
             self.live(" in 3.4 ms"),
         ]
     }
@@ -153,7 +153,7 @@ impl Shown<'_> {
             Self::typed(self.here.gate.pipe(&Sample::text(), &Sample::file())),
             Self::line(&[(Good, "+"), (Plain, " 2026-12-19-hello.md  "), (Quiet, "post"), (Plain, "  /hello/")]),
             vec![],
-            Self::line(&[(Plain, "1 post, 14 as before")]),
+            Self::line(&[(Plain, "1 new, 14 as before")]),
             self.live(" in 3.4 ms"),
         ]
     }

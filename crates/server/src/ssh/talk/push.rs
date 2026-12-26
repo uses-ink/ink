@@ -5,7 +5,7 @@ use russh::Error;
 
 use super::Talk;
 use super::say::End;
-use crate::press::{Desk, Tell};
+use crate::press::Desk;
 
 impl Talk {
     /// Takes a push. The site is built before git hears how it went, so one that does not build is a push refused,
@@ -25,7 +25,7 @@ impl Talk {
             Ok(None) => true,
             Ok(Some(tally)) => {
                 let heard = self.say.tally(&tally).await;
-                let told = press.publish(desk, Tell { colour: self.say.colour, whole: false }).first().await;
+                let told = press.publish(desk, self.say.telling(false)).first().await;
                 // Whether they still hear it or not, their repository says what is live.
                 if heard.and(self.say.aside(&told.draw(&self.say.screen())).await).is_err() {
                     tracing::debug!(handle = %desk.handle, "git left before it was told");

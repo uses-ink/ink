@@ -8,7 +8,7 @@ use tokio::task::block_in_place;
 use super::Talk;
 use super::say::{End, Say};
 use crate::front::{Book, State, Tie};
-use crate::press::{Desk, Tell, Told};
+use crate::press::{Desk, Told};
 use crate::reads::{Over, Span};
 use crate::ssh::ask::Verb;
 use crate::writers::Invite;
@@ -60,7 +60,7 @@ impl Talk {
 
     /// What there is to tell of the whole site as the folder is now; none when the folder is empty.
     pub(super) async fn built(&self, desk: &Arc<Desk>) -> Option<Told> {
-        let tell = Tell { colour: self.say.colour, whole: true };
+        let tell = self.say.telling(true);
         if block_in_place(|| desk.inbox.held()).files == 0 {
             None
         } else {

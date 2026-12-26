@@ -3,7 +3,7 @@
 use std::io::{BufRead as _, BufReader, Read as _, Write as _};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
-use model::{Answer, Order};
+use model::{Answer, Letters, Order};
 
 use crate::Place;
 
@@ -50,6 +50,7 @@ impl Hand {
             after: None,
             secret: None,
             colour: false,
+            letters: Letters::All,
         }
     }
 

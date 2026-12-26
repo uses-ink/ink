@@ -1,4 +1,4 @@
-use model::{Filing, Sole};
+use model::{Filing, Letters, Sole};
 use show::glyph;
 use show::{Line, Page, Screen, Tone};
 use tokio::sync::mpsc;
@@ -10,6 +10,8 @@ use crate::error::Error;
 pub struct Tell {
     /// In colour.
     pub colour: bool,
+    /// With the letters its reader's terminal has.
+    pub letters: Letters,
     /// With all there is to say, not only of what is new.
     pub whole: bool,
 }

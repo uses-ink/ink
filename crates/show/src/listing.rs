@@ -58,7 +58,7 @@ impl<'a, F: Fn(&Path) -> Option<Cow<'a, str>>> Listing<'a, F> {
         let rows = Rows { files: &news, first, site: self.site, shown: self.rows }.draw(screen);
         let notes = Notes { files: &news, text: &self.text }.draw(screen);
         let sum = Sum::of(news.iter().copied(), same);
-        let sum = sum.line(screen).unwrap_or_else(|| self.nothing(&sum));
+        let sum = sum.line(screen, first).unwrap_or_else(|| self.nothing(&sum));
         let undated = self.undated(&news).map(|line| screen.tint(Tone::Note, &line) + "\n");
         let keys: String = Self::keys(&news).map(|line| screen.tint(Tone::Bad, &line) + "\n").collect();
         let keys = (!keys.is_empty()).then_some(keys);

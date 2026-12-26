@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use model::{Fate, FileReport, Kind, Severity};
+use model::{Change, Fate, FileReport, Kind, Severity};
 
 use crate::screen::Screen;
 use crate::style::Tone;
@@ -10,6 +10,8 @@ use crate::style::Tone;
 pub struct Sum {
     published: BTreeMap<Kind, usize>,
     used: usize,
+    new: usize,
+    changed: usize,
     draft: usize,
     ahead: usize,
     skipped: usize,
@@ -26,6 +28,13 @@ impl Sum {
     pub fn of<'a>(news: impl IntoIterator<Item = &'a FileReport>, same: usize) -> Self {
         let mut sum = Self { same, ..Self::default() };
         for file in news {
+            if matches!(file.fate, Fate::Published(..) | Fate::Used(_)) {
+                match file.change {
+                    Change::New => sum.new += 1,
+                    Change::Changed => sum.changed += 1,
+                    Change::Same | Change::Removed => sum.same += 1,
+                }
+            }
             match &file.fate {
                 Fate::Published(kind, _) => *sum.published.entry(*kind).or_default() += 1,
                 Fate::Draft(_) => sum.draft += 1,
@@ -48,8 +57,15 @@ impl Sum {
         sum
     }
 
-    /// One line, without what there is none of; `None` when that is everything.
-    pub fn line(&self, screen: &Screen) -> Option<String> {
+    /// One line, without what there is none of; `None` when that is everything. What is on the site is told by its
+    /// kinds on a `first` build, and after that by what became of it.
+    pub fn line(&self, screen: &Screen, first: bool) -> Option<String> {
+        let on: Vec<String> = if first {
+            self.published().collect()
+        } else {
+            let counted = [(self.new, "new"), (self.changed, "changed")].into_iter().filter(|(count, _)| *count > 0);
+            counted.map(|(count, what)| format!("{count} {what}")).collect()
+        };
         let rest = [
             (Tone::Quiet, self.draft, Self::many(self.draft, "draft")),
             (Tone::Quiet, self.ahead, format!("{} waiting", self.ahead)),
@@ -62,8 +78,8 @@ impl Sum {
             (Tone::Quiet, self.same, format!("{} as before", self.same)),
         ];
         let rest = rest.into_iter().filter(|(_, count, _)| *count > 0).map(|(tone, _, text)| (tone, text));
-        let told: Vec<String> = self
-            .published()
+        let told: Vec<String> = on
+            .into_iter()
             .map(|text| (Tone::Strong, text))
             .chain(rest)
             .map(|(tone, text)| screen.tint(tone, &text))

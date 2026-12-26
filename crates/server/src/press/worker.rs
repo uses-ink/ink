@@ -13,9 +13,8 @@ use jiff::Timestamp;
 use model::{Address, Confine, Order, Secret};
 use tokio::process::Command;
 
-use super::Tell;
 use super::hand::{Done, Hand};
-use super::made::Made;
+use super::{Tell, made::Made};
 use crate::error::Error;
 pub use job::Job;
 
@@ -70,6 +69,7 @@ impl Worker {
             front: None,
             secret,
             colour: tell.colour,
+            letters: tell.letters,
         }
     }
 

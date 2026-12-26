@@ -76,7 +76,7 @@ pub use me::{Me, MeError};
 pub use media::Media;
 pub use near::Near;
 pub use path::{Path, PathError, Place};
-pub use press::{Answer, Batch, Order, Want, Wants};
+pub use press::{Answer, Batch, Letters, Order, Want, Wants};
 pub use problem::{
     Barred, Code, Credential, Effect, Ending, Flaw, Foreign, Guess, Holder, Maker, Misfit, Over, Problem, Reason,
     Severity, Unfed,

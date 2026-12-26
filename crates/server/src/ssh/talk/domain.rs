@@ -12,7 +12,7 @@ use super::say::{End, Say};
 use crate::door::Shut;
 use crate::front::{Proof, State, Turned};
 use crate::keys::Account;
-use crate::press::{Desk, Tell};
+use crate::press::Desk;
 use crate::ssh::ask::{Verb, Want};
 
 impl Talk {
@@ -98,7 +98,7 @@ impl Talk {
 
     /// Has the site built where it now is, and says only that it could not be: the screens of a domain are about that.
     async fn rebuilt(&self, desk: &Arc<Desk>) -> Result<(), Error> {
-        let tell = Tell { colour: self.say.colour, whole: false };
+        let tell = self.say.telling(false);
         if !self.press.publish(desk, tell).first().await.live {
             self.say.note(Say::cross("your site could not be built. status says why")).await?;
         }

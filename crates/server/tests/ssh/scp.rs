@@ -19,7 +19,7 @@ fn scp_sends_a_folder_and_shows_the_report() {
     town.write("blog/notes/gears.md", "More teeth.\n");
     let again = town.scp("wren", &["-r", "blog/."], "/");
     assert_eq!(again.code, 0, "{}", again.err);
-    assert!(again.err.contains("~ notes/gears.md  page  /notes/gears/\n\n1 page, 1 as before\n"), "{}", again.err);
+    assert!(again.err.contains("~ notes/gears.md  page  /notes/gears/\n\n1 changed, 1 as before\n"), "{}", again.err);
 }
 
 #[test]

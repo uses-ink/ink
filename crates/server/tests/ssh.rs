@@ -77,6 +77,8 @@ mod rest;
 mod room;
 #[path = "ssh/rsync.rs"]
 mod rsync;
+#[path = "ssh/said.rs"]
+mod said;
 #[path = "ssh/scp.rs"]
 mod scp;
 #[path = "ssh/seat.rs"]
@@ -138,7 +140,7 @@ fn a_file_from_a_pipe_is_a_page() {
     assert!(page.contains("From a pipe.") && page.contains("made with <strong>ink<"), "{page}");
     let again = town.ssh("wren", &["/notes/my", "second.md"], b"Two.\n");
     assert!(
-        again.err.starts_with("+ notes/my second.md  page  /notes/my-second/\n\n1 page, 1 as before\n"),
+        again.err.starts_with("+ notes/my second.md  page  /notes/my-second/\n\n1 new, 1 as before\n"),
         "{}",
         again.err
     );
