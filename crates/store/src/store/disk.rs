@@ -74,8 +74,9 @@ impl Disk {
         let mut swept = Swept::default();
         let most = Self::most(&lock).or_raise(|| Error::Read { path: self.root.join("lock") })?;
         let mut total = most.unwrap_or(u64::MAX);
-        let mut objects = if total > cap { self.objects()? } else { Vec::new() };
+        let mut objects = Vec::new();
         if total > cap {
+            objects = self.objects()?;
             total = objects.iter().map(|object| object.size).sum();
         }
         objects.sort();

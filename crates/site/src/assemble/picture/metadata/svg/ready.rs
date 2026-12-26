@@ -33,7 +33,7 @@ impl Ready {
         let mut reader = NsReader::from_reader(sent);
         let mut writer = Writer::new(Vec::with_capacity(sent.len()));
         let mut ready = Self { bytes: Vec::new(), names: Vec::new(), outer: None };
-        let (mut depth, mut seam, mut styled) = (0_usize, false, false);
+        let (mut seam, mut styled) = (false, false);
         let mut held = Vec::new();
         loop {
             held.clear();
@@ -41,7 +41,7 @@ impl Ready {
                 reader.read_resolved_event_into(&mut held).map_err(|error| Stain::Broken(Reason::of(error)))?;
             let drawn = space == ResolveResult::Bound(Self::SVG);
             let tag = matches!(event, Event::Start(_) | Event::Empty(_) | Event::End(_));
-            if tag && seam && depth > 0 {
+            if tag && seam {
                 writer.write_event(Event::Text(BytesText::from_escaped(Self::SEAM.to_string()))).map_err(Self::full)?;
             }
             let event = match event {
@@ -54,13 +54,11 @@ impl Ready {
                 }
                 Event::Empty(start) if Self::unseen(&start, drawn) => continue,
                 Event::Start(start) => {
-                    depth += 1;
                     styled = start.local_name().as_ref() == "style";
                     Event::Start(ready.element(&start))
                 }
                 Event::Empty(start) => Event::Empty(ready.element(&start)),
                 Event::End(end) => {
-                    depth = depth.saturating_sub(1);
                     styled = false;
                     Event::End(end)
                 }
