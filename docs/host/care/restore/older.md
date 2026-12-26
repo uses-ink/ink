@@ -20,7 +20,8 @@ systemctl stop ink.service ink-backup.timer ink-expire.timer ink-parted.timer
 mv /var/lib/ink /var/lib/ink.before
 ```
 
-your settings are then those of that day too, and `/etc/ink/ink.toml.before` has the ones from now.
+the restore puts the settings of that day in place too, and keeps the ones from now as `/etc/ink/ink.toml.before`. when a file of
+that name is there with other settings in it, it stops before it changes anything: move that one away and start it again.
 
 when all is well, take the `RESTORE` line out again, and delete `/var/lib/ink.before`.
 

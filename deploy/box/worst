@@ -161,17 +161,44 @@ for box in one two three; do
 done
 echo "ok    prepare works on three new machines"
 expect "it turns on the timer for who is gone" "$(on one systemctl is-enabled ink-parted.timer)" enabled
-# An update, on the machine that serves nothing yet: a newer ink-server in the folder, and `prepare` as the first time.
-update() { on three sh -c 'DOMAIN=uses.ink ADMIN_PORT=2200 ADMIN_FROM=192.0.2.1/32 sh /root/ink-ship/prepare >/dev/null 2>&1'; }
+# An update, on the machine that serves nothing yet: a newer ink-server and unit in the folder, and `prepare` as the first
+# time, on files a host has written into. `update [variables] [ADMIN_FROM]`.
+# What it said stays for `says`, which other looks at the machine come before.
+update() {
+    set -- "${1:-}" "${2:-192.0.2.1/32}"
+    on three sh -c "$1 DOMAIN=uses.ink ADMIN_PORT=2200 ADMIN_FROM=$2 sh /root/ink-ship/prepare" >"$work/update" 2>&1 && set -- 0 || set -- 1
+    cat "$work/update"
+    return "$1"
+}
 is() { works on three cmp -s "$1" "$2"; }
-on three sh -c 'echo newer >>/root/ink-ship/ink-server && rm /etc/systemd/system/ink-backup.service.d/ping.conf
-    sed -i /^PING_BACKUP=/d /etc/ink/backup.env'
-expect "prepare runs again for an update" "$(works update)" yes
+has() { works on three grep -qF "$1" "$2"; }
+says() { grep -qF "$1" "$work/update" && echo yes || echo no; }
+caddyfile=/etc/caddy/Caddyfile hook=/etc/letsencrypt/renewal-hooks/deploy/ink journal=/etc/systemd/journald.conf.d/ink.conf
+ping=/etc/systemd/system/ink-backup.service.d/ping.conf
+expect "what Debian had is kept beside" "$(works on three test -s $caddyfile.before)" yes
+expect "there is a word of backups to begin with" "$(works on three test -e $ping)" yes
+on three sh -c "echo newer >>/root/ink-ship/ink-server && echo '# newer' >>/root/ink-ship/ink.service
+    for file in $caddyfile $hook $journal; do echo '# mine' >>\$file; done
+    rm $caddyfile.before && sed -i /^PING_BACKUP=/d /etc/ink/backup.env"
+expect "over ssh from elsewhere it is refused" "$(works update "SSH_CONNECTION='198.51.100.7 5 10.0.0.1 22'")" no
+expect "and says why" "$(says 'would shut you out')" yes
+expect "with nothing changed" "$(is /ink-server /usr/local/bin/ink-server)" yes
+expect "from where it is run it goes through" "$(works update "SSH_CONNECTION='::ffff:192.0.2.1 5 10.0.0.1 22'")" yes
+for file in $caddyfile $hook $journal; do
+    expect "what a host wrote into $file is kept" "$(has '# mine' $file.before) $(has '# mine' $file)" "yes no"
+    expect "and said" "$(says "kept $file.before")" yes
+done
+expect "a kept hook is none that certbot runs" "$(works on three test -x $hook.before)" no
+expect "a file nobody touched is only replaced" \
+    "$(has '# newer' /etc/systemd/system/ink.service) $(works on three test -e /etc/systemd/system/ink.service.before)" "yes no"
+expect "the word of backups is taken away with its address" "$(works on three test -e $ping) $(works update)" "no yes"
 expect "it installs the new one" "$(is /root/ink-ship/ink-server /usr/local/bin/ink-server)" yes
 expect "and keeps the one that was there" "$(is /ink-server /usr/local/bin/ink-server.before)" yes
-expect "a second run keeps it still" "$(works update) $(is /ink-server /usr/local/bin/ink-server.before)" "yes yes"
-expect "a host who sends no word of backups gets none back" \
-    "$(works on three test -e /etc/systemd/system/ink-backup.service.d/ping.conf)" no
+expect "a second run keeps it still, and says nothing" \
+    "$(works update) $(is /ink-server /usr/local/bin/ink-server.before) $(says 'kept /')" "yes yes no"
+on three cp /etc/nftables.conf /root/nftables.was
+expect "a firewall that does not read" "$(works update '' nowhere)" no
+expect "takes the place of none" "$(is /root/nftables.was /etc/nftables.conf)" yes
 on three sh -c 'rm /etc/ink/backup.env && mkdir -p /var/lib/ink/scratch && touch /var/lib/ink/scratch/parted'
 expect "with no backup set up the timer tries none" "$(works on three systemctl start ink-parted.service)" yes
 on three sh -c 'rm -r /var/lib/ink && install -m 755 /ink-server /usr/local/bin/ && install -m 600 /env/backup.env /etc/ink/'
@@ -225,34 +252,82 @@ expect "that key reads and cannot delete" "$(asked) $(asked -X DELETE)" "200 403
 # there is no ink, with a store and a folder of its own, while the rest goes on.
 forty() {
     on home bash -eu -o pipefail <<'FORTY'
-export RESTIC_REPOSITORY=/root/forty RESTIC_PASSWORD=forty RESTIC_CACHE_DIR=/root/forty-cache
+export RESTIC_REPOSITORY=/root/forty RESTIC_PASSWORD=forty RESTIC_CACHE_DIR=/root/forty-cache SERVER=uses.ink
+die() { echo "$*"; exit 1; }
 restic init --quiet
 mkdir -p /var/lib/ink && echo key >/var/lib/ink/host_key && echo good >/var/lib/ink/night
 mkdir -p /etc/ink /etc/caddy/ink && echo 'domain = "https://uses.ink"' >/etc/ink/ink.toml
-night() { restic backup --quiet --host ink --time "$(date -d "$1 days ago" '+%F %T')" /var/lib/ink /var/lib/caddy /etc/caddy/ink /etc/ink/ink.toml; }
+all="/var/lib/ink /var/lib/caddy /etc/caddy/ink /etc/ink/ink.toml"
+night() { restic backup --quiet --host ink --tag uses.ink --time "$(date -d "$1 days ago" '+%F %T')" $all; }
+export all
 export -f night
-night 60 && restic rewrite --quiet --host ink --new-host whole latest
-# One from before the settings were kept, or made by hand without them.
-bare=$(restic backup --host other /var/lib/ink /var/lib/caddy | sed -n 's/^snapshot \([0-9a-f]*\) saved$/\1/p')
-[ -n "$bare" ] || { echo "no snapshot without settings"; exit 1; }
+night 60 && restic rewrite --quiet --host ink --tag uses.ink --new-host whole latest
+# Two that are not all of ink: from before the settings were kept, and without what turns domains on.
+part() { restic backup --host other --tag uses.ink "$@" | sed -n 's/^snapshot \([0-9a-f]*\) saved$/\1/p'; }
+bare=$(part /var/lib/ink /var/lib/caddy)
+half=$(part /var/lib/ink /var/lib/caddy /etc/ink/ink.toml)
+[ -n "$bare" ] && [ -n "$half" ] || die "no snapshot of a part"
 echo failed >/var/lib/ink/night
 seq 40 | xargs -P 8 -I {} bash -c 'night {}'
+# Another server in the same store, whose last night went well and is newer than any of this one.
+restic backup --quiet --host ink --tag other.example $all
+restic rewrite --quiet --host ink --tag other.example --new-host whole latest
+theirs=$(restic snapshots --json --latest 1 --tag other.example --host whole | sed 's/.*"short_id":"\([0-9a-f]*\)".*/\1/')
 $(sed -n 's/^ExecStart=\(.*restic forget .*\)$/\1/p' /ship/ink-expire.service) >/dev/null
-if RESTORE= sh /ship/restore 2>/root/refused; then echo "wrote over what is there"; exit 1; fi
+if RESTORE= sh /ship/restore 2>/root/refused; then die "wrote over what is there"; fi
 grep -q 'is not empty' /root/refused
-rm -r /var/lib/ink
-if RESTORE=$bare sh /ship/restore 2>/root/refused; then echo "took one without the settings"; exit 1; fi
-[ ! -e /var/lib/ink ] || { echo "put something there before it refused"; exit 1; }
-if RESTORE= RESTIC_REPOSITORY=/root/none sh /ship/restore 2>/root/refused; then echo "took one from nowhere"; exit 1; fi
-if grep -q 'went well' /root/refused; then echo "says a store that is not there holds no good one"; exit 1; fi
-if RESTORE= sh /ship/restore 2>/root/refused; then echo "took one that failed"; exit 1; fi
+# A machine with settings of its own and a domain turned on, and no ink.
+old() {
+    rm -rf /var/lib/ink /etc/caddy/ink /etc/ink/ink.toml.before
+    mkdir -p /etc/caddy/ink && echo later >/etc/caddy/ink/domains.site && echo old >/etc/ink/ink.toml
+    : >/root/calls
+}
+untouched() {
+    [ "$(cat /etc/ink/ink.toml)" = old ] && [ -e /etc/caddy/ink/domains.site ] && [ ! -e /var/lib/ink ] &&
+        [ ! -e /etc/ink/ink.toml.before ]
+}
+old
+for wrong in $bare $half $theirs; do
+    if RESTORE=$wrong sh /ship/restore 2>/root/refused; then die "took $wrong: $(cat /root/refused)"; fi
+    untouched || die "changed something before it refused $wrong"
+done
+if RESTORE= RESTIC_REPOSITORY=/root/none sh /ship/restore 2>/root/refused; then die "took one from nowhere"; fi
+if grep -q 'went well' /root/refused; then die "says a store that is not there holds no good one"; fi
+if RESTORE= sh /ship/restore 2>/root/refused; then die "took one that failed"; fi
 id=$(sed -n 's/.*put RESTORE=\([0-9a-f]*\) .*/\1/p' /root/refused)
-# Domains were turned on since that day.
-echo later >/etc/caddy/ink/domains.site
-RESTORE=$id sh /ship/restore >/dev/null
-[ ! -e /etc/caddy/ink/domains.site ] || { echo "domains stayed on"; exit 1; }
-left=$(restic snapshots --json --host ink | grep -o '"short_id"' | wc -l)
-[ "$left" -lt 41 ] || { echo "nothing went"; exit 1; }
+echo older >/etc/ink/ink.toml.before
+if RESTORE=$id sh /ship/restore 2>/root/refused; then die "went on where settings would be lost"; fi
+[ "$(cat /etc/ink/ink.toml.before) $(cat /etc/ink/ink.toml)" = "older old" ] || die "wrote over settings"
+# Stopped before each thing it fetches or changes, in turn: the settings are the old ones or the new, never a part of
+# either, and the next run finishes.
+kept='domain = "https://uses.ink"'
+finished() {
+    [ "$(cat /etc/ink/ink.toml)" = "$kept" ] && [ "$(cat /etc/ink/ink.toml.before)" = old ] &&
+        [ ! -e /etc/caddy/ink/domains.site ] && [ "$(cat /var/lib/ink/night)" = good ]
+}
+mkdir /root/shim
+for command in restic mkdir rm cp mv chown chmod; do
+    printf '#!/bin/sh\necho >>/root/calls\n[ "$(wc -l </root/calls)" -ne "$AT" ] || kill -9 0\nexec %s "$@"\n' \
+        "$(type -P $command)" >/root/shim/$command
+    chmod +x /root/shim/$command
+done
+export RESTORE=$id
+at=0
+while true; do
+    at=$((at + 1))
+    old
+    if AT=$at PATH=/root/shim:$PATH setsid -w sh /ship/restore >/dev/null 2>&1; then
+        finished || die "not all there after a run to its end"
+        break
+    fi
+    case $(cat /etc/ink/ink.toml) in old | "$kept") ;; *) die "settings in part after a stop at $at" ;; esac
+    [ ! -e /etc/ink/ink.toml.before ] || [ "$(cat /etc/ink/ink.toml.before)" = old ] || die "lost the old settings at $at"
+    [ -e /var/lib/ink ] || sh /ship/restore >/dev/null || die "a second run does not go through after a stop at $at"
+    finished || die "not finished after a stop at $at"
+done
+[ $at -gt 12 ] || die "stopped only $((at - 1)) times"
+left=$(restic snapshots --json --host ink --tag uses.ink | grep -o '"short_id"' | wc -l)
+[ "$left" -lt 41 ] || die "nothing went"
 echo "restored: $(cat /var/lib/ink/night)"
 FORTY
 }
@@ -261,7 +336,7 @@ forty=$!
 
 echo "== a backup that could not read all"
 on one systemd-run --quiet --pipe --wait -p EnvironmentFile=/etc/ink/backup.env -p User=ink-backup \
-    restic --no-cache backup --quiet --host ink /var/lib/ink /var/lib/caddy /etc/caddy/ink /etc/ink/ink.toml \
+    restic --no-cache backup --quiet --host ink --tag uses.ink /var/lib/ink /var/lib/caddy /etc/caddy/ink /etc/ink/ink.toml \
     >/dev/null 2>&1 || true
 podman network connect $net $net-two
 expect "a restore does not take it" "$(works on two timeout 60 systemctl start ink-restore.service)" no

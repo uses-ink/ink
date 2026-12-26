@@ -9,8 +9,9 @@ first let the new ink look at what is there, which changes nothing:
 ~<you>/ink/ink-server check
 ```
 
-then back up, and run `prepare` with the same three values as the first time. it writes the firewall anew, so if you have changed
-the address in `/etc/nftables.conf`, give the new one.
+then back up, and run `prepare` with the same values as the first time, `READERS` too if you gave it. it writes the firewall anew, so if you have changed
+the address in `/etc/nftables.conf`, give the new one. over ssh it refuses an `ADMIN_FROM` without the address you are connected from.
+behind `sudo` it cannot see that address, and says so.
 
 ```sh
 systemctl start ink-backup.service &&
@@ -23,6 +24,26 @@ old ink, so write down its id for the way back:
 ```sh
 systemd-run --pipe --wait -p EnvironmentFile=/etc/ink/backup.env restic --no-cache snapshots --host whole --latest 1
 ```
+
+### what it replaces
+
+- `/usr/local/bin/ink-server` and `/usr/local/sbin/ink-restore`
+- `ink*.service` and `ink*.timer` in `/etc/systemd/system/`
+- `ink-backup.service.d/ping.conf` there, which it takes away when `backup.env` has no `PING_BACKUP`
+- `caddy.service.d/ink.conf` there
+- `systemd-time-wait-sync.service.d/ink.conf` there
+- `/etc/caddy/Caddyfile`
+- `/etc/letsencrypt/renewal-hooks/deploy/ink`
+- `/etc/nftables.conf`
+- `/etc/sysctl.d/60-ink.conf`
+- `/etc/systemd/journald.conf.d/ink.conf`
+- `/etc/apt/apt.conf.d/52ink`
+- `/etc/ink/server.env`, the domain your backups are marked with
+
+a file you had changed stays beside the new one as `.before`, and `prepare` names it. put your change into the new one. a second
+change to the same file takes the place of that `.before`. what you added with `systemctl edit` is not touched, nor are your settings.
+
+### then
 
 with [domains of their own](../domains/on.md), copy the two files for caddy again, unless you changed yours. then:
 
@@ -53,7 +74,8 @@ again.
 
 sometimes a new ink writes its files in a way the old one cannot read. `check` tells you before you install it. then put the old
 `ink-server` back as above, but do not start it: bring back the backup from before the update, [as an older day](restore/older.md),
-with the id you wrote down. the newest backup may be of the new ink already.
+with the id you wrote down. the newest backup may be of the new ink already. what was sent since that backup is lost on the way, and
+so are writers who signed up since, so tell them.
 
 ## in containers
 

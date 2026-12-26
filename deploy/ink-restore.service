@@ -11,6 +11,8 @@ Before=ink.service
 Type=oneshot
 # Root, which alone may give files away.
 EnvironmentFile=/etc/ink/backup.env
+# SERVER, which `prepare` wrote: the backups of other servers in the same store are not this one's.
+EnvironmentFile=/etc/ink/server.env
 ExecStart=/usr/local/sbin/ink-restore
 ProtectHome=yes
 PrivateTmp=yes

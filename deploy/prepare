@@ -63,40 +63,92 @@ apt-get update
 DEBIAN_FRONTEND=noninteractive apt-get install -y \
 	caddy restic certbot python3-certbot-dns-cloudflare nftables procps curl unattended-upgrades
 
+# The firewall lets ADMIN_FROM alone at ADMIN_PORT. Over ssh, one that leaves out who runs this would shut them out.
+if [ -n "${SSH_CONNECTION:-}" ]; then
+	python3 - "${SSH_CONNECTION%% *}" "$ADMIN_FROM" <<'WITHIN' || {
+import ipaddress, sys
+
+at = ipaddress.ip_address(sys.argv[1].split("%")[0])
+at = getattr(at, "ipv4_mapped", None) or at
+sys.exit(at not in ipaddress.ip_network(sys.argv[2], strict=False))
+WITHIN
+		echo "you are connected from ${SSH_CONNECTION%% *}, which is not in ADMIN_FROM=$ADMIN_FROM: the firewall would shut you out. give one that holds your address" >&2
+		exit 1
+	}
+else
+	# `sudo` leaves the variable out.
+	echo "check that ADMIN_FROM=$ADMIN_FROM holds the address you come from: \`echo \$SSH_CONNECTION\` shows it, before sudo"
+fi
+
 id ink >/dev/null 2>&1 || useradd --system --home-dir /var/lib/ink --shell /usr/sbin/nologin ink
 id ink-backup >/dev/null 2>&1 ||
 	useradd --system --user-group --home-dir /nonexistent --shell /usr/sbin/nologin ink-backup
 
+install -d /etc/ink /etc/caddy /etc/caddy/ink /etc/systemd/system/caddy.service.d /etc/systemd/system/ink-backup.service.d \
+	/etc/systemd/system/systemd-time-wait-sync.service.d /etc/letsencrypt/renewal-hooks/deploy /etc/systemd/journald.conf.d
+install -d -m 750 -g caddy /etc/ink/tls
+
+# What this wrote the last time, a sum and a path a line.
+written=/etc/ink/prepared
+fresh=$(mktemp -d)
+trap 'rm -rf "$fresh"' EXIT
+
+# A file that is not as the last run left it stays beside as `.before`, and is named. It cannot be run: certbot would.
+keep() {
+	[ -e "$1" ] || return 0
+	[ -e $written ] && grep -qxF "$(sha256sum "$1")" $written && return 0
+	cp "$1" "$1.before"
+	chmod a-x "$1.before"
+	echo "kept $1.before: $1 was not as prepare left it"
+}
+# put <mode> <file> <where>: whole or not at all.
+put() {
+	cmp -s "$2" "$3" || keep "$3"
+	install -m "$1" "$2" "$3.new"
+	mv "$3.new" "$3"
+	sha256sum "$3" >>"$fresh/written"
+}
+
 # The one that was there stays beside as `ink-server.before`, the way back from an update. Run again with the same one,
 # this touches neither.
 cmp -s ink-server /usr/local/bin/ink-server || install -b --suffix=.before -m 755 ink-server /usr/local/bin/
-install -m 755 restore /usr/local/sbin/ink-restore
-install -m 644 ink.service ink-backup.service ink-backup.timer ink-expire.service ink-expire.timer \
-	ink-parted.service ink-parted.timer \
-	ink-restore.service ink-room.service ink-room.timer /etc/systemd/system/
+put 755 restore /usr/local/sbin/ink-restore
+for unit in ink.service ink-backup.service ink-backup.timer ink-expire.service ink-expire.timer \
+	ink-parted.service ink-parted.timer ink-restore.service ink-room.service ink-room.timer; do
+	put 644 $unit /etc/systemd/system/$unit
+done
+put 644 clock.conf /etc/systemd/system/systemd-time-wait-sync.service.d/ink.conf
 # A host who took the address out of the backup's settings wants no word sent, and a backup without one would fail.
-if [ ! -e /etc/ink/backup.env ] || grep -q '^PING_BACKUP=' /etc/ink/backup.env; then
-	install -D -m 644 ping.conf /etc/systemd/system/ink-backup.service.d/ping.conf
+ping=/etc/systemd/system/ink-backup.service.d/ping.conf
+if [ ! -e /etc/ink/backup.env ] || grep -q '^PING_BACKUP=.' /etc/ink/backup.env; then
+	put 644 ping.conf $ping
+elif [ -e $ping ]; then
+	keep $ping
+	rm $ping
+	echo "took away $ping: /etc/ink/backup.env has no PING_BACKUP"
 fi
-install -D -m 644 clock.conf /etc/systemd/system/systemd-time-wait-sync.service.d/ink.conf
-install -d /etc/ink /etc/caddy /etc/caddy/ink /etc/systemd/system/caddy.service.d /etc/letsencrypt/renewal-hooks/deploy
-install -d -m 750 -g caddy /etc/ink/tls
 # The settings are the host's once they are there: another run changes nothing, and says when the names differ.
 ink-server init --config /etc/ink/ink.toml --domain "https://$DOMAIN" --ssh '[::]:22'
 grep -qxF "domain = \"https://$DOMAIN\"" /etc/ink/ink.toml || {
 	echo "/etc/ink/ink.toml has another domain than https://$DOMAIN: change it there, then run this again" >&2
 	exit 1
 }
-sed "s|^Environment=DOMAIN=.*|Environment=DOMAIN=$DOMAIN|" caddy.conf >/etc/systemd/system/caddy.service.d/ink.conf
-install -m 644 Caddyfile /etc/caddy/
-install -m 755 certificate /etc/letsencrypt/renewal-hooks/deploy/ink
-rules >/etc/nftables.conf
-nft --check --file /etc/nftables.conf
+echo "SERVER=$DOMAIN" >"$fresh/server.env"
+put 644 "$fresh/server.env" /etc/ink/server.env
+sed "s|^Environment=DOMAIN=.*|Environment=DOMAIN=$DOMAIN|" caddy.conf >"$fresh/caddy.conf"
+put 644 "$fresh/caddy.conf" /etc/systemd/system/caddy.service.d/ink.conf
+put 644 Caddyfile /etc/caddy/Caddyfile
+put 755 certificate /etc/letsencrypt/renewal-hooks/deploy/ink
+# Looked at before it takes the place of the one there, which a restart would load.
+rules >"$fresh/nftables.conf"
+nft --check --file "$fresh/nftables.conf"
+put 755 "$fresh/nftables.conf" /etc/nftables.conf
 
 # Of every answer that waits for a slow reader the kernel holds a quarter of a megabyte. By itself it gives TCP a tenth of the memory,
 # which on a small machine is less than all the answers ink gives at once, and then uploads stand still too.
 awk -v page="$(($(getconf PAGESIZE) / 1024))" '/^MemTotal/ { most = $2 / page / 4; printf "net.ipv4.tcp_mem = %d %d %d\n", most / 2, most * 3 / 4, most }' \
-	/proc/meminfo >/etc/sysctl.d/60-ink.conf
+	/proc/meminfo >"$fresh/60-ink.conf"
+put 644 "$fresh/60-ink.conf" /etc/sysctl.d/60-ink.conf
 # In a container the kernel is the host's, and so is this number.
 if [ -w /proc/sys/net/ipv4/tcp_mem ]; then
 	sysctl --quiet --load=/etc/sysctl.d/60-ink.conf
@@ -104,10 +156,13 @@ else
 	echo 'the memory for connections stays as it is: this is a container, and its host has the say'
 fi
 
-install -D -m 644 journal.conf /etc/systemd/journald.conf.d/ink.conf
+put 644 journal.conf /etc/systemd/journald.conf.d/ink.conf
 # Strangers' folders are read by this kernel: it takes its updates, and starts again when one needs it.
-printf 'Unattended-Upgrade::Automatic-Reboot "true";\nUnattended-Upgrade::Automatic-Reboot-Time "04:30";\n' \
-	>/etc/apt/apt.conf.d/52ink
+printf 'Unattended-Upgrade::Automatic-Reboot "true";\nUnattended-Upgrade::Automatic-Reboot-Time "04:30";\n' >"$fresh/52ink"
+# apt says a word of every file here it does not know the ending of.
+printf 'Dir::Ignore-Files-Silently:: "\\.before$";\n' >>"$fresh/52ink"
+put 644 "$fresh/52ink" /etc/apt/apt.conf.d/52ink
+install -m 644 "$fresh/written" $written
 
 # Room for restic and what the provider runs, beside ink, whose own unit takes none of it.
 [ -e /swapfile ] || {

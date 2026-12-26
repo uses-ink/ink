@@ -4,6 +4,9 @@ this uses cloudflare r2, where 10 GB cost nothing. any other s3 bucket works too
 
 ## make it
 
+give each server a bucket of its own: whoever has its token and password reads all that is in it. each backup says which domain it
+is of, and a restore takes only those of its own.
+
 the place of a bucket can never be changed. this one is in the eu:
 
 ```sh

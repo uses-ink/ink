@@ -10,7 +10,8 @@
 [install](../../run/machine/install.md), [free port 22](../../run/machine/ssh.md) and [get a certificate](../../run/machine/certificate.md)
 as the first time. **do not start ink yet**: a new server makes a new key of its own, and every writer's ssh would warn of an attack.
 
-write `/etc/ink/backup.env` as it was. the restore brings back your settings, with [domains of their own](../../domains/README.md)
+give `prepare` the same `DOMAIN` as before: the restore takes only backups of that domain. write `/etc/ink/backup.env` as it was.
+the restore brings back your settings, with [domains of their own](../../domains/README.md)
 on or off as they were, and keeps the settings `prepare` wrote as `/etc/ink/ink.toml.before`. then:
 
 ```sh

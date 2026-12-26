@@ -1,7 +1,9 @@
 #!/bin/sh
 # /usr/local/sbin/ink-restore: puts a backup back where ink has nothing yet, whole or not at all. `ink-restore.service` runs it.
-# RESTORE names a snapshot by its id; without it, the newest is taken, if the run that made it went well.
+# RESTORE names a snapshot by its id; without it, the newest of SERVER is taken, if the run that made it went well.
+# All is fetched beside where it goes, and moved there at the end: stopped anywhere, a second run finishes.
 set -eu
+: "${SERVER:?the domain of this server, which /etc/ink/server.env says}"
 ink=/var/lib/ink caddy=/var/lib/caddy
 # What the host has said: the settings, and Caddy's files that turn writers' domains on.
 settings=/etc/ink/ink.toml domains=/etc/caddy/ink
@@ -10,7 +12,7 @@ next=$ink.restoring
 # The newest of a host, as `restic` says it: the time and the id. `whole` has the same time as the run it is of.
 newest() {
 	# By itself, or a bucket that does not answer would pass for one with nothing in it.
-	found=$(restic --no-cache snapshots --json --latest 1 --host "$1" --path $ink --path $caddy --path $domains --path $settings) || return 1
+	found=$(restic --no-cache snapshots --json --latest 1 --host "$1" --tag "$SERVER" --path $ink --path $caddy --path $domains --path $settings) || return 1
 	printf '%s' "$found" | tr ',{' '\n\n' |
 		sed -n 's/^"time":"\(.*\)"$/\1/p; s/^"short_id":"\(.*\)".*$/\1/p' | tr '\n' ' '
 }
@@ -24,7 +26,7 @@ if [ -z "${RESTORE:-}" ]; then
 	last=$(newest ink)
 	whole=$(newest whole)
 	[ -n "$whole" ] || {
-		echo 'no backup that went well is in there' >&2
+		echo "no backup of $SERVER that went well is in there" >&2
 		exit 1
 	}
 	RESTORE=${whole#* } RESTORE=${RESTORE% }
@@ -35,12 +37,41 @@ if [ -z "${RESTORE:-}" ]; then
 	}
 fi
 
-rm -rf $next $next.toml
-# Fetched first: a snapshot without the settings is refused before anything is put anywhere.
-restic --no-cache dump "$RESTORE" $settings >$next.toml
+# What the snapshot says of itself, before anything is fetched.
+about=$(restic --no-cache snapshots --json "$RESTORE") || exit 1
+listed() { printf '%s' "$about" | sed -n "s/.*\"$1\":\[\([^]]*\)\].*/,\1,/p"; }
+case $(listed tags) in
+*",\"$SERVER\","*) ;;
+*)
+	echo "snapshot $RESTORE is not of $SERVER: \`restic snapshots --tag $SERVER\` lists those that are" >&2
+	exit 1
+	;;
+esac
+for path in $ink $caddy $domains $settings; do
+	case $(listed paths) in
+	*",\"$path\","*) ;;
+	*)
+		echo "snapshot $RESTORE does not hold $path: it is not all of ink" >&2
+		exit 1
+		;;
+	esac
+done
+
+rm -rf $next $caddy.restoring $domains.restoring $settings.restoring
+mkdir -p $caddy $(dirname $domains) $(dirname $settings)
+restic --no-cache dump "$RESTORE" $settings >$settings.restoring
+chmod 644 $settings.restoring
+# What the settings are now stays beside, and nothing that is there already is written over.
+[ ! -e $settings ] || [ ! -e $settings.before ] || cmp -s $settings.restoring $settings || cmp -s $settings $settings.before || {
+	echo "$settings.before is there and holds other settings than $settings: move it away, then start this again" >&2
+	rm $settings.restoring
+	exit 1
+}
 # Caddy's folder holds the account that a CAA record may name.
-restic --no-cache restore "$RESTORE:$caddy" --target $caddy
-chown -R caddy:caddy $caddy
+restic --no-cache restore "$RESTORE:$caddy" --target $caddy.restoring
+chown -R caddy:caddy $caddy.restoring
+mkdir $domains.restoring
+restic --no-cache restore "$RESTORE:$domains" --target $domains.restoring
 restic --no-cache restore "$RESTORE:$ink" --target $next
 [ -s $next/host_key ] || {
 	echo "snapshot $RESTORE has no host key: it is not all of ink" >&2
@@ -49,14 +80,18 @@ restic --no-cache restore "$RESTORE:$ink" --target $next
 # A backup holds numbers for who owns a file, and on this machine `ink` may have another.
 chown -R ink:ink $next
 chmod 700 $next
-# Domains are on or off as they were, so nothing stays that is here now: `--delete` of restic keeps it all when the
-# snapshot's folder is empty.
+
+# From here the machine changes. ink's folder goes last: until it is there, this may be started again.
+cp -a $caddy.restoring/. $caddy/
+rm -rf $caddy.restoring
+# Domains are on or off as they were, so nothing stays of what is there now.
 rm -rf $domains
-mkdir -p $domains $(dirname $settings)
-restic --no-cache restore "$RESTORE:$domains" --target $domains
-# What was here, as `prepare` wrote it, stays beside.
-cmp -s $next.toml $settings || install -b --suffix=.before -m 644 $next.toml $settings
-rm $next.toml
+mv --no-target-directory $domains.restoring $domains
+if [ -e $settings ] && [ ! -e $settings.before ] && ! cmp -s $settings.restoring $settings; then
+	cp -p $settings $settings.before.restoring
+	mv $settings.before.restoring $settings.before
+fi
+mv $settings.restoring $settings
 # Refused when something is there by now.
 mv --no-target-directory $next $ink
 restic --no-cache snapshots "$RESTORE"

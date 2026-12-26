@@ -15,6 +15,8 @@ Group=ink-backup
 AmbientCapabilities=CAP_DAC_READ_SEARCH
 # RESTIC_REPOSITORY, RESTIC_PASSWORD and the keys of the bucket: the file is root's, who starts this.
 EnvironmentFile=/etc/ink/backup.env
+# SERVER, the domain, which `prepare` wrote: each snapshot says whose it is, so two servers may share a store.
+EnvironmentFile=/etc/ink/server.env
 CacheDirectory=ink-backup
 Environment=RESTIC_CACHE_DIR=/var/cache/ink-backup
 # Who goes while this runs writes the mark anew, and gets a run of their own. As root, for the folder is ink's.
@@ -25,11 +27,11 @@ ExecStartPre=/usr/bin/restic unlock
 # the host has said: the settings, and Caddy's files that turn writers' domains on. `restore` puts both back.
 # Caddy's folder holds the account of its certificates, which a CAA record may name. The certificates of writers' domains stay
 # out, for their keys are not ours to keep for months: Caddy orders them again.
-ExecStart=/usr/bin/restic backup --host ink --exclude=/var/lib/ink/scratch --exclude=/var/lib/caddy/.local/share/caddy/certificates /var/lib/ink /var/lib/caddy /etc/caddy/ink /etc/ink/ink.toml
+ExecStart=/usr/bin/restic backup --host ink --tag ${SERVER} --exclude=/var/lib/ink/scratch --exclude=/var/lib/caddy/.local/share/caddy/certificates /var/lib/ink /var/lib/caddy /etc/caddy/ink /etc/ink/ink.toml
 ExecStart=/usr/bin/restic check
 # One that could not read a file is kept, and ends this here. So a run that went well says so with a second snapshot of the
 # same files, by the name of `whole`, which is what a restore takes. A tag would delete the first, which the bucket refuses.
-ExecStart=/usr/bin/restic rewrite --host ink --new-host whole latest
+ExecStart=/usr/bin/restic rewrite --host ink --tag ${SERVER} --new-host whole latest
 ExecStartPost=+/bin/rm -f /var/lib/ink/scratch/parted.taken
 # `ink-server status` and `check` read when the last one worked from this.
 ExecStartPost=/usr/bin/touch /var/cache/ink-backup/done
