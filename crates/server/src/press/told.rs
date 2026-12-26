@@ -1,9 +1,12 @@
+use std::time::Duration;
+
 use model::{Filing, Letters, Sole};
 use show::glyph;
 use show::{Line, Page, Screen, Tone};
 use tokio::sync::mpsc;
 
 use crate::error::Error;
+use crate::took::Took;
 
 /// How a build is to be told of.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -23,6 +26,8 @@ pub struct Told {
     pub report: String,
     /// What it came to, a line each.
     pub end: Vec<Line>,
+    /// How long it took, where the first of those is the address of what was built.
+    pub took: Option<Duration>,
     /// Whether the site is the folder as sent.
     pub live: bool,
     /// Whether something of theirs was deleted since the build before.
@@ -45,7 +50,7 @@ impl Told {
     /// The text, whole lines.
     #[must_use]
     pub fn draw(&self, screen: &Screen) -> String {
-        let ends = self.end.iter().flat_map(|end| [end.draw(screen), "\n".to_owned()]);
+        let ends = self.ends().flat_map(|end| [end.draw(screen), "\n".to_owned()]);
         std::iter::once(self.report.clone()).chain(ends).collect()
     }
 
@@ -53,7 +58,16 @@ impl Told {
     #[must_use]
     pub fn page(&self) -> Page {
         let page = Page::default().drawn(self.report.trim_end_matches('\n'));
-        self.end.iter().cloned().fold(page, Page::line)
+        self.ends().fold(page, Page::line)
+    }
+
+    /// [`end`](Self::end) as a command says it, with how long it took.
+    fn ends(&self) -> impl Iterator<Item = Line> {
+        let mut took = self.took;
+        self.end.iter().cloned().map(move |end| match took.take() {
+            Some(took) => end.and(Tone::Quiet.say(format!(" in {}", Took(took)))),
+            None => end,
+        })
     }
 
     /// That there is no new site, and why.
@@ -62,6 +76,7 @@ impl Told {
         Self {
             report: String::new(),
             end: vec![end],
+            took: None,
             live: false,
             lost: false,
             more: false,

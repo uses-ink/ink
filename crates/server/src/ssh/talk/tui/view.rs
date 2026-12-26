@@ -55,41 +55,69 @@ impl Visit<'_> {
     }
 
     async fn view(&mut self, pick: usize) -> View {
-        const RENAME: Hint = hint(Key::Char('r'), "r", "rename");
         self.items = Items::None;
-        let (page, hints) = match self.tab {
+        let page = match self.tab {
             Tab::Site => self.front().await,
             Tab::Files => self.folder().await,
             Tab::Stats => self.numbers(),
             Tab::History => match block_in_place(|| self.desk.inbox.history()) {
                 Ok(steps) => {
-                    let undo = (!steps.is_empty()).then_some(hint(Key::Char('u'), "u", "undo up to here"));
                     let page = self.talk.picked(&steps);
                     self.items = Items::Changes(steps);
-                    (page, undo.into_iter().collect())
+                    page
                 }
-                Err(error) => (Self::refused(&error), Vec::new()),
+                Err(error) => Self::refused(&error),
             },
             Tab::Keys => match block_in_place(|| self.talk.door.computers(self.account)) {
                 Ok(all) => {
                     let page = self.talk.computers(self.account, &all);
                     self.items = Items::Computers(all);
-                    let remove = hint(Key::Char('d'), "d", "remove");
-                    (page, vec![hint(Key::Char('a'), "a", "add one"), RENAME, remove])
+                    page
                 }
-                Err(why) => (Page::default().line(Say::cross(why)), Vec::new()),
+                Err(why) => Page::default().line(Say::cross(why)),
             },
             Tab::Invites => match self.talk.unused(self.desk) {
                 Some(invites) => {
                     let page = self.talk.gifts(&invites);
-                    let copy = (!invites.is_empty()).then_some(hint(Key::Char('c'), "c", "copy"));
                     self.items = Items::Invites(invites);
-                    (page, copy.into_iter().collect())
+                    page
                 }
-                None => (Self::broken(), Vec::new()),
+                None => Self::broken(),
             },
         };
-        View { page, side: self.side(pick), hints }
+        View { page, side: self.side(pick), hints: self.hints(pick) }
+    }
+
+    /// Shows what belongs to the picked row.
+    pub fn picked(&mut self) {
+        let pick = self.tui.pick();
+        let side = self.side(pick);
+        self.tui.beside(side, self.hints(pick));
+    }
+
+    /// What can be done with a row: no key is told that could only be refused.
+    pub fn hints(&self, pick: usize) -> Vec<Hint> {
+        const RENAME: Hint = hint(Key::Char('r'), "r", "rename");
+        const LINK: Hint = hint(Key::Char('c'), "c", "copy link");
+        match (&self.items, self.tab) {
+            (_, Tab::Files) => self.file_hints(pick),
+            (Items::Fixes(_), _) => vec![hint(Key::Enter, "enter", "open"), LINK],
+            (_, Tab::Site) => vec![LINK],
+            (Items::Numbers(_), _) => {
+                let (_, next) = self.span.next();
+                vec![hint(Key::Enter, "enter", "open"), hint(Key::Char('t'), "t", next)]
+            }
+            (Items::Changes(steps), _) if !steps.is_empty() => vec![hint(Key::Char('u'), "u", "undo up to here")],
+            (Items::Computers(all), _) => {
+                let add = (!self.talk.door.full(all.len())).then_some(hint(Key::Char('a'), "a", "add one"));
+                // The one they are on stays in.
+                let another = all.get(pick).or(all.last()).is_some_and(|one| !self.account.holds(&one.key));
+                let remove = another.then_some(hint(Key::Char('d'), "d", "remove"));
+                add.into_iter().chain([RENAME]).chain(remove).collect()
+            }
+            (Items::Invites(invites), _) if !invites.is_empty() => vec![hint(Key::Char('c'), "c", "copy")],
+            _ => Vec::new(),
+        }
     }
 
     /// What there is to see of a row, or of the last one when there are fewer.

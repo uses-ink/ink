@@ -9,7 +9,7 @@ use show::{Line, Tone};
 
 use super::hand::Done;
 use super::{Desk, Press, Told};
-use crate::took::{Took, ms};
+use crate::took::ms;
 
 impl Press {
     /// What a writer is told of a build that ended by itself, if there is anything: one for the pictures alone may say
@@ -32,6 +32,7 @@ impl Press {
             return (!done.report.is_empty()).then_some(Told {
                 report: done.report,
                 end: Vec::new(),
+                took: None,
                 live: true,
                 lost,
                 more: true,
@@ -40,6 +41,7 @@ impl Press {
             });
         }
         let more = done.live && desk.photos.telling();
+        let mut address_took = None;
         let end = match (self.shown(&desk.handle).filter(|_| done.live), &done.sole) {
             // The address of the site would read as if it were there.
             (Some(_), Some(Sole::Off(path))) => {
@@ -53,15 +55,16 @@ impl Press {
                     if let Some(Sole::At(route) | Sole::Draft(route)) = sole { route.clone() } else { Route::home() };
                 let home = address.at(&route);
                 let site = Tone::Ink.say(home.to_string()).to(home);
-                let site = Line::from(site).and(Tone::Quiet.say(format!(" in {}", Took(took))));
-                std::iter::once(site).chain(desk.photos.waiting()).collect()
+                address_took = Some(took);
+                std::iter::once(Line::from(site)).chain(desk.photos.waiting()).collect()
             }
             // Broken settings are told of first, and more than this.
             (None, _) if done.files.files.first().is_some_and(|file| file.held().is_some()) => Vec::new(),
             (None, _) => vec![Tone::Odd.say("your site is as it was").into()],
         };
         let end = end.into_iter().chain(Self::past(desk)).chain(self.quiet(&desk.handle)).collect();
-        Some(Told { report: done.report, end, live: done.live, lost, more, sole: done.sole, files: done.files })
+        let took = address_took;
+        Some(Told { report: done.report, end, took, live: done.live, lost, more, sole: done.sole, files: done.files })
     }
 
     /// What a writer is told whose folder holds more than it may, which the host has made smaller.

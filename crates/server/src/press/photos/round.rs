@@ -49,7 +49,16 @@ impl Press {
             Rest::Stopped => Tone::Quiet.say("the rest of your pictures come once this server is back").into(),
         };
         let (report, files) = (String::new(), Filing::default());
-        teller.say(Told { report, end: vec![end], live: true, lost: false, more: false, sole: None, files });
+        teller.say(Told {
+            report,
+            end: vec![end],
+            took: None,
+            live: true,
+            lost: false,
+            more: false,
+            sole: None,
+            files,
+        });
     }
 
     async fn rounds(&self, desk: &Arc<Desk>, tell: Tell, teller: &Teller) -> exn::Result<Rest, Error> {

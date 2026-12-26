@@ -13,24 +13,32 @@ use super::{Tab, Visit};
 
 /// The files tab: each with what became of it and where it is.
 impl Visit<'_> {
-    pub(super) async fn folder(&mut self) -> (Page, Vec<Hint>) {
+    pub(super) async fn folder(&mut self) -> Page {
         self.stood().await;
-        let (page, linked) = self.files();
+        self.files()
+    }
+
+    /// What can be done with a row of the list.
+    pub(super) fn file_hints(&self, pick: usize) -> Vec<Hint> {
         let within = self.place != Place::Root || !self.sought.is_empty();
         let up = within.then_some(hint(Key::Escape, "esc", "back"));
-        let some = matches!(&self.items, Items::Files(files) if !files.is_empty());
-        let open = some.then_some(hint(Key::Enter, "enter", "open"));
+        let picked = match &self.items {
+            Items::Files(files) => files.get(pick).or(files.last()),
+            _ => None,
+        };
+        let open = picked.map(|_| hint(Key::Enter, "enter", "open"));
         // The way back comes early: a small screen keeps the first keys.
         let mut hints: Vec<Hint> = open.into_iter().chain(up).collect();
-        if some {
+        if let Some((path, _)) = picked {
             hints.extend([
                 hint(Key::Char('r'), "r", "rename"),
                 hint(Key::Char('d'), "d", "delete"),
                 hint(Key::Char('/'), "/", "find"),
             ]);
-            hints.extend(linked.then_some(hint(Key::Char('c'), "c", "copy link")));
+            let linked = self.said_of(path).and_then(Self::route);
+            hints.extend(linked.map(|_| hint(Key::Char('c'), "c", "copy link")));
         }
-        (page, hints)
+        hints
     }
 
     /// What the last build said of each file, by its name.
@@ -65,8 +73,8 @@ impl Visit<'_> {
         }
     }
 
-    /// What is in the folder that is open, or all that is found; and whether any of it has an address.
-    fn files(&mut self) -> (Page, bool) {
+    /// What is in the folder that is open, or all that is found.
+    fn files(&mut self) -> Page {
         let inbox = &self.desk.inbox;
         let finding = !self.sought.is_empty();
         let found = block_in_place(|| {
@@ -80,7 +88,7 @@ impl Visit<'_> {
         });
         let list = match found {
             Ok(list) => list,
-            Err(error) => return (Self::refused(&error), false),
+            Err(error) => return Self::refused(&error),
         };
         let about = match &self.place {
             _ if finding && list.is_empty() => format!("none is called {}", Visible::line(&self.sought)),
@@ -90,10 +98,8 @@ impl Visit<'_> {
             Place::At(path) => Visible::line(path.as_str()),
         };
         let (filed, site) = (self.filed(), self.lives());
-        let mut linked = false;
         let rows = list.iter().map(|(path, name, found)| {
             let file = filed.get(path.as_str()).copied();
-            linked |= file.and_then(Self::route).is_some();
             Self::row(name, *found, file, site.as_ref())
         });
         let rows = Columns(rows.collect());
@@ -106,7 +112,7 @@ impl Visit<'_> {
             };
         }
         self.items = Items::Files(list.into_iter().map(|(path, _, found)| (path, found)).collect());
-        (page, linked)
+        page
     }
 
     /// The head of the whole list, which says so when the host has no room to tell what became of each.
@@ -140,17 +146,9 @@ impl Visit<'_> {
     pub(super) async fn copy_address(&mut self) -> Result<(), Error> {
         let route = if self.tab == Tab::Files {
             let Items::Files(files) = &self.items else { return Ok(()) };
-            let Some((path, _)) = files.get(self.tui.pick()) else { return Ok(()) };
-            let told = self.said_of(path);
-            let Some(route) = told.and_then(Self::route) else {
-                let name = Visible::line(path.as_str());
-                // What the list had no room for is not known, which is not to have none.
-                let cut = told.is_none() && self.stood.told().is_some_and(|told| told.files.left > 0);
-                self.tui.say(Say::cross(if cut {
-                    format!("too many files to tell: ink does not say where {name} is")
-                } else {
-                    format!("{name} has no address of its own")
-                }));
+            // Offered only where there is one.
+            let picked = files.get(self.tui.pick());
+            let Some(route) = picked.and_then(|(path, _)| self.said_of(path)).and_then(Self::route) else {
                 return Ok(());
             };
             route.clone()

@@ -40,7 +40,9 @@ fn the_files_tab_says_what_became_of_each_and_copies_its_address() {
     insta::assert_snapshot!("fates", seat.see("private key"));
     seat.press("c").see("asked your terminal to copy http://wren.localhost/broken/");
     seat.press("G");
-    seat.press("c").see("id_ed25519 has no address of its own");
+    // It has no address, so none is offered.
+    let seen = seat.see("\u{203a} id_ed25519");
+    assert!(seen.contains("r rename") && !seen.contains("copy link"), "{seen}");
     seat.press("/nothing").see("esc shows all of them");
 }
 

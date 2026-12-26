@@ -1,12 +1,11 @@
 use jiff::civil::DateTime;
 use show::{Columns, Line, Page, Tone};
 use strum::VariantArray as _;
-use tui::{Hint, Key};
 
 use super::super::Talk;
 use super::super::stats::About;
 use super::Visit;
-use super::view::{Items, hint};
+use super::view::Items;
 use crate::reads::{Count, Over};
 use crate::ssh::ask::Part;
 
@@ -23,12 +22,12 @@ impl Visit<'_> {
     /// How many pages are among the rows; the others are under a row of their own.
     const PAGES: usize = 10;
 
-    pub(super) fn numbers(&mut self) -> (Page, Vec<Hint>) {
-        let Some((count, now)) = self.talk.count(self.desk) else { return (Self::broken(), Vec::new()) };
+    pub(super) fn numbers(&mut self) -> Page {
+        let Some((count, now)) = self.talk.count(self.desk) else { return Self::broken() };
         let over = Over { count: &count, span: self.span, now };
         let page = self.talk.headline(self.desk, &over);
         if count.site.all == 0 {
-            return (page, Vec::new());
+            return page;
         }
         let read = over.pages();
         let read = || read.iter().take(Self::PAGES);
@@ -43,9 +42,8 @@ impl Visit<'_> {
         let page = page.line(Tone::Ink.say("more")).picks(Columns(more.collect()));
         let pages = read().map(|(page, _)| About::Page((*page).clone()));
         let rows = pages.chain(parts.iter().map(|(part, _)| About::Part(*part))).collect();
-        let (_, next) = self.span.next();
         self.items = Items::Numbers(Box::new(Counted { count, now, rows }));
-        (page, vec![hint(Key::Enter, "enter", "open"), hint(Key::Char('t'), "t", next)])
+        page
     }
 
     /// All there is of one row, over the same time.

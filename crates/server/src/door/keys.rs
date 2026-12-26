@@ -80,7 +80,7 @@ impl Door {
 
     /// The name the next computer of a writer gets, beside those they have: the one asked for, or one of its own.
     pub(super) fn named(&self, all: &[Computer], wished: Option<Name>) -> Result<Name, Shut> {
-        if all.len() >= self.terms.keys {
+        if self.full(all.len()) {
             return Err(Shut::Many(self.terms.keys));
         }
         let names: Vec<&Name> = all.iter().map(|one| &one.label.name).collect();

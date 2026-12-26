@@ -9,7 +9,6 @@ use tui::{Did, Key, Tui};
 use super::super::say::Say;
 use super::view::Items;
 use super::{Tab, Visit};
-use crate::door::Shut;
 use crate::keys::Which;
 
 /// What someone is asked about, and is done once they answer.
@@ -36,10 +35,7 @@ impl Visit<'_> {
                     self.open(*tab).await;
                 }
             }
-            Did::Picked => {
-                let side = self.side(self.tui.pick());
-                self.tui.beside(side);
-            }
+            Did::Picked => self.picked(),
             Did::Find(text) => {
                 self.sought = text;
                 self.shown = None;
@@ -104,7 +100,7 @@ impl Visit<'_> {
             }
             (Items::Computers(_), Key::Char('a')) => {
                 let page = self.talk.how(&self.account.handle, Tone::Quiet.say("below").into(), None);
-                self.tui.beside(Some(page));
+                self.tui.beside(Some(page), self.hints(pick));
                 self.tui.enter();
                 self.tui.ask("the code it shows", "");
                 self.pending = Some(Pending::Add);
@@ -112,10 +108,7 @@ impl Visit<'_> {
             (Items::Computers(all), key) => {
                 let Some(one) = all.get(pick) else { return Ok(()) };
                 let (name, print) = (&one.label.name, Which::Print(one.key.fingerprint(HashAlg::Sha256)));
-                if key == Key::Char('d') && self.account.holds(&one.key) {
-                    // Nothing to be sure of.
-                    self.tui.say(Say::cross(Shut::Used));
-                } else if key == Key::Char('r') {
+                if key == Key::Char('r') {
                     self.tui.ask("its new name", name.as_str());
                     self.pending = Some(Pending::Call(print));
                 } else {
@@ -160,8 +153,7 @@ impl Visit<'_> {
     /// Picks a row, with what belongs to it beside it.
     pub fn pick(&mut self, row: usize) {
         self.tui.choose(row);
-        let side = self.side(self.tui.pick());
-        self.tui.beside(side);
+        self.picked();
     }
 
     /// Words about something that has a name.

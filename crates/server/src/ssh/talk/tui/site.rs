@@ -2,11 +2,10 @@ use std::collections::BTreeSet;
 
 use model::{Code, Path, Severity, Visible};
 use show::{Columns, Line, Page, Tone};
-use tui::{Hint, Key};
 
 use super::super::say::Say;
 use super::Visit;
-use super::view::{Items, hint};
+use super::view::Items;
 use crate::press::Told;
 
 /// One thing to fix: a note on a line of a file.
@@ -74,7 +73,7 @@ impl Visit<'_> {
         self.stood.told()
     }
 
-    pub(super) async fn front(&mut self) -> (Page, Vec<Hint>) {
+    pub(super) async fn front(&mut self) -> Page {
         let told = self.stood().await;
         let fixes: Vec<Fix> = told.map(|told| Self::fixes(&told.files.files)).unwrap_or_default();
         // How many more notes there are than the host keeps words for.
@@ -96,19 +95,16 @@ impl Visit<'_> {
             page = page.then(self.talk.first_steps());
         }
         page = self.talk.domain_lines(self.desk).into_iter().fold(page, |page, line| page.line(line).gap());
-        let mut hints = Vec::new();
         if !fixes.is_empty() {
             let many = if fixes.len() == 1 { "1 thing".to_owned() } else { format!("{} things", fixes.len()) };
             let many = if more > 0 { format!("{many}, and {more} more") } else { many };
             let head = Say::head("to fix", many);
             page = page.line(head).picks(Columns(fixes.iter().map(Self::fix_row).collect()));
-            hints.push(hint(Key::Enter, "enter", "open"));
             self.items = Items::Fixes(fixes);
         }
-        hints.push(hint(Key::Char('c'), "c", "copy link"));
         page = self.desk.photos.waiting().into_iter().fold(page, |page, waiting| page.line(waiting).gap());
         page = self.talk.lately(self.desk).into_iter().fold(page, |page, line| page.line(line).gap());
-        (page.tiles(self.talk.around(self.desk).into_iter().flatten()), hints)
+        page.tiles(self.talk.around(self.desk).into_iter().flatten())
     }
 
     /// Every warning of every file, a key that got out first.

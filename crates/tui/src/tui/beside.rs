@@ -1,13 +1,14 @@
 use show::Page;
 use tui_input::Input;
 
-use super::{Mode, Tui};
+use super::{Hint, Mode, Tui};
 
 /// What belongs to the picked row, and whether they are in it.
 impl Tui {
-    /// Shows what there is to see of the picked row.
-    pub fn beside(&mut self, side: Option<Page>) {
-        (self.view.side, self.deep, self.sought) = (side, None, None);
+    /// Shows what there is to see of the picked row, and what can be done now that it is picked.
+    pub fn beside(&mut self, side: Option<Page>, hints: Vec<Hint>) {
+        (self.view.side, self.view.hints) = (side, hints);
+        (self.deep, self.sought) = (None, None);
         self.laid.turned();
     }
 

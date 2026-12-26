@@ -53,7 +53,9 @@ fn a_file_is_renamed_and_deleted_and_comes_back() {
     seat.press("\r").see("enter open");
     seat.press("r").see("its new name");
     seat.press("\x15hello.md\r").see("hello.md  page  /hello/");
-    seat.see("hi.md is hello.md now  http://wren.localhost/hello/ in");
+    let renamed = seat.see("hi.md is hello.md now  http://wren.localhost/hello/");
+    // How long that took was asked by nobody.
+    assert!(!renamed.contains("/hello/ in "), "{renamed}");
     assert!(town.has("wren", "/hello/") && !town.has("wren", "/hi/"));
     seat.press("d").see("delete hello.md?");
     seat.press("n").see("enter open");
@@ -140,7 +142,9 @@ fn a_computer_is_named_and_the_only_one_stays_in() {
     let mut seat = Seat::new(&town, "wren", "xterm-256color");
     seat.press("5").see("computer-1");
     seat.press("r\x15Laptop\r").see("computer-1 is laptop now");
-    seat.press("d").see("the computer you are on");
+    // A key that could only be refused is not told, and does nothing.
+    let seen = seat.press("d").see("r rename");
+    assert!(!seen.contains("d remove"), "{seen}");
     let adding = seat.press("a").see("the code it shows");
     assert!(adding.contains("for an app or a job, leave and type"), "{adding}");
     seat.press("nonsense\r").see("the code the other computer shows is");

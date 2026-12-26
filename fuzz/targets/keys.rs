@@ -62,7 +62,7 @@ fuzz_target!(|session: ((u16, u16), Vec<Op<'_>>)| {
             }
             Op::Resize(width, height) => tui.resize((*width, *height)),
             Op::Show(rows) => tui.show(View { page: page(*rows), side: None, hints: hints.clone() }),
-            Op::Beside(rows) => tui.beside(Some(page(*rows))),
+            Op::Beside(rows) => tui.beside(Some(page(*rows)), hints.clone()),
             Op::Find => tui.find(),
             Op::Ask => tui.ask("name it", "a.md"),
             Op::Sure => tui.sure("delete it?"),

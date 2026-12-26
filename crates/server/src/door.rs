@@ -160,6 +160,11 @@ impl Door {
         self.terms.contact.as_ref().map_or("whoever runs this server", Contact::written)
     }
 
+    /// Whether a writer with so many computers can let in no more.
+    pub(crate) fn full(&self, computers: usize) -> bool {
+        computers >= self.terms.keys
+    }
+
     /// A door that asks `github` about names if it is to ask anyone, on these terms.
     #[must_use]
     pub fn new(writers: Writers, github: Option<Github>, terms: Terms) -> Self {
