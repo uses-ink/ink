@@ -74,7 +74,8 @@ a build reads what a stranger wrote, so it runs as if it had been taken over alr
 - **seccomp** takes away what a build has no need of: starting programs, opening sockets, signalling others, raising its own limits, taking memory that
   its limit does not count.
 - **what it does once it is done**: one that waits for the next change of its folder is ended when it uses more than 0.2 s of processor time.
-- **what it says** has limits too: a post is due at a quarter of an hour.
+- **what it says** has limits too. no more pictures wait than there are files, a post is due at a quarter of an hour, and a site whose list changes more
+  often than builds may change it is served as it was before.
 - **what it leaves behind** can be anything it may write: folders nested without end, or shut to their owner. `raze` deletes them all the same, so a host can
   always take a site down.
 

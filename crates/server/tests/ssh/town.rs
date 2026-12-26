@@ -77,7 +77,7 @@ impl Town {
         let layout = Layout::new(Utf8PathBuf::from_path_buf(temp.path().join("ink")).unwrap()).waiting(lock);
         let keys = Keys::new(layout.clone());
         let domain: model::Address = "http://localhost".parse().unwrap();
-        let web = Web::new(layout.clone(), domain.clone(), || jiff::Timestamp::UNIX_EPOCH);
+        let web = Web::new(layout.clone(), domain.clone(), || jiff::Timestamp::UNIX_EPOCH, share.pace);
         let web = searches.into_iter().fold(web, Web::searching);
         let web = Arc::new(match dns {
             Some(dns) => web.fronted(Arc::new(dns.proof(layout.clone(), domain.clone()))),

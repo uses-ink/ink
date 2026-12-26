@@ -13,7 +13,7 @@ use super::within::{ROOM, Within};
 pub fn of(within: &Within) -> Arc<Press> {
     let layout = Layout::new(within.path("ink"));
     let domain: Address = "https://uses.ink".parse().unwrap();
-    let web = Arc::new(Web::new(layout.clone(), domain.clone(), || jiff::Timestamp::UNIX_EPOCH));
+    let web = Arc::new(Web::new(layout.clone(), domain.clone(), || jiff::Timestamp::UNIX_EPOCH, NonZeroU32::MAX));
     let worker = Worker {
         program: std::env::var("INK_BUILDER").map_or_else(|_| "/bin/false".into(), Into::into),
         memory: 1 << 28,

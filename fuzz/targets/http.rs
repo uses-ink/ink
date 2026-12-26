@@ -4,6 +4,7 @@
 
 #![expect(clippy::unwrap_used, clippy::indexing_slicing, reason = "a target: a panic is what it finds")]
 
+use std::num::NonZeroU32;
 use std::sync::{Arc, LazyLock};
 
 use axum::body::to_bytes;
@@ -52,7 +53,8 @@ static TOWN: LazyLock<Town> = LazyLock::new(|| {
     let mut pack = Pack::open(layout.site(&"wren".parse().unwrap()), cheap, Boot::now()).unwrap();
     pack.take(site).unwrap();
     pack.settle(None).unwrap();
-    let web = Arc::new(Web::new(layout, "https://uses.ink".parse().unwrap(), || Timestamp::UNIX_EPOCH));
+    let web =
+        Arc::new(Web::new(layout, "https://uses.ink".parse().unwrap(), || Timestamp::UNIX_EPOCH, NonZeroU32::MAX));
     let runtime = Builder::new_current_thread().enable_all().build().unwrap();
     Town { _temp: temp, web, runtime }
 });

@@ -2,8 +2,10 @@ mod count;
 mod domains;
 mod finger;
 mod hall;
+mod often;
 mod own;
 
+use std::num::NonZeroU32;
 use std::sync::Arc;
 
 use axum::body::to_bytes;
@@ -26,9 +28,15 @@ struct Place {
 
 impl Place {
     fn new() -> Self {
+        Self::built(NonZeroU32::MAX)
+    }
+
+    /// One whose sites may be built so many times a minute.
+    fn built(often: NonZeroU32) -> Self {
         let temp = tempfile::tempdir().unwrap();
         let layout = Layout::new(Utf8PathBuf::from_path_buf(temp.path().join("ink")).unwrap());
-        let web = Arc::new(Web::new(layout.clone(), "https://uses.ink".parse().unwrap(), || Timestamp::UNIX_EPOCH));
+        let web = Web::new(layout.clone(), "https://uses.ink".parse().unwrap(), || Timestamp::UNIX_EPOCH, often);
+        let web = Arc::new(web);
         let place = Self { _temp: temp, layout, web };
         place.publish("one");
         place
@@ -152,12 +160,4 @@ fn a_tag_with_a_space_in_it_is_no_tag() {
         let answer = place.ask("wren.uses.ink", "/", &[(header::IF_NONE_MATCH, had)]);
         assert_eq!(answer.status(), StatusCode::OK, "{had}");
     }
-}
-
-#[test]
-fn a_site_replaced_while_it_is_read_is_read_again() {
-    let place = Place::new();
-    assert_eq!(body(place.ask("wren.uses.ink", "/", &[])), b"<p>one</p>");
-    place.publish("two");
-    assert_eq!(body(place.ask("wren.uses.ink", "/", &[])), b"<p>two</p>");
 }

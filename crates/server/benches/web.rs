@@ -33,7 +33,12 @@ impl Place {
         let mut pack = Pack::open(layout.site(&"wren".parse().ok()?), Squeeze::default(), Boot::now()).ok()?;
         pack.take(site).ok()?;
         pack.settle(None).ok()?;
-        let web = Arc::new(Web::new(layout, "https://uses.ink".parse().ok()?, || Timestamp::UNIX_EPOCH));
+        let web = Arc::new(Web::new(
+            layout,
+            "https://uses.ink".parse().ok()?,
+            || Timestamp::UNIX_EPOCH,
+            std::num::NonZeroU32::MAX,
+        ));
         let runtime = Builder::new_multi_thread().worker_threads(1).enable_time().build().ok()?;
         Some(Self { _temp: temp, web, runtime })
     }

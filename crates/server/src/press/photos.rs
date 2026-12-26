@@ -63,12 +63,13 @@ impl Photos {
         state.sent += 1;
     }
 
-    /// A build found that these wait. One that a writer took over may say anything, so each round has to get further.
-    pub(super) fn found(&self, Wants { mut first, pictures }: Wants) {
+    /// A build found that these wait, in a folder of so many `files`. One that a writer took over may say anything, so each
+    /// round has to get further, and no more are told of than there are.
+    pub(super) fn found(&self, Wants { mut first, pictures }: Wants, files: usize) {
         let mut state = self.state();
         first.retain(|want| state.after.as_ref().is_none_or(|after| want.file > *after));
         first.truncate(Worker::LATER);
-        state.wants = Wants { first, pictures };
+        state.wants = Wants { first, pictures: pictures.min(files) };
     }
 
     /// Those that are to be tried next, if any are left.
@@ -140,16 +141,16 @@ mod tests {
     fn each_has_its_turn_once_until_the_writer_sends_something() {
         let photos = Photos::new(tokio_util::sync::CancellationToken::new());
         let file = |name: &str| Some(name.parse::<Path>().unwrap());
-        photos.found(wants(&["a.png", "b.png"]));
+        photos.found(wants(&["a.png", "b.png"]), usize::MAX);
         let first = photos.left().unwrap();
         photos.tried(file("b.png"), first.sent);
         // One that a writer took over says the same again.
-        photos.found(wants(&["a.png", "b.png"]));
+        photos.found(wants(&["a.png", "b.png"]), usize::MAX);
         assert!(photos.done() && photos.waiting().is_none() && photos.large() == 2);
-        photos.found(wants(&["a.png", "c.png"]));
+        photos.found(wants(&["a.png", "c.png"]), usize::MAX);
         assert_eq!(left(&photos), ["c.png"]);
         photos.anew();
-        photos.found(wants(&["a.png", "c.png"]));
+        photos.found(wants(&["a.png", "c.png"]), usize::MAX);
         assert_eq!(left(&photos), ["a.png", "c.png"]);
         // What was tried of the folder before says nothing of this one.
         photos.tried(file("c.png"), first.sent);
@@ -157,10 +158,12 @@ mod tests {
     }
 
     #[test]
-    fn no_more_are_taken_from_a_build_than_it_was_asked_for() {
+    fn no_more_are_taken_from_a_build_than_it_was_asked_for_or_told_of_than_there_are() {
         let photos = Photos::new(tokio_util::sync::CancellationToken::new());
         let names: Vec<String> = (0..Worker::LATER + 9).map(|n| format!("{n}.png")).collect();
-        photos.found(wants(&names.iter().map(String::as_str).collect::<Vec<_>>()));
+        photos.found(wants(&names.iter().map(String::as_str).collect::<Vec<_>>()), usize::MAX);
         assert_eq!(left(&photos).len(), Worker::LATER);
+        photos.found(wants(&["a.png", "b.png"]), 1);
+        assert_eq!(photos.large(), 1);
     }
 }

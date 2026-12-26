@@ -56,7 +56,8 @@ fn fronted(place: &Place) -> (Arc<Proof>, Arc<Web>) {
     let ink: Address = "https://uses.ink".parse().unwrap();
     let fronts = Fronts::new(place.layout.clone());
     let proof = Arc::new(Proof::new(fronts, ink.clone(), rules, Arc::new(Leads), || Timestamp::UNIX_EPOCH));
-    let web = Web::new(place.layout.clone(), ink.clone(), || Timestamp::UNIX_EPOCH).fronted(Arc::clone(&proof));
+    let web = Web::new(place.layout.clone(), ink.clone(), || Timestamp::UNIX_EPOCH, std::num::NonZeroU32::MAX)
+        .fronted(Arc::clone(&proof));
     let here = ::home::Here {
         gate: model::Gate::new(&ink, 22),
         domain: ink,

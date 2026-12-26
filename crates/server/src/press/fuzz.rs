@@ -18,6 +18,6 @@ pub fn answer(press: &Press, handle: &Handle, line: &[u8], again: bool) -> exn::
     let Ok(answer) = serde_json::from_slice(line) else { return Ok(None) };
     let desk = press.desk(handle)?;
     let Ok(mut done) = Done::of(answer, Timestamp::UNIX_EPOCH) else { return Ok(None) };
-    desk.photos.found(std::mem::take(&mut done.wants));
+    desk.photos.found(std::mem::take(&mut done.wants), desk.inbox.held().files);
     Ok(press.told(&desk, done, again, false, (Duration::ZERO, Duration::ZERO)))
 }

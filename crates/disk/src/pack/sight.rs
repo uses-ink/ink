@@ -69,6 +69,13 @@ impl Sight {
         Ok(Some(Self { path, pack, number: Self::number(&is), head, found, behind }))
     }
 
+    /// Whether there may be anything to look at in `folder`.
+    #[must_use]
+    pub fn any(folder: &Utf8Path) -> bool {
+        let there = folder.join(Pack::NAME).symlink_metadata();
+        there.err().is_none_or(|error| error.kind() != ErrorKind::NotFound)
+    }
+
     fn number(is: &Metadata) -> (u64, u64) {
         (is.dev(), is.ino())
     }

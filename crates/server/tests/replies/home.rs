@@ -22,7 +22,7 @@ fn made(layout: &Layout, files: usize) -> bool {
     let gate = Gate::new(&domain, 22);
     let print = "SHA256:x".to_owned();
     let here = Here { domain: domain.clone(), gate, github: false, domains: None, contact: None, print, room };
-    let web = Web::new(layout.clone(), domain, || Timestamp::UNIX_EPOCH);
+    let web = Web::new(layout.clone(), domain, || Timestamp::UNIX_EPOCH, std::num::NonZeroU32::MAX);
     runtime.block_on(web.furnish(&itself, &here, Duration::from_secs(60))).unwrap()
 }
 

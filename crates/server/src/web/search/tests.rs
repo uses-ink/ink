@@ -28,7 +28,12 @@ impl Place {
     fn new(allowance: Allowance) -> Self {
         let temp = tempfile::tempdir().unwrap();
         let layout = Layout::new(Utf8PathBuf::from_path_buf(temp.path().join("ink")).unwrap());
-        let web = Web::new(layout.clone(), "https://uses.ink".parse().unwrap(), || Timestamp::UNIX_EPOCH);
+        let web = Web::new(
+            layout.clone(),
+            "https://uses.ink".parse().unwrap(),
+            || Timestamp::UNIX_EPOCH,
+            std::num::NonZeroU32::MAX,
+        );
         let place = Self { _temp: temp, layout, web: Arc::new(web.searching(allowance)) };
         place.publish(true, |_| {});
         place

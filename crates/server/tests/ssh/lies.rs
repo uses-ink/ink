@@ -9,7 +9,8 @@ use tokio::time::Instant;
 use crate::host::Host;
 use crate::town::Town;
 
-/// Puts a script in the place of `ink` whose builds always name another picture that waits. It notes each build beside itself, and does `what` instead of shrinking one.
+/// Puts a script in the place of `ink` whose builds always name another picture that waits, and so many as no folder holds.
+/// It notes each build beside itself, and does `what` instead of shrinking one.
 fn lying(at: &Path, host: &mut Host, what: &str) {
     let ink = &host.worker.program;
     let text = format!(
@@ -19,7 +20,7 @@ fn lying(at: &Path, host: &mut Host, what: &str) {
 case "$line" in *'"wants":'*)
 echo x >> "$0.built"
 name=$(printf 'z%04d.png' "$(wc -l < "$0.built")")
-line=$(printf '%s\n' "$line" | sed 's/"wants":{{"first":\[\],"pictures":0}}/"wants":{{"first":[{{"file":"'"$name"'","cost":1,"card":null,"smaller":true,"mailed":false}}],"pictures":1}}/') ;;
+line=$(printf '%s\n' "$line" | sed 's/"wants":{{"first":\[\],"pictures":0}}/"wants":{{"first":[{{"file":"'"$name"'","cost":1,"card":null,"smaller":true,"mailed":false}}],"pictures":9999999}}/') ;;
 esac
 printf '%s\n' "$line"
 done
@@ -46,6 +47,8 @@ fn a_build_that_always_names_another_picture_is_not_asked_for_ever() {
     let sent = town.ssh("wren", &["hi.md"], b"Hi.\n");
     assert!(sent.ok(), "{}", sent.err);
     assert_eq!((noted(temp.path(), "ink.shrunk"), noted(temp.path(), "ink.built")), (1, 2), "{}", sent.err);
+    // Nor is it believed how many there are.
+    assert!(sent.err.contains("41 pictures are still being made smaller"), "{}", sent.err);
 }
 
 #[test]

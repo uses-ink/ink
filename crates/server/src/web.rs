@@ -16,6 +16,7 @@ mod seated;
 #[cfg(test)]
 mod tests;
 
+use std::num::NonZeroU32;
 use std::sync::{Arc, RwLock};
 
 use axum::body::Body;
@@ -52,6 +53,8 @@ pub struct Web {
     open: RwLock<Opened>,
     /// The sites that are to be built again.
     broken: Broken,
+    /// How many times a minute one site may be built.
+    builds: NonZeroU32,
     /// What became of ink's own pages: who asks for one while they are on their way waits.
     own: watch::Sender<Own>,
     /// How many more may wait for them.
@@ -66,9 +69,10 @@ impl Web {
     /// Where the server says that it answers, at every name. It tells nothing else. No folder makes a page there.
     pub const HEALTH: &str = "/.well-known/health";
 
-    /// A server of the sites in `layout`, which live under `domain`. `clock` tells it the time.
+    /// A server of the sites in `layout`, which live under `domain`. `clock` tells it the time, and each
+    /// is built so many times a minute at most.
     #[must_use]
-    pub fn new(layout: Layout, domain: Address, clock: fn() -> Timestamp) -> Self {
+    pub fn new(layout: Layout, domain: Address, clock: fn() -> Timestamp, builds: NonZeroU32) -> Self {
         let reads = Reads::new(layout.clone(), clock);
         Self {
             layout,
@@ -78,6 +82,7 @@ impl Web {
             proof: None,
             open: RwLock::default(),
             broken: Broken::default(),
+            builds,
             own: watch::Sender::default(),
             waits: Semaphore::new(0),
             searches: None,

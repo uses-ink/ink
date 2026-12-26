@@ -57,7 +57,7 @@ impl Server {
             nap: second,
         };
         let domain: model::Address = "http://localhost".parse().unwrap();
-        let web = Arc::new(Web::new(layout.clone(), domain.clone(), || Timestamp::UNIX_EPOCH));
+        let web = Arc::new(Web::new(layout.clone(), domain.clone(), || Timestamp::UNIX_EPOCH, share.pace));
         let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(2).build().unwrap();
         Self { press: Press::new(layout, domain, web, worker, room, share), runtime }
     }
