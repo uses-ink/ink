@@ -100,7 +100,9 @@ impl Worker {
     /// When it cannot.
     pub async fn prove(&self, address: Address) -> exn::Result<String, Error> {
         let failed = || Error::Worker { program: self.program.clone() };
-        let temp = tempfile::tempdir().or_raise(failed)?;
+        // Said of the folder, or a system without one is told that the program does not run.
+        let scratch = || Error::Keep { path: Utf8PathBuf::from(std::env::temp_dir().to_string_lossy().into_owned()) };
+        let temp = tempfile::tempdir().or_raise(scratch)?;
         let at = |name: &str| Utf8PathBuf::from_path_buf(temp.path().join(name)).ok().ok_or_raise(failed);
         let job = Job {
             root: at("")?,
