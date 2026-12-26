@@ -59,8 +59,9 @@ fn signing_up_goes_as_the_front_page_says() {
         domains: None,
     };
     let said = said
-        .replace("robin", "wren")
+        // First, for one of its words may be robin.
         .replace(&invite.to_string(), "oddly-calmly-tidy-otter")
+        .replace("robin", "wren")
         .replace("localhost", "uses.ink");
     assert_eq!(words(&said), words(&home::Home::hello(&here)));
 }
