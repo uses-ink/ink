@@ -9,7 +9,7 @@ use cap_std::fs::{Dir, OpenOptions, OpenOptionsExt as _};
 use exn::ResultExt;
 use rustix::fs::OFlags;
 
-use super::head::Head;
+use super::head::{Head, Read};
 use super::{Boot, Pack, Published};
 use crate::error::Error;
 
@@ -24,6 +24,8 @@ pub struct Sight {
     number: (u64, u64),
     head: Option<Head>,
     found: Found,
+    /// Whether the site is an older one than was last put there.
+    behind: bool,
 }
 
 #[derive(Debug)]
@@ -53,7 +55,9 @@ impl Sight {
             opened => opened.or_raise(read)?.into_std(),
         };
         let is = pack.metadata().or_raise(read)?;
-        let (head, list) = if is.is_file() { Head::list(&pack).or_raise(read)? } else { (None, None) };
+        let Read { head, list, behind } =
+            if is.is_file() { Head::list(&pack, boot).or_raise(read)? } else { Read::default() };
+        let behind = behind.is_some();
         let pack = Arc::new(pack);
         let found = match list {
             Some(list) if list.holds(boot) => {
@@ -62,7 +66,7 @@ impl Sight {
             Some(_) => Found::Lost,
             None => Found::Garbled,
         };
-        Ok(Some(Self { path, pack, number: Self::number(&is), head, found }))
+        Ok(Some(Self { path, pack, number: Self::number(&is), head, found, behind }))
     }
 
     fn number(is: &Metadata) -> (u64, u64) {
@@ -74,6 +78,12 @@ impl Sight {
     pub fn current(&self) -> bool {
         std::fs::metadata(&self.path).is_ok_and(|there| Self::number(&there) == self.number)
             && (self.head.is_none() || Head::of(&self.pack).is_ok_and(|head| head == self.head))
+    }
+
+    /// Whether what was last put there is what is served: else it is to be built again.
+    #[must_use]
+    pub fn sound(&self) -> bool {
+        matches!(self.found, Found::Site(_)) && !self.behind
     }
 
     /// The site; `None` when it did not outlast the last stop of the system.

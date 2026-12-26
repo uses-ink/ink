@@ -1,5 +1,6 @@
 mod accept;
 mod ask;
+mod broken;
 mod count;
 mod front;
 mod home;
@@ -28,6 +29,7 @@ use crate::front::Proof;
 use crate::layout::Layout;
 use crate::reads::Reads;
 use crate::took::ms;
+use broken::Broken;
 use home::{Own, Whose};
 use opened::Opened;
 use reply::Asked;
@@ -45,6 +47,8 @@ pub struct Web {
     /// What proves writers' domains; none when the host lets them have none.
     proof: Option<Arc<Proof>>,
     open: RwLock<Opened>,
+    /// The sites that are to be built again.
+    broken: Broken,
     /// What became of ink's own pages: who asks for one while they are on their way waits.
     own: watch::Sender<Own>,
     /// How many more may wait for them.
@@ -67,6 +71,7 @@ impl Web {
             boot: Boot::now(),
             proof: None,
             open: RwLock::default(),
+            broken: Broken::default(),
             own: watch::Sender::default(),
             waits: Semaphore::new(0),
             reads,

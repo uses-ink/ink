@@ -2,7 +2,7 @@ use std::process::Stdio;
 use std::time::Duration;
 
 use ::home::Here;
-use disk::{Boot, Pack, Published, Squeeze};
+use disk::{Boot, Pack, Sight, Squeeze};
 use exn::ResultExt;
 use model::{Handle, Media};
 use tokio::process::Command;
@@ -99,7 +99,8 @@ impl Web {
         let kept = Kept::at(path.join("made"));
         // One that cannot be read was written by another server.
         let same = kept.read().ok().flatten().as_ref() == Some(&made);
-        if same && Published::open(&path, self.boot.as_ref()).is_ok_and(|site| site.is_some()) {
+        let sound = || Sight::of(&path, self.boot.as_ref()).ok().flatten().is_some_and(|sight| sight.sound());
+        if same && sound() {
             return Ok(false);
         }
         kept.delete()?;

@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::Duration;
 
-use disk::{Boot, Published};
+use disk::{Boot, Published, Sight};
 use home::Here;
 use model::{Handle, Why};
 use tokio::time::Instant;
@@ -109,15 +109,21 @@ impl Press {
             loop {
                 let start = Instant::now();
                 match web.furnish(&itself, &here, limit).await {
-                    Ok(true) => return tracing::info!(took_ms = ms(start.elapsed()), "ink's own pages are new"),
-                    Ok(false) => return,
+                    Ok(new) => {
+                        if new {
+                            tracing::info!(took_ms = ms(start.elapsed()), "ink's own pages are new");
+                        }
+                        // Until a reader finds them broken.
+                        web.broken_home().await;
+                        wait = Self::SOON;
+                    }
                     Err(error) => {
                         let (error, again_ms) = (Why::of(&error), ms(wait));
                         tracing::error!(%error, again_ms, "ink's own pages could not be built, which is tried again");
+                        tokio::time::sleep(wait).await;
+                        wait = (wait * 2).min(Self::SELDOM);
                     }
                 }
-                tokio::time::sleep(wait).await;
-                wait = (wait * 2).min(Self::SELDOM);
             }
         };
         self.spawn(async move { stop.run_until_cancelled(make).await });
@@ -153,7 +159,9 @@ impl Press {
 
     /// The site of a writer, if one is there and whole.
     fn stands(&self, handle: &Handle, boot: Option<&Boot>) -> Option<Arc<Published>> {
-        Published::open(&self.layout.site(handle), boot).unwrap_or_else(|error| {
+        let sight = Sight::of(&self.layout.site(handle), boot);
+        let site = sight.and_then(|sight| sight.filter(Sight::sound).map_or(Ok(None), |sight| sight.site()));
+        site.unwrap_or_else(|error| {
             tracing::error!(%handle, error = %Why::of(&error), "a site cannot be read, and is built again");
             None
         })

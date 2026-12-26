@@ -29,6 +29,9 @@ impl Web {
             Whose::Writer(handle) => self.layout.site(handle),
         };
         let sight = Sight::of(&folder, self.boot.as_ref())?.map(Arc::new);
+        if sight.as_ref().is_some_and(|sight| !sight.sound()) {
+            self.broken.found(whose);
+        }
         if sight.is_some() || known.is_some() {
             let mut open = self.open.write().unwrap_or_else(PoisonError::into_inner);
             match &sight {

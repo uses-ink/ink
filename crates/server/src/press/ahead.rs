@@ -19,7 +19,8 @@ impl Press {
     /// ran is built first. One that could not be built is tried again by the next build of it, or the next server.
     pub async fn wait(self: Arc<Self>, stop: impl Future<Output = ()>) {
         let clearing = Arc::clone(&self).clearing();
-        tokio::select! { () = self.ripen(stop) => {} () = short::telling() => {} () = clearing => {} }
+        let mend = Arc::clone(&self).mend();
+        tokio::select! { () = self.ripen(stop) => {} () = short::telling() => {} () = clearing => {} () = mend => {} }
         // What the last minute refused.
         short::told();
     }

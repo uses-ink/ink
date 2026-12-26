@@ -27,7 +27,7 @@ fn what_was_not_safe_on_the_disk_is_worth_nothing_after_a_start() {
     assert!(place.site("b").is_some());
     pack.take(site(&[("/", "two")])).unwrap();
     drop(pack);
-    assert!(place.site("b").is_none());
+    assert_eq!(text(&place.site("b").unwrap(), "/"), "one", "the last that was safe");
     // As a power cut may leave it.
     std::fs::write(place.file(), [0; 999]).unwrap();
     let mut pack = place.pack("b");
@@ -138,19 +138,6 @@ fn where_a_start_cannot_be_told_a_site_is_safe_before_it_is_live() {
 }
 
 #[test]
-fn one_from_before_a_start_is_changed_as_of_this_one() {
-    let place = Place::new();
-    let mut pack = place.pack("a");
-    pack.take(site(&[("/", "one")])).unwrap();
-    pack.settle(None).unwrap();
-    drop(pack);
-    let mut pack = place.pack("b");
-    pack.take(site(&[("/", "two")])).unwrap();
-    assert_eq!(text(&place.site("b").unwrap(), "/"), "two", "it is live before it is safe");
-    assert!(place.site("a").is_none() && place.site("c").is_none());
-}
-
-#[test]
 fn a_list_of_more_than_its_pack_holds_is_not_built_on() {
     let place = Place::new();
     let mut pack = place.pack("a");
@@ -163,7 +150,7 @@ fn a_list_of_more_than_its_pack_holds_is_not_built_on() {
     let mut out = Pack::end(&file).unwrap();
     let head = list.put(&mut out).unwrap();
     out.flush().unwrap();
-    head.put(&file).unwrap();
+    head.keep(&file).unwrap();
     let mut pack = place.pack("a");
     assert_eq!(pack.record().unwrap(), None);
     pack.take(site(&[("/", "two")])).unwrap();

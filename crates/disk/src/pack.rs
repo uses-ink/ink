@@ -7,13 +7,14 @@ mod sight;
 mod stretch;
 #[cfg(test)]
 mod tests;
+mod write;
 
 use std::collections::BTreeMap;
 use std::fs::File;
-use std::io::{BufWriter, ErrorKind, Seek as _, SeekFrom, Write as _};
+use std::io::{ErrorKind, Write as _};
 use std::os::unix::fs::{FileExt as _, MetadataExt as _};
 
-use camino::{Utf8Path, Utf8PathBuf};
+use camino::Utf8PathBuf;
 use exn::ResultExt;
 use model::{Artifact, Artifacts, Hash, Record, Route};
 
@@ -55,6 +56,8 @@ pub struct Pack {
 
 impl Pack {
     const NAME: &str = "pack";
+    /// Bumped when what stands where in a pack changes: one laid out otherwise is not written to.
+    const LAYOUT: u32 = 1;
     /// Its name until there is a site in it.
     const NEXT: &str = "pack.next";
     /// How much is written at once.
@@ -71,13 +74,19 @@ impl Pack {
         std::fs::create_dir_all(&folder).or_raise(failed)?;
         let own = File::open(&folder).or_raise(failed)?;
         own.lock().or_raise(failed)?;
-        let made = squeeze.digest();
+        let made = Hash::digest(&(squeeze.digest(), Self::LAYOUT));
         let there = match File::options().read(true).write(true).open(folder.join(Self::NAME)) {
             Err(error) if error.kind() == ErrorKind::NotFound => None,
             opened => {
                 let file = opened.or_raise(failed)?;
-                let (_, list) = Head::list(&file).or_raise(|| Error::Read { path: folder.join(Self::NAME) })?;
-                list.filter(|list| list.holds(boot.as_ref()) && list.squeeze == made).map(|list| (file, list))
+                let read = Head::list(&file, boot.as_ref());
+                let read = read.or_raise(|| Error::Read { path: folder.join(Self::NAME) })?;
+                let list = read.list.filter(|list| list.holds(boot.as_ref()) && list.squeeze == made);
+                // The first head leads nowhere: it is the second again, or readers go on finding it so.
+                if let Some(second) = read.behind.filter(|_| list.is_some()) {
+                    second.put(&file).or_raise(failed)?;
+                }
+                list.map(|list| (file, list))
             }
         };
         let placed = there.is_some();
@@ -134,8 +143,9 @@ impl Pack {
         }
         if !self.placed || files != self.list.files {
             let List { squeeze, boot, record, .. } = &self.list;
-            // Where no one can tell later whether the system ran on, it is safe on the disk before it is live.
-            let safe = boot.is_none();
+            // Where no one can tell later whether the system ran on, it is safe on the disk before it is live. So it is
+            // when it takes the place of a file, with whose name goes all a power cut would have left.
+            let safe = boot.is_none() || (!self.placed && self.folder.join(Self::NAME).exists());
             let next = List { squeeze: *squeeze, by: self.by, boot: boot.clone(), safe, files, record: *record };
             let head = next.put(&mut out)?;
             out.flush().or_raise(failed)?;
@@ -157,7 +167,7 @@ impl Pack {
         if safe {
             self.file.sync_data().or_raise(failed)?;
         }
-        head.put(&self.file).or_raise(failed)?;
+        if safe { head.keep(&self.file) } else { head.put(&self.file) }.or_raise(failed)?;
         if safe {
             self.file.sync_data().or_raise(failed)?;
         }
@@ -171,31 +181,6 @@ impl Pack {
             self.named = true;
         }
         Ok(())
-    }
-
-    /// An empty pack beside the place of the one in `folder`, instead of any that was left there.
-    fn beside(folder: &Utf8Path) -> exn::Result<File, Error> {
-        let path = folder.join(Self::NEXT);
-        let failed = || Error::Write { path: path.clone() };
-        match std::fs::remove_file(&path) {
-            Err(error) if error.kind() != ErrorKind::NotFound => return Err(error).or_raise(failed),
-            _ => {}
-        }
-        let file = File::options().read(true).write(true).create_new(true).open(&path).or_raise(failed)?;
-        Head::default().put(&file).or_raise(failed)?;
-        Ok(file)
-    }
-
-    /// Where what is new goes. What a write that failed left there is nobody's.
-    fn end(mut file: &File) -> std::io::Result<BufWriter<&File>> {
-        file.seek(SeekFrom::End(0))?;
-        Ok(BufWriter::with_capacity(Self::PIECE, file))
-    }
-
-    fn add(out: &mut BufWriter<&File>, bytes: &[u8]) -> std::io::Result<Span> {
-        let span = Span { at: out.stream_position()?, len: u64::try_from(bytes.len()).unwrap_or(u64::MAX) };
-        out.write_all(bytes)?;
-        Ok(span)
     }
 
     /// What the list says of a file when it is the same as in the site there, or its hash.

@@ -1,5 +1,6 @@
 mod again;
 mod broken;
+mod cut;
 mod shape;
 
 use std::fs::File;
@@ -45,7 +46,7 @@ impl Place {
     }
 
     fn list(&self) -> List {
-        Head::list(&File::open(self.file()).unwrap()).unwrap().1.unwrap()
+        Head::list(&File::open(self.file()).unwrap(), None).unwrap().list.unwrap()
     }
 
     /// What is in the folder.

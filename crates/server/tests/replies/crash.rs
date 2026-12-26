@@ -1,5 +1,7 @@
 //! What is left of a server that was killed, as when its machine runs out of memory.
 
+#[path = "crash/broken.rs"]
+mod broken;
 #[path = "crash/halfway.rs"]
 mod halfway;
 #[path = "crash/unsynced.rs"]
