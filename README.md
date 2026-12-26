@@ -25,13 +25,14 @@ target/debug/ink serve blog
 <details>
 <summary>what you need first</summary>
 
-[rust](https://rustup.rs), and a C compiler:
+git and a C compiler, and after them [rust](https://rustup.rs), which `curl` fetches:
 
 ```sh
-apt install gcc libc6-dev # debian, ubuntu
-dnf install gcc           # fedora
-apk add gcc musl-dev      # alpine
-xcode-select --install    # mac
+apt install git curl gcc libc6-dev # debian, ubuntu
+dnf install git curl gcc           # fedora
+apk add git curl gcc musl-dev      # alpine
+pacman -S git curl gcc             # arch
+xcode-select --install             # mac
 ```
 
 </details>

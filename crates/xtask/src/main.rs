@@ -28,7 +28,7 @@ use step::Step;
 enum Task {
     /// The rules, fmt, clippy and all tests: once, before you send a change
     ///
-    /// Needs cargo-nextest, and for the server's tests ssh, scp, sftp, rsync, git, python3 and strace.
+    /// Needs cargo-nextest, and for the tests ssh, scp, sftp, rsync, git, python3, strace, bash, prlimit and GNU sed.
     Check,
     /// The dependencies: known holes, licences and where they come from
     ///

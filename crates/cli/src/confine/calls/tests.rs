@@ -93,7 +93,9 @@ fn no_thread_starts_once_all_are_there() {
         go.send(()).unwrap();
         [start(), other.join().unwrap().unwrap()]
     };
-    assert_eq!(std::thread::spawn(run).join().unwrap(), [Err(Some(libc::EPERM)); 2]);
+    // Musl says this whatever the kernel answered.
+    let refused = if cfg!(target_env = "musl") { libc::EAGAIN } else { libc::EPERM };
+    assert_eq!(std::thread::spawn(run).join().unwrap(), [Err(Some(refused)); 2]);
 }
 
 #[test]
