@@ -28,10 +28,20 @@ impl Press {
         let asked = Instant::now();
         let _turn = desk.turn.lock().await;
         // Before anything is taken, or one writer would keep it from all others while they wait.
-        self.pace.until_key_ready(&desk.handle).await;
+        self.paced(desk).await;
         self.pace.retain_recent();
         desk.photos.anew();
         self.build(desk, self.worker.order(tell, Some(desk.secret)), asked, teller).await
+    }
+
+    /// Waits until a writer's folder may be built once more. Not for one who leaves or a server that stops: those would wait
+    /// for it too.
+    pub(super) async fn paced(&self, desk: &Desk) {
+        tokio::select! {
+            biased;
+            () = desk.photos.stop.cancelled() => {}
+            () = self.pace.until_key_ready(&desk.handle) => {}
+        }
     }
 
     /// Builds a folder for whoever has its turn, and says so as soon as the site is live. It is done once that is safe on the

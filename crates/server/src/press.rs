@@ -213,10 +213,14 @@ impl Press {
         self.work.spawn(work.in_current_span())
     }
 
+    /// Leaves what can wait to the next start, as pictures do, and holds up no build any more for how often a writer may have one.
+    pub fn halt(&self) {
+        self.stop.cancel();
+    }
+
     /// Waits for the work there is, but no longer than `most`: a build cut off then leaves the site as it was.
     pub async fn finish(&self, most: Duration) {
         self.work.close();
-        self.stop.cancel();
         if tokio::time::timeout(most, self.work.wait()).await.is_err() {
             tracing::warn!(left = self.work.len(), "stopped before all work was done");
         }

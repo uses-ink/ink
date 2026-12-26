@@ -11,7 +11,7 @@ use crate::town::Town;
 
 /// Puts a script in the place of `ink` whose builds always name another picture that waits, and so many as no folder holds.
 /// It notes each build beside itself, and does `what` instead of shrinking one.
-fn lying(at: &Path, host: &mut Host, what: &str) {
+pub fn lying(at: &Path, host: &mut Host, what: &str) {
     let ink = &host.worker.program;
     let text = format!(
         r#"#!/bin/sh
@@ -33,7 +33,7 @@ done
 }
 
 /// How often the script noted this.
-fn noted(at: &Path, what: &str) -> usize {
+pub fn noted(at: &Path, what: &str) -> usize {
     std::fs::read_to_string(at.join(what)).map_or(0, |text| text.lines().count())
 }
 
@@ -49,28 +49,6 @@ fn a_build_that_always_names_another_picture_is_not_asked_for_ever() {
     assert_eq!((noted(temp.path(), "ink.shrunk"), noted(temp.path(), "ink.built")), (1, 2), "{}", sent.err);
     // Nor is it believed how many there are.
     assert!(sent.err.contains("41 pictures are still being made smaller"), "{}", sent.err);
-}
-
-#[test]
-fn what_builds_name_has_a_site_built_no_more_often_than_its_writer_may() {
-    let temp = tempfile::tempdir().unwrap();
-    let mut town = Town::with(|host| {
-        lying(temp.path(), host, "exit 0");
-        host.share.pace = std::num::NonZeroU32::MIN;
-    });
-    let mut ssh = town.client("ssh", "wren");
-    let mut ssh = ssh.args(["127.0.0.1", "hi.md"]).stdin(std::process::Stdio::piped()).spawn().unwrap();
-    std::io::Write::write_all(&mut ssh.stdin.take().unwrap(), b"Hi.\n").unwrap();
-    let start = Instant::now();
-    while noted(temp.path(), "ink.shrunk") == 0 {
-        assert!(start.elapsed() < Duration::from_secs(3), "nothing was built");
-        std::thread::yield_now();
-    }
-    std::thread::sleep(Duration::from_millis(300));
-    assert_eq!(noted(temp.path(), "ink.built"), 1, "the one build a minute was that of the upload");
-    town.stop.cancel();
-    town.runtime.block_on(town.served.take().unwrap()).unwrap();
-    ssh.wait().unwrap();
 }
 
 #[test]

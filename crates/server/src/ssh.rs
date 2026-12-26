@@ -132,6 +132,8 @@ impl Ssh {
         }
         drop(listener);
         self.stop.cancel();
+        // Now, while those who wait for their pictures can be told.
+        self.press.halt();
         let _ = tokio::time::timeout(self.pace.stop, async { while open.join_next().await.is_some() {} }).await;
         // What was sent over those cut off now is still built.
         open.shutdown().await;

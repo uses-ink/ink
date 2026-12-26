@@ -74,7 +74,7 @@ impl Press {
             let Some(Left { wants, sent }) = desk.photos.left() else { break };
             let last = wants.last().map(|want| want.file.clone());
             let over = match self.shrunk(desk, wants.into(), end).await? {
-                Ended::Stopped => return Ok(if self.stop.is_cancelled() { Rest::Stopped } else { Rest::Gone }),
+                Ended::Stopped => return Ok(self.stopped()),
                 Ended::Over => true,
                 _ => false,
             };
@@ -82,7 +82,10 @@ impl Press {
                 desk.photos.tried(last, sent);
             }
             // As any other build: how often a site is built is not up to what its builds say.
-            self.pace.until_key_ready(&desk.handle).await;
+            self.paced(desk).await;
+            if desk.photos.stop.is_cancelled() {
+                return Ok(self.stopped());
+            }
             let asked = Instant::now();
             let _turn = desk.turn.lock().await;
             // What came since may not be whole, and whoever sends it has it built.
@@ -100,6 +103,11 @@ impl Press {
             }
         }
         Ok(if desk.photos.large() == 0 { Rest::Done } else { Rest::Left })
+    }
+
+    /// Why no more are to be shrunk.
+    fn stopped(&self) -> Rest {
+        if self.stop.is_cancelled() { Rest::Stopped } else { Rest::Gone }
     }
 
     /// Tries all of these, as many at once as there are cores and memory for; other writers have theirs in between. Whether it
