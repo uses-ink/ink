@@ -1,6 +1,6 @@
 name: something is missing
 description: ink cannot do something you would like it to do
-labels: [idea]
+labels: [enhancement]
 body:
   - type: textarea
     id: want

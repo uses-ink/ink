@@ -1,10 +1,11 @@
 // Builds one folder of hostile words in every look, and fails when a page of it is wider than its window.
+// `ENGINE=firefox` or `ENGINE=webkit` looks in that engine, once `pnpm exec playwright-core install` has fetched it.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
-import { chromium } from "playwright-core";
+import * as engines from "playwright-core";
 
 const ink = process.env.INK ?? path.resolve("../../../target/debug/ink");
 const looks = ["quiet", "plain", "mono", "magazine", "gallery", "crayon"];
@@ -37,7 +38,7 @@ const server = http.createServer((request, reply) => {
   fs.createReadStream(file).pipe(reply);
 });
 await new Promise((ready) => server.listen(0, "127.0.0.1", ready));
-const browser = await chromium.launch();
+const browser = await engines[process.env.ENGINE ?? "chromium"].launch();
 const wide = [];
 let seen = 0;
 const see = async (look, page, width, scale) => {

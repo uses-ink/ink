@@ -23,7 +23,7 @@ pub enum AddressError {
     #[error("it starts with neither http:// nor https://")]
     Scheme,
     /// Has a path, a query or a user.
-    #[error("it has more than a scheme and a host")]
+    #[error("it has more than a scheme and a host, and a site lives at the top of one, not in a folder of it")]
     Shape,
 }
 

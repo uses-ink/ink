@@ -17,7 +17,7 @@ impl Docs {
     /// The groups in the order one who is new reads them, each with its pages, all by the last part of their address: a
     /// new page goes here too, and a test says so.
     pub const TREE: &[(&str, &[&str])] = &[
-        ("start", &["join", "first", "moving"]),
+        ("start", &["join", "first", "moving", "program"]),
         ("write", &["markdown", "pictures", "drafts", "lines", "code"]),
         ("send", &["scp", "rsync", "git", "others", "answers"]),
         ("site", &["folder", "looks", "css", "settings", "domain"]),

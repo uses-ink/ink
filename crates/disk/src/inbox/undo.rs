@@ -84,7 +84,10 @@ impl Inbox {
         held.bytes = held.bytes.saturating_sub(old.bytes) + new.bytes;
         *self.files.write().unwrap_or_else(PoisonError::into_inner) = files;
         self.names.renew(folders);
-        self.past.settle(&places.files).or_raise(failed)?;
+        // The folder is the other one by now, so this is no failure of the undo: it is built like any.
+        if let Err(error) = self.past.settle(&places.files) {
+            tracing::error!(%error, "an undo may not outlast a power cut");
+        }
         // What it went back to is still among the states before, from where it was copied.
         if let Err(error) = self.past.tidy(&places.files) {
             tracing::error!(%error, "a state that is the folder as it is now is left in its history");

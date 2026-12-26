@@ -1,5 +1,6 @@
 mod lean;
 mod listed;
+mod longhand;
 mod scale;
 
 use super::codes::Codes;
@@ -158,7 +159,8 @@ fn a_link_that_leads_nowhere_is_found() {
 #[test]
 fn a_job_nobody_waits_for_is_found() {
     let says = |text: &str| Needed::breaches(&Repo::of(&[(Needed::WORKFLOW, text)])).len();
-    assert_eq!(says("jobs: {test: {}, lint: {}, passed: {needs: [test, lint]}}"), 0);
-    assert_eq!(says("jobs: {test: {}, lint: {}, passed: {needs: [test]}}"), 1);
+    assert_eq!(says("jobs: {test: {}, lint: {}, passed: {if: always(), needs: [test, lint]}}"), 0);
+    assert_eq!(says("jobs: {test: {}, lint: {}, passed: {if: always(), needs: [test]}}"), 1);
+    assert_eq!(says("jobs: {test: {}, passed: {needs: [test]}}"), 1);
     assert_eq!(says("jobs: {test: {}}"), 1);
 }

@@ -8,8 +8,7 @@ do not send the old folder as it is:
 - **hugo and jekyll** keep posts where ink does not look for them, or with signs only they know.
 - **obsidian:** `[[links]]` and `![[pictures]]` show as typed, and anyone can read what is between `%%` and `%%`.
 
-the `ink` program makes a folder that is ready to send. there is no download of it yet:
-[build it from its source](<{{ source }}>){% if contact %}, or [ask for it](<{{ contact.link }}>){% endif %}.
+[the `ink` program](program.md) makes a folder that is ready to send.
 
 ## a new folder
 

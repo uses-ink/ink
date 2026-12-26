@@ -121,6 +121,11 @@ fn completions_and_manual_pages_leave_out_what_a_server_runs() {
         let made = said(&["completions", shell]);
         assert!(made.contains("explain") && !made.contains("unpack"), "{shell}: {made}");
     }
+    for command in ["new", "build", "check", "serve", "import", "explain", "completions", "man"] {
+        let help = said(&[command, "--help"]);
+        // Nothing renders them here: a terminal and a manual page show the signs.
+        assert!(!help.split("Install them").next().unwrap().contains('`'), "{command}: {help}");
+    }
     let page = said(&["man"]);
     assert!(page.contains(".TH ink 1") && !page.contains("unpack"), "{page}");
     said(&["man", "pages"]);

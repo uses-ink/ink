@@ -4,17 +4,19 @@ mod look;
 mod may;
 mod open;
 mod over;
+mod room;
 mod seen;
 mod shut;
 mod tidy;
 mod undo;
+mod unsettled;
 mod walk;
 
 use std::io::Read as _;
 use std::sync::Arc;
 
 use camino::Utf8PathBuf;
-use model::{Path, Place, Size};
+use model::{Path, Place};
 
 use super::{Held, Inbox, Places, Room};
 use crate::Error;
@@ -108,40 +110,6 @@ fn a_part_of_a_file_can_be_changed() {
     draft.resize(3).unwrap();
     draft.keep().unwrap();
     assert_eq!((desk.read("a.md").as_str(), desk.held()), ("one", (1, 3)));
-}
-
-#[test]
-fn a_folder_never_holds_more_than_its_room() {
-    let desk = Desk::new();
-    assert_eq!(why(desk.send("a.md", "0123456789a")), Error::Big { path: "a.md".into(), limit: Size(10) });
-    let mut draft = desk.inbox.draft(&path("a.md")).unwrap();
-    assert!(matches!(why(draft.write(u64::MAX, b"x")), Error::Big { .. }));
-    assert!(matches!(why(draft.resize(11)), Error::Big { .. }));
-    drop(draft);
-    desk.send("a.md", "0123456789").unwrap();
-    desk.send("b.md", "0123456789").unwrap();
-    assert_eq!(why(desk.send("c.md", "0")), Error::Full { limit: Size(20) });
-    assert_eq!(desk.held(), (2, 20));
-    desk.inbox.remove(&path("a.md")).unwrap();
-    for name in ["c", "d", "e", "f", "g"] {
-        desk.inbox.folder(&path(name)).unwrap();
-    }
-    assert_eq!(why(desk.send("h.md", "")), Error::Many { limit: 6 });
-    assert_eq!(why(desk.inbox.folder(&path("h"))), Error::Many { limit: 6 });
-    desk.inbox.clear(&path("g")).unwrap();
-    assert_eq!(why(desk.send("x/h.md", "")), Error::Many { limit: 6 });
-    assert_eq!(desk.held(), (5, 10));
-}
-
-#[test]
-fn what_is_refused_for_want_of_room_leaves_no_folder_behind() {
-    let desk = Desk::new();
-    let many = Error::Many { limit: 6 };
-    assert_eq!(why(desk.send("a/b/c/d/e/f/g.md", "x")), many);
-    assert_eq!(why(desk.inbox.folders(&path("a/b/c/d/e/f/g"))), many);
-    assert_eq!(desk.held(), (0, 0));
-    desk.inbox.folders(&path("a/b/c/d/e/f")).unwrap();
-    assert_eq!(desk.held(), (6, 0));
 }
 
 #[test]

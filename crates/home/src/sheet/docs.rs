@@ -41,7 +41,7 @@ unspliced::css! {
     .topics { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: (gap::WIDE) (gap::DEEP); margin-top: (gap::DEEP); }
     .topic { display: grid; align-content: start; gap: (gap::HAIR); text-decoration: none; }
     .topic b { font-weight: var(--title-weight); font-variation-settings: "INFM" 100, "BNCE" 40; }
-    .steps a, .topic b { text-decoration: underline solid transparent; text-decoration-thickness: (line::RULE); text-underline-offset: 0.2 em; transition: text-decoration-color (pace::QUICK); }
+    .steps a, .topic b { text-decoration: underline; text-decoration-color: transparent; text-decoration-thickness: (line::RULE); text-underline-offset: 0.2 em; transition: text-decoration-color (pace::QUICK); }
     .steps a:hover, .topic:hover b { text-decoration-color: var(--sky); }
 
     @media (max-width: (until::TABLET)) {

@@ -82,10 +82,12 @@ impl Renderable for Page<'_> {
         }
         let (undated, tiles) = (Entries(undated, Voice::of(self.lang)), Sheets::tiles(self.look));
         html! {
-            @for (year, group) in &years {
+            @for (at, (year, group)) in years.iter().enumerate() {
                 h2.structure::YEAR { (*year) }
                 @if let Some(sizes) = &tiles {
-                    ol.structure::TILES role="list" { @for writing in group { li { (self.tile(writing, sizes)) (When(writing.date(), words)) } } }
+                    ol.structure::TILES role="list" {
+                        @for (n, writing) in group.iter().enumerate() { (self.tile(writing, sizes, self.first() && at == 0 && n == 0)) }
+                    }
                 } @else {
                     (Posts { writings: group, look: self.look, lang: self.lang })
                 }
@@ -104,14 +106,39 @@ impl Renderable for Page<'_> {
 }
 
 impl<'a> Page<'a> {
-    /// A post as its picture and its title.
-    fn tile(self, writing: &'a Writing, sizes: &Sizes<2>) -> impl Render + use<'a> {
+    /// The most letters of a text its opening words are: what is looked over beside a picture.
+    const OPENING: usize = 200;
+
+    /// So much of a text, up to a space where it has one.
+    fn opening(mut text: String) -> String {
+        if let Some((end, _)) = text.char_indices().nth(Self::OPENING) {
+            text.truncate(end);
+            text.truncate(text.rfind(char::is_whitespace).unwrap_or(end));
+            text.push('\u{2026}');
+        }
+        text
+    }
+
+    /// A post as its picture, its title and what it says of itself. The first of all leads when it has a picture, and is
+    /// told of by its opening words when its writer has none for it.
+    fn tile(self, writing: &'a Writing, sizes: &Sizes<2>, first: bool) -> impl Render + use<'a> {
         let picture = self.site.preview(writing.image.as_ref(), Some(&writing.doc));
-        let tile = picture.map(|picture| Tile { site: self.site, picture, sizes: *sizes });
+        let lead = Sheets::lead(self.look).filter(|_| first && picture.is_some());
+        let sizes = lead.unwrap_or(*sizes);
+        let tile = picture.map(|picture| Tile { site: self.site, picture, sizes });
         let voice = Voice::of(self.lang);
         let said = voice.writer(&writing.title, writing.lang.as_ref(), writing.title.as_str());
+        let own = writing.description.clone().filter(|_| Sheets::summaries(self.look));
+        let told = own.or_else(|| lead.and_then(|_| writing.doc.summary()).map(Self::opening));
+        let day = When(writing.date(), Words::of(self.lang));
         // The link is a grid, so the words have a box of their own around what sets them apart.
-        html! { a href=(&writing.route) { (tile) span { (said) } } }
+        html! {
+            li class=(lead.map(|_| structure::LEAD)) {
+                a href=(&writing.route) { (tile) span { (said) } }
+                @if let Some(told) = &told { p { (voice.writer(told, writing.lang.as_ref(), told.as_str())) } }
+                (day)
+            }
+        }
     }
 }
 

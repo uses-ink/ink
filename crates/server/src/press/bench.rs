@@ -54,7 +54,7 @@ pub struct Given {
 
 impl Given {
     pub fn of(desk: &Desk) -> Self {
-        Self { folder: desk.inbox.id(), room: desk.inbox.room() }
+        Self { folder: tokio::task::block_in_place(|| desk.inbox.id()), room: desk.inbox.room() }
     }
 }
 

@@ -7,6 +7,8 @@ use std::process::Command;
 
 use insta_cmd::assert_cmd_snapshot;
 
+#[path = "replies/ci.rs"]
+mod ci;
 #[path = "replies/hand.rs"]
 mod hand;
 #[path = "replies/press.rs"]

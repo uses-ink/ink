@@ -31,8 +31,6 @@ pub struct Draft {
     pub(super) over: Option<Over>,
     /// How many of the inbox's leaving bytes are its own.
     leaving: u64,
-    /// Whether another has the place of the file, so that it needs room of its own.
-    beside: bool,
 }
 
 impl Draft {
@@ -49,9 +47,9 @@ impl Draft {
         let there = inbox.find(&Place::At(path.clone())).ok();
         let there = there.filter(|there| !there.folder);
         let over = there.and_then(|there| Over::claim(inbox, path, there.bytes));
-        let beside = there.is_some() && over.is_none();
         let admitted = held.admit(inbox.room(), usize::from(over.is_none()), 0);
-        admitted.map_err(|full| Self::refused(beside, path, full))?;
+        // With no place of its own it needs one more, which it would not if it had the file's.
+        admitted.map_err(|full| Over::refused(inbox, path, over.is_none(), *held, (0, 0), full))?;
         let name = inbox.name();
         let options = cap_std::fs::OpenOptions::new().read(true).write(true).create_new(true).clone();
         let file = inbox.drafts.open_with(&name, &options).map_err(|error| Inbox::unwritten(path, error))?;
@@ -59,7 +57,6 @@ impl Draft {
         inbox.sent().files += 1;
         drop(held);
         Ok(Self {
-            beside,
             inbox: Arc::clone(inbox),
             file: file.into_std(),
             name: Some(name),
@@ -160,20 +157,19 @@ impl Draft {
         let replaced = self.over.as_ref().map_or(0, |over| over.bytes);
         // What it takes the place of goes when it is kept, so what has to fit is the folder without that.
         if self.over.is_none() || self.bytes.saturating_add(more) > replaced {
-            let gone = replaced.saturating_add(self.inbox.leaving.load(Ordering::Relaxed));
-            let after = Held { bytes: held.bytes.saturating_sub(gone), ..*held };
-            after.admit(room, 0, more).map_err(|full| Self::refused(self.beside, &self.path, full))?;
+            let leaving = self.inbox.leaving.load(Ordering::Relaxed);
+            let after = Held { bytes: held.bytes.saturating_sub(replaced.saturating_add(leaving)), ..*held };
+            let admitted = after.admit(room, 0, more);
+            admitted.map_err(|full| {
+                let staying = Held { bytes: held.bytes.saturating_sub(leaving), ..*held };
+                Over::refused(&self.inbox, &self.path, self.over.is_none(), staying, (self.bytes + more, more), full)
+            })?;
         }
         held.bytes += more;
         self.inbox.sent().bytes += more;
         drop(held);
         self.bytes += more;
         Ok(())
-    }
-
-    /// Why there is no room, for one that would need none if another had not taken the place of the file.
-    fn refused(beside: bool, path: &Path, full: exn::Exn<Error>) -> exn::Exn<Error> {
-        if beside { full.raise(Error::Twice { path: path.as_str().into() }) } else { full }
     }
 
     pub(super) fn failed(&self) -> Error {

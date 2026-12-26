@@ -61,6 +61,8 @@ mod photos;
 mod push;
 #[path = "ssh/removed.rs"]
 mod removed;
+#[path = "ssh/rest.rs"]
+mod rest;
 #[path = "ssh/room.rs"]
 mod room;
 #[path = "ssh/rsync.rs"]

@@ -42,7 +42,9 @@ impl Press {
             };
             // An undo put another folder in the place of the one it may read. That is nobody's failure, unless it took
             // too long: that would hold a turn of all writers for as often as someone undoes.
-            let undone = seat.given.folder != desk.inbox.id() && !matches!(*error, Error::Slow { .. });
+            // It waits for an undo that is under way, which may itself wait for the host.
+            let folder = tokio::task::block_in_place(|| desk.inbox.id());
+            let undone = seat.given.folder != folder && !matches!(*error, Error::Slow { .. });
             let again = !undone && !all && self.worth(desk, &seat, held, &error);
             let lasting = seat.hand.lasting;
             seat.clear().await;

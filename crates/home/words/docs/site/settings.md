@@ -24,7 +24,7 @@ timezone = "Europe/Berlin"
 | `lang` | the language you write in; a screen reader picks its voice by it |
 | `author` | your name in the feed, if it is not the title |
 | `feed` | a feed at `/feed.xml` once there are posts; `false` for none |
-| `credit` | "made with ink" at the bottom of every page; `false` takes it away |
+| `credit` | "made with ink" at the bottom of every page ink hosts; `false` takes it away |
 | `timezone` | where the day of a post begins, `UTC` if you don't say |
 | `me` | a list of your other pages, like `["https://social.example/@wren"]`: mastodon and others then see that they are yours |
 | `mentions` | the address of a service that takes in webmentions for you, like webmention.io |

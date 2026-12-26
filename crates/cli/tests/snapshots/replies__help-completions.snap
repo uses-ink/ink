@@ -11,20 +11,13 @@ exit_code: 0
 ----- stdout -----
 Print what completes ink's commands in a shell
 
-Usage: ink completions [OPTIONS] <SHELL>
+Usage: ink completions <SHELL>
 
 Arguments:
-  <SHELL>
-          The shell they are for
-          
-          [possible values: bash, zsh, fish, nushell, elvish, powershell]
+  <SHELL>  The shell they are for [possible values: bash, zsh, fish, nushell, elvish, powershell]
 
 Options:
-      --no-color
-          No colour, as with `NO_COLOR` set
-
-  -h, --help
-          Print help (see a summary with '-h')
+  -h, --help  Print help
 
 Install them where your shell looks, like:
   ink completions bash > ~/.local/share/bash-completion/completions/ink

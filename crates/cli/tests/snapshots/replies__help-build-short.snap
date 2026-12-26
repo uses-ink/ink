@@ -18,13 +18,14 @@ Arguments:
 
 Options:
   -o, --out <FOLDER>   Where the site goes; replaced whole, and only if an earlier build made it [default: public]
-  -a, --address <URL>  Where the site will live, like `https://example.com`
-      --no-cards       Draw no pictures of titles for links to pages that have no picture
+  -a, --address <URL>  Where the site will live, like https://example.com
+      --strict         Write no site if any file has a warning, for CI
       --no-limits      Let the folder and its site be of any size: a hosted site is held to limits
       --json           Print the report to stdout as JSON, one object per line
+      --short          Print each thing to put right on a line of its own, as editors and CI read them
       --all            List every file, however many there are
-      --now <TIME>     Build as if it were this time, like `2027-01-01T00:00Z`: posts of a later day wait
-  -h, --help           Print help (see more with '--help')
+      --now <TIME>     Build as if it were this time, like 2027-01-01T00:00Z: posts of a later day wait
+  -h, --help           Print help
 
 Cache:
       --cache <FOLDER>  Where pictures are kept between builds [default: ink in your cache folder]

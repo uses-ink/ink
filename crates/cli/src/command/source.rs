@@ -12,7 +12,9 @@ use store::{Disk, Shelf};
 
 use super::keep::Keep;
 use crate::error::Error;
+use crate::finding::Finding;
 use crate::line::Line;
+use crate::{Failure, reply};
 
 pub use made::{Asked, Made};
 
@@ -25,11 +27,14 @@ pub struct Source {
     /// Print the report to stdout as JSON, one object per line.
     #[arg(long)]
     pub json: bool,
-    /// List every file, however many there are.
+    /// Print each thing to put right on a line of its own, as editors and CI read them.
     #[arg(long, conflicts_with = "json")]
+    short: bool,
+    /// List every file, however many there are.
+    #[arg(long, conflicts_with_all = ["json", "short"])]
     all: bool,
-    /// Build as if it were this time, like `2027-01-01T00:00Z`: posts of a later day wait.
-    #[arg(long, value_name = "TIME")]
+    /// Build as if it were this time, like 2027-01-01T00:00Z: posts of a later day wait.
+    #[arg(long, value_name = "TIME", value_parser = Self::time)]
     now: Option<Timestamp>,
     #[command(flatten)]
     pub keep: Keep,
@@ -42,6 +47,14 @@ pub struct Source {
 }
 
 impl Source {
+    /// The ink a folder is for when nothing says another: its limits and its address.
+    pub const HOSTED: &'static str = "uses.ink";
+
+    /// The time of `--now`, or how one is written: the parser's own words are about digits.
+    fn time(written: &str) -> Result<Timestamp, &'static str> {
+        written.parse().map_err(|_| "it is no time, which is written like 2027-01-01T00:00Z")
+    }
+
     /// Lifts what a hosted site is held to, for who builds their own. How deep text nests and how long a page of a
     /// list is stay: they are how pages are made.
     pub fn unbound(&mut self) {
@@ -141,10 +154,30 @@ impl Source {
     pub fn tell(&self, made: &Made, site: Option<&Address>) -> exn::Result<(), Error> {
         if self.json {
             Line::of(&made.built.report).try_for_each(|line| line.print())?;
+        } else if self.short {
+            for finding in Finding::of(&self.folder, &made.built.report) {
+                reply::say(format_args!("{finding}"))?;
+            }
         } else {
             made.listing(if self.all { Shown::All } else { Shown::Glance }, site).print();
         }
         Ok(())
+    }
+
+    /// Says what stopped a build to whoever reads the lines, too: else they end with nothing said of the file.
+    pub fn stopped(&self, error: &exn::Exn<Error>) -> exn::Result<(), Error> {
+        let failure = Failure::of(error);
+        if self.json {
+            Line::failed(&failure).print()?;
+        } else if let Some(finding) = self.short.then(|| Finding::stopped(&self.folder, &failure)).flatten() {
+            reply::say(format_args!("{finding}"))?;
+        }
+        Ok(())
+    }
+
+    /// Whether what was printed is for a program to read, which is all it gets on stdout.
+    pub const fn lines(&self) -> bool {
+        self.json || self.short
     }
 
     /// The same as it is at `now`, printing nothing.

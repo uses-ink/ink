@@ -3,6 +3,7 @@
 mod command;
 mod confine;
 mod error;
+mod finding;
 mod line;
 mod publish;
 mod reply;

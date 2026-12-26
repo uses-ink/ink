@@ -33,10 +33,10 @@ pub mod structure {
         CENTER, FORMULA, FRAMED, LEFT, LINE, LINE_ABOVE, LINE_BELOW, LINE_END, LINE_START, LISTING, PAIRS, RIGHT,
         STRUCK_DOWN, STRUCK_UP, TIGHT, WHOLE, WIDE,
     };
-    pub use super::list::sheet::{ENTRIES, NEAR, OLDER, POSTS, TILES, YEAR};
+    pub use super::list::sheet::{ENTRIES, LEAD, NEAR, OLDER, POSTS, TILES, YEAR};
     pub use super::print::sheet::{BARE, LENGTH, PRINTED};
     pub use super::shape::sheet::{CREDIT, END, NAME, TOP};
-    pub use super::text::sheet::{ALARM, ANCHOR, CALLOUT, CONTENTS, INITIAL, INTRO, META, NOTES, PAPER, TAGS};
+    pub use super::text::sheet::{ALARM, ANCHOR, CALLOUT, CONTENTS, INITIAL, INTRO, META, NOTES, OUTLINE, PAPER, TAGS};
 }
 
 /// The colour of a picture's box until it is there.
@@ -95,28 +95,34 @@ impl Sheets {
     pub fn sizes(look: Look) -> Sizes<2> {
         let measure = Num::whole(Self::measure(look));
         let text = Num::milli(measure.thousandths() - GUTTER.thousandths());
-        Self::within(look, measure, text)
+        Self::within(look, Self::rem(look, measure), text)
     }
 
     /// How wide a picture in a list is, in the looks that show one beside each post.
     #[must_use]
     pub fn tiles(look: Look) -> Option<Sizes<2>> {
         const COLUMN: i32 = 23;
-        (look == Look::Gallery).then(|| Self::within(look, Num::whole(2 * COLUMN), Num::whole(COLUMN)))
+        (look == Look::Gallery).then(|| Self::within(look, Self::rem(look, Num::whole(2 * COLUMN)), Num::whole(COLUMN)))
+    }
+
+    /// How wide the picture of the post that leads such a list is: two thirds of the page where its words are beside it.
+    #[must_use]
+    pub fn lead(look: Look) -> Option<Sizes<2>> {
+        const COLUMNS: i32 = 45;
+        (look == Look::Gallery).then(|| Self::within(look, until::TABLET, Num::whole(COLUMNS)))
     }
 
     /// So wide in a window of at least `least`, and as wide as the page in a narrower one.
-    fn within(look: Look, least: Num, wide: Num) -> Sizes<2> {
+    fn within(look: Look, least: Dim, wide: Num) -> Sizes<2> {
         let page = |gutter| Size::less(Dim::vw(100), Self::rem(look, gutter));
         let phone = (Viewport::most(until::PHONE), page(NARROW));
-        Sizes::new([phone, (Viewport::least(Self::rem(look, least)), Size::new(Self::rem(look, wide)))], page(GUTTER))
+        Sizes::new([phone, (Viewport::least(least), Size::new(Self::rem(look, wide)))], page(GUTTER))
     }
 
-    /// Whether a list of posts in this look has room for what each says of itself. A terminal's list does not, and a
-    /// wall of pictures has no place for words.
+    /// Whether a list of posts in this look has room for what each says of itself. A terminal's list does not.
     #[must_use]
     pub fn summaries(look: Look) -> bool {
-        matches!(look, Look::Quiet | Look::Plain | Look::Magazine | Look::Crayon)
+        look != Look::Mono
     }
 
     /// The sheet a browser shows a feed in.

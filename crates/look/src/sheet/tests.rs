@@ -54,6 +54,8 @@ fn a_browser_is_told_how_wide_a_picture_is_in_every_look() {
         assert_eq!(told(Sheets::sizes(look)), wanted(least, wide), "{look}");
         let tiles = (look == Look::Gallery).then(|| wanted(48.898, 24.449));
         assert_eq!(Sheets::tiles(look).map(told), tiles, "the tiles of {look}");
+        let lead = (look == Look::Gallery).then(|| wanted(64.0, 47.835));
+        assert_eq!(Sheets::lead(look).map(told), lead, "the lead of {look}");
     }
 }
 

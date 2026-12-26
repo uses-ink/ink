@@ -1,16 +1,22 @@
 // Looks at ink's own pages of a running server, `node front.mjs http://127.0.0.1:8311`: fails when a page, or anything in
 // it, is wider than its room, when a hand of cards stays empty, when a phone is shown what only a keyboard can do, or when
-// more than the budget is fetched before anyone scrolls.
-import { chromium } from "playwright-core";
+// more than the budget is fetched before anyone scrolls. `ENGINE=firefox` or `ENGINE=webkit` looks in that engine; what
+// only Chromium can be asked, large letters in WebKit and the budget, is left to it.
+import * as engines from "playwright-core";
 
 const [site] = process.argv.slice(2);
 if (!site) throw new Error("say where the server is");
 const widths = [320, 360, 390, 768, 1280];
 const budget = 400_000;
-const browser = await chromium.launch();
+const engine = process.env.ENGINE ?? "chromium";
+const browser = await engines[engine].launch();
 // A phone whose reader has set letters twice as large, in the browser: a page cannot do that to itself.
-const large = await chromium.launch({ args: ["--blink-settings=defaultFontSize=32"] });
-const views = [...widths.map((width) => [browser, width]), [large, 320]];
+const twice = {
+  chromium: { args: ["--blink-settings=defaultFontSize=32"] },
+  firefox: { firefoxUserPrefs: { "font.size.variable.x-western": 32 } },
+}[engine];
+const large = twice && (await engines[engine].launch(twice));
+const views = [...widths.map((width) => [browser, width]), ...(large ? [[large, 320]] : [])];
 const wrong = [];
 let seen = 0;
 try {
@@ -76,6 +82,8 @@ try {
     await context.close();
   }
   for (const [name, viewport] of Object.entries({ upright: { width: 390, height: 844 }, "on its side": { width: 844, height: 390 } })) {
+    // Firefox is no phone to Playwright, and is asked at a desk only.
+    if (engine === "firefox") break;
     const context = await browser.newContext({ viewport, hasTouch: true, isMobile: true });
     const tab = await context.newPage();
     await tab.goto(new URL("/#join", site).href);
@@ -83,7 +91,7 @@ try {
     if (await tab.locator(".launch").getByText("press ").filter({ visible: true }).count()) wrong.push(`a phone ${name} is told which keys to press`);
     await context.close();
   }
-  for (const width of [390, 1280]) {
+  for (const width of engine === "chromium" ? [390, 1280] : []) {
     const context = await browser.newContext({ viewport: { width, height: 844 } });
     const tab = await context.newPage();
     const protocol = await context.newCDPSession(tab);
@@ -97,7 +105,7 @@ try {
   }
 } finally {
   await browser.close();
-  await large.close();
+  await large?.close();
 }
 console.log(wrong.length ? wrong.join("\n") : `${seen} views fit`);
 process.exitCode = wrong.length ? 1 : 0;

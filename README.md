@@ -50,7 +50,7 @@ backups, or in a container: [the guide for hosts](docs/host/README.md). the serv
 ## license
 
 copyright (C) 2026 the ink authors. ink is free software under the [GNU AGPL](LICENSE), version 3 or any later version: run it, change it, and if you
-change it and let others use it, let them have the code too. *source* at the foot of a server's pages leads to the `repository` that
+change it and let others use it, let them have the code too. *source* at the foot of the pages a server shows of its own leads to the `repository` that
 `Cargo.toml` names, so name yours there. the fonts have licenses of their own, next to them in `crates/look/fonts/`.
 
 what you make with ink is yours. additional permission under section 7 of the GNU AGPL version 3: the stylesheets, drawings and page markup

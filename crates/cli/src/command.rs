@@ -17,7 +17,6 @@ mod work;
 
 use std::process::ExitCode;
 
-use anstream::ColorChoice;
 use camino::Utf8PathBuf;
 use clap::builder::{NonEmptyStringValueParser, TypedValueParser};
 use clap::{Parser, Subcommand};
@@ -35,9 +34,6 @@ pub use work::Work;
 #[command(name = "ink", version, styles = show::HELP, after_help = Ink::EXITS)]
 #[command(disable_help_subcommand = true, arg_required_else_help = true)]
 pub struct Ink {
-    /// No colour, as with `NO_COLOR` set.
-    #[arg(long, global = true, hide_short_help = true)]
-    no_color: bool,
     #[command(subcommand)]
     command: Command,
 }
@@ -90,9 +86,6 @@ impl Ink {
     /// # Errors
     /// What stopped it.
     pub fn run(self) -> exn::Result<(), Error> {
-        if self.no_color {
-            ColorChoice::Never.write_global();
-        }
         match self.command {
             Command::New(command) => command.run(),
             Command::Build(command) => command.run(),

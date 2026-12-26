@@ -13,8 +13,8 @@ source: crates/harness/src/outcome/snapshot.rs
 <link rel="alternate" type="application/atom+xml" title="wren’s notes" href="/feed.xml">
 <link rel="icon" href="/favicon.ico">
 <link rel="preload" href="/ink/literata-english.e2ee7811751d.woff2" as="font" type="font/woff2" crossorigin="anonymous">
-<link rel="stylesheet" href="/ink/structure.3f559d6e4576.css">
-<link rel="stylesheet" href="/ink/quiet.cf1d8a7e9d45.css">
+<link rel="stylesheet" href="/ink/structure.d8a9a8bb8bde.css">
+<link rel="stylesheet" href="/ink/quiet.4368588d4bee.css">
 <link rel="stylesheet" href="/style.css">
 <meta property="og:title" content="wren’s notes">
 <meta property="og:site_name" content="wren’s notes">

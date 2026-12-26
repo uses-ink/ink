@@ -81,7 +81,7 @@ unspliced::css! {
     .good { color: var(--good); }
     .odd { color: var(--odd); }
     .gone { color: var(--gone); }
-    .link { text-decoration: underline solid var(--sky); text-decoration-thickness: (line::RULE); text-underline-offset: 0.2 em; text-decoration-skip-ink: none; }
+    .link { text-decoration: underline; text-decoration-color: var(--sky); text-decoration-thickness: (line::RULE); text-underline-offset: 0.2 em; text-decoration-skip-ink: none; }
     /* What copies it has a line of its own. */
     @media (max-width: (until::SLIM)) { .panel { padding-top: (icon::TOUCH); } .panel .row:first-child { padding-right: 0; } }
 }

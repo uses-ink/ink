@@ -1,6 +1,6 @@
 use std::sync::PoisonError;
 
-use model::Handle;
+use model::{Handle, Why};
 
 use super::{Desk, Press};
 use crate::error::Error;
@@ -32,6 +32,23 @@ impl Press {
         self.setups.lock().unwrap_or_else(PoisonError::into_inner).remove(&desk.handle);
         self.web.forget(&desk.handle);
         done.map(|()| true)
+    }
+
+    /// The end of a session at this desk. Where its writer is gone, the others that are open give no new name to
+    /// anything from now on, and what they all wrote where the folder went is taken off the disk.
+    pub fn goodbye(&self, desk: &Desk) {
+        tokio::task::block_in_place(|| match self.writers.closed(&desk.handle) {
+            Ok(false) => {}
+            Ok(true) => {
+                desk.shut();
+                if let Err(error) = self.layout.clear() {
+                    tracing::warn!(handle = %desk.handle, error = %Why::of(&error), "not all is off the disk yet");
+                }
+            }
+            Err(error) => {
+                tracing::error!(handle = %desk.handle, error = %Why::of(&error), "whether they are gone is not known");
+            }
+        });
     }
 
     /// Whether a writer asked to leave, and is not gone altogether yet: their key is the last to go.

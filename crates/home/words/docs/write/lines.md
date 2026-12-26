@@ -38,5 +38,5 @@ others, and leads to the part before and the one after. they go by date.
 
 ## a long one
 
-a post that takes more than a few minutes and has at least three parts opens with a list of them. `contents: true`
-puts that list on any page, `contents: false` keeps it off.
+a post that takes more than a few minutes and has at least three parts opens with a list of them. in a wide
+window the list stands beside the text. `contents: true` puts it on any page, `contents: false` keeps it off.

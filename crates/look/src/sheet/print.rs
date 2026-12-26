@@ -46,6 +46,8 @@ unspliced::css! {
         /* A list is looked over, so more of it goes on a sheet. */
         .posts li { padding-block: (gap::HAIR); }
         .tiles { grid-template-columns: repeat(3, 1fr); }
+        .tiles .lead { display: block; grid-column: auto; }
+        .lead a, .tiles .lead p { font-size: inherit; }
         .tiles a:not(:has(img)) { aspect-ratio: auto; padding: 0; font-size: inherit; }
 
         /* Nor does it scroll. */
@@ -53,6 +55,7 @@ unspliced::css! {
         pre { border: (line::HAIR) solid var(--rule); box-decoration-break: clone; }
         pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
         th, td { overflow-wrap: anywhere; }
-        .line { width: auto; min-width: 0; margin-inline: 0; padding-inline-start: (gap::THIN); box-shadow: none; border-inline-start: (line::BAR) solid; }
+        /* The bar stands left of the code, whose letters stay under one another. */
+        .line { width: auto; min-width: 0; margin-inline: calc(-1 * (gap::THIN) - (line::BAR)) 0; padding-inline-start: (gap::THIN); box-shadow: none; border-inline-start: (line::BAR) solid; }
     }
 }

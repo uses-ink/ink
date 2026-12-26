@@ -19,7 +19,7 @@ use clap::Args;
 use disk::Folder;
 use exn::ResultExt;
 use jiff::ZonedDateTime;
-use model::{Artifacts, Blame, Coded as _, Route, Secret};
+use model::{Address, Artifacts, Blame, Coded as _, Route, Secret};
 use show::{Line, Screen, Tone};
 use site::Built;
 use tokio::sync::watch;
@@ -66,18 +66,24 @@ impl Serve {
         let failed = || Error::Serve { port };
         let mut watch = Watch::new(folder.as_std_path(), SETTLE).or_raise(unwatched)?;
         let address = Source::local(port)?;
+        // As it will be online, where the ink that hosts it says so under every page.
+        let hosted = format!("https://{}", Source::HOSTED).parse::<Address>().or_raise(failed)?;
         let kept = self.source.keep.open()?;
         let mut cache = site::Cache::on(kept.clone()).lasting();
         let source = self.source.clone();
         let mut later = Later::new(source.clone(), kept.clone(), watch.made())?;
         let mut rebuild = move |files: &mut Folder, saved: bool| -> exn::Result<_, Error> {
-            let asked = Asked { secret: Self::DRAFTS, served: true, later: true, ..source.asked(&address) };
+            let online = Asked { ink: Some(&hosted), secret: Self::DRAFTS, ..source.asked(&address) };
+            let asked = Asked { served: true, later: true, ..online };
             let made = source.make(files, &mut cache, asked);
             source.keep.tidy(&kept);
             // Smaller copies are no news, a picture that cannot be read is.
             let told = saved || made.as_ref().map_or(true, |made| made.built.report.news().0.next().is_some());
             if told {
                 Self::rule();
+            }
+            if let Err(error) = &made {
+                source.stopped(error)?;
             }
             let made = made?;
             if told {

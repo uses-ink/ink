@@ -100,6 +100,15 @@ fn a_preview_ends_its_greeting_in_how_to_publish() {
 }
 
 #[test]
+fn a_preview_shows_what_ink_puts_under_a_page_it_hosts() {
+    let place = Place::new();
+    std::fs::write(place.path().join("notes/boat.md"), "# Boat\n").unwrap();
+    let preview = Preview::start(place.ink(&["serve", "notes", "--cache", "cache", "--port", "0"]));
+    let page = Preview::get(preview.port(), "/boat/");
+    assert!(page.contains("made with"), "{page}");
+}
+
+#[test]
 fn a_picture_is_shown_as_it_is_until_its_smaller_copies_are_made() {
     let (place, _) = shrink::place();
     std::fs::write(place.path().join("notes/boat.md"), "![a canal](canal.png)\n").unwrap();

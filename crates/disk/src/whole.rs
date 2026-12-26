@@ -98,7 +98,11 @@ pub(crate) fn swap(root: &Utf8Path, next: &Utf8Path, old: &Utf8Path) -> exn::Res
         let stuck = std::fs::rename(old, root).err();
         return Err([error].into_iter().chain(stuck).raise(failed()));
     }
-    std::fs::rename(old, next).or_raise(failed)
+    // They have changed places by now: only what was there is not where it is looked for yet.
+    if let Err(error) = std::fs::rename(old, next) {
+        tracing::error!(%error, "what was at {root} before is left at {old}");
+    }
+    Ok(())
 }
 
 /// The folder a path is in.

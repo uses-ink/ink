@@ -1,4 +1,4 @@
-use super::{Desk, path};
+use super::{Desk, path, why};
 use crate::Draft;
 
 /// A draft over a file, ten bytes long; refused when there is no room for it.
@@ -82,6 +82,22 @@ fn a_file_sent_again_while_the_first_hangs_is_refused_for_that_and_not_as_a_full
     assert!(matches!(*desk.send("c.md", "x").unwrap_err(), crate::Error::Full { .. }));
     drop(hangs);
     desk.send("a.md", "abcdefghij").unwrap();
+}
+
+#[test]
+fn a_second_upload_of_a_file_is_blamed_only_while_that_is_why() {
+    let desk = Desk::new();
+    desk.send("a.md", "01234").unwrap();
+    desk.send("b.md", "0123456789").unwrap();
+    desk.send("c.md", "01234").unwrap();
+    let hangs = desk.inbox.draft(&path("a.md")).unwrap();
+    let mut second = desk.inbox.draft(&path("a.md")).unwrap();
+    assert!(matches!(why(second.write(0, b"01234")), crate::Error::Twice { .. }));
+    // Alone it would not fit either.
+    assert!(matches!(why(second.write(0, b"0123456789")), crate::Error::Full { .. }));
+    // The other has ended, and the folder is as full.
+    drop(hangs);
+    assert!(matches!(why(second.write(0, b"01234")), crate::Error::Full { .. }));
 }
 
 #[test]

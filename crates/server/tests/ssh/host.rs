@@ -64,8 +64,9 @@ impl Host {
             nap: second / 10,
         };
         let pace = Pace {
-            connections: 9,
-            each: 9,
+            // A client that is gone keeps its seat until the server has seen it go, which takes longer on a busy machine.
+            connections: 99,
+            each: 99,
             arrivals: NonZeroU32::MAX,
             guests: 9,
             guests_each: 9,

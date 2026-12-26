@@ -40,7 +40,8 @@ unspliced::css! {
     }
     .name, .top nav, .end nav, .top nav a, .end nav a { min-width: 0; overflow-wrap: anywhere; }
     .name { color: var(--fg); font-weight: var(--title-weight); font-size: (text::BODY); text-decoration: none; }
-    h1.name { margin: 0; line-height: inherit; }
+    /* It heads the front page, as a title does any other. */
+    h1.name { margin: 0; font-size: (text::HEAD); line-height: (leading::TIGHT); letter-spacing: -0.015 em; }
     .name a { color: inherit; text-decoration: none; }
     .top nav, .end nav { display: flex; flex-wrap: wrap; gap: (gap::HAIR) (gap::WIDE); }
     /* A finger needs more than the letters; the room around them stays. */

@@ -10,6 +10,9 @@ use crate::told::Told;
 
 #[derive(Debug, Args)]
 pub struct Check {
+    /// Fail if any file has a warning, for CI.
+    #[arg(long)]
+    strict: bool,
     #[command(flatten)]
     source: Source,
 }
@@ -17,9 +20,6 @@ pub struct Check {
 impl Check {
     /// The port of a site that is not served anywhere: the one of plain HTTP, which addresses leave out.
     const PORT: u16 = 80;
-    /// Whose limits a folder is held to, as it is said to a writer.
-    const WHOSE: &'static str = "uses.ink";
-
     pub fn run(self) -> exn::Result<(), Error> {
         self.source.there()?;
         let kept = self.source.keep.open()?;
@@ -28,11 +28,23 @@ impl Check {
             self.source.build(&mut files, self.source.asked(&address), &mut site::Cache::on(kept.clone()))
         });
         self.source.keep.tidy(&kept);
-        let made = done?;
-        if !self.source.json {
+        let made = match done {
+            Ok(made) => made,
+            Err(error) => {
+                self.source.stopped(&error)?;
+                return Err(error);
+            }
+        };
+        if !self.source.lines() {
             self.after(&made.built).print();
         }
-        Ok(())
+        if !self.strict {
+            return Ok(());
+        }
+        made.strict().or_else(|error| {
+            self.source.stopped(&error)?;
+            Err(error)
+        })
     }
 
     /// What to do in a folder that says no language.
@@ -47,10 +59,10 @@ impl Check {
     /// What is said under a report: whose limits the folder was held to, and what to do now.
     fn after(&self, built: &Built) -> Told {
         let publish = Publish::of(&self.source.folder, built);
-        let other = publish.server().filter(|gate| gate.host() != Self::WHOSE);
+        let other = publish.server().filter(|gate| gate.host() != Source::HOSTED);
         let limits = match other {
             Some(gate) => format!("with ink's default limits; {gate} may have others"),
-            None => format!("with the limits of {}", Self::WHOSE),
+            None => format!("with the limits of {}", Source::HOSTED),
         };
         let told = Told::default().line(Tone::Quiet.say(limits));
         if built.report.files().is_empty() {

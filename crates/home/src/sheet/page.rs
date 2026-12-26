@@ -38,7 +38,7 @@ unspliced::css! {
         line-height: (leading::LOOSE);
     }
     body { max-width: none; margin: 0; padding: 0; }
-    a { color: inherit; text-decoration: underline solid var(--sky); text-decoration-thickness: (line::RULE); text-underline-offset: 0.2 em; text-decoration-skip-ink: none; }
+    a { color: inherit; text-decoration: underline; text-decoration-color: var(--sky); text-decoration-thickness: (line::RULE); text-underline-offset: 0.2 em; text-decoration-skip-ink: none; }
     a:hover { text-decoration-color: var(--tomato); }
     :focus-visible { outline: (line::RULE) solid var(--ink); outline-offset: (line::RULE); border-radius: (line::CORNER); }
     h1, h2, .logo { margin: 0; font-weight: var(--title-weight); font-variation-settings: "INFM" 100, "BNCE" 60; line-height: (leading::TIGHT); letter-spacing: -0.01 em; }
@@ -56,7 +56,7 @@ unspliced::css! {
     .mark { width: (icon::ALONE); height: (icon::ALONE); }
     .top .links { display: flex; flex-wrap: wrap; gap: (gap::THIN); margin-right: calc(-1 * (gap::THIN)); font-size: (text::BODY); }
     .links a { white-space: nowrap; display: inline-flex; align-items: center; min-height: (icon::TOUCH); padding-inline: (gap::THIN); text-decoration: none; }
-    .links a:hover { text-decoration: underline solid var(--sky); text-decoration-thickness: (line::RULE); }
+    .links a:hover { text-decoration: underline; text-decoration-color: var(--sky); text-decoration-thickness: (line::RULE); }
 
     .skip, .past { position: absolute; z-index: 9; top: 0; display: grid; align-items: center; min-height: (icon::TOUCH); padding-inline: (gap::THIN); background: var(--bg); clip-path: inset(50%); }
     .skip:focus-visible, .past:focus-visible { clip-path: none; }

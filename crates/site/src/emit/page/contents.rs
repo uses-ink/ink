@@ -60,7 +60,7 @@ impl Renderable for Contents<'_> {
         let name = self.1.contents;
         let (said, within) = self.2.labelled(self.1);
         html! {
-            details.structure::CONTENTS {
+            details class=((structure::CONTENTS, structure::OUTLINE)) {
                 summary { (self.2.ink(self.1, name)) }
                 nav lang=[said] aria-label=(name) { (Entries(&self.0, within)) }
             }

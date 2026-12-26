@@ -39,7 +39,7 @@ unspliced::css! {
         }
     }
 
-    article h1::before { content: "# " / ""; color: var(--muted); }
+    :is(article, .intro) h1::before, h1.name::before { content: "# " / ""; color: var(--muted); }
     article h2::before { content: "## " / ""; color: var(--muted); }
     .year::before { content: "## " / ""; }
     blockquote { font-style: normal; }

@@ -26,7 +26,7 @@ impl Commented {
             Key::Lang => ("the language you write in", r#"lang = "en""#),
             Key::Author => ("your name in the feed", r#"author = "wren""#),
             Key::Feed => ("a feed of your posts at /feed.xml", "feed = true"),
-            Key::Credit => ("\"made with ink\" under every page", "credit = true"),
+            Key::Credit => ("\"made with ink\" under every page of a site ink hosts", "credit = true"),
             Key::Timezone => ("where the day of a post begins", r#"timezone = "Europe/Berlin""#),
             Key::Me => {
                 ("other pages of yours, which may then name this site", r#"me = ["https://social.example/@wren"]"#)

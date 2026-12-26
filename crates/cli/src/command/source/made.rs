@@ -1,9 +1,11 @@
 use std::borrow::Cow;
 
 use jiff::Timestamp;
-use model::{Address, Path, Secret};
+use model::{Address, Path, Secret, Severity};
 use show::Shown;
 use site::{Blob, Built, Host, Limits, Shrink, Tree};
+
+use crate::error::Error;
 
 /// A folder that was built, and what was in it.
 pub struct Made {
@@ -70,6 +72,17 @@ impl Asked<'_> {
 }
 
 impl Made {
+    /// That no file has anything to put right, for who asked for a build that takes no warnings.
+    pub fn strict(&self) -> exn::Result<(), Error> {
+        let report = &self.built.report;
+        let listed = report.diagnostics().filter(|note| note.code().severity() == Severity::Warning).count();
+        let warnings = listed + report.files().iter().map(|file| file.more.warnings).sum::<usize>();
+        if warnings > 0 {
+            exn::bail!(Error::Strict { warnings });
+        }
+        Ok(())
+    }
+
     /// The pictures whose smaller copies it left for later.
     pub fn left(&self) -> impl Iterator<Item = &Blob> {
         self.built.wants.keys().filter_map(|file| self.tree.get(file))

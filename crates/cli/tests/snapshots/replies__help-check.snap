@@ -14,30 +14,18 @@ Say what a build would do with each file, without writing a site
 Usage: ink check [OPTIONS] [FOLDER]
 
 Arguments:
-  [FOLDER]
-          The folder to read
-          
-          [default: .]
+  [FOLDER]  The folder to read [default: .]
 
 Options:
-      --json
-          Print the report to stdout as JSON, one object per line
-
-      --no-color
-          No colour, as with `NO_COLOR` set
-
-      --all
-          List every file, however many there are
-
-      --now <TIME>
-          Build as if it were this time, like `2027-01-01T00:00Z`: posts of a later day wait
-
-  -h, --help
-          Print help (see a summary with '-h')
+      --strict      Fail if any file has a warning, for CI
+      --json        Print the report to stdout as JSON, one object per line
+      --short       Print each thing to put right on a line of its own, as editors and CI read them
+      --all         List every file, however many there are
+      --now <TIME>  Build as if it were this time, like 2027-01-01T00:00Z: posts of a later day wait
+  -h, --help        Print help
 
 Cache:
-      --cache <FOLDER>
-          Where pictures are kept between builds [default: ink in your cache folder]
+      --cache <FOLDER>  Where pictures are kept between builds [default: ink in your cache folder]
 
 Exit codes: 0 done, 1 the folder, 2 the command, 3 this machine, 4 a bug in ink.
 

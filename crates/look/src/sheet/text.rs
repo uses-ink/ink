@@ -1,6 +1,11 @@
 //! A writing as it is read: headings, paragraphs, pictures, quotes and notes.
 
-use crate::scale::{gap, leading, line, text};
+use unspliced::css::Dim;
+
+use crate::scale::{gap, leading, line, text, until};
+
+/// How wide what stands beside a text is.
+pub const ASIDE: Dim = Dim::rem(13);
 
 unspliced::css! {
     #[unscoped]
@@ -8,7 +13,7 @@ unspliced::css! {
 
     .intro p { margin: 0 0 (gap::EVEN); }
 
-    article h1 {
+    :is(article, .intro) h1 {
         margin: 0 0 (gap::WIDE);
         font-size: (text::HEAD);
         line-height: (leading::TIGHT);
@@ -45,6 +50,26 @@ unspliced::css! {
     .contents a { color: var(--fg); text-decoration: none; }
     .contents ul ul a { color: var(--muted); }
     .contents li a:hover { color: var(--link); }
+    /* Where the window has room, the list of headings stands beside the text and stays there. Elsewhere, and in a browser
+       that cannot show what is closed, it is one line to open. */
+    @media (min-width: (until::DESK)) {
+        @supports selector(details::details-content) {
+            .contents.outline {
+                position: sticky;
+                top: (gap::DEEP);
+                float: inline-end;
+                width: (ASIDE);
+                max-height: calc(100vh - 2 * (gap::DEEP));
+                margin-block: 0;
+                margin-inline: (gap::DEEP) calc(-1 * (ASIDE) - (gap::DEEP));
+                overflow-y: auto;
+                line-height: (leading::CLOSE);
+            }
+            .outline::details-content { content-visibility: visible; }
+            .outline summary { display: none; }
+            .outline nav > ul { margin-top: 0; }
+        }
+    }
     article p, article ul, article ol { margin: 0 0 (gap::EVEN); }
     li > :is(ul, ol) { margin-bottom: 0; }
     /* The box stands where the bullet would. */

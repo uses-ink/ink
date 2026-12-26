@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths: [deploy/Containerfile, .containerignore, rust-toolchain.toml, "crates/**", Cargo.lock]
   pull_request:
-    paths: [deploy/Containerfile, .containerignore, "crates/cli/src/confine**"]
+    paths: [deploy/Containerfile, .containerignore, rust-toolchain.toml, Cargo.lock, "crates/cli/src/confine**"]
   workflow_dispatch:
 
 permissions: {}

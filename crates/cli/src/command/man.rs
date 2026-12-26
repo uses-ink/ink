@@ -9,7 +9,7 @@ use crate::error::Error;
 
 #[derive(Debug, Args)]
 pub struct Man {
-    /// Write `ink.1` and a page for each command here, over earlier ones.
+    /// Write ink.1 and a page for each command here, over earlier ones.
     folder: Option<Utf8PathBuf>,
 }
 

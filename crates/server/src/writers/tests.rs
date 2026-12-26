@@ -189,3 +189,10 @@ fn who_the_writers_are_is_for_this_user_alone() {
     };
     assert_eq!([mode(""), mode("writers"), mode("writers/wren")], [0o700; 3]);
 }
+
+#[test]
+fn a_name_that_is_not_to_be_had_leaves_no_folder_behind() {
+    let (temp, writers) = town();
+    writers.admit(&account("www", 1)).unwrap_err();
+    assert!(!temp.path().join("ink/writers/www").exists());
+}

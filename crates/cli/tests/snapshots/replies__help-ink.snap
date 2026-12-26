@@ -10,7 +10,7 @@ exit_code: 0
 ----- stdout -----
 A little website for your words: a folder of markdown becomes a site
 
-Usage: ink [OPTIONS] <COMMAND>
+Usage: ink <COMMAND>
 
 Commands:
   new      Start a site: a folder with a first post and its settings
@@ -21,14 +21,8 @@ Commands:
   explain  Say what a code in a report means and what to do about it
 
 Options:
-      --no-color
-          No colour, as with `NO_COLOR` set
-
-  -h, --help
-          Print help (see a summary with '-h')
-
-  -V, --version
-          Print version
+  -h, --help     Print help
+  -V, --version  Print version
 
 Exit codes: 0 done, 1 the folder, 2 the command, 3 this machine, 4 a bug in ink.
 

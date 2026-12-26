@@ -11,18 +11,13 @@ exit_code: 0
 ----- stdout -----
 Start a site: a folder with a first post and its settings
 
-Usage: ink new [OPTIONS] <FOLDER>
+Usage: ink new <FOLDER>
 
 Arguments:
-  <FOLDER>
-          The folder to start it in; it is made, or is empty
+  <FOLDER>  The folder to start it in; it is made, or is empty
 
 Options:
-      --no-color
-          No colour, as with `NO_COLOR` set
-
-  -h, --help
-          Print help (see a summary with '-h')
+  -h, --help  Print help
 
 Exit codes: 0 done, 1 the folder, 2 the command, 3 this machine, 4 a bug in ink.
 

@@ -29,8 +29,11 @@ impl Github {
         let mut found = Vec::new();
         for (address, wanted) in &self.wanted {
             let below = if address == Self::ITSELF { String::new() } else { format!("/{address}") };
-            let said = Tool(Command::new("gh").args(["api", &format!("repos/{{owner}}/{{repo}}{below}")])).said()?;
-            Self::compare(address, wanted, &serde_json::from_slice(&said)?, &mut found);
+            // An address that is not there is how GitHub says that some settings are off, so the others are still asked for.
+            match Tool(Command::new("gh").args(["api", &format!("repos/{{owner}}/{{repo}}{below}")])).said() {
+                Ok(said) => Self::compare(address, wanted, &serde_json::from_slice(&said)?, &mut found),
+                Err(error) => found.push(format!("{address}: {error}")),
+            }
         }
         Ok(found)
     }

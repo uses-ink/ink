@@ -6,6 +6,7 @@ use jiff::civil::Date;
 use model::{Change, Code, Diagnostic, Fate, FileReport, Kind, Name, Report, Route, Severity};
 use serde_with::{DisplayFromStr, serde_as};
 
+use crate::Failure;
 use crate::error::Error;
 
 /// One line of `--json`: what a program reads in place of the drawn report. Fields are only ever added; a
@@ -47,6 +48,24 @@ pub enum Line<'a> {
         /// How many of those are warnings.
         more_warnings: usize,
     },
+    /// What stopped the build; its exit code says whose move it is.
+    Failed {
+        /// Its code.
+        code: &'static str,
+        /// What went wrong.
+        message: String,
+        /// What is wrong at the place it is about.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        detail: Option<String>,
+        /// What to do.
+        help: String,
+        /// The file it is about, if it is about one.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        name: Option<String>,
+        /// The bytes of that file it is about, from its start.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        bytes: Option<[usize; 2]>,
+    },
     /// The site is written.
     Built {
         /// How many files it has.
@@ -83,6 +102,20 @@ impl<'a> Line<'a> {
     /// The lines of a report.
     pub fn of(report: &'a Report) -> impl Iterator<Item = Self> {
         std::iter::once(Self::Report { schema_version: Self::VERSION }).chain(report.files().iter().map(Self::file))
+    }
+
+    /// The line of what stopped a build.
+    #[must_use]
+    pub fn failed(failure: &Failure<'_>) -> Self {
+        let excerpt = failure.excerpt();
+        Self::Failed {
+            code: failure.code(),
+            message: failure.headline(),
+            detail: excerpt.map(|excerpt| excerpt.label.clone()),
+            help: failure.help(),
+            name: excerpt.map(|excerpt| excerpt.origin.clone()),
+            bytes: excerpt.map(|excerpt| [excerpt.span.start, excerpt.span.end]),
+        }
     }
 
     fn file(file: &'a FileReport) -> Self {

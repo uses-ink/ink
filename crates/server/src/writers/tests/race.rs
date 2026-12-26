@@ -1,5 +1,7 @@
 //! Two who change what is known of one writer at once.
 
+mod keys;
+
 use super::{Writers, account, town};
 use crate::writers::Gone;
 
@@ -92,94 +94,6 @@ fn one_who_leaves_while_the_host_closes_them_has_left() {
     assert_eq!(closed, 0, "of 200 who left, so many are on record as closed");
 }
 
-#[test]
-fn a_key_that_is_refused_takes_no_record_another_key_was_added_to() {
-    let wren: model::Handle = "wren".parse().unwrap();
-    let open = (0..200)
-        .filter(|_| {
-            let (_temp, writers) = town();
-            writers.admit(&account("mira", 1)).unwrap();
-            // The first is refused: that key is mira's.
-            at_once(
-                || drop(writers.admit(&account("wren", 1))),
-                || {
-                    (0..50).for_each(|_| {
-                        if writers.find(&wren).unwrap().is_some() {
-                            drop(writers.admit(&account("wren", 2)));
-                        }
-                    });
-                },
-            );
-            let key = writers.keys().list().unwrap().there.iter().any(|account| account.handle == wren);
-            key && writers.find(&wren).unwrap().is_none()
-        })
-        .count();
-    assert_eq!(open, 0, "of 200, so many have a key and no record, so anyone may take the name");
-}
-
-#[test]
-fn a_key_that_is_refused_at_sign_up_takes_no_record_another_key_was_added_to() {
-    let wren: model::Handle = "wren".parse().unwrap();
-    let open = (0..200)
-        .filter(|_| {
-            let (_temp, writers) = town();
-            writers.admit(&account("mira", 1)).unwrap();
-            let invite = writers.invite(None, &mut rand::rng()).unwrap();
-            // The one who signs up is refused: that key is mira's.
-            at_once(
-                || drop(writers.join(&account("wren", 1), &invite, 0, &mut rand::rng())),
-                || {
-                    (0..50).for_each(|_| {
-                        if writers.find(&wren).unwrap().is_some() {
-                            drop(writers.admit(&account("wren", 2)));
-                        }
-                    });
-                },
-            );
-            let key = writers.keys().list().unwrap().there.iter().any(|account| account.handle == wren);
-            key && writers.find(&wren).unwrap().is_none()
-        })
-        .count();
-    assert_eq!(open, 0, "of 200, so many have a key and no record, so anyone may take the name");
-}
-
-/// Two computers of one writer: one removes the other, which leaves.
-#[test]
-fn a_removed_computer_that_leaves_at_the_same_moment_takes_nothing_with_it() {
-    let (mut left, mut removed) = (0, 0);
-    for _ in 0..500 {
-        let (_temp, writers) = town();
-        let [own, other] = [1, 2].map(|seed| account("wren", seed));
-        for account in [&own, &other] {
-            writers.admit(account).unwrap();
-        }
-        let (mut quit, mut part) = (false, false);
-        at_once(
-            || quit = writers.quit(&other).is_ok(),
-            || part = writers.entered(&own).and_then(|_hold| writers.keys().remove(&other.key)).is_ok(),
-        );
-        assert!(quit != part, "one of the two comes first");
-        assert_eq!(writers.closed(&own.handle).unwrap(), quit);
-        left += usize::from(quit);
-        removed += usize::from(part);
-    }
-    assert!(left > 0 && removed > 0, "{left} left and {removed} were removed: both were to come first now and then");
-}
-
-fn at_once(one: impl FnOnce() + Send, two: impl FnOnce() + Send) {
-    let barrier = std::sync::Barrier::new(2);
-    std::thread::scope(|scope| {
-        scope.spawn(|| {
-            barrier.wait();
-            one();
-        });
-        scope.spawn(|| {
-            barrier.wait();
-            two();
-        });
-    });
-}
-
 /// As the server finishes with one while the host's command deletes them.
 #[test]
 fn two_who_delete_a_writer_at_once_are_both_done() {
@@ -196,4 +110,18 @@ fn two_who_delete_a_writer_at_once_are_both_done() {
         });
         assert_eq!(writers.keys().list().unwrap().there, []);
     }
+}
+
+fn at_once(one: impl FnOnce() + Send, two: impl FnOnce() + Send) {
+    let barrier = std::sync::Barrier::new(2);
+    std::thread::scope(|scope| {
+        scope.spawn(|| {
+            barrier.wait();
+            one();
+        });
+        scope.spawn(|| {
+            barrier.wait();
+            two();
+        });
+    });
 }

@@ -161,12 +161,18 @@ impl Inbox {
         // An undo has the other folder there for a moment before it is this one's.
         let _held = self.lock();
         let there = std::fs::metadata(files).map(|there| (there.dev(), there.ino()));
-        !self.shut.load(Ordering::Relaxed) && matches!((self.id(), there), (Some(own), Ok(there)) if own == there)
+        !self.shut.load(Ordering::Relaxed) && matches!((self.own(), there), (Some(own), Ok(there)) if own == there)
     }
 
-    /// The disk and number of the folder it takes changes to: an undo puts another folder in its place.
+    /// The disk and number of the folder it takes changes to: an undo puts another folder in its place, and one that
+    /// is under way is waited for.
     #[must_use]
     pub fn id(&self) -> Option<(u64, u64)> {
+        let _held = self.lock();
+        self.own()
+    }
+
+    fn own(&self) -> Option<(u64, u64)> {
         self.files().dir_metadata().ok().map(|own| (own.dev(), own.ino()))
     }
 

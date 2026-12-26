@@ -18,7 +18,7 @@ lang = "en"
 | `plain` | your reader's own fonts and colours |
 | `mono` | one width for every letter, for people who live in a terminal |
 | `magazine` | big headlines, a masthead, a red pencil |
-| `gallery` | pictures first: large in a post, and a wall of them where posts are listed |
+| `gallery` | pictures first: large in a post, and a wall of them where posts are listed, the newest across the page |
 | `crayon` | ours, if you like it |
 
 type the name in small letters, between straight quotes: `"`, not `“`. the file is `{{ settings }}`, with nothing after it: `ls blog`

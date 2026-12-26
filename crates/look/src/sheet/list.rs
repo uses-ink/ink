@@ -31,7 +31,23 @@ unspliced::css! {
     .tiles img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
     /* A post with no picture is a box of the same shape, so the wall has no holes. */
     .tiles a:not(:has(img)) { grid-template-columns: minmax(0, 1fr); aspect-ratio: 4 / 3; align-content: end; padding: (gap::EVEN); font-size: (text::LARGE); line-height: (leading::TIGHT); background: var(--code-bg); }
+    .tiles li > p { margin: (gap::HAIR) 0 0; font-size: (text::SMALL); line-height: (leading::CLOSE); color: var(--muted); }
     .tiles time { font-size: (text::SMALL); color: var(--muted); }
+
+    /* The newest leads: as wide as the page, and where there is room its words are beside its picture. */
+    .lead { grid-column: 1 / -1; }
+    .lead a { font-size: (text::HEAD); line-height: (leading::TIGHT); text-wrap: balance; }
+    .lead img { aspect-ratio: 3 / 2; }
+    .tiles .lead p { font-size: (text::BODY); }
+    @media (min-width: (until::TABLET)) {
+        .lead { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: (gap::THIN) (gap::WIDE); }
+        .lead a { grid-area: 1 / 1 / -1 / -1; grid-template-columns: subgrid; grid-template-rows: subgrid; gap: inherit; }
+        .lead a > :is(picture, img) { grid-area: 1 / 1 / -1 / 2; }
+        .lead a > span { grid-area: 1 / 2; }
+        .lead > p { grid-area: 2 / 2; }
+        .tiles .lead > p { margin: 0; }
+        .lead > time { grid-area: 3 / 2; }
+    }
 
     .entries { list-style: none; margin: (gap::DEEP) 0 0; padding: 0; display: grid; gap: (gap::EVEN); }
     .entries li { min-width: 0; }

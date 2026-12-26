@@ -78,11 +78,10 @@ unspliced::css! {
 
     .top { align-items: end; border-top: (line::BAR) solid var(--fg); border-bottom: (line::HAIR) solid var(--fg); padding-block: (gap::THIN); font-size: (text::BODY); }
     .name { font-family: var(--font-head); font-size: (text::HEAD); line-height: (leading::TIGHT); letter-spacing: -0.01 em; }
-    h1.name { line-height: (leading::TIGHT); }
     .top nav a { color: var(--fg); }
 
-    article h1 { font-size: (text::TITLE); line-height: (leading::SOLID); letter-spacing: -0.02 em; }
-    article :is(h1, h2, h3, h4), .posts a, .entries a, .near a { font-family: var(--font-head); font-weight: var(--title-weight); }
+    :is(article, .intro) h1, h1.name { font-size: (text::TITLE); line-height: (leading::SOLID); letter-spacing: -0.02 em; }
+    :is(article, .intro) h1, article :is(h2, h3, h4), .posts a, .entries a, .near a { font-family: var(--font-head); font-weight: var(--title-weight); }
     article h2 { font-size: (text::HEAD); }
     article h3 { font-size: (text::LARGE); line-height: (leading::TIGHT); }
     .meta { font-style: italic; }
@@ -111,5 +110,5 @@ unspliced::css! {
     .near small { font-weight: 400; }
     .end { border-top: (line::BAR) solid var(--fg); }
 
-    @media (max-width: (until::PHONE)) { article h1 { font-size: (text::BANNER); } }
+    @media (max-width: (until::PHONE)) { :is(article, .intro) h1, h1.name { font-size: (text::BANNER); } }
 }

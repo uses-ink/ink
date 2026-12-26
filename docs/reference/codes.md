@@ -132,6 +132,7 @@ that does not, from `crates/model/codes/`, which the harness builds. An error br
 | `cli.reply` | the reply could not be written to stdout whole |
 | `cli.engine` | nothing in a folder to import says which program it is for |
 | `cli.import` | a folder could not be made into one for ink; nothing was written |
+| `cli.strict` | a file has a warning, and `--strict` takes none |
 | `cli.new` | a new site could not be started; nothing was written |
 | `cli.nowhere` | the folder to read is not there |
 | `cli.inside` | the folder `ink import` is to make is inside the one it imports |

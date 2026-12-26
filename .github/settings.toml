@@ -40,7 +40,8 @@ can_approve_pull_request_reviews = false
 ["actions/permissions/fork-pr-contributor-approval"]
 approval_policy = "all_external_contributors"
 
-# One set of rules for the branch, below, and one for the tags `v*`, which nobody moves or takes away.
+# One set of rules for the branch, below, and one for the tags `v*`, which nobody moves or takes away. What the second holds
+# GitHub does not say here: look at it by hand.
 [[rulesets]]
 target = "branch"
 enforcement = "active"

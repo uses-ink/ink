@@ -1,8 +1,9 @@
 use unspliced::css::Color;
 
+use super::text::ASIDE;
 use super::{Metrics, Palette};
 use crate::Font;
-use crate::scale::gap;
+use crate::scale::{gap, until};
 
 pub const PALETTE: Palette =
     Palette { ground: [0xfa, 0xfa, 0xf9], text: [0x17, 0x17, 0x17], faint: [0x67, 0x67, 0x65] };
@@ -71,5 +72,12 @@ unspliced::css! {
     :is(.e-content, .intro) > figure:not(.listing) { max-width: none; margin-block: (gap::DEEP); }
     :is(.e-content, .intro) > :is(h2, h3, h4, h5, h6) + :is(figure:not(.listing), p:has(> picture:only-child, > img:only-child)) { margin-top: (gap::THIN); }
     figcaption { max-width: var(--column); }
+    /* The page is wide enough for a list beside the text, so it stands within, and pictures leave it its room. */
+    @media (min-width: (until::DESK)) {
+        @supports selector(details::details-content) {
+            .contents.outline { margin-inline-end: 0; }
+            article:has(> .outline) > .e-content > :is(figure:not(.listing), p:has(> picture:only-child, > img:only-child)) { max-width: calc(100% - (ASIDE) - (gap::DEEP)); }
+        }
+    }
     article img { max-height: 92vh; width: auto; border-radius: 0; }
 }

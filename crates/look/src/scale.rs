@@ -102,4 +102,6 @@ pub mod until {
     pub const PHONE: Dim = Dim::rem(40);
     /// A tablet, or half of a screen.
     pub const TABLET: Dim = Dim::rem(64);
+    /// A screen with no room beside a text.
+    pub const DESK: Dim = Dim::rem(80);
 }

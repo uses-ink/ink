@@ -11,18 +11,13 @@ exit_code: 0
 ----- stdout -----
 Say what a code in a report means and what to do about it
 
-Usage: ink explain [OPTIONS] [CODE]
+Usage: ink explain [CODE]
 
 Arguments:
-  [CODE]
-          A code from a report, like ink.link.missing; without one, all of them are listed
+  [CODE]  A code from a report, like ink.link.missing; without one, all of them are listed
 
 Options:
-      --no-color
-          No colour, as with `NO_COLOR` set
-
-  -h, --help
-          Print help (see a summary with '-h')
+  -h, --help  Print help
 
 Exit codes: 0 done, 1 the folder, 2 the command, 3 this machine, 4 a bug in ink.
 

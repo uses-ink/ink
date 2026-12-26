@@ -49,6 +49,42 @@ fn an_undo_under_open_drafts_stays_in_the_room() {
     }
 }
 
+/// An undo makes the file it replaces shorter and the folder fuller, so a file that is longer now has to be asked for.
+#[test]
+fn a_file_that_grew_is_asked_for_room_again_when_it_is_kept() {
+    let desk = Desk::new();
+    desk.send("a.md", "0").unwrap();
+    desk.send("b.md", "0123456789").unwrap();
+    desk.send("c.md", "012345678").unwrap();
+    let _ = desk.inbox.begin();
+    desk.inbox.remove(&path("b.md")).unwrap();
+    desk.inbox.remove(&path("c.md")).unwrap();
+    desk.send("a.md", "01234").unwrap();
+    let mut longer = desk.inbox.draft(&path("a.md")).unwrap();
+    longer.write(0, b"0123456789").unwrap();
+    assert!(desk.inbox.undo(NonZeroUsize::MIN).unwrap());
+    longer.keep().unwrap_err();
+    assert!(desk.held().1 <= 20, "{:?}", desk.held());
+}
+
+/// Else what was cut off is taken for being sent still, and room is found that is not there.
+#[test]
+fn a_draft_that_is_cut_gives_back_what_was_being_sent() {
+    let desk = Desk::new();
+    desk.send("a.md", "0123456789").unwrap();
+    desk.send("b.md", "01234").unwrap();
+    let _ = desk.inbox.begin();
+    desk.inbox.remove(&path("a.md")).unwrap();
+    desk.inbox.remove(&path("b.md")).unwrap();
+    let mut new = desk.inbox.draft(&path("y.md")).unwrap();
+    new.write(0, b"0123456789").unwrap();
+    let mut cut = desk.inbox.draft(&path("x.md")).unwrap();
+    cut.write(0, b"0123456789").unwrap();
+    cut.resize(0).unwrap();
+    assert!(desk.inbox.undo(NonZeroUsize::MIN).unwrap());
+    new.keep().unwrap_err();
+}
+
 /// A source of choices that gives the same ones each time.
 struct Dice(u64);
 

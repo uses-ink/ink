@@ -81,6 +81,13 @@ pub enum Error {
         /// The folder to make.
         to: Utf8PathBuf,
     },
+    /// A file has a warning and none was to have one.
+    #[error("{warnings} warnings, and --strict takes none")]
+    #[strum(serialize = "cli.strict")]
+    Strict {
+        /// How many.
+        warnings: usize,
+    },
     /// A new site could not be started.
     #[error("no site was started in {path}")]
     #[strum(serialize = "cli.new")]
@@ -136,6 +143,7 @@ impl Coded for Error {
 
     fn help(&self) -> String {
         let help = match self {
+            Self::Strict { .. } => "put them right, or leave --strict out",
             Self::Build => "the report says which file or setting",
             Self::Write => "the previous site is untouched",
             Self::Watch { .. } => "save a file again to rebuild",
@@ -173,7 +181,7 @@ impl Coded for Error {
 
     fn blame(&self) -> Blame {
         match self {
-            Self::Build | Self::Import | Self::New { .. } => Blame::Folder,
+            Self::Build | Self::Import | Self::New { .. } | Self::Strict { .. } => Blame::Folder,
             Self::Code { .. } | Self::Engine { .. } | Self::Inside { .. } | Self::Nowhere { .. } => Blame::Usage,
             Self::Stopped => Blame::Ink,
             _ => Blame::Machine,

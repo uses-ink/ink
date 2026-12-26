@@ -37,6 +37,24 @@ impl<'a, K: Known> Failure<'a, K> {
         self.cause.head.blame()
     }
 
+    /// The code of what went wrong.
+    #[must_use]
+    pub fn code(&self) -> &'static str {
+        self.cause.head.code()
+    }
+
+    /// What went wrong, in a line.
+    #[must_use]
+    pub fn headline(&self) -> String {
+        Self::sentence(self.cause.head, self.cause.why.first())
+    }
+
+    /// What to do about it.
+    #[must_use]
+    pub fn help(&self) -> String {
+        self.cause.head.help()
+    }
+
     /// The text it is about, if it is about one.
     #[must_use]
     pub fn excerpt(&self) -> Option<&Excerpt> {

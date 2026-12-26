@@ -24,7 +24,7 @@ unspliced::css! {
     /* The room above the window is what the little guy sits in. */
     .stage { position: relative; min-width: 0; padding-top: (gap::VAST); }
     .aim { position: absolute; left: 7rem; top: 1.75rem; width: 3.5rem; height: 2.75rem; }
-    .live { position: absolute; z-index: 1; left: 0; top: (gap::THIN); margin: 0; rotate: -5deg; font-size: (text::SMALL); line-height: (leading::TIGHT); font-weight: var(--title-weight); font-variation-settings: "INFM" 100, "BNCE" 60; }
+    .live { position: absolute; z-index: 1; white-space: nowrap; left: 0; top: (gap::THIN); margin: 0; rotate: -5deg; font-size: (text::SMALL); line-height: (leading::TIGHT); font-weight: var(--title-weight); font-variation-settings: "INFM" 100, "BNCE" 60; }
     .live, .bar { user-select: none; }
     @media (scripting: none) { .live, .aim { visibility: hidden; } }
     .name { font: inherit; color: var(--ink); padding: 0; border: 0; border-bottom: (line::RULE) solid var(--sky); border-radius: 0; background: transparent; outline: none; min-width: 1ch; max-width: 12rem; field-sizing: content; }

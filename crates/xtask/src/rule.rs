@@ -7,11 +7,13 @@ mod lean;
 mod length;
 mod linked;
 mod listed;
+mod longhand;
 mod names;
 mod needed;
 mod orphan;
 mod prose;
 mod scale;
+mod sheet;
 #[cfg(test)]
 mod tests;
 mod told;
@@ -66,6 +68,7 @@ pub fn all(repo: &Repo) -> Vec<Breach> {
         .chain(Breach::of::<index::Index>(repo))
         .chain(Breach::of::<listed::Listed>(repo))
         .chain(Breach::of::<linked::Linked>(repo))
+        .chain(Breach::of::<longhand::Longhand>(repo))
         .chain(Breach::of::<needed::Needed>(repo))
         .chain(Breach::of::<told::Told>(repo))
         .chain(Breach::of::<names::Names>(repo))

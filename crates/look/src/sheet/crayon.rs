@@ -65,10 +65,10 @@ unspliced::css! {
     }
 
     html { font-variation-settings: "INFM" 30, "BNCE" 10; }
-    article h1, article h2, .name { font-variation-settings: "INFM" 100, "BNCE" 60; }
-    a { text-decoration: underline solid var(--sky); text-decoration-thickness: (line::RULE); text-underline-offset: 0.2 em; text-decoration-skip-ink: none; }
+    :is(article, .intro) h1, article h2, .name { font-variation-settings: "INFM" 100, "BNCE" 60; }
+    a { text-decoration: underline; text-decoration-color: var(--sky); text-decoration-thickness: (line::RULE); text-underline-offset: 0.2 em; text-decoration-skip-ink: none; }
     a:hover { text-decoration-color: var(--tomato); }
-    article h1::after {
+    :is(article, .intro) h1::after, h1.name::after {
         content: "";
         display: block;
         width: 4.5rem;

@@ -96,9 +96,12 @@ impl Past {
         whole::swap(files, &kept, &self.aside)?;
         // What is kept now was the folder until now, whenever something came to it.
         let now = Timespec { tv_sec: 0, tv_nsec: UTIME_NOW };
-        utimensat(CWD, kept.as_std_path(), &Timestamps { last_access: now, last_modification: now }, AtFlags::empty())
-            .map_err(io::Error::from)
-            .or_raise(|| Error::Write { path: kept })
+        let times = Timestamps { last_access: now, last_modification: now };
+        // They have changed places, which the date only tells of.
+        if let Err(error) = utimensat(CWD, kept.as_std_path(), &times, AtFlags::empty()) {
+            tracing::error!(%error, "a state of the folder has the date of an older one");
+        }
+        Ok(())
     }
 
     /// Waits until a swap is safe on the disk.

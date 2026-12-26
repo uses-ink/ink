@@ -44,6 +44,8 @@ unspliced::css! {
     .framed { border: (line::HAIR) solid currentColor; padding: 0.2 em; }
     .struck-up { background: linear-gradient(to bottom right, transparent calc(50% - 1px), currentColor calc(50% - 0.3px) calc(50% + 0.3px), transparent calc(50% + 1px)); }
     .struck-down { background: linear-gradient(to top right, transparent calc(50% - 1px), currentColor calc(50% - 0.3px) calc(50% + 0.3px), transparent calc(50% + 1px)); }
+    /* A stroke through a term says it is gone, so it goes on paper too, which leaves grounds out. */
+    .struck-up, .struck-down { print-color-adjust: exact; }
     .line-start { border-inline-start: (line::HAIR) solid currentColor; }
     .line-end { border-inline-end: (line::HAIR) solid currentColor; }
     .line-above { border-top: (line::HAIR) solid currentColor; }
@@ -51,6 +53,15 @@ unspliced::css! {
     .line-below { border-bottom: (line::HAIR) solid currentColor; }
     mrow.line-below { padding-bottom: 0.15 em; }
 
-    /* Shadows are not drawn there. */
-    @media (forced-colors: active) { .line { border-inline-start: (line::BAR) solid; } }
+    /* A ground the writer gave a formula is light, as on paper, and so are the words on it dark. */
+    @media screen and (prefers-color-scheme: dark) {
+        [mathbackground] { color: #000000; }
+    }
+
+    /* Shadows are not drawn there, nor the gradient a stroke is made of, unless it keeps its own colours: the
+       reader's, then. */
+    @media (forced-colors: active) {
+        .line { border-inline-start: (line::BAR) solid; }
+        .struck-up, .struck-down { forced-color-adjust: none; color: CanvasText; }
+    }
 }

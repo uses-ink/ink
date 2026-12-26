@@ -89,7 +89,11 @@ impl Talk {
                 match self.join(&door, &key, from).await {
                     Ok((end, None)) => Ok(end),
                     Ok((_, Some(account))) => match block_in_place(|| self.press.sit(&account)) {
-                        Ok(desk) => self.visit(&desk, &account).await,
+                        Ok(desk) => {
+                            let end = self.visit(&desk, &account).await;
+                            self.press.goodbye(&desk);
+                            end
+                        }
                         Err(error) => {
                             tracing::error!(handle = %account.handle, error = %Why::of(&error), "a new folder could not be opened");
                             self.say.sorry().await
@@ -106,7 +110,9 @@ impl Talk {
                     if let Err(why) = block_in_place(|| self.door.seen(&account, self.press.now())) {
                         tracing::warn!(handle = %account.handle, %why, "that a computer was here could not be noted");
                     }
-                    self.answer(&desk, &account, ask).await
+                    let end = self.answer(&desk, &account, ask).await;
+                    self.press.goodbye(&desk);
+                    end
                 }
                 Err(error) if matches!(*error, crate::Error::Closed { .. }) => match ask {
                     // Not all of theirs could be deleted the first time.

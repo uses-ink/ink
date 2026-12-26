@@ -46,6 +46,7 @@ contents: maybe
 ## Part
 -- @check --
 page /long/: texts `.contents > nav > ul > li > a` "One part", "Two", "Three"
+page /long/: has `.contents.outline > nav > ul`
 page /long/: texts `.contents ul ul a` "Of it"
 page /long/: attrs `.contents a` href "#one-part", "#of-it", "#two", "#three"
 page /long/: attr `h2 a.anchor` href "#two"
