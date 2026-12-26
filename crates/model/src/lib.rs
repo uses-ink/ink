@@ -20,6 +20,8 @@ mod handle;
 mod hash;
 mod key;
 mod look;
+mod mail;
+mod me;
 mod media;
 mod near;
 mod path;
@@ -66,12 +68,15 @@ pub use handle::{Handle, HandleError};
 pub use hash::{Hash, HashError, Stamp};
 pub use key::{Key, Value};
 pub use look::Look;
+pub use mail::{Mail, MailError};
+pub use me::{Me, MeError};
 pub use media::Media;
 pub use near::Near;
 pub use path::{Path, PathError, Place};
 pub use press::{Answer, Batch, Order, Want, Wants};
 pub use problem::{
-    Barred, Code, Credential, Flaw, Foreign, Guess, Holder, Maker, Misfit, Over, Problem, Reason, Severity, Unfed,
+    Barred, Code, Credential, Effect, Flaw, Foreign, Guess, Holder, Maker, Misfit, Over, Problem, Reason, Severity,
+    Unfed,
 };
 pub use quoted::Quoted;
 pub use recall::Recall;

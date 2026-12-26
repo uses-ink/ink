@@ -2,7 +2,9 @@ use std::str::FromStr;
 
 use derive_more::Display;
 use unspliced::{AsUrl, UrlBuf};
-use url::{Host, Url};
+use url::Url;
+
+use crate::Mail;
 
 /// Where a stranger writes to whoever runs a server: a mail address or a page, as `mailto:` or `https://`.
 #[derive(Debug, Clone, PartialEq, Eq, Display)]
@@ -34,7 +36,7 @@ impl FromStr for Contact {
         let url = Url::parse(text).map_err(|_| ContactError::Url)?;
         match url.scheme() {
             "https" => {}
-            "mailto" if Self::reaches(url.path()) => {}
+            "mailto" if Mail::reaches(url.path()) => {}
             "mailto" => return Err(ContactError::Nobody),
             _ => return Err(ContactError::Scheme),
         }
@@ -44,14 +46,6 @@ impl FromStr for Contact {
 }
 
 impl Contact {
-    /// Whether a text is one mail address: letters and the signs a name there may have, and a host.
-    fn reaches(mail: &str) -> bool {
-        let sign = |sign: char| sign.is_ascii_alphanumeric() || ".!#$&'*+-/=^_`{|}~%".contains(sign);
-        mail.split_once('@').is_some_and(|(name, host)| {
-            !name.is_empty() && name.chars().all(sign) && matches!(Host::parse(host), Ok(Host::Domain(_)))
-        })
-    }
-
     /// The whole of it, as a link leads there.
     #[must_use]
     pub fn link(&self) -> &str {

@@ -1,13 +1,16 @@
 use std::num::NonZeroUsize;
+use std::sync::Arc;
 
 use jiff::Timestamp;
 use jiff::civil::Date;
 use model::{Artifacts, Emit, Failed, Media, Report, Route, Site};
+use unspliced::Render as _;
 
 use super::Styles;
-use super::page::{Body, Scope};
+use super::flow::Voice;
+use super::page::{Body, Reply, Scope};
 use super::words::Words;
-use super::xml::Xml;
+use super::xml::{Quoted, Xml};
 
 /// The Atom feed of the newest posts, newest first, with their full text.
 #[derive(Debug, Clone, Copy)]
@@ -93,7 +96,10 @@ impl Emit for Feed {
                     }
                     xml.open("content", &[("type", "html")], |xml| {
                         let body = Body::new(&post.doc, site, post.look, Scope::Main).speaking(post.lang.as_ref());
-                        xml.quote(&body.quoted(&post.route))
+                        xml.quote(&body.quoted(&post.route))?;
+                        let (words, voice) = (Words::of(post.lang.as_ref()), Voice::of(post.lang.as_ref()));
+                        let reply = Reply { voice, words, to: settings.mail(), title: &post.title };
+                        xml.quote(&Arc::<str>::from(Quoted::of(&reply.html())).into())
                     })
                 })?;
             }

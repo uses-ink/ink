@@ -37,7 +37,7 @@ pub mod structure {
     pub use super::print::sheet::{BARE, LENGTH, PRINTED};
     pub use super::shape::sheet::{BELOW, CREDIT, END, NAME, TOP};
     pub use super::text::sheet::{
-        ALARM, ANCHOR, CALLOUT, CONTENTS, INITIAL, INTRO, LEAP, META, NOTES, OUTLINE, PAPER, TAGS,
+        ALARM, ANCHOR, CALLOUT, CONTENTS, INITIAL, INTRO, LEAP, META, NOTES, OUTLINE, PAPER, REPLY, TAGS,
     };
 }
 

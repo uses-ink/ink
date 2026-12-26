@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 use std::str::FromStr;
 
 use crate::math::Notation;
-use crate::{Address, Elsewhere, Gate, Key, Look, Path, Signup, Zone};
+use crate::{Address, Elsewhere, Gate, Key, Look, Mail, Me, Path, Signup, Zone};
 
 /// A site's resolved settings. Every field is set: defaults and layers were applied before.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -30,14 +30,33 @@ pub struct Settings {
     pub author: Option<String>,
     /// Where the day of a post begins.
     pub timezone: Zone,
-    /// Other pages of the writer, which may name this site as theirs in turn.
-    pub me: Vec<Elsewhere>,
+    /// Where else the writer is.
+    pub me: Vec<Me>,
     /// What takes in the webmentions of its pages.
     pub mentions: Option<Elsewhere>,
     /// Where readers sign up to get its posts by mail.
     pub newsletter: Option<Signup>,
     /// The server its writer sends it to, which no page shows.
     pub server: Option<Gate>,
+}
+
+impl Settings {
+    /// Where readers reply to: the first mail address in `me`.
+    #[must_use]
+    pub fn mail(&self) -> Option<&Mail> {
+        self.me.iter().find_map(|me| match me {
+            Me::Mail(mail) => Some(mail),
+            Me::Page(_) => None,
+        })
+    }
+
+    /// The writer's pages on other sites.
+    pub fn pages(&self) -> impl Iterator<Item = &Elsewhere> {
+        self.me.iter().filter_map(|me| match me {
+            Me::Page(page) => Some(page),
+            Me::Mail(_) => None,
+        })
+    }
 }
 
 /// A BCP 47 language tag as written: `en`, `fr-CH`.

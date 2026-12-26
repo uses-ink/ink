@@ -28,6 +28,7 @@ use frame::Frame;
 use id::Part;
 pub use id::Scope;
 use list::Page;
+pub use meta::Reply;
 use meta::{Meta, Tagged};
 pub use missing::Missing;
 use near::Near;
@@ -185,6 +186,7 @@ impl Pages {
                 (Contents::of(writing))
                 div.micro::CONTENT id=(Scope::Main.id(Part::Text)) { (Body::new(&writing.doc, site, writing.look, Scope::Main).speaking(writing.lang.as_ref())) }
                 (Tagged { voice, words, tags: &tags })
+                (Reply { voice, words, to: site.settings.mail(), title: &writing.title })
                 @if !draft {
                     data.micro::URL value=(url.as_str()) {}
                     data.micro::AUTHOR value=(author.as_str()) {}

@@ -66,6 +66,7 @@ impl Code {
             Self::CardLetters => "titles with no card",
             Self::CardName => "names with no card",
             Self::NewsletterUnfed => "newsletters with nothing to mail",
+            Self::MeEffect => "entries of me, and what each does",
             Self::CodeBig => "code too long to colour",
             Self::CodeLine => "lines of code pointed at that are not there",
             Self::MathCommand => "commands ink does not have in formulas",
@@ -107,6 +108,7 @@ impl Code {
                 | Self::CardLetters
                 | Self::CardName
                 | Self::NewsletterUnfed
+                | Self::MeEffect
                 | Self::RouteDated
         ) {
             Severity::Note

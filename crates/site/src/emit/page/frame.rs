@@ -81,7 +81,7 @@ impl<'a> Frame<'a> {
         let (home, first) = (Route::home(), self.title.is_none() && site.home.title.is_none());
         let whose = (*self.route == home).then_some(micro::CARD);
         // Other pages of a writer are looked for at the address they give, their home.
-        let me = settings.me.iter().filter(|_| whose.is_some());
+        let me = settings.pages().filter(|_| whose.is_some());
         let me: Vec<_> = me.collect();
         let mentions = settings.mentions.as_ref().filter(|_| public);
         // What is the site's on a page in another language says which it is in, and which way that reads. A site that

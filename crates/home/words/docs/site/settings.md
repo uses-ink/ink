@@ -26,7 +26,7 @@ timezone = "Europe/Berlin"
 | `feed` | a feed at `/feed.xml` once there are posts; `false` for none |
 | `credit` | "made with ink" at the bottom of every page ink hosts; `false` takes it away |
 | `timezone` | where the day of a post begins, `UTC` if you don't say |
-| `me` | a list of your other pages, like `["https://social.example/@wren"]`: mastodon and others then see that they are yours |
+| `me` | where else you are: a mail address (readers see ["reply by mail"](../readers/follow.md#writing-back)) or a page of yours, like `["wren@example.org", "https://social.example/@wren"]`. mastodon and others see that such a page is yours |
 | `newsletter` | a page where people sign up to get your posts by mail, shown as "posts by mail" beside "rss"; [how](../readers/follow.md#by-mail) |
 | `mentions` | the address of a service that takes in webmentions for you, like webmention.io |
 | `server` | where you send this folder, like `example.com`: `ink check` and `ink serve` then end with the command that publishes it. a git remote named `ink` says it too |

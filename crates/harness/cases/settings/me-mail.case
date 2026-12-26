@@ -1,0 +1,32 @@
+A mail address in `me` puts "reply by mail" under every post and page. It is nowhere as text, and names no other page of
+the writer.
+-- _ink.toml --
+me = ["mailto:wren@example.org", "wren@bikes.example"]
+-- about.md --
+Me.
+-- 2026-12-18-gears.md --
+---
+tags: [bikes]
+---
+# Gears
+Teeth.
+-- plan.md --
+---
+draft: true
+---
+# Plan
+Soon.
+-- @host --
+secret = 7
+-- @check --
+file _ink.toml: codes ink.me.effect, ink.me.effect
+page /gears/: has `.reply a[href^="mailto:%77%72%65%6E%40"]`
+page /gears/: text `.reply` "reply by mail"
+page /gears/: lacks `link[rel=me]`
+page /about/: has `.reply a`
+page /: lacks `.reply`
+page /: lacks `link[rel=me]`
+page /tags/: lacks `.reply`
+page /404.html: lacks `.reply`
+page /drafts/3242dfe0ecac43d01b5a59ff24e20bdd/: has `.reply a`
+page /gears/: lacks `a[href*="wren@"]`

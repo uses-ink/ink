@@ -2,7 +2,7 @@
 
 use unspliced::css::Dim;
 
-use crate::scale::{gap, leading, line, text, until};
+use crate::scale::{gap, icon, leading, line, text, until};
 
 /// How wide what stands beside a text is.
 pub const ASIDE: Dim = Dim::rem(13);
@@ -23,7 +23,11 @@ unspliced::css! {
     .meta { margin: calc(-1 * (gap::EVEN)) 0 (gap::WIDE); font-family: var(--font-ui); font-size: (text::SMALL); color: var(--muted); }
     /* As much to press as a line of the text around. */
     .tags a { padding-block: (gap::HAIR); }
-    article .tags { margin: (gap::DEEP) 0 0; font-family: var(--font-ui); font-size: (text::SMALL); color: var(--muted); }
+    article :is(.tags, .reply) { margin: (gap::DEEP) 0 0; font-family: var(--font-ui); font-size: (text::SMALL); color: var(--muted); }
+    article .tags + .reply { margin-top: (gap::HAIR); }
+    @media (max-width: (until::PHONE)) {
+        .reply a { display: inline-flex; align-items: center; min-height: (icon::TOUCH); }
+    }
     article h2 { margin: (gap::DEEP) 0 (gap::THIN); font-size: (text::LARGE); line-height: (leading::TIGHT); font-weight: var(--title-weight); }
     article :is(h3, h4, h5, h6) { margin: (gap::WIDE) 0 (gap::HAIR); font-size: (text::BODY); line-height: (leading::CLOSE); font-weight: var(--title-weight); }
     article :is(h5, h6) { color: var(--muted); }

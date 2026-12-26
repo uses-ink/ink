@@ -4,7 +4,7 @@ use unspliced::{AsUrl, UrlBuf};
 use url::Url;
 
 /// A page on another site, by its whole address: `https://social.example/@wren`.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Elsewhere(UrlBuf);
 
 /// A text that is no whole web address.

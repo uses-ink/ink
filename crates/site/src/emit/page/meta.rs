@@ -1,5 +1,5 @@
 use look::structure;
-use model::Tag;
+use model::{Mail, Tag};
 use unspliced::{Halt, Out, Renderable, html};
 
 use super::micro;
@@ -63,6 +63,26 @@ impl<'a> Renderable for Tagged<'a> {
                         }
                     }
                 }
+            }
+        }
+        .render_to(out)
+    }
+}
+
+/// What leads a reader to write to the writer about what they read.
+pub struct Reply<'a> {
+    pub voice: Voice<'a>,
+    pub words: &'static Words,
+    pub to: Option<&'a Mail>,
+    pub title: &'a str,
+}
+
+impl Renderable for Reply<'_> {
+    fn render_to(&self, out: &mut Out<'_>) -> Result<(), Halt> {
+        let Self { voice, words, to, title } = *self;
+        html! {
+            @if let Some(href) = to.and_then(|mail| mail.reply(title)) {
+                p.structure::REPLY { a href=(&href) { (voice.ink(words, words.reply)) } }
             }
         }
         .render_to(out)

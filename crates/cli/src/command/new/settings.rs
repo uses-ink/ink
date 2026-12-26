@@ -28,9 +28,10 @@ impl Commented {
             Key::Feed => ("a feed of your posts at /feed.xml", "feed = true"),
             Key::Credit => ("\"made with ink\" under every page of a site ink hosts", "credit = true"),
             Key::Timezone => ("where the day of a post begins", r#"timezone = "Europe/Berlin""#),
-            Key::Me => {
-                ("other pages of yours, which may then name this site", r#"me = ["https://social.example/@wren"]"#)
-            }
+            Key::Me => (
+                "where else you are: a page of yours, or a mail address readers reply to",
+                r#"me = ["https://social.example/@wren"]"#,
+            ),
             Key::Mentions => ("what takes in webmentions for you", r#"mentions = "https://webmention.example/wren""#),
             Key::Newsletter => {
                 ("where readers sign up to get posts by mail", r#"newsletter = "https://example.com/join""#)

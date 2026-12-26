@@ -1,0 +1,8 @@
+-- bad/_ink.toml --
+me = ["wren@example.org", "wren@bikes.example"]
+-- bad/2026-12-18-gears.md --
+Teeth.
+-- good/_ink.toml --
+me = ["https://bikes.example/wren"]
+-- good/2026-12-18-gears.md --
+Teeth.

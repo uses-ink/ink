@@ -49,6 +49,7 @@ pub const WORDS: Words = Words {
     moved: "Umgezogen",
     moved_to: "Diese Seite ist jetzt unter ",
     by_mail: "Beiträge per Mail",
+    reply: "per Mail antworten",
     feed: "Dies ist ein Feed. Gib seine Adresse in einen Feedreader ein, um von neuen Beiträgen zu erfahren, oder in einen Dienst, der Feeds als Mail verschickt.",
     table: "Tabelle",
     code: "Code",

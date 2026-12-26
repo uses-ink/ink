@@ -11,6 +11,7 @@ pub const WORDS: Words = Words {
     years: "Anos",
     sections: "Seções",
     by_mail: "publicações por e-mail",
+    reply: "responder por e-mail",
     feed: "Isto é um feed. Coloque o endereço num leitor de feeds para saber das novas publicações, ou num serviço que envie feeds por e-mail.",
     ..portuguese::WORDS
 };

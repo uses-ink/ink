@@ -5,6 +5,7 @@
 use std::num::NonZeroU32;
 
 use ink_harness::Case;
+use percent_encoding::percent_decode_str;
 
 #[test]
 fn a_feed_has_the_newest_posts_only() {
@@ -68,4 +69,21 @@ fn a_site_with_no_room_for_the_jpeg_is_published_with_the_picture_as_it_was_sent
     built.lacks("/canal.png-16w.jpg");
     let content = built.feed().remove(0).content;
     assert!(content.contains(r#"<img src="https://wren.uses.ink/canal.png""#), "{content}");
+}
+
+#[test]
+fn a_mail_address_in_me_ends_each_entry_and_the_subject_is_the_title_whole() {
+    let title = "Salt & why? 塩の話 🚲";
+    let case = Case::new("a reply").file("_ink.toml", "me = [\"wren@example.org\"]\n");
+    let built = case.file("2026-10-01-salt.md", &format!("# {title}\n\nSalt.\n")).build();
+    let content = built.feed().remove(0).content;
+    let link = content.split(r#"<a href="mailto:"#).nth(1).unwrap();
+    let (link, words) = link.split_once("\">").unwrap();
+    assert!(words.starts_with("reply by mail</a></p>"), "{words}");
+    let (to, subject) = link.split_once("?subject=").unwrap();
+    let decoded = |part: &str| percent_decode_str(part).decode_utf8().unwrap().into_owned();
+    assert_eq!(decoded(to), "wren@example.org");
+    assert_eq!(decoded(subject), format!("re: {title}"));
+    let page = String::from_utf8_lossy(&built.served("/salt/").bytes).into_owned();
+    assert!(page.contains(link) && !page.contains("wren@example.org") && !content.contains("wren@example.org"));
 }

@@ -1,6 +1,6 @@
 use std::fmt;
 
-use super::{Guess, Over, Problem};
+use super::{Guess, Problem};
 use crate::Key;
 
 /// What is wrong, in one sentence that needs no other.
@@ -8,7 +8,8 @@ impl fmt::Display for Problem {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::NewsletterUnfed(why) => why.fmt(f),
-            Self::FileBig(Over { size, limit }) => write!(f, "{size} is more than the {limit} one file may hold"),
+            Self::MeEffect(effect) => effect.fmt(f),
+            Self::FileBig(over) => over.of_file(f),
             Self::FileLink => f.write_str("symbolic links are not followed"),
             Self::Token(token) if token.summed => {
                 write!(f, "this is {}: its checksum is right, and whoever reads this has it", token.maker)
@@ -31,9 +32,7 @@ impl fmt::Display for Problem {
             Self::FrontUnused { key } | Self::SettingsIdle { key } => write!(f, "{key} does nothing in this file"),
             Self::FrontSyntax(_) => f.write_str("front matter does not parse, so the file is left out"),
             Self::FrontOpen(fence) => Self::open(fence.as_deref(), f),
-            Self::FrontBig(Over { size, limit }) => {
-                write!(f, "{size} of settings is more than the {limit} one file may hold")
-            }
+            Self::FrontBig(over) => over.of_settings(f),
             Self::FrontUnknown(Guess { written: key, .. }) | Self::SettingsUnknown(Guess { written: key, .. }) => {
                 write!(f, "{key} means nothing to ink")
             }

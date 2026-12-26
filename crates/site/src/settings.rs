@@ -5,7 +5,10 @@ use crate::host::Host;
 use crate::markdown::Spot;
 use crate::table::{Fault, Table, Toml, Typed, Words};
 use model::math::Notation;
-use model::{Diagnostic, Elsewhere, Gate, Key, Lang, Look, Origin, Origins, Path, Problem, Settings, Signup, Zone};
+use model::{
+    Diagnostic, Effect, Elsewhere, Gate, Key, Lang, Look, Mail, Me, Origin, Origins, Path, Problem, Settings, Signup,
+    Zone,
+};
 
 const WORDS: Words = Words {
     misfit: Problem::SettingsValue,
@@ -25,7 +28,7 @@ pub struct File {
     credit: Option<bool>,
     feed: Option<bool>,
     timezone: Option<Zone>,
-    me: Vec<Elsewhere>,
+    me: Vec<Me>,
     mentions: Option<Elsewhere>,
     newsletter: Option<Typed<Signup>>,
     server: Option<Gate>,
@@ -72,7 +75,9 @@ impl File {
     pub fn parse(text: &str) -> Result<Self, Fault> {
         let mut table = Table::<Toml>::read(text, 1, Key::SITE, &WORDS)?;
         let (feed, credit) = (table.flag(Key::Feed), table.flag(Key::Credit));
-        Ok(Self {
+        let me = table.list(Key::Me);
+        let told = Self::told(&me);
+        let mut file = Self {
             title: table.value(Key::Title).map(|title| title.value),
             description: table.value(Key::Description).map(|description| description.value),
             look: table.value(Key::Look).map(|look| look.value),
@@ -82,12 +87,29 @@ impl File {
             feed: table.noted(feed).map(|feed| feed.value),
             credit: table.noted(credit).map(|credit| credit.value),
             timezone: table.value(Key::Timezone).map(|zone| zone.value),
-            me: table.list(Key::Me).into_iter().map(|page| page.value).collect(),
+            me: me.into_iter().map(|entry| entry.value).collect(),
             mentions: table.value(Key::Mentions).map(|taker| taker.value),
             newsletter: table.value(Key::Newsletter),
             server: table.value(Key::Server).map(|server| server.value),
             notes: table.finish(),
-        })
+        };
+        file.notes.extend(told);
+        Ok(file)
+    }
+
+    /// What the entries of `me` that are no pages do, told where each is typed.
+    fn told(me: &[Typed<Me>]) -> Vec<Diagnostic> {
+        let mut replies = None;
+        let mut told = Vec::new();
+        for Typed { value, spot } in me {
+            let Me::Mail(mail) = value else { continue };
+            told.push(spot.note(match replies {
+                None => Problem::MeEffect(Effect::Reply(mail.clone())),
+                Some(first) => Problem::MeEffect(Effect::Nothing(Me::Mail(Mail::clone(first)))),
+            }));
+            replies = replies.or(Some(mail));
+        }
+        told
     }
 }
 

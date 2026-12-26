@@ -4,7 +4,7 @@ mod fact;
 mod text;
 use crate::{Key, Level, Off, Path, Route, Size, Special};
 pub use code::Severity;
-pub use fact::{Barred, Credential, Flaw, Foreign, Guess, Holder, Maker, Misfit, Over, Reason, Unfed};
+pub use fact::{Barred, Credential, Effect, Flaw, Foreign, Guess, Holder, Maker, Misfit, Over, Reason, Unfed};
 use jiff::civil::Date;
 use strum::{Display, EnumDiscriminants, EnumMessage, EnumString, VariantArray};
 
@@ -279,6 +279,9 @@ pub enum Problem {
     /// A `newsletter` on a site with no feed for it to read.
     #[strum_discriminants(strum(serialize = "ink.newsletter.unfed"))]
     NewsletterUnfed(Unfed),
+    /// What an entry of `me` does, or that it does nothing.
+    #[strum_discriminants(strum(serialize = "ink.me.effect"))]
+    MeEffect(Effect),
     /// A file where a long list would go on, so the list stays on one page.
     #[strum_discriminants(strum(serialize = "ink.list.taken"))]
     ListTaken(Route),

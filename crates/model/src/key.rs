@@ -3,7 +3,7 @@ use std::str::FromStr;
 use strum::VariantArray;
 
 use crate::math::Notation;
-use crate::{Either, Elsewhere, Gate, Lang, Look, Signup, Zone};
+use crate::{Either, Elsewhere, Gate, Lang, Look, Me, Signup, Zone};
 
 /// Every key a writer may set, in front matter or in `_ink.toml`.
 #[derive(
@@ -137,9 +137,16 @@ impl Value for Elsewhere {
     }
 }
 
+impl Value for Me {
+    fn wanted() -> String {
+        "a mail address, or a whole address like https://example.com/wren".to_owned()
+    }
+}
+
 impl Value for Signup {
     fn wanted() -> String {
-        "the whole address of a page where readers sign up, like https://example.com/join".to_owned()
+        "the whole address of a page where readers sign up, like https://example.com/join (a mail address goes in me)"
+            .to_owned()
     }
 }
 

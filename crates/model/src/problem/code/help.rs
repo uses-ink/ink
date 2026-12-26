@@ -13,6 +13,7 @@ impl Code {
             Self::NewsletterUnfed => {
                 "write a post, a file named yyyy-mm-dd-title.md, or take out feed = false unless you paste posts in by hand"
             }
+            Self::MeEffect => "change or take out that entry of me if this is not what you want",
             Self::FileBig => "make it smaller or leave it out",
             Self::FileLink => "send the file itself",
             Self::Token => "revoke it where it was made; in an example, write EXAMPLE or xxxx in it",
@@ -51,13 +52,8 @@ impl Code {
             Self::FrontOpen => "put a line of only --- above the first key and one below the last; for toml, +++",
             Self::FrontUnknown => return format!("front matter takes {}", Every(Key::WRITING)).into(),
             Self::SettingsUnknown => {
-                return format!(
-                    "{} takes {}; in a section only {}",
-                    Special::Settings,
-                    Every(Key::SITE),
-                    Every(Key::SECTION)
-                )
-                .into();
+                let (file, site, section) = (Special::Settings, Every(Key::SITE), Every(Key::SECTION));
+                return format!("{file} takes {site}; in a section only {section}").into();
             }
             Self::FrontValue | Self::SettingsValue => "write one of the values it takes, or leave the key out",
             Self::SettingsUnused => "move it beside the writing it is for, or remove it",

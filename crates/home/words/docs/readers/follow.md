@@ -31,11 +31,17 @@ every post, in all your languages. for a series, a weekly digest is kinder than 
 
 ## writing back
 
-put your mail address under every page, in `{{ footer }}`:
+put a mail address in `{{ settings }}`:
 
-```markdown
-[reply by mail](mailto:you@example.org)
+```toml
+me = ["wren@example.org"]
 ```
+
+every post and page then ends with "reply by mail", and so does each post in your feed. it starts a mail to you with
+"re:" and the title as its subject.
+
+whoever replies learns the address, so use one made for this. ink writes it in codes, so it stands nowhere as text, which
+keeps off some of the robots that collect addresses, and not all.
 
 ## finding a post
 
