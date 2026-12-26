@@ -53,13 +53,13 @@ fn a_leave_that_was_cut_off_is_finished_by_the_next_start() {
     assert!(!place.at("ink/scratch/writers/wren").exists() && !place.at("ink/scratch/builds/wren").exists());
 }
 
-/// A server that cannot swap two folders, with `then` at the second rename of each thread: of an undo's three, the one
+/// A server that cannot swap two folders, with `then` at the third rename of each thread: of the five of an undo, the one
 /// before which there is no folder of wren's at its place.
 fn without_swaps(place: &Place, then: &str) -> Running {
     let mut strace = Command::new("strace");
     strace.args(["-f", "-qq", "--kill-on-exit", "-o", "/dev/null"]);
     strace.args(["-e", "trace=?rename,?renameat,?renameat2", "-e", "inject=?renameat2:error=EINVAL"]);
-    strace.arg("-e").arg(format!("inject=?rename,?renameat:{then}:when=2"));
+    strace.arg("-e").arg(format!("inject=?rename,?renameat:{then}:when=3"));
     Running::of(like(strace, &server(&place.0, &Running::WORDS)))
 }
 

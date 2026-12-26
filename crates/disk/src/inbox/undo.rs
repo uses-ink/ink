@@ -62,7 +62,11 @@ impl Inbox {
         // All that can fail comes before the swap, but to wait for the disk.
         let old = self.count()?;
         let files = if further {
-            self.past.copy(&places.files, &Dir::open_ambient_dir(back, ambient_authority()).or_raise(failed)?)?
+            // Held open: it may be moved when those that are the folder as it is go. With one of them there a stop could not
+            // tell whether what is to be gone back to, or the folder until now, is the copy of another.
+            let back = Dir::open_ambient_dir(back, ambient_authority()).or_raise(failed)?;
+            self.past.tidy(&places.files).or_raise(failed)?;
+            self.past.copy(&places.files, &back)?
         } else {
             self.past.open().or_raise(failed)?
         };
@@ -70,14 +74,10 @@ impl Inbox {
         self.largest.fetch_max(largest, Ordering::Relaxed);
         let folders = Names::within(&files).or_raise(failed)?;
         self.raise().or_raise(failed)?;
-        if further {
-            self.past.end().or_raise(failed)?;
-        }
-        if let Err(error) = self.past.swap(&places.files) {
-            // The copy is no change anyone made: without it, what is kept is what was.
-            if further {
-                self.past.forget(&places.files).or_raise(failed)?;
-            }
+        let turned = if further { self.past.ready() } else { self.past.take() };
+        if let Err(error) = turned.or_raise(failed).and_then(|()| self.past.swap(&places.files)) {
+            // The folder is as it was, or as it is to be, and the history is right for either.
+            self.past.mend(&places.files).or_raise(failed)?;
             return Err(error.raise(failed()));
         }
         // What is still being sent is counted too, and stays.
@@ -85,8 +85,9 @@ impl Inbox {
         held.bytes = held.bytes.saturating_sub(old.bytes) + new.bytes;
         *self.files.write().unwrap_or_else(PoisonError::into_inner) = files;
         self.names.renew(folders);
-        // The folder is the other one by now, so this is no failure of the undo: it is built like any.
-        if let Err(error) = self.past.settle(&places.files) {
+        // The folder is the other one by now, so this is no failure of the undo: it is built like any, and the next change
+        // ends what is left to do.
+        if let Err(error) = self.past.over(&places.files) {
             tracing::error!(%error, "an undo may not outlast a power cut");
         }
         // What it went back to is still among the states before, from where it was copied.

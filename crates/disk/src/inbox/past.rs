@@ -1,3 +1,4 @@
+mod back;
 #[cfg(test)]
 mod tests;
 
@@ -10,7 +11,6 @@ use camino::{Utf8Path, Utf8PathBuf};
 use cap_std::ambient_authority;
 use cap_std::fs::Dir;
 use exn::ResultExt;
-use rustix::fs::{AtFlags, CWD, Timespec, Timestamps, UTIME_NOW, utimensat};
 
 use super::older::Older;
 use crate::error::Error;
@@ -46,20 +46,11 @@ impl Past {
         self.at.join("next")
     }
 
-    /// Ends what stopped halfway: a folder set aside goes to the place that is empty. When none is, no stop left it there, and
-    /// nothing says that it is the older one: it stays where it is, for the host to look at.
+    /// Ends what stopped halfway, so that the files are in their place and each state before is in the history or was never there.
     pub fn mend(&self, files: &Utf8Path) -> io::Result<()> {
         std::fs::create_dir_all(&self.at)?;
         self.older.mend()?;
-        let aside = &self.aside;
-        if aside.try_exists()? {
-            let empty = [files.to_owned(), self.kept()].into_iter().find(|place| !place.exists());
-            if let Some(place) = empty {
-                std::fs::rename(aside, place)?;
-            } else {
-                tracing::error!(%aside, "this is left: the files and those of before are both in their places");
-            }
-        }
+        self.turn(files)?;
         // One was moved to the older ones, and nothing took its place yet.
         if !self.kept().try_exists()?
             && let Some(last) = self.older.all()?.first()
@@ -88,26 +79,6 @@ impl Past {
     /// It, held open: it is the same folder wherever it is moved to.
     pub fn open(&self) -> io::Result<Dir> {
         Dir::open_ambient_dir(self.kept(), ambient_authority())
-    }
-
-    /// Puts it at `files`, and what was there in its place.
-    pub fn swap(&self, files: &Utf8Path) -> exn::Result<(), Error> {
-        let kept = self.kept();
-        whole::swap(files, &kept, &self.aside)?;
-        // What is kept now was the folder until now, whenever something came to it.
-        let now = Timespec { tv_sec: 0, tv_nsec: UTIME_NOW };
-        let times = Timestamps { last_access: now, last_modification: now };
-        // They have changed places, which the date only tells of.
-        if let Err(error) = utimensat(CWD, kept.as_std_path(), &times, AtFlags::empty()) {
-            tracing::error!(%error, "a state of the folder has the date of an older one");
-        }
-        Ok(())
-    }
-
-    /// Waits until a swap is safe on the disk.
-    pub fn settle(&self, files: &Utf8Path) -> io::Result<()> {
-        whole::settle(files)?;
-        whole::settle(&self.kept())
     }
 
     /// Keeps the files in `from` as the last ones. Those kept so far are older ones then.
@@ -145,12 +116,6 @@ impl Past {
         Ok(whole)
     }
 
-    /// Takes back that the last ones were kept.
-    pub fn forget(&self, files: &Utf8Path) -> io::Result<()> {
-        Self::gone(&self.kept())?;
-        self.mend(files)
-    }
-
     /// An empty folder for another, which takes its place once it is whole.
     fn begin(&self, files: &Utf8Path) -> io::Result<Dir> {
         self.mend(files)?;
@@ -162,12 +127,17 @@ impl Past {
     /// The one begun is whole: it is the last one now, and safe on the disk. What comes after it may be there sooner than what
     /// it replaced, on a file system that does not keep the order: after a power cut what was would be nowhere.
     pub fn end(&self) -> io::Result<()> {
+        self.top(&self.next())
+    }
+
+    /// Puts a folder on top of the history.
+    fn top(&self, folder: &Utf8Path) -> io::Result<()> {
         let kept = self.kept();
         if kept.try_exists()? {
             whole::settle(&self.older.add(&kept)?)?;
             self.grown.store(true, Ordering::Relaxed);
         }
-        std::fs::rename(self.next(), &kept)?;
+        std::fs::rename(folder, &kept)?;
         whole::settle(&kept)
     }
 

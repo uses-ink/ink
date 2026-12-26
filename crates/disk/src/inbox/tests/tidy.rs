@@ -31,6 +31,21 @@ fn an_undo_of_several_changes_leaves_no_second_copy_in_the_history() {
     assert_eq!(says(&desk), ["", "one", "three", "two"], "each is there once, and none is lost");
 }
 
+/// With another there, a stop after the folders changed places would leave two that are copies, and nothing to say of which.
+#[test]
+fn an_undo_of_several_changes_first_forgets_the_states_that_are_the_folder_as_it_is() {
+    let desk = Desk::new();
+    desk.send("a.md", "one").unwrap();
+    built(&desk);
+    for (from, to) in [("a.md", "b.md"), ("b.md", "a.md")] {
+        desk.inbox.rename(&path(from), &path(to), false).unwrap();
+        built(&desk);
+    }
+    assert_eq!(says(&desk), ["one", "", "one", ""]);
+    assert!(desk.inbox.undo(NonZeroUsize::new(3).unwrap()).unwrap());
+    assert_eq!(says(&desk), ["", "one", ""], "the last of these has it at `b.md`");
+}
+
 #[test]
 fn changes_that_took_each_other_back_are_not_said_to_be_undone() {
     let desk = Desk::new();
