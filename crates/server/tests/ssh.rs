@@ -85,6 +85,8 @@ mod push;
 mod quotes;
 #[path = "ssh/razed.rs"]
 mod razed;
+#[path = "ssh/ready.rs"]
+mod ready;
 #[path = "ssh/removed.rs"]
 mod removed;
 #[path = "ssh/rest.rs"]

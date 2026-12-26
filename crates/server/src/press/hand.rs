@@ -12,6 +12,7 @@ use tokio::io::{AsyncBufReadExt as _, AsyncReadExt as _, AsyncWriteExt as _, Buf
 use tokio::process::{Child, ChildStdin, ChildStdout};
 use tokio::task::JoinHandle;
 use tokio::time::timeout;
+use tokio_util::sync::CancellationToken;
 
 pub use done::Done;
 
@@ -27,6 +28,8 @@ pub struct Hand {
     from: BufReader<ChildStdout>,
     /// All it says beside its answers, which is why it ended when it did so by itself.
     said: JoinHandle<std::io::Result<String>>,
+    /// Cancelled once it says nothing more, as when it ended: it is of no more use then.
+    pub over: CancellationToken,
     program: Utf8PathBuf,
     /// The most time it may take for one answer.
     time: Duration,
@@ -73,7 +76,10 @@ impl Hand {
         let from = BufReader::new(child.stdout.take().ok_or_raise(failed)?);
         let mut stderr = child.stderr.take().ok_or_raise(failed)?;
         let first = worker.report;
+        let over = CancellationToken::new();
+        let ends = over.clone().drop_guard();
         let said = tokio::spawn(async move {
+            let _ends = ends;
             let mut said = Vec::new();
             (&mut stderr).take(first).read_to_end(&mut said).await?;
             // Read to its end, or it would wait forever to be heard.
@@ -88,6 +94,7 @@ impl Hand {
             to,
             from,
             said,
+            over,
             program: worker.program.clone(),
             time: worker.time,
             most,

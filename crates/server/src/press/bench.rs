@@ -177,6 +177,7 @@ impl Bench {
                 self.ledger.resize(&mut seat.lease, bytes);
             }
         }
+        let over = seat.hand.over.clone();
         let refused = {
             let mut seats = self.seats();
             if seats.wanted > 0 || !self.lasts() {
@@ -192,15 +193,21 @@ impl Bench {
         }
         let bench = Arc::clone(self);
         tokio::spawn(async move {
-            tokio::time::sleep(bench.ready).await;
+            tokio::select! { () = tokio::time::sleep(bench.ready) => {} () = over.cancelled() => {} }
             while let Some(seat) = bench.stale() {
+                if seat.hand.over.is_cancelled() {
+                    tracing::warn!(handle = %seat.desk.handle, "a build that was ready ended by itself");
+                }
                 seat.clear().await;
             }
         });
     }
 
-    /// One that was ready for as long as it may.
+    /// One that was ready for as long as it may, or that ended.
     fn stale(&self) -> Option<Seat> {
-        self.seats().ready.pop_front_if(|seat| seat.since.elapsed() >= self.ready)
+        let mut seats = self.seats();
+        let stale = |seat: &Seat| seat.since.elapsed() >= self.ready || seat.hand.over.is_cancelled();
+        let at = seats.ready.iter().position(stale)?;
+        seats.ready.remove(at)
     }
 }
