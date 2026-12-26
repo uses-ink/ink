@@ -145,7 +145,7 @@ impl Talk {
             Ask::Visit => self.visit(desk, account).await,
             Ask::Status => self.status(desk).await,
             Ask::Stats(numbers) => self.stats(desk, &numbers).await,
-            Ask::Help => self.help().await,
+            Ask::Help(word) => self.help(word).await,
             Ask::List { place, long } => self.list(desk, &place, long).await,
             Ask::Read(path) => self.read(desk, &path).await,
             Ask::Remove(path) => self.remove(desk, &path).await,

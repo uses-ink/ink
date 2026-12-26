@@ -28,8 +28,8 @@ pub enum Ask {
     Status,
     /// `ssh uses.ink stats hi.md 90d`: how often its pages are read.
     Stats(Numbers),
-    /// `ssh uses.ink help`: what can be asked.
-    Help,
+    /// `ssh uses.ink help`: what can be asked; with a word, or as `mv --help`, what that one takes.
+    Help(Option<Verb>),
     /// `ssh uses.ink ls notes`: what is in the folder, or in one inside it.
     List {
         /// Where.

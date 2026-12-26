@@ -12,7 +12,7 @@ pub enum Want {
 }
 
 /// What changes it.
-#[derive(Debug, Clone, Copy, strum::Display, strum::EnumString)]
+#[derive(Debug, Clone, Copy, strum::Display, strum::EnumString, strum::IntoStaticStr)]
 #[strum(serialize_all = "lowercase")]
 pub enum Change {
     Add,

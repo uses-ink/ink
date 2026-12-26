@@ -49,10 +49,11 @@ impl Verb {
     pub fn ask(self, rest: &str) -> Ask {
         // `-h` is a habit of `ls` and its like, where it means another thing.
         if rest == "--help" || (rest == "-h" && !matches!(self, Self::List | Self::Remove | Self::Move)) {
-            return Ask::Help;
+            return Ask::Help(Some(self).filter(|verb| *verb != Self::Help));
         }
         let asked = match self {
-            Self::Help => return Ask::Help,
+            // A word that is none is answered with all of them.
+            Self::Help => return Ask::Help(rest.parse().ok().filter(|verb| *verb != Self::Help)),
             Self::Status => self.alone(rest, Ask::Status),
             Self::Stats => Numbers::read(rest).map(Ask::Stats),
             Self::Undo if rest.is_empty() => Ok(Ask::Undo(NonZeroUsize::MIN)),

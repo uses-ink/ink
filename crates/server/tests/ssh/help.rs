@@ -68,6 +68,16 @@ fn help_shows_every_command_and_where_the_docs_are() {
 }
 
 #[test]
+fn help_with_a_word_says_what_that_one_takes_and_no_more() {
+    let town = Town::new();
+    let said = town.ssh("wren", &["help", "rename"], b"");
+    assert!(said.ok() && said.out.contains("mv a.md b.md") && said.out.contains("mv a.md notes/"), "{}", said.out);
+    assert!(!said.out.contains("status") && !said.out.contains("rsync"), "{}", said.out);
+    assert_eq!(town.ssh("wren", &["mv", "--help"], b"").out, said.out);
+    assert!(town.ssh("wren", &["help", "me"], b"").out.contains("status"));
+}
+
+#[test]
 fn a_word_mistyped_is_told_what_was_meant() {
     let town = Town::new();
     let done = town.ssh("wren", &["lst"], b"");

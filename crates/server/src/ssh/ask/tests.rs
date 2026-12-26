@@ -15,9 +15,11 @@ fn a_command_is_a_file_to_write_or_a_thing_not_done() {
     assert_eq!(Ask::read(b"/rm x.md"), pipe("rm x.md"));
     assert_eq!(Ask::read(b"/LICENSE"), pipe("LICENSE"));
     assert_eq!(Ask::read(b"status"), Ask::Status);
-    assert_eq!(Ask::read(b"help"), Ask::Help);
+    assert_eq!(Ask::read(b"help"), Ask::Help(None));
+    assert_eq!(Ask::read(b"help delete"), Ask::Help(Some(Verb::Remove)));
     for asked in ["ls --help", "rm --help", "cat -h", "keys --help", "leave -h", "undo --help", "mv --help"] {
-        assert_eq!(Ask::read(asked.as_bytes()), Ask::Help, "{asked}");
+        let word = asked.split(' ').next().unwrap().parse().ok();
+        assert_eq!(Ask::read(asked.as_bytes()), Ask::Help(word), "{asked}");
     }
     assert_eq!(Ask::read(b"ls -h"), Ask::List { place: Place::Root, long: false });
     for word in ["settings", "look", "theme", "config"] {
@@ -120,8 +122,8 @@ fn a_file_or_folder_is_moved_or_deleted_as_people_type_it() {
 #[test]
 fn a_word_people_try_first_is_the_one_they_mean() {
     for (typed, ask) in [
-        ("--help", Ask::Help),
-        ("help me", Ask::Help),
+        ("--help", Ask::Help(None)),
+        ("help me", Ask::Help(None)),
         ("dir", Ask::read(b"ls")),
         ("revert", Ask::Undo(NonZeroUsize::MIN)),
         ("undo 3", Ask::Undo(NonZeroUsize::new(3).unwrap())),

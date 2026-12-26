@@ -45,7 +45,7 @@ pub fn command(line: &[u8]) -> Command {
         | Ask::Status
         | Ask::Stats(_)
         | Ask::Settings
-        | Ask::Help
+        | Ask::Help(_)
         | Ask::Undo(_)
         | Ask::History
         | Ask::Invites
