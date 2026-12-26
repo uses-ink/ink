@@ -51,6 +51,45 @@ fn a_stranger_finds_nothing_that_is_not_public() {
 }
 
 #[test]
+fn the_address_a_reply_goes_to_is_drawn_and_not_found() {
+    let case = Case::new("search beside a mail address").file("_ink.toml", "me = [\"wren@post.example\"]\n");
+    let built = case.file("2026-01-01-a.md", "# A\n\nopenword\n").build();
+    let page = String::from_utf8(built.served("/a/").bytes.to_vec()).unwrap();
+    assert!(page.contains("mailto:") && page.contains("reply by mail"), "{page}");
+    let findable = built.built().artifacts.findable.as_ref().unwrap();
+    assert_eq!(hits(findable, "openword"), ["/a/"]);
+    for typed in ["wren", "post", "example", "wren@post.example", "mailto", "reply", "mail"] {
+        assert_eq!(hits(findable, typed), [""; 0], "{typed}");
+    }
+}
+
+#[test]
+fn the_words_of_the_home_page_and_of_a_section_are_found_with_its_name_and_address() {
+    let case = Case::new("search of the pages that list others").file("_ink.toml", "title = \"wren\"\n");
+    let case = case.file("_readme.md", "I mend tandems.\n").file("2026-01-01-a.md", "# A\n");
+    let case = case.file("notes/_readme.md", "# Shop notes\n\nWhat the *vise* holds.\n").file("notes/b.md", "# B\n");
+    let case = case.file("rides.md", "# Rides\n\nAll by night.\n").file("rides/2026-01-02-c.md", "# C\n");
+    let built = case.file("bare/2026-01-03-d.md", "# D\n").build();
+    let findable = built.built().artifacts.findable.as_ref().unwrap();
+    for (typed, title, address) in [
+        ("tandems", "wren", "/#:~:text=I%20mend%20tandems%2E"),
+        ("vise", "Shop notes", "/notes/#:~:text=What%20the%20vise%20holds%2E"),
+        ("shop", "Shop notes", "/notes/"),
+        ("night", "Rides", "/rides/#:~:text=All%20by%20night%2E"),
+        ("bare", "bare", "/bare/"),
+    ] {
+        let Ok(page) = Search::of(&findable.masthead).answer(&Query::of(typed), findable, |_| true);
+        let html = scraper::Html::parse_document(&page);
+        let links: Vec<(String, &str)> = html
+            .select(&scraper::Selector::parse("main ul a").unwrap())
+            .map(|link| (link.text().collect(), link.attr("href").unwrap()))
+            .collect();
+        assert_eq!(links, [(title.to_owned(), address)], "{typed}");
+    }
+    assert_eq!(hits(findable, "wren"), ["/"]);
+}
+
+#[test]
 fn a_result_leads_to_words_that_stand_in_one_block_of_the_page() {
     let text = "# Oil, and more\n\nThe bracket[^1] was stuck, and no *very* thick **oil-can** would do, not \"R&D\" `grease`.\n\n\
         A formula $x$ and an end\n\n- first thing\n- second   thing\n\n| head | cell one |\n|---|---|\n| a | cell two |\n\n\
