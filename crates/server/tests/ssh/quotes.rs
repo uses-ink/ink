@@ -52,3 +52,9 @@ fn a_curly_quote_in_a_list_is_named() {
         assert!(err.contains("is a curly quote"), "{name} {text}: {err}");
     }
 }
+
+#[test]
+fn a_curly_quote_inside_a_string_of_several_lines_is_not_blamed() {
+    let err = said("_ink.toml", "title = \"\"\"\nsay = \u{201c}so\\q\n\"\"\"\n");
+    assert!(err.contains("_ink.toml:2") && !err.contains("curly"), "{err}");
+}

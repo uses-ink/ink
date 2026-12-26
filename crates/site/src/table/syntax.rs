@@ -12,6 +12,11 @@ pub trait Syntax {
     /// What stands between a key and its value.
     const AFTER: &'static str;
 
+    /// Whether byte `at` of `text` is inside a string, so that what is written there is its own.
+    fn quoted(_text: &str, _at: usize) -> bool {
+        false
+    }
+
     /// Parses `text`.
     ///
     /// # Errors
@@ -56,6 +61,7 @@ impl Fault {
         let above = text.get(..at.start).unwrap_or_default();
         let start = above.rfind('\n').map_or(0, |end| end + 1);
         let line = text.get(start..).and_then(|rest| rest.lines().next());
+        let line = line.filter(|_| !S::quoted(text, start));
         let reason = line.and_then(|line| Curly::on(line, S::AFTER)).map_or_else(said, Reason::of);
         Self { at, reason }
     }
@@ -135,6 +141,15 @@ impl Syntax for Yaml {
 
 impl Syntax for Toml {
     const AFTER: &'static str = "=";
+
+    fn quoted(text: &str, at: usize) -> bool {
+        toml_parser::Source::new(text).lex().any(|token| {
+            let span = token.span();
+            matches!(token.kind(), TokenKind::MlBasicString | TokenKind::MlLiteralString)
+                && span.start() < at
+                && at < span.end()
+        })
+    }
 
     fn parse<T: DeserializeOwned>(text: &str) -> Result<T, Fault> {
         toml::from_str(text).map_err(|error| {
