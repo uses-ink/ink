@@ -1,57 +1,113 @@
-# ink
+<h1 align="center">ink</h1>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/cover/dark.png">
-  <img src=".github/cover/light.png" alt="a little website for your words: the command scp *.md uses.ink:/ beside the blog it makes, wren.uses.ink">
+  <source media="(prefers-color-scheme: dark)" srcset=".github/cover/front-dark.png">
+  <img src=".github/cover/front-light.png" alt="a little website for your words: scp *.md uses.ink:/ beside the blog it makes, wren.uses.ink">
 </picture>
 
-1. write in any editor. a post is a text file, in markdown.
-2. send the files with scp, rsync, sftp, git push or a pipe. there is nothing to install.
-3. ink makes a blog of them at an address of your own, and answers with what it did to each file. the pages have no script.
+<br>
+<br>
 
-[uses.ink](https://uses.ink) will be the place to have a blog without a server of your own. it is not open yet, so for now:
-[run it yourself](#a-server-of-your-own), for you or for friends.
+write in any editor, send the files, and they are a blog. nothing to install, no script on your pages.
 
-## on your own computer
+> [!NOTE]
+> [uses.ink](https://uses.ink) is not open yet. until then, run ink yourself.
 
-there is no release yet, so it starts with a build. it needs [rust](https://rustup.rs) and a C compiler
-(debian and ubuntu: `apt install gcc libc6-dev`, fedora: `dnf install gcc`, alpine: `apk add gcc musl-dev`, a mac: `xcode-select --install`):
+<br>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/cover/send-dark.png">
+  <img src=".github/cover/send-light.png" alt="send it however you like: scp, rsync, git or a pipe. ink answers with what it did to each file">
+</picture>
+
+<br>
+<br>
+
+## try it
+
+you need [rust](https://rustup.rs) and a C compiler.
 
 ```sh
 git clone https://github.com/uses-ink/ink && cd ink
-cargo build -p ink-cli
-mkdir blog && echo '# hello' > blog/hello.md
-target/debug/ink serve blog    # your site on this computer, following your edits
-target/debug/ink check blog    # what would be on it, and what is wrong
+cargo build
 ```
 
-## a server of your own
-
-early: not yet for a server that is open to strangers.
-
-start it, then make an invite, sign up and send a page from a second terminal. ssh needs a key for this
-(`ssh-keygen` makes one):
+then, on your own computer:
 
 ```sh
-cargo build
-target/debug/ink-server run --root ./town --domain http://localhost:8080 --github.ask=false
-target/debug/ink-server invites add --root ./town
-ssh -p 2222 join@localhost                          # asks for a name and the invite
-echo '# hello' | ssh -p 2222 localhost hello.md
+mkdir blog && echo '# hello' > blog/hello.md
+
+target/debug/ink serve blog    # see your site, following your edits
+target/debug/ink check blog    # see what is wrong with it
 ```
 
-your site is at `http://<name>.localhost:8080`, the docs for writers at `http://localhost:8080/docs/`. for a real machine, with tls and
-backups, or in a container: [the guide for hosts](docs/host/README.md). the server is for linux, 5.19 or later.
+<details>
+<summary>how to get a C compiler</summary>
+<br>
+
+| | |
+|---|---|
+| debian, ubuntu | `apt install gcc libc6-dev` |
+| fedora | `dnf install gcc` |
+| alpine | `apk add gcc musl-dev` |
+
+</details>
+
+<br>
+
+## host it
+
+for you, or for friends. it needs linux 5.19 or later.
+
+```sh
+target/debug/ink-server run --root ./town --domain http://localhost:8080 --github.ask=false
+```
+
+in a second terminal, with an ssh key (`ssh-keygen` makes one):
+
+```sh
+target/debug/ink-server invites add --root ./town    # make an invite
+ssh -p 2222 join@localhost                           # pick a name
+echo '# hello' | ssh -p 2222 localhost hello.md      # send a page
+```
+
+your site is at `http://<name>.localhost:8080`.
+
+for a real machine or a container, read [the guide for hosts](docs/host/README.md).
+
+> [!WARNING]
+> it is early. do not open a server to strangers yet.
+
+<br>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/cover/looks-dark.png">
+  <img src=".github/cover/looks-light.png" alt="six looks: quiet, plain, mono, magazine, gallery and crayon. pick one, or bring your own css">
+</picture>
+
+<br>
+<br>
 
 ## more
 
-[contributing](CONTRIBUTING.md), [security](SECURITY.md), [changes](CHANGELOG.md), [all docs](docs/README.md).
+[docs](docs/README.md) &nbsp; [contributing](CONTRIBUTING.md) &nbsp; [security](SECURITY.md) &nbsp; [changes](CHANGELOG.md)
+
+<br>
 
 ## license
 
-copyright (C) 2026 the ink authors. ink is free software under the [GNU AGPL](LICENSE), version 3 or any later version: run it, change it, and if you
-change it and let others use it, let them have the code too. *source* at the foot of the pages a server shows of its own leads to the `repository` that
-`Cargo.toml` names, so name yours there. the fonts have licenses of their own, next to them in `crates/look/fonts/`.
+[AGPL](LICENSE), version 3 or later. what you make with ink is yours.
 
-what you make with ink is yours. additional permission under section 7 of the GNU AGPL version 3: the stylesheets, drawings and page markup
-that ink writes into a site it builds may be copied, changed and published as part of that site on any terms. this does not cover ink itself.
+<details>
+<summary>the exact words</summary>
+<br>
+
+copyright (C) 2026 the ink authors. ink is free software under the GNU AGPL, version 3 or any later version.
+
+additional permission under section 7 of the GNU AGPL version 3: the stylesheets, drawings and page markup that ink writes into a site it
+builds may be copied, changed and published as part of that site on any terms. this does not cover ink itself.
+
+if you change ink and let others use it, let them have the code too: *source* at the foot of a server's own pages leads to the `repository`
+that `Cargo.toml` names, so name yours there. the fonts have licenses of their own, in `crates/look/fonts/`.
+
+</details>
