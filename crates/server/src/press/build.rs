@@ -39,6 +39,9 @@ impl Press {
         let seat = self.seat(desk, desk.need.of(held), lasting).await;
         let start = Instant::now();
         let lost = tokio::task::block_in_place(|| desk.inbox.begin());
+        if !order.whole && !order.again {
+            order.sent = desk.inbox.untold();
+        }
         let done = match seat {
             Ok(seat) => self.made(desk, &order, seat, held).await,
             Err(error) => Err(error),

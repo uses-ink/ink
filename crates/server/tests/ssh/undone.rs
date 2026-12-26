@@ -12,7 +12,7 @@ use crate::town::{Done, Town};
 /// Puts a script in the place of `ink` that holds an order back while there is a `gate` beside it, once the builder has
 /// confined itself: one that does so after an undo builds what the undo left, and is not in its way. One that reads `die`
 /// there never gets its order. It writes down the lease of each one that starts.
-fn gated(host: &mut Host) -> (tempfile::TempDir, PathBuf) {
+pub fn gated(host: &mut Host) -> (tempfile::TempDir, PathBuf) {
     let temp = tempfile::tempdir().unwrap();
     let script = temp.path().join("ink");
     let (ink, at) = (&host.worker.program, temp.path().display());

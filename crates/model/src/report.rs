@@ -145,6 +145,21 @@ impl Report {
         (self, record.into_iter().collect())
     }
 
+    /// Makes news of what was `sent` by whoever hears this, a file or all in a folder, that is as it was at the last build:
+    /// it came with that one, which told somebody else.
+    pub fn renew(&mut self, sent: &BTreeMap<Path, Change>) {
+        if sent.is_empty() {
+            return;
+        }
+        for file in self.files.iter_mut().filter(|file| file.change == Change::Same) {
+            let Name::Path(path) = &file.name else { continue };
+            let mut above = std::iter::successors(Some(path.clone()), Path::parent);
+            if let Some(change) = above.find_map(|path| sent.get(&path)) {
+                (file.change, file.fresh) = (*change, true);
+            }
+        }
+    }
+
     /// The lines that say something the last build's report did not, and how many files the others are about.
     pub fn news(&self) -> (impl Iterator<Item = &FileReport>, usize) {
         let same = self.files.iter().filter(|file| !file.fresh).count();

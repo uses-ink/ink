@@ -46,6 +46,7 @@ impl Hand {
             now: "2026-12-23T00:00Z".parse().unwrap(),
             whole,
             again: false,
+            sent: std::collections::BTreeMap::new(),
             after: None,
             secret: None,
             colour: false,

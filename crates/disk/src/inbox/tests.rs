@@ -12,6 +12,7 @@ mod undo;
 // They make a disk fail with `strace`, which linux has.
 #[cfg(target_os = "linux")]
 mod unsettled;
+mod untold;
 mod walk;
 
 use std::io::Read as _;

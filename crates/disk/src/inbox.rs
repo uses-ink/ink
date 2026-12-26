@@ -18,6 +18,7 @@ mod room;
 mod tests;
 mod twin;
 mod undo;
+mod untold;
 
 use std::collections::BTreeSet;
 use std::os::unix::fs::MetadataExt as _;
@@ -42,6 +43,7 @@ use names::Names;
 use past::Past;
 pub use places::Places;
 pub use room::{Held, Room};
+use untold::Untold;
 
 /// The folder of one writer, as uploads change it.
 ///
@@ -53,6 +55,7 @@ pub use room::{Held, Room};
 pub struct Inbox {
     tree: Arc<Tree>,
     may: May,
+    untold: Untold,
 }
 
 /// What all who change a folder have of it together.
@@ -145,7 +148,7 @@ impl Inbox {
             lost,
             claimed: Mutex::default(),
         };
-        Ok(Self { tree: Arc::new(tree), may: May::default() })
+        Ok(Self { tree: Arc::new(tree), may: May::default(), untold: Untold::default() })
     }
 
     /// What it holds now, unfinished uploads counted.
@@ -174,15 +177,6 @@ impl Inbox {
 
     fn own(&self) -> Option<(u64, u64)> {
         self.files().dir_metadata().ok().map(|own| (own.dev(), own.ino()))
-    }
-
-    /// How many bytes more the disk takes from anyone.
-    ///
-    /// # Errors
-    /// When the system does not say.
-    pub fn left(&self) -> exn::Result<u64, Error> {
-        let disk = rustix::fs::fstatvfs(&self.drafts).or_raise(|| Error::Read { path: Self::ROOT.into() })?;
-        Ok(disk.f_bavail.saturating_mul(disk.f_frsize).saturating_sub(self.room().spare))
     }
 
     /// Starts a file that will be at `path` once it is kept.

@@ -2,7 +2,7 @@ use std::fmt;
 use std::ops::Deref;
 use std::sync::{Arc, MutexGuard};
 
-use super::{Held, Inbox, Tree};
+use super::{Held, Inbox, Tree, Untold};
 use crate::error::Error;
 
 /// Whether whoever changes the folder through this [`Inbox`] still may, asked before every change.
@@ -34,7 +34,7 @@ impl Inbox {
     /// that nothing of theirs changes once it says no, however long ago it was sent.
     #[must_use]
     pub fn only(&self, may: impl Fn() -> bool + Send + Sync + 'static) -> Self {
-        Self { tree: Arc::clone(&self.tree), may: May(Some(Arc::new(may))) }
+        Self { tree: Arc::clone(&self.tree), may: May(Some(Arc::new(may))), untold: Untold::default() }
     }
 
     /// Whether it takes changes from whoever has it.

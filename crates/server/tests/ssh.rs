@@ -55,6 +55,8 @@ mod named;
 mod old;
 #[path = "ssh/older.rs"]
 mod older;
+#[path = "ssh/overtaken.rs"]
+mod overtaken;
 #[path = "ssh/pair.rs"]
 mod pair;
 #[path = "ssh/pasted.rs"]

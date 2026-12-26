@@ -1,9 +1,11 @@
 use std::sync::PoisonError;
 use std::sync::atomic::Ordering;
 
+use exn::ResultExt;
 use model::{Path, Place};
 
 use super::{Inbox, Room};
+use crate::error::Error;
 
 /// The room of a folder, and what it comes to for those who read it or send to it.
 impl Inbox {
@@ -36,5 +38,14 @@ impl Inbox {
     pub fn longest(&self, path: &Path) -> u64 {
         let there = self.find(&Place::At(path.clone())).ok().filter(|there| !there.folder);
         there.map_or(0, |there| there.bytes).max(self.room().file_bytes)
+    }
+
+    /// How many bytes more the disk takes from anyone.
+    ///
+    /// # Errors
+    /// When the system does not say.
+    pub fn left(&self) -> exn::Result<u64, Error> {
+        let disk = rustix::fs::fstatvfs(&self.drafts).or_raise(|| Error::Read { path: Self::ROOT.into() })?;
+        Ok(disk.f_bavail.saturating_mul(disk.f_frsize).saturating_sub(self.room().spare))
     }
 }

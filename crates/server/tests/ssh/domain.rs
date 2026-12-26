@@ -61,8 +61,7 @@ fn a_writer_adds_a_domain_reads_their_site_there_and_gives_it_back() {
     assert!(moved.contains("href=\"http://blog.example.com/gears/\""), "{moved}");
     assert_eq!(ids(&moved), ids(&feed));
     let sent = town.ssh("wren", &["hi.md"], b"Hi.\n");
-    // Another build may have taken the file up first: the reply then names the site, and not the file's page.
-    assert!(sent.err.contains("http://blog.example.com/"), "{}", sent.err);
+    assert!(sent.err.contains("http://blog.example.com/hi/ in "), "{}", sent.err);
 
     let mut visit = Seat::new(&town, "wren", "xterm-256color");
     visit.see("blog.example.com/ is live");

@@ -131,6 +131,7 @@ impl Inbox {
         if let Some(there) = there.filter(|_| from != to) {
             held.release(there.bytes);
         }
+        self.came(to, there.is_some());
         Ok(())
     }
 

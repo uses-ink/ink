@@ -72,6 +72,7 @@ impl Draft {
         if let Some(there) = there {
             held.release(there.bytes);
         }
+        inbox.came(&self.path, there.is_some());
         Ok(())
     }
 }

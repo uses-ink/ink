@@ -1,3 +1,5 @@
+mod sent;
+
 use std::collections::BTreeMap;
 
 use super::{Change, Diagnostic, Fate, Filed, Kind, Record, Report, Sole};

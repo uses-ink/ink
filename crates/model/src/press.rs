@@ -1,8 +1,10 @@
+use std::collections::BTreeMap;
+
 use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use serde_with::{DisplayFromStr, serde_as};
 
-use crate::{Address, Card, Filing, Path, Secret, Sole};
+use crate::{Address, Card, Change, Filing, Path, Secret, Sole};
 
 /// What a server asks of the program that builds one writer's site: one build of the folder as it is now. It gets two
 /// [`Answer`]s, each a line of JSON like this.
@@ -16,6 +18,10 @@ pub struct Order {
     pub whole: bool,
     /// Whether the folder is as it was, and only its pictures were shrunk since: then there is no report without news.
     pub again: bool,
+    /// The files and folders that whoever hears the answer sent, and whether each was there before. They are news to them,
+    /// also when an earlier build took them in and told somebody else.
+    #[serde_as(as = "BTreeMap<DisplayFromStr, DisplayFromStr>")]
+    pub sent: BTreeMap<Path, Change>,
     /// Of the pictures that wait to be shrunk it names those after this one: the others were tried.
     #[serde_as(as = "Option<DisplayFromStr>")]
     pub after: Option<Path>,

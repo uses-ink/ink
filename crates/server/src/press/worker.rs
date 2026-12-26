@@ -1,8 +1,11 @@
+mod job;
+
+use std::collections::BTreeMap;
 use std::num::NonZeroUsize;
 use std::process::Stdio;
 use std::time::Duration;
 
-use camino::{Utf8Path, Utf8PathBuf};
+use camino::Utf8PathBuf;
 use disk::{Inbox, Room};
 use exn::{OptionExt, ResultExt};
 use gix_hash::ObjectId;
@@ -14,6 +17,7 @@ use super::Tell;
 use super::hand::{Done, Hand};
 use super::made::Made;
 use crate::error::Error;
+pub use job::Job;
 
 /// The program that builds sites, in a process for each writer: what a hostile folder makes it do reaches no other's.
 #[derive(Debug, Clone)]
@@ -44,31 +48,6 @@ pub struct Worker {
     pub clock: fn() -> Timestamp,
 }
 
-/// One folder to build.
-#[derive(Debug)]
-pub struct Job {
-    /// What all of the others are in. A report names them from here: a writer has no use for the rest.
-    pub root: Utf8PathBuf,
-    /// What titles the site when its settings do not: whose it is.
-    pub name: String,
-    pub folder: Utf8PathBuf,
-    pub site: Utf8PathBuf,
-    pub cache: Utf8PathBuf,
-    pub address: Address,
-    /// Where the server itself is, which the site leads to.
-    pub ink: Address,
-    pub room: Room,
-    /// The most notes a report shows.
-    pub notes: usize,
-}
-
-impl Job {
-    /// One of its folders, from the one all are in.
-    fn within<'a>(&'a self, path: &'a Utf8Path) -> &'a Utf8Path {
-        path.strip_prefix(&self.root).unwrap_or(path)
-    }
-}
-
 impl Worker {
     /// Starts it for one folder, with so much memory. Its sites say what they were `made` by. With `lasting`, it holds on to what it read and drew, for the next build.
     ///
@@ -86,6 +65,7 @@ impl Worker {
             now: (self.clock)(),
             whole: tell.whole,
             again: false,
+            sent: BTreeMap::new(),
             after: None,
             front: None,
             secret,

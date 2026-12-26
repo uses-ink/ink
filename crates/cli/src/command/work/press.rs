@@ -122,7 +122,8 @@ impl Press {
             later: self.later.is_some(),
             served: true,
         };
-        let made = self.source.make(folder, cache, asked).and_then(|made| {
+        let made = self.source.make(folder, cache, asked).and_then(|mut made| {
+            made.built.report.renew(&order.sent);
             let quiet = order.again && made.built.report.news().0.next().is_none();
             let report = if quiet {
                 String::new()
