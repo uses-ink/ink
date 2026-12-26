@@ -1,4 +1,6 @@
-use disk::{Found, Refusal, Step};
+use std::collections::BTreeMap;
+
+use disk::{Found, Refusal};
 use model::{Path, Place, Visible, Why};
 use show::Line;
 use tokio::task::block_in_place;
@@ -69,17 +71,11 @@ impl Visit<'_> {
     /// Does what they are sure of.
     pub async fn sure(&mut self) {
         let said = match self.pending.take() {
-            Some(Pending::Delete(path, found, newest))
-                if !self.same(&path, found) || (found.folder && (newest.is_none() || newest != self.newest())) =>
-            {
-                Self::meanwhile()
-            }
+            Some(Pending::Delete(path, found, under)) if found.folder => return self.empty(path, under).await,
+            Some(Pending::Delete(path, found, _)) if !self.same(&path, found) => Self::meanwhile(),
             Some(Pending::Delete(path, ..)) => {
                 match block_in_place(|| self.desk.inbox.prune(&path).and_then(|()| self.desk.inbox.settle())) {
-                    Ok(()) => {
-                        let done = Self::about("", &Visible::line(path.as_str()), " is deleted: undo it on history");
-                        self.changed(done).await
-                    }
+                    Ok(()) => self.gone(&path).await,
                     Err(error) => Say::cross(Refusal::of(&error)),
                 }
             }
@@ -109,10 +105,29 @@ impl Visit<'_> {
         block_in_place(|| self.desk.inbox.find(&Place::At(path.clone()))).is_ok_and(|found| found == shown)
     }
 
-    /// The last change to the folder, if there was one; none where that cannot be read.
-    pub(super) fn newest(&self) -> Option<Vec<Step>> {
-        let steps = block_in_place(|| self.desk.inbox.history()).ok()?;
-        Some(steps.into_iter().take(1).collect())
+    /// Deletes a folder that holds what it did when one was asked; else one is asked anew.
+    async fn empty(&mut self, path: Path, under: Option<BTreeMap<Path, Found>>) {
+        let inbox = &self.desk.inbox;
+        let done = under.map(|under| {
+            block_in_place(|| inbox.prune_as(&path, &under).and_then(|gone| inbox.settle().map(|()| gone)))
+        });
+        let said = match done {
+            Some(Ok(true)) => self.gone(&path).await,
+            Some(Err(error)) => Say::cross(Refusal::of(&error)),
+            Some(Ok(false)) | None => {
+                self.again().await;
+                match self.found(&path) {
+                    Some(found) => return self.doubt("it changed meanwhile. delete ", path, found),
+                    None => Self::meanwhile(),
+                }
+            }
+        };
+        self.finish(said).await;
+    }
+
+    async fn gone(&mut self, path: &Path) -> Line {
+        let done = Self::about("", &Visible::line(path.as_str()), " is deleted: undo it on history");
+        self.changed(done).await
     }
 
     fn meanwhile() -> Line {

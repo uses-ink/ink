@@ -1,6 +1,11 @@
 //! What a visit says of what is done from another computer meanwhile.
 
+use russh_sftp::client::SftpSession;
+use russh_sftp::protocol::OpenFlags;
+use tokio::io::AsyncWriteExt as _;
+
 use super::town;
+use crate::caller::{sftp, wren};
 use crate::seat::Seat;
 
 #[test]
@@ -56,16 +61,30 @@ fn e_reads_anew_what_came_meanwhile_and_esc_goes_back_from_it() {
 }
 
 #[test]
-fn a_folder_is_not_deleted_with_what_came_deep_into_it_since_one_was_asked() {
+fn a_folder_is_not_deleted_with_what_was_saved_in_it_since_one_was_asked() {
     let town = town();
-    assert!(town.ssh("wren", &["/notes/deep/b.md"], b"Two.\n").ok());
+    assert!(town.ssh("wren", &["/notes/deep/b.md"], b"First.\n").ok());
     let mut seat = Seat::new(&town, "wren", "xterm-256color");
     seat.press("2").see("all you sent");
     seat.press("j").see("\u{203a} notes/");
+    // One session that stays open, and saves the same file twice before anything is built.
+    let (_caller, session) = town.runtime.block_on(async {
+        let caller = wren(&town).await;
+        let session = SftpSession::new(sftp(&caller).await.unwrap().into_stream()).await.unwrap();
+        (caller, session)
+    });
+    let save = |text: &[u8]| {
+        town.runtime.block_on(async {
+            let flags = OpenFlags::CREATE | OpenFlags::TRUNCATE | OpenFlags::WRITE;
+            let mut file = session.open_with_flags("notes/deep/b.md", flags).await.unwrap();
+            file.write_all(text).await.unwrap();
+            file.shutdown().await.unwrap();
+        });
+    };
+    save(b"Second.\n");
     seat.press("d").see("delete notes?");
-    assert!(town.ssh("wren", &["/notes/deep/new.md"], b"Three.\n").ok());
-    seat.press("y").see("it changed in the meantime");
-    assert!(town.folder("wren").contains_key("notes/deep/new.md"));
-    seat.press("d").see("delete notes?");
+    save(b"The third one.\n");
+    seat.press("y").see("it changed meanwhile. delete notes?");
+    assert_eq!(town.folder("wren")["notes/deep/b.md"].as_deref(), Some(b"The third one.\n".as_slice()));
     seat.press("y").see("notes is deleted");
 }

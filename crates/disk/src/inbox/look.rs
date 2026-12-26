@@ -55,7 +55,19 @@ impl Inbox {
     /// # Errors
     /// When a part of it cannot be read.
     pub fn all(&self) -> exn::Result<BTreeMap<Path, Found>, Error> {
-        let (mut all, mut left) = (BTreeMap::new(), vec![Place::Root]);
+        self.walk(Place::Root)
+    }
+
+    /// Everything under a folder, with the size and date of each, which another save changes.
+    ///
+    /// # Errors
+    /// When a part of it cannot be read.
+    pub fn under(&self, folder: &Path) -> exn::Result<BTreeMap<Path, Found>, Error> {
+        self.walk(Place::At(folder.clone()))
+    }
+
+    fn walk(&self, from: Place) -> exn::Result<BTreeMap<Path, Found>, Error> {
+        let (mut all, mut left) = (BTreeMap::new(), vec![from]);
         while let Some(folder) = left.pop() {
             for (name, found) in self.list(&folder)? {
                 // A name no writer could have given is none they could ask for.

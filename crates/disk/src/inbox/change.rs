@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::io::ErrorKind;
 use std::sync::atomic::Ordering;
 
@@ -53,7 +54,22 @@ impl Inbox {
         if !self.find(&Place::At(path.clone()))?.folder {
             return self.remove(path);
         }
+        self.emptied(&mut self.lock(), path)
+    }
+
+    /// Deletes a folder if what is under it is still as it was `shown`, looked at with the folder locked; `false` when not.
+    ///
+    /// # Errors
+    /// As [`Self::prune`], and when it cannot be read.
+    pub fn prune_as(&self, path: &Path, shown: &BTreeMap<Path, Found>) -> exn::Result<bool, Error> {
         let mut held = self.lock();
+        if self.under(path)? != *shown {
+            return Ok(false);
+        }
+        self.emptied(&mut held, path).map(|()| true)
+    }
+
+    fn emptied(&self, held: &mut Held, path: &Path) -> exn::Result<(), Error> {
         self.change(path)?;
         let within = || match self.files().open_dir(path.as_str()) {
             Ok(folder) => Held::count(&folder, path.as_str().into()),

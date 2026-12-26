@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use disk::{Found, Step};
 use model::{Path, Place};
 use russh::Error;
@@ -5,6 +7,7 @@ use russh::keys::HashAlg;
 use show::{Line, Tone};
 use strum::VariantArray as _;
 use tokio::sync::watch::Receiver;
+use tokio::task::block_in_place;
 use tui::{Did, Key, Tui};
 
 use super::super::say::Say;
@@ -16,9 +19,8 @@ use crate::keys::Which;
 #[derive(Debug)]
 pub enum Pending {
     /// As it was when they were asked, and so with all of these: another connection may change it meanwhile.
-    /// A folder's own date says nothing of what is further down: the newest step of its history then, as far as it could
-    /// be read.
-    Delete(Path, Found, Option<Vec<Step>>),
+    /// A folder's own date says nothing of what is further down: all that was under it then, as far as it could be read.
+    Delete(Path, Found, Option<BTreeMap<Path, Found>>),
     Move(Path, Found),
     /// This change, and all after it.
     Undo(Vec<Step>),
@@ -110,9 +112,7 @@ impl Visit<'_> {
                         self.pending = Some(Pending::Move(path, found));
                     }
                     _ => {
-                        self.tui.sure(Self::about("delete ", path.as_str(), "?"));
-                        let newest = if found.folder { self.newest() } else { None };
-                        self.pending = Some(Pending::Delete(path, found, newest));
+                        self.doubt("delete ", path, found);
                     }
                 }
             }
@@ -150,6 +150,13 @@ impl Visit<'_> {
             (Items::None, _) => {}
         }
         Ok(())
+    }
+
+    /// Asks whether this is to go, as it is now.
+    pub(super) fn doubt(&mut self, asks: &str, path: Path, found: Found) {
+        let under = found.folder.then(|| block_in_place(|| self.desk.inbox.under(&path)).ok()).flatten();
+        self.tui.sure(Self::about(asks, path.as_str(), "?"));
+        self.pending = Some(Pending::Delete(path, found, under));
     }
 
     /// Back to the folder this one, or this file, is in, with the row they came from picked.
