@@ -87,7 +87,7 @@ impl Press {
             let line = line.or_raise(|| Error::Order)?;
             let order: Order = serde_json::from_str(&line).or_raise(|| Error::Order)?;
             if order.whole {
-                cache = cache.after(None);
+                cache = cache.afresh();
             }
             let made = kept.made();
             let answer = self.build(order, &mut folder, &mut cache, &mut pack)?;

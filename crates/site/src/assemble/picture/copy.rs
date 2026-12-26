@@ -62,14 +62,15 @@ impl Copy {
         Ok(avif.encode_rgba(ravif::Img::new(small.buffer().as_rgba(), w, h))?.avif_file)
     }
 
-    /// Makes it of `full`, through which nothing shows, as JPEG of at most `most` bytes: at `quality`, or else at the
-    /// best quality under it that is small enough.
+    /// Makes it of `full`, through which nothing shows, as JPEG: at `quality`, or else at the best quality under it at
+    /// which it is at most `most` bytes. One that is larger even at the worst is made at the worst.
     pub fn jpeg(self, full: &RgbaImage, quality: u8, most: u32) -> Result<Vec<u8>, Box<dyn Error>> {
         let small = self.resized(full)?;
         let (width, height) = (u16::try_from(self.width)?, u16::try_from(self.height)?);
         let at = |quality| -> Result<Vec<u8>, Box<dyn Error>> {
             let mut jpeg = Vec::new();
-            let encoder = jpeg_encoder::Encoder::new(&mut jpeg, quality);
+            let mut encoder = jpeg_encoder::Encoder::new(&mut jpeg, quality);
+            encoder.set_optimized_huffman_tables(true);
             encoder.encode(small.buffer(), width, height, jpeg_encoder::ColorType::Rgba)?;
             Ok(jpeg)
         };

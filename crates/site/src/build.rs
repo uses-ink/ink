@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use jiff::Timestamp;
-use model::{Account, Artifacts, Emit, Failed, Gate, Mailed, Origins, Path, Report, Site, Want};
+use model::{Account, Artifacts, Emit, Failed, Gate, Origins, Path, Picture, Record, Report, Site, Want};
 use rayon::prelude::*;
 use store::Store;
 
@@ -53,14 +53,19 @@ impl<E: Emit> Build<E> {
         Build { host: self.host, emitters }
     }
 
-    /// Draws the site. A JPEG for mail programs is never why it stops: where it is larger than the host allows with
-    /// them, it is drawn once more with every picture of the feed as it was sent.
-    fn files(&self, site: &mut Site, report: Report) -> exn::Result<(Artifacts, Report), Error> {
+    /// Draws the site. Where that is larger than the host allows, it is drawn once more without the JPEGs that no
+    /// build published yet. Those that one did stay and count like any file, for mails that are out show them: a site
+    /// too large with them is refused, and the last one stays.
+    fn files(&self, site: &mut Site, report: Report, last: Option<&Record>) -> exn::Result<(Artifacts, Report), Error> {
+        let new = |picture: &Picture| {
+            let jpeg = picture.mailed.as_ref();
+            jpeg.is_some_and(|jpeg| !last.is_some_and(|last| last.promised(&picture.source, &jpeg.route)))
+        };
         let mut drawn = self.draw(site, report.clone());
         let full = matches!(&drawn, Err(failed) if matches!(**failed, Failed::Full { .. }));
-        if full && site.pictures.values().any(|picture| picture.mailed.copy().is_some()) {
-            for picture in site.pictures.values_mut().filter(|picture| picture.mailed.copy().is_some()) {
-                picture.mailed = Mailed::Sent;
+        if full && site.pictures.values().any(new) {
+            for picture in site.pictures.values_mut().filter(|picture| new(picture)) {
+                picture.mailed = None;
             }
             drawn = self.draw(site, report);
         }
@@ -85,10 +90,12 @@ impl<E: Emit> Build<E> {
     /// When the root settings do not parse or an emitter cannot write a file: the previous site stays.
     pub fn run<S: Store>(&self, tree: &Tree, cache: &mut Cache<S>) -> exn::Result<Built, Error> {
         let mut assembled = Assembly::new(tree, &self.host, &cache.shelf, cache.known.as_mut()).run()?;
-        let (artifacts, report) = self.files(&mut assembled.site, assembled.report)?;
+        let (artifacts, report) = self.files(&mut assembled.site, assembled.report, cache.last())?;
         // A large site takes as long to give back as to read a tenth of.
         assembled.site.writings.into_par_iter().for_each(drop);
-        let report = cache.compare(tree, report);
+        let pictures = assembled.site.pictures.values();
+        let published = pictures.filter_map(|picture| Some((&picture.source, &picture.mailed.as_ref()?.route)));
+        let report = cache.compare(tree, report, published);
         Ok(Built {
             artifacts,
             report,

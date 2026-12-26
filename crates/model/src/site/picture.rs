@@ -1,6 +1,5 @@
 use std::sync::Arc;
 
-use super::Mailed;
 use crate::{Media, Path, Route, Tint};
 
 /// A picture, served as it was sent less its metadata.
@@ -20,8 +19,9 @@ pub struct Picture {
     pub tint: Option<Tint>,
     /// Smaller copies for narrow screens, narrowest first.
     pub variants: Vec<Variant>,
-    /// How a feed shows it, where mail programs may read it.
-    pub mailed: Mailed,
+    /// The JPEG a feed and a link preview show in its place, for mail programs that know no newer kind or in place
+    /// of one wider than it is worth; `None` where they show it as it was sent.
+    pub mailed: Option<Variant>,
     /// The one that stands in for it when the reader prefers dark, by where that is served.
     pub dark: Option<Route>,
 }
@@ -31,7 +31,7 @@ impl Picture {
     /// draws previews takes no large file and may know no newer kind.
     #[must_use]
     pub fn linked(&self) -> (&Route, Option<(u32, u32)>) {
-        let Some(copy) = self.mailed.copy() else { return (&self.route, self.size) };
+        let Some(copy) = self.mailed.as_ref() else { return (&self.route, self.size) };
         let tall = |(width, height): (u32, u32)| {
             let tall = u64::from(height) * u64::from(copy.width) / u64::from(width).max(1);
             (copy.width, u32::try_from(tall).unwrap_or(u32::MAX).max(1))

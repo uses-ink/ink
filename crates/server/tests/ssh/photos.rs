@@ -43,8 +43,9 @@ fn feed(town: &Town) -> String {
 #[test]
 fn the_jpeg_of_the_feed_is_made_after_the_site_is_live() {
     let town = Town::new();
-    // On a page that is no post, a picture gets its smaller copies and no JPEG.
-    assert!(town.ssh("wren", &["about.md"], b"![a canal](canal.png)\n").ok());
+    // On a page that is no post, a picture that is not the one beside a link to it gets its smaller copies and no JPEG.
+    assert!(town.ssh("wren", &["dot.png"], &picture(20)).ok());
+    assert!(town.ssh("wren", &["about.md"], b"![a dot](dot.png)\n\n![a canal](canal.png)\n").ok());
     let wide = town.ssh("wren", &["canal.png"], &picture(1500));
     assert!(wide.ok() && town.has("wren", "/canal.png-640w.avif"), "{}", wide.err);
     assert!(!town.has("wren", "/canal.png-1280w.jpg"));

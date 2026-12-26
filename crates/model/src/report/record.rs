@@ -1,10 +1,10 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 use serde_with::{DisplayFromStr, serde_as};
 
 use super::{Fate, Filed, Remark};
-use crate::{Code, Hash, Path, Problem};
+use crate::{Code, Hash, Path, Problem, Route};
 
 /// What a build held, kept so that the next report says only what is new.
 #[serde_as]
@@ -24,9 +24,34 @@ pub(super) struct Seen {
     pub told: Hash,
     /// What it became.
     pub fate: Fate,
+    /// The addresses of its JPEGs that a build published: mails that are out may show them.
+    #[serde_as(as = "BTreeSet<DisplayFromStr>")]
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub promised: BTreeSet<Route>,
 }
 
 impl Record {
+    /// Whether a build published this address for the file at `path`.
+    #[must_use]
+    pub fn promised(&self, path: &Path, route: &Route) -> bool {
+        self.0.get(path).is_some_and(|seen| seen.promised.contains(route))
+    }
+
+    /// Notes the addresses this build published, beside those `before` had for the files that are still there: one
+    /// left out of a build, as its post was gone or it was not made yet, is in the mails all the same.
+    pub fn promise<'a>(&mut self, before: Option<&Record>, published: impl IntoIterator<Item = (&'a Path, &'a Route)>) {
+        for (path, seen) in &mut self.0 {
+            if let Some(before) = before.and_then(|before| before.0.get(path)) {
+                seen.promised.extend(before.promised.iter().cloned());
+            }
+        }
+        for (path, route) in published {
+            if let Some(seen) = self.0.get_mut(path) {
+                seen.promised.insert(route.clone());
+            }
+        }
+    }
+
     /// What each file that was meant to be sent became, for one who is told that a later build was refused and left the
     /// site as it was. Its notes are not kept.
     pub(super) fn filed(&self) -> impl Iterator<Item = Filed> {

@@ -1,5 +1,4 @@
 mod list;
-mod mailed;
 mod picture;
 mod tag;
 
@@ -11,7 +10,6 @@ use std::sync::Arc;
 use jiff::civil::Date;
 
 pub use list::{Leaf, List};
-pub use mailed::Mailed;
 pub use picture::{Picture, Variant};
 pub use tag::{Tag, TagId};
 

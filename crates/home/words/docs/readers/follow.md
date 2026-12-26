@@ -9,8 +9,11 @@ once you have posts, your site has a feed at `/feed.xml`. people who use a feed 
 see there when you write. it finds the feed from the address of your site. each post is there whole, with links and pictures
 that work away from your page. a picture that is webp, or wider than the widest copy ink makes, is a jpg there, for mail
 programs that show nothing else. one that moves, or lets the page show through, stays as you sent it, for a jpg can do
-neither, and so do all of them when your site has no room left for the jpgs. ink can make no jpg of an avif, so one wider
-than that copy is its description in the feed, and leads to your post.
+neither. ink makes no jpg of an avif, a gif or an svg, so they go as they are, and a program that cannot show one shows its
+description.
+
+a jpg your site has published stays as long as its post, its picture and the feed do, for mails that are out show it. it
+counts toward the size of your site like any file. when there is no room, only pictures that have no jpg yet go without one.
 
 ## by mail
 

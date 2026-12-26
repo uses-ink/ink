@@ -163,7 +163,7 @@ impl Jpeg {
 
 impl Recipe for Jpeg {
     const KIND: &'static str = "jpeg";
-    const FORMAT: u32 = 1;
+    const FORMAT: u32 = 2;
 
     fn encoders(&self) -> Encoders {
         Self::ENCODERS

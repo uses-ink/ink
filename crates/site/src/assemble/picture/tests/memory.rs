@@ -5,11 +5,14 @@ use image::RgbImage;
 use jpeg_encoder::{ColorType, Encoder, SamplingFactor};
 use model::Media;
 use peak_alloc::PeakAlloc;
-use store::Avif;
+use store::{Avif, Shelf};
 
+use super::{Place, png};
+use crate::assemble::picture::Shrinking;
 use crate::assemble::picture::copy::Copy;
 use crate::assemble::picture::photo::Photo;
 use crate::assemble::picture::photo::jpeg::Jpeg;
+use crate::scan::Blob;
 
 #[global_allocator]
 static MEMORY: PeakAlloc = PeakAlloc;
@@ -38,6 +41,10 @@ fn took<T>(work: impl FnOnce() -> T) -> u64 {
     let took = (MEMORY.peak_usage() - before) as u64;
     drop(done);
     took
+}
+
+fn blob(bytes: Vec<u8>) -> Blob {
+    Blob { hash: model::Hash::of(&bytes), bytes: bytes.into() }
 }
 
 /// That it was said to take what it took, or somewhat more, of which `any` is for one of any size.
@@ -116,6 +123,24 @@ fn a_slower_encoder_takes_no_more() {
 #[test]
 fn a_slower_encoder_takes_no_more_for_a_clear_copy() {
     copied(200, 6, true, ANY);
+}
+
+/// Eight of them in the memory of one: the most held at once is what one takes, not what all do.
+#[test]
+fn jpegs_that_do_not_fit_in_memory_together_are_made_one_after_the_other() {
+    let blobs: Vec<Blob> = (0..8).map(|n| blob(png(1500, 1000 + n))).collect();
+    let mut place = Place::default();
+    let one = Photo::open(&blobs[0].bytes, Media::Png).unwrap().reading(64).cost;
+    (place.shrink.memory, place.shrink.together) = (one * 2, one);
+    let shrinking = Shrinking { shrink: &place.shrink, sent: &place.sent };
+    // Threads of its own, so that there are several to take them on wherever this runs.
+    let threads = rayon::ThreadPoolBuilder::new().num_threads(8).build().unwrap();
+    let made = |sent: &[Blob]| {
+        let shelf = Shelf::default();
+        took(|| threads.install(|| shrinking.mailing(sent.iter().map(Some).collect(), &shelf)))
+    };
+    let (alone, all) = (made(&blobs[..1]), made(&blobs));
+    assert!(all < alone * 2, "one takes {alone}, and eight took {all}");
 }
 
 #[test]

@@ -14,7 +14,7 @@ mod work;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use model::{Diagnostic, Fate, Holder, Kind, Mailed, Media, Path, Picture, Problem, Report, Route, Variant, Want};
+use model::{Diagnostic, Fate, Holder, Kind, Media, Path, Picture, Problem, Report, Route, Variant, Want};
 use rayon::prelude::*;
 use store::{Shelf, Store};
 
@@ -120,17 +120,7 @@ impl Shrinking<'_> {
             }
             report.add(sent.path, Fate::Published(Kind::Picture, route.clone()), notes);
             let (source, dark) = (sent.path.clone(), None);
-            gallery.pictures.push(Picture {
-                route,
-                media,
-                bytes,
-                source,
-                size,
-                tint,
-                variants,
-                mailed: Mailed::Sent,
-                dark,
-            });
+            gallery.pictures.push(Picture { route, media, bytes, source, size, tint, variants, mailed: None, dark });
         }
         if let Some(known) = known {
             known.end(whole);

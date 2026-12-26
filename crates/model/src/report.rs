@@ -124,7 +124,8 @@ impl Report {
                 continue;
             };
             let seen = before.and_then(|before| before.get(path));
-            let is = Seen { hash: now.get(path).copied(), told: file.told(), fate: file.fate.clone() };
+            let (hash, told, promised) = (now.get(path).copied(), file.told(), BTreeSet::new());
+            let is = Seen { hash, told, fate: file.fate.clone(), promised };
             file.change = match seen {
                 Some(seen) if seen.hash == is.hash => Change::Same,
                 Some(_) => Change::Changed,

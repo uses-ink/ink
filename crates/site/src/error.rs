@@ -64,7 +64,8 @@ impl Coded for Error {
             Self::SettingsUnread(_) => "send it as a file of text in UTF-8; nothing was replaced".to_owned(),
             Self::Wordy { .. } => "leave out what ink does not use".to_owned(),
             Self::Output { .. } => {
-                "a long title, menu or footer is repeated on every page; shorten it, or split the site".to_owned()
+                "leave some pictures out or send them smaller, or shorten the menu or footer, which is on every page"
+                    .to_owned()
             }
             Self::Emit => "this is a bug in ink; nothing was replaced".to_owned(),
         }

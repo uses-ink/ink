@@ -56,10 +56,19 @@ fn a_line_that_says_something_else_is_news() {
 
 #[test]
 fn a_record_reads_back_from_its_text() {
-    let (_, record) = build(&[("a b.md", "a", 2), ("notes/é.md", "b", 0)], None);
+    let (_, mut record) = build(&[("a b.md", "a", 2), ("notes/é.md", "b", 0)], None);
+    let (path, jpeg): (Path, Route) = ("notes/é.md".parse().unwrap(), "/notes/é.md-16w.jpg".parse().unwrap());
+    record.promise(None, [(&path, &jpeg)]);
+    assert!(record.promised(&path, &jpeg));
     let text = serde_json::to_string(&record).unwrap();
     assert_eq!(serde_json::from_str::<Record>(&text).unwrap(), record);
     assert!(serde_json::from_str::<Record>(r#"{"a.md":{"hash":"abc","told":"abc"}}"#).is_err());
+}
+
+#[test]
+fn a_record_written_before_jpegs_were_noted_still_loads() {
+    let text = format!(r#"{{"a.md":{{"hash":"{0}","told":"{0}","fate":{{"used":"page"}}}}}}"#, Hash::of(b"a"));
+    assert_eq!(serde_json::to_string(&serde_json::from_str::<Record>(&text).unwrap()).unwrap(), text);
 }
 
 #[test]

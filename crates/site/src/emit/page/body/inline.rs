@@ -9,12 +9,7 @@ use crate::emit::page::id::Part;
 use crate::emit::page::tag_of;
 
 #[derive(Clone, Copy)]
-pub struct Inlines<'a>(
-    pub &'a [Inline<Link>],
-    pub &'a Shown<'a>,
-    /// Whether they stand in a link, which may not hold another.
-    pub bool,
-);
+pub struct Inlines<'a>(pub &'a [Inline<Link>], pub &'a Shown<'a>);
 
 impl Renderable for Inlines<'_> {
     fn render_to(&self, out: &mut Out<'_>) -> Result<(), Halt> {
@@ -36,8 +31,8 @@ impl<'a> Inlines<'a> {
     }
 
     fn inline(self, inline: &'a Inline<Link>) -> impl Render + 'a {
-        let (shown, linked) = (self.1, self.2);
-        let inner = move |inlines: &'a [Inline<Link>]| Inlines(inlines, shown, linked);
+        let shown = self.1;
+        let inner = move |inlines: &'a [Inline<Link>]| Inlines(inlines, shown);
         html! {
             @match inline {
                 Inline::Text(text) => { (text) },
@@ -53,9 +48,9 @@ impl<'a> Inlines<'a> {
                     }
                 },
                 Inline::Link { target, title, name, text } => {
-                    (Anchored { target, title: title.as_deref(), name: name.as_ref(), shown, bare: Self::bare(target, text), text: Inlines(text, shown, true) })
+                    (Anchored { target, title: title.as_deref(), name: name.as_ref(), shown, bare: Self::bare(target, text), text: Inlines(text, shown) })
                 },
-                Inline::Picture { target, alt, title } => { (Shot { target, alt, title: title.as_deref(), shown, linked }) },
+                Inline::Picture { target, alt, title } => { (Shot { target, alt, title: title.as_deref(), shown }) },
                 Inline::Break => { br; },
                 Inline::Note(cite) => {
                     sup id=(shown.scope.id(Part::Cite(*cite))) { a href=(shown.down(Part::Note(cite.number))) aria-label=[shown.noted(cite.number)] { (cite.number) } }

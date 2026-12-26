@@ -1,7 +1,7 @@
 use std::num::NonZeroU32;
 
 use look::{structure, tints};
-use model::{Absolute, Link, Mailed, Media, Picture, Site, Tint, Variant};
+use model::{Absolute, Link, Media, Picture, Site, Tint, Variant};
 use unspliced::image::{Sizes, Wide};
 use unspliced::{AsUrl, Class, Halt, Out, Renderable, Valid, html, value};
 
@@ -21,8 +21,6 @@ pub struct Shot<'a> {
     pub title: Option<&'a str>,
     /// The page it is drawn on.
     pub shown: &'a Shown<'a>,
-    /// Whether it stands in a link.
-    pub linked: bool,
 }
 
 impl Renderable for Shot<'_> {
@@ -40,18 +38,8 @@ impl Renderable for Shot<'_> {
         let (size, tint) = (picture.and_then(|p| p.size), picture.and_then(|p| p.tint));
         // Where the page's sheet does not reach, a picture is one plain `img`: a mail program knows no other.
         if let Some(abroad) = self.shown.abroad {
-            // Too wide to be shown in a mail, and no copy to show in its place: its words, leading to where it is.
-            if picture.is_some_and(|p| matches!(p.mailed, Mailed::Words)) {
-                let words = [Some(alt), title].into_iter().flatten().find(|words| !words.is_empty());
-                let words = words.or_else(|| route.name()).unwrap_or_default();
-                if self.linked {
-                    return words.render_to(out);
-                }
-                let page = abroad.address.at(abroad.page);
-                return html! { a href=(&page) { (words) } }.render_to(out);
-            }
             let size = size.map(|size| abroad.fitted(size));
-            let shown = picture.and_then(|p| p.mailed.copy()).map_or(route, |copy| &copy.route);
+            let shown = picture.and_then(|p| p.mailed.as_ref()).map_or(route, |copy| &copy.route);
             return Sent { src: &Way::<Absolute>::Whole(abroad.address.at(shown)), alt, title, size }.render_to(out);
         }
         let dark = picture.and_then(|p| p.dark.as_ref()).and_then(|route| self.shown.pictures.get(route));
@@ -131,7 +119,7 @@ impl Renderable for Tile<'_> {
         let shown =
             Shown { pictures, sizes: self.sizes, scope: Scope::Main, abroad: None, words, voice, opening: None };
         let target = Link::Route(self.picture.route.clone(), None);
-        Shot { target: &target, alt: "", title: None, shown: &shown, linked: false }.render_to(out)
+        Shot { target: &target, alt: "", title: None, shown: &shown }.render_to(out)
     }
 }
 

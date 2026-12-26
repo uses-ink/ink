@@ -3,7 +3,7 @@
 use std::io::Write as _;
 use std::process::Command;
 
-use disk::{Boot, Published};
+use disk::{Boot, Pack, Published, Squeeze};
 use model::Answer;
 
 use crate::Place;
@@ -38,6 +38,31 @@ fn a_build_after_another_says_what_is_new_whoever_does_it() {
     assert!(said.contains("~ gears.md") && said.contains("3 as before") && !said.contains("canal.md"), "{said}");
     std::fs::write(place.path().join("site/pack"), "of another ink").unwrap();
     assert!(Hand::new(&place, &["--once"]).live(false).contains("canal.md"), "all is new to it");
+}
+
+#[test]
+fn what_a_first_whole_report_told_is_not_told_again() {
+    let place = Place::new();
+    let mut hand = Hand::new(&place, &[]);
+    assert!(hand.live(true).contains("canal.md"));
+    assert!(!hand.live(false).contains("canal.md"));
+}
+
+/// The whole report tells of every file as new. What was published before it is still known after it.
+#[test]
+fn a_whole_report_forgets_no_jpeg_that_was_published() {
+    let place = Place::new();
+    let canal = concat!(env!("CARGO_MANIFEST_DIR"), "/../harness/fixtures/wren/pics/canal.png");
+    std::fs::copy(canal, place.path().join("notes/canal.png")).unwrap();
+    place.write("2026-01-01-ride.md", "![A canal](canal.png)\n");
+    let mut hand = Hand::new(&place, &["--widths", "20"]);
+    hand.live(false);
+    std::fs::remove_file(place.path().join("notes/2026-01-01-ride.md")).unwrap();
+    hand.live(true);
+    drop(hand);
+    let folder = camino::Utf8PathBuf::from_path_buf(place.path().join("site")).unwrap();
+    let record = Pack::open(folder, Squeeze::default(), Boot::now()).unwrap().record().unwrap().unwrap();
+    assert!(record.promised(&"canal.png".parse().unwrap(), &"/canal.png-20w.jpg".parse().unwrap()));
 }
 
 #[test]
@@ -126,7 +151,8 @@ fn a_confined_one_reaches_nothing_beside_its_folders() {
     std::fs::create_dir(&cache).unwrap();
     std::fs::create_dir(&away).unwrap();
     std::os::unix::fs::symlink(&away, cache.join("v1")).unwrap();
-    let mut hand = Hand::new(&place, &["--confine", "--widths", "20"]);
+    // None is wider than the widest, so there is no JPEG, which is not held from one build to the next.
+    let mut hand = Hand::new(&place, &["--confine", "--widths", "20,4096"]);
     let canal = concat!(env!("CARGO_MANIFEST_DIR"), "/../harness/fixtures/wren/pics/canal.png");
     std::fs::copy(canal, place.path().join("notes/canal.png")).unwrap();
     // Its copies have no place in the cache, so the first build makes them, and the next still holds them.

@@ -1,12 +1,12 @@
 //! How a feed and a link preview show a picture: with a JPEG in place of one that mail programs cannot show or would
-//! show wider than it is worth, and in the feed in words where one is too wide and ink can make none. It is so for
-//! every post, not only those the feed has now: mails that were sent and readers that took one keep its address.
+//! show wider than it is worth, and else as it was sent, as one ink can make no JPEG of is, an AVIF among them. It is
+//! so for every post, not only those the feed has now: mails that were sent and readers that took one keep its address.
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use image::RgbaImage;
-use model::{Holder, Mailed, Media, Path, Picture, Report, Route, Site, Variant};
+use model::{Holder, Media, Path, Picture, Report, Route, Site, Variant};
 use rayon::prelude::*;
 use store::{Jpeg, Shelf, Store};
 
@@ -58,13 +58,6 @@ impl Mail<'_> {
         let sent = pictures.iter().map(|picture| self.tree.get(&picture.source)).collect();
         let made = self.shrinking.mailing(sent, kept);
         let (mut wants, mut mailed) = (Vec::new(), Vec::new());
-        // ink measures an AVIF and never decodes it, so it can make no copy of one.
-        let widest = self.shrinking.widest();
-        for picture in pictures.iter().filter(|picture| picture.media == Media::Avif) {
-            if picture.size.zip(widest).is_some_and(|((width, _), widest)| width > widest) {
-                mailed.push((picture.route.clone(), Mailed::Words));
-            }
-        }
         for (picture, made) in pictures.iter().zip(made) {
             match made {
                 Found::No => {}
@@ -77,7 +70,7 @@ impl Mail<'_> {
                     match free {
                         Some(route) => {
                             let jpeg = Variant { route, width, media: Media::Jpeg, bytes };
-                            mailed.push((picture.route.clone(), Mailed::Copy(jpeg)));
+                            mailed.push((picture.route.clone(), jpeg));
                         }
                         None => {
                             if let Some(line) = report.line(&picture.source) {
@@ -88,9 +81,9 @@ impl Mail<'_> {
                 }
             }
         }
-        for (route, how) in mailed {
+        for (route, jpeg) in mailed {
             if let Some(picture) = site.pictures.get_mut(&route) {
-                picture.mailed = how;
+                picture.mailed = Some(jpeg);
             }
         }
         wants
