@@ -23,14 +23,14 @@ impl Allowance {
         took * (100 - share) / share
     }
 
-    /// Whether a search that began so long ago has time for a step. Looking has a third of the time someone waits, showing
-    /// another, both with the rest that follows, and the last is for whoever comes next.
+    /// Whether a search that began so long ago has time for a step. Looking has a fifth of the time someone waits and showing
+    /// another, both with the rest that follows, so whoever comes next waits for two fifths of it.
     pub(super) fn more(self, step: Step, since: Instant) -> bool {
-        let third = self.wait * self.share.min(100) / 100 / 3;
+        let fifth = self.wait * self.share.min(100) / 100 / 5;
         let steps = match step {
             Step::Look => 1,
             Step::Show => 2,
         };
-        since.elapsed() < third * steps
+        since.elapsed() < fifth * steps
     }
 }

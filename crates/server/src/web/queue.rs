@@ -29,8 +29,35 @@ struct State {
     waiting: BTreeMap<u64, Waiting>,
     /// How many came.
     came: u64,
-    /// What each site had since nobody waited.
+    /// What each site had since nobody waited, counted from where it [started](Self::start).
     had: BTreeMap<Handle, Duration>,
+    /// What the last site to search had by the end of it.
+    reached: Duration,
+}
+
+impl State {
+    /// Has a site that comes to wait start where the others are: at the least that any who wait had, and not before the last
+    /// that searched. From nothing, whoever goes from one new site to the next would stay ahead of all, and so would two
+    /// who do that in turns if only those who wait counted.
+    fn start(&mut self, site: &Handle) {
+        let waiting = self.waiting.values().filter_map(|waiting| self.had.get(&waiting.site));
+        let least = waiting.min().copied().unwrap_or_default().max(self.reached);
+        let had = self.had.entry(site.clone()).or_default();
+        *had = least.max(*had);
+    }
+
+    /// Adds what a search of a site took.
+    fn took(&mut self, site: &Handle, took: Duration) {
+        let had = self.had.entry(site.clone()).or_default();
+        *had += took;
+        self.reached = *had;
+    }
+
+    /// Forgets what each had, for nobody waits.
+    fn clear(&mut self) {
+        self.had.clear();
+        self.reached = Duration::ZERO;
+    }
 }
 
 /// Who has one place among those who wait, wherever they ask from.
@@ -87,6 +114,7 @@ impl Queue {
         state.came += 1;
         let number = state.came;
         state.waiting.retain(|_, other| seeker.is_none() || other.seeker != seeker);
+        state.start(site);
         state.waiting.insert(number, Waiting { site: site.clone(), seeker, tell });
         (Held(self, number), told)
     }
@@ -114,7 +142,7 @@ impl Queue {
         }
         let had = |waiting: &Waiting| state.had.get(&waiting.site).copied().unwrap_or_default();
         let next = state.waiting.iter().min_by_key(|(number, waiting)| (had(waiting), **number));
-        let Some(number) = next.map(|(number, _)| *number) else { return state.had.clear() };
+        let Some(number) = next.map(|(number, _)| *number) else { return state.clear() };
         let Some(Waiting { site, tell, .. }) = state.waiting.remove(&number) else { return };
         state.busy = true;
         drop(state);
@@ -143,7 +171,7 @@ impl Go {
 impl Drop for Go {
     fn drop(&mut self) {
         let took = self.since.elapsed();
-        *self.queue.state().had.entry(self.site.clone()).or_default() += took;
+        self.queue.state().took(&self.site, took);
         let (queue, rest) = (Arc::clone(&self.queue), self.queue.allowance.rest(took));
         let go = async move {
             tokio::time::sleep(rest).await;

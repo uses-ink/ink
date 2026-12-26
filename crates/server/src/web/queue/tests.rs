@@ -48,6 +48,28 @@ async fn a_site_that_had_less_goes_before_one_that_is_flooded() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn who_goes_from_one_new_site_to_the_next_does_not_stay_ahead() {
+    let (queue, done) = (Queue::new(PACE), Mutex::new(Vec::new()));
+    let search = async |site: String, n: u8| {
+        let go = queue.enter(&site.parse().unwrap(), Some(reader(n))).await.unwrap();
+        done.lock().unwrap().push(site);
+        sleep(SECOND).await;
+        drop(go);
+    };
+    let wander = async |n: u8| {
+        sleep(SECOND).await;
+        for next in 0..4 {
+            search(format!("new{n}{next}"), n).await;
+        }
+    };
+    let wren = |n| search("wren".to_owned(), n);
+    tokio::join!(wren(1), wren(2), wren(3), wander(4), wander(5));
+    let went = done.into_inner().unwrap();
+    let wren: Vec<usize> = (0..went.len()).filter(|n| went[*n] == "wren").collect();
+    assert_eq!(wren, [0, 3, 6], "{went:?}");
+}
+
+#[tokio::test(start_paused = true)]
 async fn when_too_many_wait_the_site_most_wait_for_loses_its_last() {
     let asked: Vec<_> = (1..=6).map(|n| ("wren", Some(reader(n)))).chain([("ada", Some(reader(7)))]).collect();
     let few = Allowance { room: 3, ..PACE };
@@ -68,7 +90,7 @@ async fn a_search_ends_so_early_that_the_next_reader_does_not_wait_in_vain() {
         }
         steps.push(go.since.elapsed());
     }
-    assert_eq!(steps, [SECOND / 5, SECOND * 2 / 5]);
+    assert_eq!(steps, [SECOND * 3 / 25, SECOND * 6 / 25], "with the rest a fifth of the wait each");
     drop(go);
     assert!(queue.enter(&ada, Some(reader(2))).await.is_some(), "with the rest after it");
 }
