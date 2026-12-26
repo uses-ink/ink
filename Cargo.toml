@@ -154,11 +154,11 @@ insta-cmd = "0.7.0"
 datatest-stable = "0.3.3"
 scraper = { version = "0.29.0", default-features = false, features = ["errors"] }
 # The one insta uses.
-similar = "2.7.0"
+similar = "3.3.0"
 svg-hush = "0.9.7"
 cssparser = "0.38.0"
 linkify = "0.12.0"
-moxcms = "0.8.2"
+moxcms = "0.9.3"
 syntect = { version = "5.3.0", default-features = false, features = ["parsing", "regex-fancy"] }
 sysinfo = { version = "0.40.5", default-features = false, features = ["system"] }
 tempfile = "3.27.0"
