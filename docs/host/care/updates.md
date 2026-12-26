@@ -41,7 +41,7 @@ podman-compose build && podman-compose down && podman-compose up -d
 and back:
 
 ```sh
-podman-compose down && INK_IMAGE=localhost/ink:before podman-compose up -d
+podman-compose down && IMAGE=localhost/ink:before podman-compose up -d
 ```
 
 ## the machine

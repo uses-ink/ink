@@ -5,7 +5,8 @@ services:
     build:
       context: ..
       dockerfile: deploy/Containerfile
-    image: ${INK_IMAGE:-localhost/ink}
+    # A name ink does not read: all of `.env` reaches the server, which stops at an `INK_` it does not know.
+    image: ${IMAGE:-localhost/ink}
     container_name: ink
     restart: unless-stopped
     # The log of ink holds the addresses of whoever connects: old lines go.

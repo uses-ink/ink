@@ -122,6 +122,17 @@ fn a_variable_of_ours_that_sets_nothing_or_sets_it_wrong_stops_the_start() {
     }
 }
 
+#[test]
+fn what_compose_takes_from_its_env_file_is_no_variable_ink_stops_at() {
+    let compose = include_str!("../../../../../deploy/compose.yaml");
+    let taken = compose.split("${").skip(1).filter_map(|rest| rest.split([':', '}']).next());
+    let taken: BTreeSet<_> = taken.collect();
+    assert!(taken.contains("IMAGE") && taken.contains("DOMAIN"), "{taken:?}");
+    for name in taken {
+        assert!(read(&["--domain=http://localhost"], &[(name, "x")], "").is_ok(), "{name}");
+    }
+}
+
 /// What is read of `words` when the usual file is at `usual`.
 fn by(usual: &Utf8PathBuf, words: &[&str]) -> exn::Result<ArgMatches, Mistake> {
     let mut line = Server::line();
