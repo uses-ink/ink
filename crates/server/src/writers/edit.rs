@@ -10,12 +10,12 @@ use crate::error::Error;
 use crate::keys::Account;
 use crate::layout::Layout;
 
-/// What is known of a writer is read, changed and written back by the server and by the host's commands: each with the
-/// writer's lock, or one would undo what the other did. Asking for it again while it is held waits for good.
 /// When the two files that make a key a writer's were written.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Since([SystemTime; 2]);
 
+/// What is known of a writer is read, changed and written back by the server and by the host's commands: each with the
+/// writer's lock, or one would undo what the other did. Asking for it again while it is held waits for good.
 impl Writers {
     /// Changes what is known of a writer, and gives what the change says of it.
     pub(super) fn edit<T>(&self, handle: &Handle, change: impl FnOnce(&mut Writer) -> T) -> exn::Result<T, Error> {

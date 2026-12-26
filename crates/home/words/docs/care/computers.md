@@ -24,8 +24,8 @@ questions of signing up. on a computer that is in already, type:
 ```
 
 it shows a one-time word, like `7k2mp-9xqdr`. whatever signs in once with that word as its user name is let in, and from
-then on any user name will do. the word works once, for as long as ink says beside it, and only while you have room for another computer. whoever has it gets in as you, so
-show it to nobody.
+then on any user name will do. the word works once, for as long as ink says beside it, and only while you have room for
+another computer. whoever has it gets in as you, so show it to nobody.
 
 on a phone there are two steps. type `keys add` on the computer. then add `{{ host }}` in the app, with the word as the user
 name and the app's own key, and open it once.
