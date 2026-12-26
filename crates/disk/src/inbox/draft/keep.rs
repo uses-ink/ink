@@ -19,19 +19,16 @@ impl Draft {
         self.place()
     }
 
-    /// [`keep`](Self::keep) of each, with the disk asked for the bytes of all of them at once, which takes it little
-    /// longer than for one. What each came to, in their order.
+    /// [`keep`](Self::keep) of each, with the disk asked for the bytes of [many](Self::TOGETHER) of them at once, which takes it
+    /// little longer than for one. What each came to, in their order.
     #[must_use]
     pub fn keep_all(drafts: Vec<Self>) -> Vec<exn::Result<(), Error>> {
-        let synced: Vec<_> = std::thread::scope(|scope| {
-            let each: Vec<_> = drafts.iter().map(|draft| scope.spawn(|| draft.sync())).collect();
-            each.into_iter().map(|one| one.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic))).collect()
-        });
+        let synced = Self::sync_all(&drafts);
         drafts.into_iter().zip(synced).map(|(draft, synced)| synced.and_then(|()| draft.place())).collect()
     }
 
     /// Or a power cut could leave its name on nothing.
-    fn sync(&self) -> exn::Result<(), Error> {
+    pub(super) fn sync(&self) -> exn::Result<(), Error> {
         self.file.sync_all().or_raise(|| self.failed())
     }
 

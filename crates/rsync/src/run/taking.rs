@@ -37,8 +37,6 @@ impl<'a, R: AsyncRead + Unpin> Taking<'a, R> {
     const SENT: u16 = 1 << 15;
     /// Alone, and for the place after the last, a sign of life.
     const ALIVE: u16 = 1 << 13;
-    /// How many files are kept together: the disk is asked for that many at once, and each is open until then.
-    const TOGETHER: usize = 16;
 
     pub fn new(run: &'a Run<'a>, from: &'a mut Reader<R>, tell: UnboundedSender<Heard>) -> Self {
         Self { run, from, tell, tokens: Tokens::new(run.terms.squeeze), wrong: Vec::new(), waiting: Vec::new() }
@@ -100,7 +98,7 @@ impl<'a, R: AsyncRead + Unpin> Taking<'a, R> {
         let whole = self.steps(&path, blocks, &mut draft).await?;
         if whole {
             match draft.and_then(|draft| block_in_place(|| self.keep(draft, entry, &path))) {
-                Ok(()) if self.waiting.len() < Self::TOGETHER => {}
+                Ok(()) if self.waiting.len() < Draft::TOGETHER => {}
                 Ok(()) => block_in_place(|| self.land()),
                 Err(error) => self.run.tally().refuse(disk::Refusal::of(&error)),
             }

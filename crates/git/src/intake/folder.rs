@@ -19,9 +19,6 @@ pub struct Folder<'a> {
 }
 
 impl<'a> Folder<'a> {
-    /// How many files are kept together: the disk is asked for that many at once, and each is open until then.
-    const TOGETHER: usize = 16;
-
     pub fn new(inbox: &'a Arc<Inbox>, notes: usize) -> Self {
         Self { inbox, tally: Tally::new(notes), lost: false, stuck: false, waiting: Vec::new() }
     }
@@ -70,7 +67,7 @@ impl<'a> Folder<'a> {
             }
             Err(error) => self.refuse(&error),
         }
-        if self.waiting.len() >= Self::TOGETHER {
+        if self.waiting.len() >= Draft::TOGETHER {
             self.land();
         }
     }

@@ -1,4 +1,5 @@
 mod keep;
+mod sync;
 mod wait;
 
 use std::fs::File;
