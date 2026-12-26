@@ -15,9 +15,12 @@ impl Lines {
         for inline in Inline::deep(line) {
             match inline {
                 Inline::Text(text) | Inline::Code(text) => open.push_str(text),
-                Inline::Picture { alt, .. } => {
+                Inline::Picture { target, alt, title } => {
                     Self::end(&mut self.text, &mut open);
                     Self::end(&mut self.pictures, &mut alt.clone());
+                    // One that is not there is only its words.
+                    let caption = title.as_ref().filter(|_| !matches!(target, Link::Gone));
+                    Self::end(&mut self.pictures, &mut caption.cloned().unwrap_or_default());
                 }
                 Inline::Math(_) | Inline::Break | Inline::Note(_) => Self::end(&mut self.text, &mut open),
                 Inline::Marked(..) | Inline::Link { .. } => {}
