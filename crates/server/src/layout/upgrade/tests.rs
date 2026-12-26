@@ -67,11 +67,12 @@ fn moved(layout: &Layout) -> exn::Result<(), Error> {
     Ok(())
 }
 
-/// A folder of the first layout, from before there were numbers.
+/// A folder of the first layout.
 fn old(temp: &tempfile::TempDir) -> Layout {
     let root = Utf8PathBuf::from_path_buf(temp.path().join("ink")).unwrap();
     std::fs::create_dir_all(root.join("keys")).unwrap();
     std::fs::write(root.join("list"), "wren\nheron\n").unwrap();
+    std::fs::write(root.join("layout"), r#"{"layout":1}"#).unwrap();
     Layout::new(root)
 }
 
@@ -170,7 +171,7 @@ fn an_older_folder_is_left_as_it_is_until_a_server_starts_on_it() {
     );
     let refused = TWO.settled(&layout).unwrap_err();
     assert_eq!(*refused, Error::Older { path: layout.root().to_owned(), layout: 1, known: 3 });
-    assert!(!layout.root().join("layout").exists());
+    assert_eq!(number(&layout), r#"{"layout":1}"#);
     // Of the first layout there is nothing to bring forward, and a command does its work.
     NONE.settled(&layout).unwrap();
 }

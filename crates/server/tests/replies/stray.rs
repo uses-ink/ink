@@ -9,29 +9,23 @@ use crate::running::Running;
 use crate::server;
 
 /// What each bad thing here is called in what the server says.
-const BAD: [&str; 6] = [
-    "writers/finch/about",
-    "writers/heron",
-    "writers/lark",
-    "writers/mira",
-    "writers/robin/folder",
-    "writers/Old Wren",
-];
+const BAD: [&str; 6] =
+    ["writers/finch/who", "writers/heron", "writers/lark", "writers/mira", "writers/robin/folder", "writers/Old Wren"];
 
-/// A file, a link, a broken `about`, a folder nobody may look into and one whose files are elsewhere, each with a handle for
+/// A file, a link, a broken `who`, a folder nobody may look into and one whose files are elsewhere, each with a handle for
 /// its name, and a folder that has none.
 fn litter(place: &Place) {
     let at = |name: &str| place.at("ink/writers").join(name);
     std::fs::write(at("heron"), "").unwrap();
     symlink(at("wren"), at("lark")).unwrap();
-    for (who, about) in [("finch", "{"), ("mira", "{}")] {
-        std::fs::create_dir_all(at(who).join("folder")).unwrap();
-        std::fs::write(at(who).join("about"), about).unwrap();
+    for (name, text) in [("finch", "{"), ("mira", "{}")] {
+        std::fs::create_dir_all(at(name).join("folder")).unwrap();
+        std::fs::write(at(name).join("who"), text).unwrap();
     }
     for folder in ["robin", "Old Wren"] {
         std::fs::create_dir_all(at(folder)).unwrap();
     }
-    std::fs::copy(at("wren/about"), at("robin/about")).unwrap();
+    std::fs::copy(at("wren/who"), at("robin/who")).unwrap();
     std::fs::create_dir(place.at("elsewhere")).unwrap();
     symlink(place.at("elsewhere"), at("robin/folder")).unwrap();
     std::fs::set_permissions(at("mira"), PermissionsExt::from_mode(0o000)).unwrap();
@@ -96,7 +90,8 @@ fn whatever_lies_among_the_writers_the_others_are_served_and_built() {
 fn a_server_does_not_start_as_an_empty_one_where_nobody_can_be_read() {
     let folder = tempfile::tempdir().unwrap();
     std::fs::create_dir_all(folder.path().join("ink/writers/wren/folder")).unwrap();
-    std::fs::write(folder.path().join("ink/writers/wren/about"), "{").unwrap();
+    std::fs::write(folder.path().join("ink/writers/wren/who"), "{").unwrap();
+    std::fs::write(folder.path().join("ink/layout"), r#"{"layout":1}"#).unwrap();
     std::fs::write(folder.path().join("ink/writers/heron"), "{}").unwrap();
     let done = server(&folder, &Running::WORDS).output().unwrap();
     let said = String::from_utf8(done.stderr).unwrap();

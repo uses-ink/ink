@@ -132,25 +132,6 @@ fn a_scratch_on_another_disk_is_refused_before_anyone_sends_anything() {
     assert!(!done.status.success() && said.contains("server.apart") && said.contains("ink/scratch"), "{said}");
 }
 
-/// `tests/early` is the folder that `tests/ssh/folder.rs` wrote before its shape was changed under the same number.
-#[test]
-fn a_folder_from_before_the_first_release_is_refused_and_left_as_it_is() {
-    let folder = tempfile::tempdir().unwrap();
-    let (early, root) = (Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/early"), folder.path().join("ink"));
-    copy(&early, &root);
-    let check = ["check", "--offline", "--domain=http://localhost", "--ssh.listen=127.0.0.1:0"];
-    let check = [&check[..], &["--http.listen=127.0.0.1:0", "--disk.spare=0"]].concat();
-    for (words, says) in [(&Running::WORDS[..], "server.early"), (&["writers"], "server.early"), (&check, "go back to")]
-    {
-        let done = server(&folder, words).output().unwrap();
-        let said = String::from_utf8([done.stdout, done.stderr].concat()).unwrap();
-        assert!(!done.status.success() && said.contains("from before the first release"), "{words:?}: {said}");
-        assert!(said.contains(says) && said.contains("nothing in it was changed"), "{words:?}: {said}");
-    }
-    let same = Command::new("diff").arg("-r").args([early, root]).output().unwrap();
-    assert!(same.status.success(), "{}", String::from_utf8_lossy(&same.stdout));
-}
-
 /// An upgrade cannot be taken back, so it waits for all else that a start needs: the server from before goes on where
 /// this one could not.
 #[test]

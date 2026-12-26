@@ -82,7 +82,7 @@ fn keys() {
         (&["keys", "add", "robin", "wren.pub"][..], "already belongs to wren"),
         (&["keys", "add", "www", "wren.pub"], "keeps for itself"),
         (&["keys", "add", "robin", "gone.pub"], "server.file"),
-        (&["keys", "add", "robin", "wren.pub", "--root", "no.pub"], "server.keep"),
+        (&["keys", "add", "robin", "wren.pub", "--root", "no.pub"], "server.illegible"),
         (&["keys", "add", "../x", "wren.pub"], "letters a to z"),
         (&["keys", "add", "robin", "no.pub"], "server.key"),
     ] {

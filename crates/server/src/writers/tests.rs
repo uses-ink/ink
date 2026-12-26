@@ -160,18 +160,18 @@ fn one_that_cannot_be_read_takes_nobody_else_from_a_list() {
     }
     let own = writers.invite(None, random).unwrap();
     let mira = "mira".parse().unwrap();
-    let about = writers.layout.about(&mira);
-    std::fs::write(&about, "{").unwrap();
+    let who = writers.layout.who(&mira);
+    std::fs::write(&who, "{").unwrap();
     let keys = writers.layout.keys();
     let hers = keys.join(model::Hash::of(b"another").to_string());
     std::fs::write(&hers, "{").unwrap();
     let names = |bad: &[exn::Exn<Error>]| bad.iter().map(|bad| (**bad).clone()).collect::<Vec<_>>();
     let list = writers.list().unwrap();
     assert_eq!(list.there.iter().map(|(who, _)| who.as_str()).collect::<Vec<_>>(), ["wren"]);
-    assert_eq!(names(&list.bad), [Error::Illegible { path: about.clone() }]);
+    assert_eq!(names(&list.bad), [Error::Illegible { path: who.clone() }]);
     let invites = writers.invites().unwrap();
     assert!(invites.there.len() == 3 && invites.there.iter().any(|(invite, _)| *invite == own));
-    assert_eq!(names(&invites.bad), [Error::Illegible { path: about }], "said once, for both that mira gives");
+    assert_eq!(names(&invites.bad), [Error::Illegible { path: who }], "said once, for both that mira gives");
     let known = writers.keys.list().unwrap();
     assert_eq!((known.there.len(), names(&known.bad)), (2, vec![Error::Illegible { path: hers }]));
     writers.leave(&"wren".parse().unwrap()).unwrap();
@@ -195,4 +195,16 @@ fn a_name_that_is_not_to_be_had_leaves_no_folder_behind() {
     let (temp, writers) = town();
     writers.admit(&account("www", 1)).unwrap_err();
     assert!(!temp.path().join("ink/writers/www").exists());
+}
+
+#[test]
+fn what_someone_sent_goes_to_nobody_with_the_name_when_nothing_says_whose_it_was() {
+    let (_temp, writers) = town();
+    let wren: model::Handle = "wren".parse().unwrap();
+    std::fs::create_dir_all(writers.layout.folder(&wren)).unwrap();
+    let who = Error::Illegible { path: writers.layout.who(&wren) };
+    assert_eq!(*writers.free(&wren).unwrap_err(), who);
+    assert_eq!(*writers.admit(&account("wren", 1)).unwrap_err(), who);
+    assert_eq!(writers.list().unwrap().bad.len(), 1);
+    assert_eq!(*writers.layout.peopled().unwrap_err(), Error::Illegible { path: writers.layout.writers() });
 }

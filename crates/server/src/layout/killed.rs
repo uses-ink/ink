@@ -3,8 +3,8 @@
 
 mod backup;
 mod reads;
-mod town;
-mod trace;
+pub(super) mod town;
+pub(super) mod trace;
 
 use std::num::NonZeroUsize;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -18,7 +18,7 @@ use trace::{ROOT, WORK, child, points};
 
 /// What a test told this process of itself, when it is the one to be killed.
 #[expect(clippy::disallowed_methods, reason = "this is how one process tells the next, in a test")]
-fn told(name: &str) -> Option<String> {
+pub(super) fn told(name: &str) -> Option<String> {
     std::env::var(name).ok()
 }
 
@@ -83,7 +83,7 @@ fn backed(town: &Town) {
 /// Nothing of wren is left but the name.
 fn gone(town: &Town, at: &str) {
     let (layout, wren) = (&town.0, handle("wren"));
-    assert_eq!(tree(&layout.writer(&wren)).into_keys().collect::<Vec<_>>(), ["about"], "{at}");
+    assert_eq!(tree(&layout.writer(&wren)).into_keys().collect::<Vec<_>>(), ["who"], "{at}");
     for path in [layout.made(&wren), layout.built(&wren), layout.due(&wren), layout.ahead(&wren), town.name(&wren)] {
         assert!(!path.exists(), "{at}: {path} is left");
     }

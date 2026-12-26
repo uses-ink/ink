@@ -111,7 +111,7 @@ impl Writers {
     }
 
     fn writer(&self, handle: &Handle) -> Kept<Writer> {
-        Kept::at(self.layout.about(handle))
+        Kept::at(self.layout.who(handle))
     }
 
     fn open(&self, invite: &Invite) -> Kept<Open> {
@@ -121,9 +121,13 @@ impl Writers {
     /// What is known of a writer; `None` when there is none of that name.
     ///
     /// # Errors
-    /// When it cannot be read.
+    /// When it cannot be read, or what they sent is there without it: nobody else is to get that with the name.
     pub fn find(&self, handle: &Handle) -> exn::Result<Option<Writer>, Error> {
-        self.writer(handle).read()
+        let writer = self.writer(handle).read()?;
+        if writer.is_none() && self.layout.owns(handle) {
+            exn::bail!(Error::Illegible { path: self.layout.who(handle) });
+        }
+        Ok(writer)
     }
 
     /// Every writer, by handle.
@@ -142,7 +146,7 @@ impl Writers {
         if Self::RESERVED.contains(&handle.as_str()) {
             exn::bail!(Error::Reserved { handle: handle.clone() });
         }
-        if self.writer(handle).exists()? {
+        if self.find(handle)?.is_some() {
             exn::bail!(Error::Named { handle: handle.clone() });
         }
         Ok(())

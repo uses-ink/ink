@@ -184,7 +184,6 @@ that does not, from `crates/model/codes/`, which the harness builds. An error br
 | `server.slow` | a build, of a site or of ink's own pages, took too long and was stopped |
 | `server.apart` | what can be made again is on another file system than what writers sent, or on one without hard links |
 | `server.newer` | the folder is of a layout a newer ink-server writes |
-| `server.early` | the folder is of the shape there was before the first release |
 | `server.older` | a command met a folder of an older layout, which a start brings forward |
 | `server.upgrade` | an upgrade of the folder to a newer layout failed |
 | `server.unwell` | no server answers on this machine |

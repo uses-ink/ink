@@ -73,12 +73,12 @@ fn what_ink_does_not_know_is_left_and_what_was_never_whole_is_not() {
     let wren = "wren".parse().unwrap();
     let at = |name: &str| layout.writer(&wren).join(name);
     std::fs::create_dir_all(at("folder")).unwrap();
-    for name in ["about", "reads", "folder/hi.md", ".half-a", "plan"] {
+    for name in ["who", "reads", "folder/hi.md", ".half-a", "plan"] {
         std::fs::write(at(name), "something").unwrap();
     }
     layout.erase(&layout.hold(&wren).unwrap().unwrap(), &wren).unwrap();
     assert!(!["reads", "folder", ".half-a"].iter().any(|name| at(name).exists()));
-    assert!(at("about").exists() && layout.others(&wren).unwrap() == [at("plan")]);
+    assert!(at("who").exists() && layout.others(&wren).unwrap() == [at("plan")]);
 }
 
 #[test]

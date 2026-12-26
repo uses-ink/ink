@@ -12,12 +12,11 @@ use super::Layout;
 use crate::error::Error;
 use crate::kept::{self, All};
 
-/// What is kept of one writer, in a folder of their own.
+/// What is kept of one writer, in a folder of their own. A backup reads it while they leave, in the order of the names: what
+/// is known of them comes last of all, so one that misses a thing of theirs says that they left, and a start on it ends that.
 #[derive(Debug, Clone, Copy, strum::AsRefStr, strum::EnumString, strum::VariantArray)]
 #[strum(serialize_all = "lowercase")]
 pub(crate) enum Own {
-    /// What is known of them, which alone outlasts them: it keeps their name from anyone else.
-    About,
     /// How often their pages are read.
     Reads,
     /// The same from before, when it could not be read and counting began anew.
@@ -30,6 +29,8 @@ pub(crate) enum Own {
     Aside,
     /// What they pushed with git.
     Repo,
+    /// What is known of them, which alone outlasts them: it keeps their name from anyone else.
+    Who,
 }
 
 impl Own {
@@ -37,14 +38,14 @@ impl Own {
     const fn folder(self) -> bool {
         match self {
             Self::Folder | Self::Aside | Self::Repo => true,
-            Self::About | Self::Reads | Self::Unread | Self::Domain => false,
+            Self::Reads | Self::Unread | Self::Domain | Self::Who => false,
         }
     }
 
     /// Whether it outlasts a writer who left. What is new here says it too, and until it does nothing compiles.
     pub(super) const fn stays(self) -> bool {
         match self {
-            Self::About => true,
+            Self::Who => true,
             Self::Reads | Self::Unread | Self::Domain | Self::Folder | Self::Aside | Self::Repo => false,
         }
     }
@@ -102,8 +103,8 @@ impl Layout {
 
     /// What is known of one writer.
     #[must_use]
-    pub fn about(&self, handle: &Handle) -> Utf8PathBuf {
-        self.own(handle, Own::About)
+    pub fn who(&self, handle: &Handle) -> Utf8PathBuf {
+        self.own(handle, Own::Who)
     }
 
     /// How often a writer's pages are read.
@@ -184,6 +185,11 @@ impl Layout {
         [Own::Folder, Own::Aside].into_iter().any(|what| self.own(handle, what).exists())
     }
 
+    /// Whether anything a writer sent or pushed is there.
+    pub(crate) fn owns(&self, handle: &Handle) -> bool {
+        Own::VARIANTS.iter().any(|what| what.folder() && self.own(handle, *what).exists())
+    }
+
     pub(super) fn own(&self, handle: &Handle, what: Own) -> Utf8PathBuf {
         self.writer(handle).join(what.as_ref())
     }
@@ -194,5 +200,19 @@ impl Layout {
 
     fn output(&self, handle: &Handle, what: Built) -> Utf8PathBuf {
         self.built(handle).join(what.as_ref())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use strum::VariantArray as _;
+
+    use super::Own;
+
+    #[test]
+    fn what_is_known_of_a_writer_comes_after_all_that_goes_with_them() {
+        for what in Own::VARIANTS {
+            assert!(what.stays() == (what.as_ref() == "who") && what.as_ref() <= "who", "{what:?}");
+        }
     }
 }

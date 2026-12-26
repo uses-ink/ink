@@ -201,7 +201,7 @@ mod tests {
         assert!(written.iter().all(|path| path.starts_with(layout.builds())), "{written:?}");
         let made = [layout.builds(), places.drafts, places.before, places.due, layout.home()];
         assert!(made.iter().all(|path| path.starts_with(layout.scratch())), "{made:?}");
-        let own = [layout.about(&wren), layout.reads(&wren), layout.repo(&wren)];
+        let own = [layout.who(&wren), layout.reads(&wren), layout.repo(&wren)];
         let kept = own.into_iter().chain([places.files, places.aside, layout.secret()]);
         kept.for_each(|path| assert!(!path.starts_with(layout.scratch()), "{path}"));
     }

@@ -170,7 +170,7 @@ impl Found {
             | Self::Unbound { .. }
             | Self::Foreign { .. }
             | Self::Unwritable { .. }
-            | Self::Layout(Outlook::Newer { .. } | Outlook::Early)
+            | Self::Layout(Outlook::Newer { .. })
             | Self::Stray { .. }
             | Self::Illegible { .. }
             | Self::Unpeopled { .. }

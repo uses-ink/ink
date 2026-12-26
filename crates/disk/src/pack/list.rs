@@ -49,7 +49,6 @@ pub struct Item {
     #[serde_as(as = "DisplayFromStr")]
     pub keep: Keep,
     /// Whether it is a page to be read.
-    #[serde(default)]
     pub page: bool,
     /// The hash of its bytes, uncompressed.
     #[serde_as(as = "DisplayFromStr")]

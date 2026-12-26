@@ -56,8 +56,6 @@ pub enum Outlook {
         /// What each upgrade changes, in order.
         changes: Vec<&'static str>,
     },
-    /// One from before the first release laid it out, under the same number, and this one does not start on it.
-    Early,
     /// A newer ink-server laid it out, and this one does not start on it.
     Newer {
         /// Its number, or the one it was on its way to.
@@ -75,7 +73,6 @@ impl fmt::Display for Outlook {
                 write!(f, "layout {from}: the next start brings it to {to}")?;
                 changes.iter().try_for_each(|change| write!(f, "; {change}"))
             }
-            Self::Early => f.write_str("from before the first release: this ink-server does not start on it"),
             Self::Newer { layout, known } => {
                 write!(f, "layout {layout}, of a newer ink-server: this one knows up to {known} and does not start")
             }
@@ -120,7 +117,7 @@ impl Layout {
         Kept::at(self.root.join("layout"))
     }
 
-    /// Whether no ink-server ran here and nobody was let in: those from before there were numbers left one of these.
+    /// Whether no ink-server ran here and nobody was let in: one that did left one of these.
     fn fresh(&self) -> exn::Result<bool, Error> {
         // All that a backup holds: `scratch` alone is made again.
         let kept = [self.secret(), self.keys(), self.labels(), self.invites(), self.names(), self.blocked()];
@@ -133,40 +130,25 @@ impl Layout {
     }
 }
 
-impl Layout {
-    /// What lay beside `layout` before the first release and never since.
-    const EARLY: [&str; 5] = ["folders", "sites", "secrets", "reads", "made"];
-
-    /// Whether the folder is from before the first release: that shape had the same number, and nobody else's upgrade.
-    fn early(&self) -> exn::Result<bool, Error> {
-        for name in Self::EARLY {
-            if self.root.join(name).try_exists().or_raise(|| Error::Keep { path: self.root.clone() })? {
-                return Ok(true);
-            }
-        }
-        Ok(false)
-    }
-}
-
 impl Upgrades {
     /// The highest number these lead to.
     pub(super) fn known(&self) -> NonZeroU32 {
         NonZeroU32::MIN.saturating_add(u32::try_from(self.0.len()).unwrap_or(u32::MAX))
     }
 
-    /// The number of the folder: the one written there, else this one's for a new folder and the first for an old one.
+    /// The number of the folder: the one written there, or this one's for a new folder. One that lost its number is no new
+    /// folder, and nothing says which it had.
     fn number(&self, layout: &Layout) -> exn::Result<Number, Error> {
         if let Some(number) = layout.number().read()? {
             return Ok(number);
         }
-        let first = if layout.fresh()? { self.known() } else { NonZeroU32::MIN };
-        Ok(Number { layout: first, to: None })
+        if !layout.fresh()? {
+            exn::bail!(Error::Illegible { path: layout.number().shown().to_owned() });
+        }
+        Ok(Number { layout: self.known(), to: None })
     }
 
     fn outlook(&self, layout: &Layout) -> exn::Result<Outlook, Error> {
-        if layout.early()? {
-            return Ok(Outlook::Early);
-        }
         let (Number { layout: from, to }, known) = (self.number(layout)?, self.known());
         let highest = to.map_or(from, |to| to.max(from));
         Ok(if highest > known {
@@ -188,7 +170,6 @@ impl Upgrades {
     fn startable(&self, layout: &Layout) -> exn::Result<Outlook, Error> {
         let path = || layout.root.clone();
         match self.outlook(layout)? {
-            Outlook::Early => exn::bail!(Error::Early { path: path() }),
             Outlook::Newer { layout, known } => exn::bail!(Error::Newer { path: path(), layout, known }),
             outlook => Ok(outlook),
         }
@@ -222,7 +203,6 @@ impl Upgrades {
         let path = || layout.root.clone();
         match self.outlook(layout)? {
             Outlook::Same { .. } => {}
-            Outlook::Early => exn::bail!(Error::Early { path: path() }),
             Outlook::Forward { from, to, .. } => exn::bail!(Error::Older { path: path(), layout: from, known: to }),
             Outlook::Newer { layout, known } => exn::bail!(Error::Newer { path: path(), layout, known }),
         }

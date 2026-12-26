@@ -25,7 +25,6 @@ pub struct Entry {
     #[serde_as(as = "DisplayFromStr")]
     pub hash: Hash,
     /// How many bytes its compressed copies have together.
-    #[serde(default)]
     pub copies: u64,
 }
 
@@ -36,14 +35,12 @@ pub struct Entry {
 #[serde(deny_unknown_fields)]
 pub struct Mark {
     /// Tells a person who opens the file what the folder is.
-    #[serde(default)]
     about: About,
     /// Every file of the site.
     #[serde_as(as = "BTreeMap<DisplayFromStr, _>")]
     pub files: BTreeMap<Route, Entry>,
     /// How the copies were made; none until every file is there.
     #[serde_as(as = "Option<DisplayFromStr>")]
-    #[serde(default)]
     pub squeeze: Option<Hash>,
 }
 
@@ -60,8 +57,6 @@ impl Mark {
     pub const NAME: &'static str = site::Reserved::MARK;
     /// Its name until it is whole.
     const NEXT: &'static str = ".ink-site.next";
-    /// The endings of copies that earlier versions made and this one does not: a site that has them is ink's all the same.
-    const PAST: [&'static str; 1] = ["zst"];
     /// The most bytes it may have, some hundred thousand files: one that is longer was not written by ink.
     pub const MOST: u64 = 16 << 20;
 
@@ -108,8 +103,7 @@ impl Mark {
     /// Whether ink wrote the file at this path there, a compressed copy or the mark itself.
     pub fn wrote(&self) -> impl Fn(&str) -> bool + use<> {
         let copies = |file: &Path, media: Media| {
-            let past = Self::PAST.into_iter().filter(|_| media.compresses()).map(|ending| format!("{file}.{ending}"));
-            Codec::of(media).iter().map(|codec| codec.copy(file).to_string()).chain(past).collect::<Vec<_>>()
+            Codec::of(media).iter().map(|codec| codec.copy(file).to_string()).collect::<Vec<_>>()
         };
         let files = self.files.iter().map(|(route, entry)| (route.output(), entry.media));
         let known: BTreeSet<String> = files
@@ -139,8 +133,8 @@ mod tests {
         mark.files.insert(Route::home(), entry(&Media::Html, Keep::Ask));
         assert_eq!(serde_json::from_slice::<Mark>(&serde_json::to_vec(&mark).unwrap()).unwrap(), mark);
         let wrote = mark.wrote();
-        assert!(["index.html", "index.html.br", "index.html.zst", "my pics/1", Mark::NAME].into_iter().all(&wrote));
-        assert!(!["index.html.xz", "my pics", "/", ""].into_iter().any(wrote));
+        assert!(["index.html", "index.html.br", "my pics/1", Mark::NAME].into_iter().all(&wrote));
+        assert!(!["index.html.zst", "my pics", "/", ""].into_iter().any(wrote));
     }
 
     #[test]

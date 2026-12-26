@@ -203,13 +203,6 @@ pub enum Error {
         /// The highest this one knows.
         known: u32,
     },
-    /// The folder is of the shape there was before the first release.
-    #[error("{path} is from before the first release")]
-    #[strum(serialize = "server.early")]
-    Early {
-        /// The folder.
-        path: Utf8PathBuf,
-    },
     /// The folder is of an older layout, which only a start brings forward.
     #[error("{path} is still of layout {layout}, and this ink-server writes {known}")]
     #[strum(serialize = "server.older")]

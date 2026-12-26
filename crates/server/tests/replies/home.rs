@@ -90,6 +90,7 @@ fn a_site_is_read_while_a_start_looks_at_what_there_is() {
     let folder = tempfile::tempdir().unwrap();
     let names = folder.path().join("ink/names");
     std::fs::create_dir_all(&names).unwrap();
+    std::fs::write(folder.path().join("ink/layout"), r#"{"layout":1}"#).unwrap();
     // Reading it ends when somebody writes to it, which nobody does.
     let mode = Mode::RUSR | Mode::WUSR;
     mknodat(CWD, names.join("blog.wren.test"), FileType::Fifo, mode, 0).unwrap();

@@ -54,9 +54,6 @@ impl Found {
             Self::Unwritable { .. } => "see that its disk is not full or mounted to be read only".to_owned(),
             Self::Layout(Outlook::Forward { .. }) => "back up first: systemctl start ink-backup".to_owned(),
             Self::Layout(Outlook::Newer { .. }) => "run the ink-server that wrote it, or a later one".to_owned(),
-            Self::Layout(Outlook::Early) => {
-                "go back to the ink-server that made it, or give another root: nothing in it was changed".to_owned()
-            }
             Self::Unpeopled { .. } => "put right what is named here first: the server does not start".to_owned(),
             Self::Unread { .. } => {
                 "see that the file `layout` in the folder can be read, and holds its number".to_owned()

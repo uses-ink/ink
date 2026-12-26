@@ -57,7 +57,7 @@ fn one_who_leaves_takes_everything_but_the_name() {
 
     let left = town.ssh("wren", &["leave", "wren"], b"");
     assert!(left.ok() && left.out.contains("bye"), "{}{}", left.out, left.err);
-    assert_eq!(traces(&town, "wren"), ["writers/wren/about"]);
+    assert_eq!(traces(&town, "wren"), ["writers/wren/who"]);
     assert!(!town.ssh("wren", &["hi.md"], b"Again.\n").ok(), "the key is no one's");
     let wren = "wren".parse().unwrap();
     assert!(town.writers.free(&wren).is_err(), "and the name goes to nobody");
@@ -88,7 +88,7 @@ fn a_connection_that_was_open_brings_nothing_back() {
             while !matches!(channel.wait().await, None | Some(ChannelMsg::Close)) {}
         }
     });
-    assert_eq!(traces(&town, "wren"), ["writers/wren/about"]);
+    assert_eq!(traces(&town, "wren"), ["writers/wren/who"]);
 }
 
 #[test]
@@ -103,5 +103,5 @@ fn one_who_could_not_be_deleted_whole_can_ask_again() {
     assert!(!left.ok() && left.err.contains("try again"), "{}{}", left.out, left.err);
     let again = town.ssh("wren", &["leave", "wren"], b"");
     assert!(again.ok() && again.out.contains("bye"), "{}{}", again.out, again.err);
-    assert_eq!(traces(&town, "wren"), ["writers/wren/about"]);
+    assert_eq!(traces(&town, "wren"), ["writers/wren/who"]);
 }

@@ -54,9 +54,6 @@ impl Coded for Error {
             Self::Newer { .. } => {
                 "run the ink-server that wrote it, or a later one; to go back, restore a backup made before the upgrade"
             }
-            Self::Early { .. } => {
-                "go back to the ink-server that made it, or give another root: nothing in it was changed"
-            }
             Self::Older { .. } => "restart the server: it brings the folder forward as it starts",
             Self::Upgrade { .. } => "put right what the cause says and start again: the upgrade goes on from there",
             Self::Unwell { .. } => "look in its log: journalctl -u ink, or podman logs ink",
@@ -92,7 +89,6 @@ impl Coded for Error {
             | Self::Group { .. }
             | Self::Newer { .. }
             | Self::Older { .. }
-            | Self::Early { .. }
             | Self::Memory { .. } => Blame::Usage,
             _ => Blame::Machine,
         }

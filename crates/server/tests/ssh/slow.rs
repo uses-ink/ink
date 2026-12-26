@@ -34,7 +34,7 @@ fn one_takes_a_place_of_those_for_open_files_until_it_is_there() {
 fn one_is_kept_though_for_a_while_nobody_knew_whether_its_writer_is_closed() {
     let town = Town::new();
     let pipe = begun(&town);
-    let record = town.layout.about(&"wren".parse().unwrap());
+    let record = town.layout.who(&"wren".parse().unwrap());
     let known = std::fs::read(&record).unwrap();
     std::fs::write(&record, "?").unwrap();
     assert!(!town.ssh("wren", &["no.md"], b"No.\n").ok());

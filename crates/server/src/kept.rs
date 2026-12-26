@@ -34,6 +34,11 @@ impl<T> Kept<T> {
         Self { path: folder.join(name), shown: folder, holds: PhantomData }
     }
 
+    /// Where it is, as an error names it.
+    pub fn shown(&self) -> &Utf8Path {
+        &self.shown
+    }
+
     fn failed(&self) -> Error {
         Error::Keep { path: self.shown.clone() }
     }

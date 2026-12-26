@@ -85,16 +85,6 @@ fn sorts() -> Vec<Sort> {
     let own = |own: Own| {
         let name = own.as_ref();
         match own {
-            Own::About => {
-                let writer = |gone| Writer {
-                    from: Some(robin.clone()),
-                    invites: vec![invite.clone()],
-                    gone,
-                    room: Some(Size(1 << 30)),
-                };
-                let gone = [None, Some(Gone::Closed), Some(Gone::Left)];
-                Some(Sort::of(name, Place::Own, &gone.map(writer)))
-            }
             Own::Reads => {
                 let (now, hi): (_, model::Route) = (date(2026, 12, 26).at(12, 0, 0, 0), "/hi/".parse().unwrap());
                 let host = Source::Host(Named::read("news.test").unwrap());
@@ -136,6 +126,16 @@ fn sorts() -> Vec<Sort> {
                 let books: Vec<_> =
                     ties.map(|tie| Book { next: Some(tie.clone()), tie: Some(tie), served: served.clone() }).collect();
                 Some(Sort::of(name, Place::Own, &books))
+            }
+            Own::Who => {
+                let writer = |gone| Writer {
+                    from: Some(robin.clone()),
+                    invites: vec![invite.clone()],
+                    gone,
+                    room: Some(Size(1 << 30)),
+                };
+                let gone = [None, Some(Gone::Closed), Some(Gone::Left)];
+                Some(Sort::of(name, Place::Own, &gone.map(writer)))
             }
             // What nobody could read, what they sent, as they sent it, and git's own.
             Own::Unread | Own::Folder | Own::Aside | Own::Repo => None,

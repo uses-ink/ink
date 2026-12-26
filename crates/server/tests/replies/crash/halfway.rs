@@ -30,8 +30,8 @@ fn a_leave_that_was_cut_off_is_finished_by_the_next_start() {
     mknodat(CWD, &gate, FileType::Fifo, Mode::RUSR | Mode::WUSR, 0).unwrap();
     let mut client = place.send(&running, "leave wren");
     drop(client.stdin.take());
-    let about = || std::fs::read_to_string(place.at("ink/writers/wren/about")).unwrap();
-    soon("nobody left", || about().contains("left"));
+    let who = || std::fs::read_to_string(place.at("ink/writers/wren/who")).unwrap();
+    soon("nobody left", || who().contains("left"));
     soon("the site is up still", || !place.at("ink/scratch/builds/wren/site").exists());
     running.child.kill().unwrap();
     running.child.wait().unwrap();
@@ -49,7 +49,7 @@ fn a_leave_that_was_cut_off_is_finished_by_the_next_start() {
     // The keys go last.
     soon("they are here still", || keys() == 0);
     let left = std::fs::read_dir(place.at("ink/writers/wren")).unwrap().map(|one| one.unwrap().file_name());
-    assert_eq!(left.collect::<Vec<_>>(), ["about"]);
+    assert_eq!(left.collect::<Vec<_>>(), ["who"]);
     assert!(!place.at("ink/scratch/writers/wren").exists() && !place.at("ink/scratch/builds/wren").exists());
 }
 
@@ -86,7 +86,7 @@ fn an_undo_is_over_before_the_host_deletes_its_writer() {
     soon("something of them came back", || {
         let left = std::fs::read_dir(place.at("ink/writers/wren")).unwrap().map(|one| one.unwrap().file_name());
         let made = ["writers", "builds"].map(|of| place.at("ink/scratch").join(of).join("wren").exists());
-        left.collect::<Vec<_>>() == ["about"] && made == [false; 2]
+        left.collect::<Vec<_>>() == ["who"] && made == [false; 2]
     });
 }
 
