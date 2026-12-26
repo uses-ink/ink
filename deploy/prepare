@@ -89,7 +89,7 @@ nft --check --file /etc/nftables.conf
 
 # Of every answer that waits for a slow reader the kernel holds a quarter of a megabyte. By itself it gives TCP a tenth of the memory,
 # which on a small machine is less than all the answers ink gives at once, and then uploads stand still too.
-awk '/^MemTotal/ { page = 4; most = $2 / page / 4; printf "net.ipv4.tcp_mem = %d %d %d\n", most / 2, most * 3 / 4, most }' \
+awk -v page="$(($(getconf PAGESIZE) / 1024))" '/^MemTotal/ { most = $2 / page / 4; printf "net.ipv4.tcp_mem = %d %d %d\n", most / 2, most * 3 / 4, most }' \
 	/proc/meminfo >/etc/sysctl.d/60-ink.conf
 # In a container the kernel is the host's, and so is this number.
 if [ -w /proc/sys/net/ipv4/tcp_mem ]; then

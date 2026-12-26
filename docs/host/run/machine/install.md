@@ -38,4 +38,5 @@ does:
 - adds 1 GB of swap.
 
 it replaces `/etc/caddy/Caddyfile` and `/etc/nftables.conf`. it starts neither ink nor the firewall, because port 22 is still
-yours. you can run it again: your settings stay as they are.
+yours. you can run it again: your settings stay as they are, but give `READERS` again if you had one. to take back
+the memory it gives connections, delete `/etc/sysctl.d/60-ink.conf` and restart the machine.

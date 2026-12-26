@@ -34,8 +34,10 @@ after the last one, type `systemctl revert ink-room.service` and start it again.
 
 ## when too many read at once
 
-ink answers 1000 readers at once (`connections` under `[http]`). past that, one from where most of them are is let go for whoever comes, so
-your other readers notice nothing. `ink-server status` says when it was last so, and how many came from one address:
+ink answers 1000 readers at once (`connections` under `[http]`). past that, one from where most of them are is let go for whoever comes, and
+readers from elsewhere notice nothing. a school behind one address does: it keeps about as many as everyone else.
+
+`ink-server status` says when it was last so, and how many came from one address:
 
 - a few of many: your site is popular. raise `connections`, if the machine has the memory.
 - nearly all of them: one computer takes all it can get. ink keeps it to its part, and never writes down who reads. to see who it is while

@@ -45,6 +45,9 @@ podman run -d --name ink --restart unless-stopped -p 22:2222 -p 127.0.0.1:8080:8
 share out its connections. any address does here, since 8080 is open to this machine alone. if others can reach that port, name the proxy's
 own address.
 
+your proxy has to write `X-Forwarded-For` itself and drop what a visitor sent, or anyone can say they are someone else. caddy does. nginx
+needs `proxy_set_header X-Forwarded-For $remote_addr;`.
+
 in a caddyfile that is:
 
 ```
