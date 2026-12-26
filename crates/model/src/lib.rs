@@ -56,7 +56,7 @@ pub use doc::{
     Align, Block, Called, Callout, Cite, Definition, Doc, Footnote, Formula, Highlight, Inline, Item, Level, Link,
     Mark, Medium, Piece, Prose, Token, Turn,
 };
-pub use elsewhere::{Elsewhere, ElsewhereError};
+pub use elsewhere::{Elsewhere, ElsewhereError, Signup};
 pub use emit::{Emit, Failed};
 pub use example::{Example, Holds, Sample};
 pub use excerpt::Excerpt;
@@ -70,7 +70,9 @@ pub use media::Media;
 pub use near::Near;
 pub use path::{Path, PathError, Place};
 pub use press::{Answer, Batch, Order, Want, Wants};
-pub use problem::{Barred, Code, Credential, Flaw, Foreign, Guess, Holder, Maker, Misfit, Problem, Reason, Severity};
+pub use problem::{
+    Barred, Code, Credential, Flaw, Foreign, Guess, Holder, Maker, Misfit, Problem, Reason, Severity, Unfed,
+};
 pub use quoted::Quoted;
 pub use recall::Recall;
 pub use report::{

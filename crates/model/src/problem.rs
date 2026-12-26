@@ -4,7 +4,7 @@ mod fact;
 mod text;
 use crate::{Key, Level, Off, Path, Route, Size, Special};
 pub use code::Severity;
-pub use fact::{Barred, Credential, Flaw, Foreign, Guess, Holder, Maker, Misfit, Reason};
+pub use fact::{Barred, Credential, Flaw, Foreign, Guess, Holder, Maker, Misfit, Reason, Unfed};
 use jiff::civil::Date;
 use strum::{Display, EnumDiscriminants, EnumMessage, EnumString, VariantArray};
 
@@ -123,10 +123,7 @@ pub enum Problem {
     MarkdownOpen,
     /// Markdown nested deeper than the host allows; the deeper levels are flattened.
     #[strum_discriminants(strum(serialize = "ink.md.deep"))]
-    MarkdownDeep {
-        /// How deep markdown may nest.
-        limit: usize,
-    },
+    MarkdownDeep(usize),
     /// A footnote defined but never cited; left out.
     #[strum_discriminants(strum(serialize = "ink.footnote.unused"))]
     FootnoteUnused {
@@ -289,6 +286,9 @@ pub enum Problem {
     /// A brace in CSS that is never closed, or closes nothing; browsers drop what is around it.
     #[strum_discriminants(strum(serialize = "ink.style.brace"))]
     StyleBrace,
+    /// A `newsletter` on a site with no feed for it to read.
+    #[strum_discriminants(strum(serialize = "ink.newsletter.unfed"))]
+    NewsletterUnfed(Unfed),
     /// A file where a long list would go on, so the list stays on one page.
     #[strum_discriminants(strum(serialize = "ink.list.taken"))]
     ListTaken(Route),

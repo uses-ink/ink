@@ -65,6 +65,7 @@ impl Code {
             Self::CodeLang => "code in languages ink does not know",
             Self::CardLetters => "titles with no card",
             Self::CardName => "names with no card",
+            Self::NewsletterUnfed => "newsletters with nothing to mail",
             Self::CodeBig => "code too long to colour",
             Self::CodeLine => "lines of code pointed at that are not there",
             Self::MathCommand => "commands ink does not have in formulas",
@@ -105,6 +106,7 @@ impl Code {
                 | Self::CodeBig
                 | Self::CardLetters
                 | Self::CardName
+                | Self::NewsletterUnfed
                 | Self::RouteDated
         ) {
             Severity::Note

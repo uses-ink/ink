@@ -25,6 +25,24 @@ impl FromStr for Elsewhere {
     }
 }
 
+/// The page where readers sign up to get a site's posts by mail.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Signup(Elsewhere);
+
+impl FromStr for Signup {
+    type Err = ElsewhereError;
+
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
+        text.parse().map(Self)
+    }
+}
+
+impl AsUrl for Signup {
+    fn url(&self) -> unspliced::Url<'_> {
+        self.0.url()
+    }
+}
+
 impl AsUrl for Elsewhere {
     fn url(&self) -> unspliced::Url<'_> {
         self.0.url()

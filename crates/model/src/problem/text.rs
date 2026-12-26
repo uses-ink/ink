@@ -7,6 +7,7 @@ use crate::Key;
 impl fmt::Display for Problem {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::NewsletterUnfed(why) => why.fmt(f),
             Self::FileBig { size, limit } => write!(f, "{size} is more than the {limit} one file may hold"),
             Self::FileLink => f.write_str("symbolic links are not followed"),
             Self::Token(token) if token.summed => {
@@ -46,7 +47,7 @@ impl fmt::Display for Problem {
             Self::MarkdownHtml => f.write_str("raw html left out, ink writes no html of yours"),
             Self::MarkdownForeign(what) => what.fmt(f),
             Self::MarkdownOpen => f.write_str("this code is never closed, so all after it is code too"),
-            Self::MarkdownDeep { limit } => write!(f, "nested more than {limit} deep; deeper levels are flattened"),
+            Self::MarkdownDeep(limit) => write!(f, "nested more than {limit} deep; deeper levels are flattened"),
             Self::FootnoteUnused { label } => write!(f, "footnote [^{label}] is never cited, so it is left out"),
             Self::FootnoteTwice { label } => write!(f, "footnote [^{label}] is written twice, the first is kept"),
             Self::FootnoteMissing { label } => {

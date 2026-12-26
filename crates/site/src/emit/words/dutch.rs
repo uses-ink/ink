@@ -48,6 +48,7 @@ pub const WORDS: Words = Words {
     credit: "gemaakt met ",
     moved: "Verhuisd",
     moved_to: "Deze pagina staat nu op ",
+    by_mail: "berichten per mail",
     feed: "Dit is een feed. Zet het adres in een feedlezer om van nieuwe berichten te horen, of in een dienst die feeds als mail verstuurt.",
     table: "Tabel",
     code: "Code",

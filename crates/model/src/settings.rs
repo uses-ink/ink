@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 use std::str::FromStr;
 
 use crate::math::Notation;
-use crate::{Address, Elsewhere, Gate, Key, Look, Path, Zone};
+use crate::{Address, Elsewhere, Gate, Key, Look, Path, Signup, Zone};
 
 /// A site's resolved settings. Every field is set: defaults and layers were applied before.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -34,6 +34,8 @@ pub struct Settings {
     pub me: Vec<Elsewhere>,
     /// What takes in the webmentions of its pages.
     pub mentions: Option<Elsewhere>,
+    /// Where readers sign up to get its posts by mail.
+    pub newsletter: Option<Signup>,
     /// The server its writer sends it to, which no page shows.
     pub server: Option<Gate>,
 }

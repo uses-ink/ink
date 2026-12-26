@@ -2,9 +2,10 @@
 mod tests;
 
 use crate::host::Host;
-use crate::table::{Fault, Table, Toml, Words};
+use crate::markdown::Spot;
+use crate::table::{Fault, Table, Toml, Typed, Words};
 use model::math::Notation;
-use model::{Diagnostic, Elsewhere, Gate, Key, Lang, Look, Origin, Origins, Path, Problem, Settings, Zone};
+use model::{Diagnostic, Elsewhere, Gate, Key, Lang, Look, Origin, Origins, Path, Problem, Settings, Signup, Zone};
 
 const WORDS: Words = Words {
     misfit: Problem::SettingsValue,
@@ -26,6 +27,7 @@ pub struct File {
     timezone: Option<Zone>,
     me: Vec<Elsewhere>,
     mentions: Option<Elsewhere>,
+    newsletter: Option<Typed<Signup>>,
     server: Option<Gate>,
     notes: Vec<Diagnostic>,
 }
@@ -50,6 +52,8 @@ pub struct Resolved {
     pub settings: Settings,
     /// Where each came from.
     pub origins: Origins,
+    /// Where `newsletter` is typed, for what only the whole site can say of it.
+    pub newsletter: Option<Spot>,
     /// Unknown keys and values of the wrong kind.
     pub notes: Vec<Diagnostic>,
 }
@@ -80,6 +84,7 @@ impl File {
             timezone: table.value(Key::Timezone).map(|zone| zone.value),
             me: table.list(Key::Me).into_iter().map(|page| page.value).collect(),
             mentions: table.value(Key::Mentions).map(|taker| taker.value),
+            newsletter: table.value(Key::Newsletter),
             server: table.value(Key::Server).map(|server| server.value),
             notes: table.finish(),
         })
@@ -113,6 +118,7 @@ impl Resolved {
         let from = || path.clone().map_or(Origin::Default, Origin::File);
         let (readme, heading) = home.map_or((Origin::Host, None), |(path, title)| (Origin::Front(path), Some(title)));
         let titles = [(heading, readme), (file.title, from())];
+        let typed = file.newsletter.as_ref().map(|typed| typed.spot);
         let settings = Settings {
             address: origins.pick(Key::Address, (host.address.clone(), Origin::Host), []),
             given: host.given.clone().unwrap_or_else(|| host.address.clone()),
@@ -138,8 +144,13 @@ impl Resolved {
                 [((!file.me.is_empty()).then_some(file.me), from())],
             ),
             mentions: origins.pick(Key::Mentions, (None, Origin::Default), [(file.mentions.map(Some), from())]),
+            newsletter: origins.pick(
+                Key::Newsletter,
+                (None, Origin::Default),
+                [(file.newsletter.map(|page| Some(page.value)), from())],
+            ),
             server: origins.pick(Key::Server, (None, Origin::Default), [(file.server.map(Some), from())]),
         };
-        Self { settings, origins, notes: file.notes }
+        Self { settings, origins, newsletter: typed, notes: file.notes }
     }
 }

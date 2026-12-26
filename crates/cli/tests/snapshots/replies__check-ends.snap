@@ -45,7 +45,7 @@ warning[ink.settings.unknown]: 三三三三 means nothing to ink
 1 │ "三三三三" = 1
   │ ━━━━━━━━━━
   │
-  ╰ help: _ink.toml takes title, description, look, math, lang, author, feed, credit, timezone, me, mentions and server; in a section only title, look, math and lang
+  ╰ help: _ink.toml takes title, description, look, math, lang, author, feed, credit, timezone, me, mentions, newsletter and server; in a section only title, look, math and lang
 
 warning[ink.settings.unused]: no writing or readme in this folder, so there is nothing to set
  ╭▸ trips/_ink.toml

@@ -4,9 +4,8 @@ use model::{Card, Lang, Look, Picture, Prose, Route, Site};
 use unspliced::keyword::{AriaCurrent, Dir};
 use unspliced::{Class, Raw, Render, html};
 
-use super::body::Body;
+use super::end::End;
 use super::graph::{Graph, Shown};
-use super::id::Scope;
 use super::{Missing, micro, tag_of};
 use crate::emit::flow::{Flow, Voice};
 use crate::emit::words::Words;
@@ -80,8 +79,6 @@ impl<'a> Frame<'a> {
         let look = self.look;
         // The site's name heads its home page, unless the readme has a title of its own.
         let (home, first) = (Route::home(), self.title.is_none() && site.home.title.is_none());
-        let footer = site.footer.as_ref();
-        let credit = settings.credit.as_ref().map(|ink| ink.at(&Route::home()));
         let whose = (*self.route == home).then_some(micro::CARD);
         // Other pages of a writer are looked for at the address they give, their home.
         let me = settings.me.iter().filter(|_| whose.is_some());
@@ -115,15 +112,7 @@ impl<'a> Frame<'a> {
                     } }
                 }
                 main { (main) }
-                @if footer.is_some() || feed.is_some() || credit.is_some() {
-                    footer.structure::END lang=[ours] dir=[turn] {
-                        @if let Some(footer) = footer { div { (Body::new(footer, site, look, Scope::Footer)) } }
-                        @if feed.is_some() || credit.is_some() { p.structure::BELOW {
-                            @if let Some(feed) = feed { a href=(feed) { "rss" } }
-                            @if let Some(credit) = &credit { " " a.structure::CREDIT href=(credit) { (here.ink(words, html! { (words.credit) strong { "ink" } })) } }
-                        } }
-                    }
-                }
+                (End { site, look, feed: feed.as_ref(), here, words, lang: ours, turn })
                 @if let Some(address) = &printed { p.structure::PRINTED { (address) } }
             }
         }

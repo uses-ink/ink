@@ -12,8 +12,22 @@ programs that show nothing else. one that moves, or lets the page show through, 
 neither, and so do all of them when your site has no room left for the jpgs. ink can make no jpg of an avif, so one wider
 than that copy is its description in the feed, and leads to your post.
 
-ink sends no mail. readers who want your posts by mail can give `{{ site }}/feed.xml` to a service that turns a feed into
-mail.
+## by mail
+
+ink sends no mail. a service does it for you: look for one that reads a feed and mails each new post. give it
+`{{ site }}/feed.xml`, and put the page where your readers sign up there in `{{ settings }}`:
+
+```toml
+newsletter = "https://example.com/join"
+```
+
+ink then shows "posts by mail" beside "rss" on every page, once you have a post. with a list of your own, its duties are
+yours too: a name and an address under each mail.
+
+before you tell anyone, see that the service has not queued your old posts.
+
+look at a draft before you send it, for mail cannot be taken back. a post you rename may be mailed again. everyone gets
+every post, in all your languages. for a series, a weekly digest is kinder than five mails in an hour.
 
 ## writing back
 

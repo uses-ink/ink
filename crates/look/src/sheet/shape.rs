@@ -70,6 +70,8 @@ unspliced::css! {
     @media (max-width: (until::PHONE)) {
         body { padding: (gap::EVEN); }
         .top { margin-bottom: (gap::WIDE); }
+        /* With a second link before it, the one who made the page goes under the rest, from where a line starts. */
+        .below a + a:not(.credit) ~ .credit { flex-basis: 100%; margin-inline-start: 0; }
     }
     @media (prefers-reduced-motion: reduce) {
         @view-transition { navigation: none; }

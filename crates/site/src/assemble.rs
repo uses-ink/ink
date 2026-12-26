@@ -19,7 +19,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use jiff::Timestamp;
 use model::math::Notation;
-use model::{Origins, Path, Report, Route, Site, Want};
+use model::{Origins, Path, Problem, Report, Route, Site, Unfed, Want};
 use store::{Shelf, Store};
 
 use crate::emit::Reserved;
@@ -131,6 +131,11 @@ impl<'a, S: Store> Assembly<'a, S> {
         let lists = Lists::make(&placed, &sections, &tags, maker, report);
 
         let feed = settings.feed && placed.iter().any(|writing| matches!(writing.form, model::Form::Post(_)));
+        // Only the whole site says whether there is a feed for whoever mails it to read.
+        if let (Some(line), Some(spot), false) = (line, resolved.newsletter, feed) {
+            let unfed = if settings.feed { Unfed::Early } else { Unfed::Off };
+            report.note(line, [spot.note(Problem::NewsletterUnfed(unfed))]);
+        }
         let names = Names::new(&settings, &placed, &sections, found.home.as_ref());
         let links = Links::new(&placed, &sections, &pictures, found.home.as_ref(), &aliases, names, report)
             .hiding(&drafts)

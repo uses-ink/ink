@@ -54,6 +54,7 @@ pub const WORDS: Words = Words {
     credit: "fait avec ",
     moved: "Déplacé",
     moved_to: "Cette page est maintenant à ",
+    by_mail: "articles par e-mail",
     feed: "Ceci est un flux. Donnez son adresse à un lecteur de flux pour suivre les nouveaux articles, ou à un service qui envoie les flux par e-mail.",
     table: "Tableau",
     code: "Code",

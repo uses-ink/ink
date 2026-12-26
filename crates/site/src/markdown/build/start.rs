@@ -94,7 +94,7 @@ impl Builder<'_> {
     fn deep(&mut self, spot: Spot) {
         if !self.flattened {
             self.flattened = true;
-            self.notes.push(Diagnostic::on(spot.line, Problem::MarkdownDeep { limit: self.depth }));
+            self.notes.push(Diagnostic::on(spot.line, Problem::MarkdownDeep(self.depth)));
         }
     }
 

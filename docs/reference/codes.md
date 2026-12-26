@@ -55,6 +55,7 @@ that does not, from `crates/model/codes/`, which the harness builds. An error br
 | `ink.code.big` | note | more code than the host colours in one file; what is past that is shown plain |
 | `ink.card.letters` | note | titles with letters no card can be drawn with, told once with how many; links to those pages show no picture |
 | `ink.card.name` | note | such letters in the site's name, so no page has a card |
+| `ink.newsletter.unfed` | note | a `newsletter` with no feed to mail: before the first post, when no page offers it, or with `feed = false` |
 | `ink.code.line` | warning | a line of code pointed at with `{2,4-6}` that the code does not have; the others are still marked |
 | `ink.math.command` | warning | a command of LaTeX that ink does not have; the formula is shown as written |
 | `ink.math.name` | warning | a name in the math of Typst that means nothing; the formula is shown as written |

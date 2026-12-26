@@ -32,6 +32,9 @@ impl Commented {
                 ("other pages of yours, which may then name this site", r#"me = ["https://social.example/@wren"]"#)
             }
             Key::Mentions => ("what takes in webmentions for you", r#"mentions = "https://webmention.example/wren""#),
+            Key::Newsletter => {
+                ("where readers sign up to get posts by mail", r#"newsletter = "https://example.com/join""#)
+            }
             Key::Server => ("the server you send this folder to, to be told how", r#"server = "example.com""#),
             Key::Address
             | Key::Aliases

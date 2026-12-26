@@ -100,6 +100,8 @@ pub struct Words {
     pub credit: &'static str,
     pub moved: &'static str,
     pub moved_to: &'static str,
+    /// What leads to the page where readers sign up to get posts by mail.
+    pub by_mail: &'static str,
     /// What a person who opens the feed in a browser is told.
     pub feed: &'static str,
     /// What a table, a block of code and a formula are called, to who cannot see them: each can be scrolled.

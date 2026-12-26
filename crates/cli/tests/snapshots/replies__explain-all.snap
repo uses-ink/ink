@@ -138,6 +138,8 @@ exit_code: 0
       styles and fonts from elsewhere
     ink.style.brace
       braces that are alone
+    ink.newsletter.unfed
+      newsletters with nothing to mail
     ink.list.taken
       files where a list would go on
     ink.tag.list

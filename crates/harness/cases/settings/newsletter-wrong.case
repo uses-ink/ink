@@ -1,0 +1,8 @@
+A mail address is no page where readers sign up, so nothing is shown.
+-- _ink.toml --
+newsletter = "wren@example.org"
+-- 2026-12-18-gears.md --
+Teeth.
+-- @check --
+file _ink.toml: codes ink.settings.value
+page /: texts `footer .below a` "rss"

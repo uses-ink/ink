@@ -7,6 +7,7 @@ mod foreign;
 mod guess;
 mod holder;
 mod reason;
+mod unfed;
 
 pub use barred::Barred;
 pub use credential::{Credential, Maker};
@@ -15,3 +16,4 @@ pub use foreign::Foreign;
 pub use guess::Guess;
 pub use holder::Holder;
 pub use reason::{Misfit, Reason};
+pub use unfed::Unfed;

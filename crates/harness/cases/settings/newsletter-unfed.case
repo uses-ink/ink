@@ -1,0 +1,10 @@
+A site with its feed off has nothing for a service to read; the link stays for who pastes posts by hand. A mail address
+is no page where readers sign up.
+-- _ink.toml --
+newsletter = "https://example.com/join"
+feed = false
+-- 2026-12-18-gears.md --
+Teeth.
+-- @check --
+file _ink.toml: codes ink.newsletter.unfed
+page /: has `footer .below a[href="https://example.com/join"]`

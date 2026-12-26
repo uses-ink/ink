@@ -1,0 +1,9 @@
+-- bad/_ink.toml --
+newsletter = "https://example.com/join"
+feed = false
+-- bad/2026-12-18-gears.md --
+Teeth.
+-- good/_ink.toml --
+newsletter = "https://example.com/join"
+-- good/2026-12-18-gears.md --
+Teeth.

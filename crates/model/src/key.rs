@@ -3,7 +3,7 @@ use std::str::FromStr;
 use strum::VariantArray;
 
 use crate::math::Notation;
-use crate::{Either, Elsewhere, Gate, Lang, Look, Zone};
+use crate::{Either, Elsewhere, Gate, Lang, Look, Signup, Zone};
 
 /// Every key a writer may set, in front matter or in `_ink.toml`.
 #[derive(
@@ -41,6 +41,8 @@ pub enum Key {
     Me,
     /// What takes in the mentions of its pages.
     Mentions,
+    /// Where readers sign up to get its posts by mail.
+    Newsletter,
     /// The server its writer sends it to.
     Server,
     /// The series it is a part of.
@@ -92,6 +94,7 @@ impl Key {
         Self::Timezone,
         Self::Me,
         Self::Mentions,
+        Self::Newsletter,
         Self::Server,
     ];
     /// Those of the settings of a section.
@@ -131,6 +134,12 @@ impl Value for Lang {
 impl Value for Elsewhere {
     fn wanted() -> String {
         "a whole address, like https://example.com/wren".to_owned()
+    }
+}
+
+impl Value for Signup {
+    fn wanted() -> String {
+        "the whole address of a page where readers sign up, like https://example.com/join".to_owned()
     }
 }
 

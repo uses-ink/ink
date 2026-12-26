@@ -1,0 +1,9 @@
+Before the first post there is no feed, so no page offers to mail one, and the writer is told why.
+-- _ink.toml --
+newsletter = "https://example.com/join"
+-- about.md --
+Me.
+-- @check --
+file _ink.toml: codes ink.newsletter.unfed
+page /: lacks `footer .below a[href="https://example.com/join"]`
+page /about/: lacks `footer .below a[href="https://example.com/join"]`

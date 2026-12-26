@@ -1,0 +1,15 @@
+`newsletter` puts "posts by mail" beside "rss" on every page, in the words of the site, once there is a post to mail.
+-- _ink.toml --
+newsletter = "https://example.com/join"
+lang = "fr"
+-- 2026-12-18-gears.md --
+Teeth.
+-- about.md --
+Me.
+-- @check --
+page /: texts `footer .below a` "articles par e-mail", "rss"
+page /: attrs `footer .below a[href="https://example.com/join"]` href "https://example.com/join"
+page /about/: has `footer .below a[href="https://example.com/join"]`
+page /gears/: has `footer .below a[href="https://example.com/join"]`
+page /404.html: has `footer .below a[href="https://example.com/join"]`
+origin newsletter: file _ink.toml

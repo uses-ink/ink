@@ -10,6 +10,9 @@ impl Code {
     #[must_use]
     pub fn help(self) -> Cow<'static, str> {
         let help = match self {
+            Self::NewsletterUnfed => {
+                "write a post, a file named yyyy-mm-dd-title.md, or take out feed = false unless you paste posts in by hand"
+            }
             Self::FileBig => "make it smaller or leave it out",
             Self::FileLink => "send the file itself",
             Self::Token => "revoke it where it was made; in an example, write EXAMPLE or xxxx in it",
