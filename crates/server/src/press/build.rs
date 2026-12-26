@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use disk::{Boot, Sight};
 use exn::OptionExt;
 use model::{Order, Why};
 use tokio::time::Instant;
@@ -61,9 +62,10 @@ impl Press {
             Ok(Some((mut done, seat))) => {
                 let live = done.live;
                 if live {
+                    self.web.believe(&desk.handle);
                     desk.photos.found(std::mem::take(&mut done.wants));
                 } else {
-                    desk.inbox.unbuilt(lost);
+                    self.unbuilt(desk, lost);
                 }
                 // Refused too, for that is news of their folder. Before the one who asked is told, so that they can tell it from
                 // what others send. How the site stands is asked by those who hear this, so that is none.
@@ -84,13 +86,30 @@ impl Press {
                 live
             }
             Err(error) => {
-                desk.inbox.unbuilt(lost);
+                self.unbuilt(desk, lost);
                 tracing::error!(handle = %desk.handle, error = %Why::of(&error), "a build failed");
                 // Little works on a disk that has no byte left, and deleting does not wait for it.
                 let full = desk.inbox.left().is_ok_and(|left| left == 0);
                 teller.say(if full { super::Told::full() } else { super::Told::of(&error) });
                 false
             }
+        }
+    }
+
+    /// A build came to nothing, and the site is as it was.
+    fn unbuilt(&self, desk: &Desk, lost: bool) {
+        desk.inbox.unbuilt(lost);
+        // One that a power cut may have left is not known to be the last they had.
+        if self.web.doubts(&desk.handle) {
+            tracing::warn!(handle = %desk.handle, "a site that may show what was deleted is not shown until a build is done");
+            return;
+        }
+        let stood = tokio::task::block_in_place(|| {
+            let sight = Sight::of(&self.layout.site(&desk.handle), Boot::now().as_ref())?;
+            if sight.is_some_and(|sight| sight.safe()) { desk.inbox.stand() } else { Ok(()) }
+        });
+        if let Err(error) = stood {
+            tracing::error!(handle = %desk.handle, error = %Why::of(&error), "after a restart a site waits for a build");
         }
     }
 

@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::Duration;
 
-use disk::{Boot, Published, Sight};
+use disk::{Boot, Inbox, Published, Sight};
 use home::Here;
 use model::{Handle, Why};
 use tokio::time::Instant;
@@ -18,6 +18,28 @@ impl Press {
     /// How long after a failure ink's own pages are tried again. It doubles each time, up to the second.
     const SOON: Duration = Duration::from_secs(1);
     const SELDOM: Duration = Duration::from_mins(5);
+
+    /// Has the web show no site that may be older than what its writer was told: one from before the system was started,
+    /// of a folder that is due. A power cut takes the last site away and leaves the one before it, with what was deleted
+    /// since, or a writer or the host took it down. Asked before anyone can read.
+    pub fn doubt(&self) {
+        let boot = Boot::now();
+        // What cannot be read here is told of by who goes on with it.
+        let due = kept::names(&self.layout.dues()).ok().map(BTreeSet::<Handle>::from_iter);
+        let names = self.layout.everyone().map(|all| all.there).unwrap_or_default();
+        let mut names: BTreeSet<_> = names.into_iter().chain(due.iter().flatten().cloned()).collect();
+        names.retain(|handle| {
+            let gone = self.writers.closed(handle).unwrap_or(true);
+            let due = due.as_ref().is_none_or(|due| due.contains(handle));
+            let stood = || Inbox::stood(&self.layout.due(handle)).unwrap_or(false);
+            let since = || {
+                let sight = Sight::of(&self.layout.site(handle), boot.as_ref());
+                sight.is_ok_and(|sight| sight.is_none_or(|sight| sight.since(boot.as_ref())))
+            };
+            gone || (due && !stood() && !since())
+        });
+        self.web.doubt(names);
+    }
 
     /// Builds what was still to be built when the server last stopped, however it did, and every site that is not
     /// there: a backup needs only what cannot be made again. What cannot be read is logged and left alone, for sites are

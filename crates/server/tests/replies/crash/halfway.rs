@@ -39,6 +39,11 @@ fn a_leave_that_was_cut_off_is_finished_by_the_next_start() {
     let keys = || std::fs::read_dir(place.at("ink/keys")).unwrap().count();
     assert!(place.at("ink/writers/wren/folder/hi.md").exists() && keys() == 1);
 
+    // Nor does anyone read what is still to be deleted.
+    let waiting = place.start();
+    let answer = waiting.read("/hi/");
+    assert!(!answer.starts_with("HTTP/1.1 200") && !answer.contains("Hi."), "{answer}");
+    drop(waiting);
     std::fs::remove_file(gate).unwrap();
     let _running = place.start();
     // The keys go last.

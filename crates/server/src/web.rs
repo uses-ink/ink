@@ -130,6 +130,9 @@ impl Web {
         head: bool,
     ) -> exn::Result<Option<Response>, Error> {
         let Some(site) = self.site(whose)? else { return self.nobody(front, headers, uri) };
+        if matches!(whose, Whose::Writer(handle) if self.doubts(handle)) {
+            return Ok(Some(Self::again()));
+        }
         let asked = Asked { headers, whose: whose.clone(), site };
         let mut response = match Route::lead(uri.path(), |route| asked.site.get(route).is_some()) {
             Some(Lead::Here(route)) if !Self::lost(whose, &route) => asked.file(StatusCode::OK, &route)?,
@@ -172,6 +175,13 @@ impl Web {
         // The rules are a file of ink's own, which is not at this name.
         response.headers_mut().remove("speculation-rules");
         Ok(Some(response))
+    }
+
+    /// What is said of a site that is on its way to be built again.
+    fn again() -> Response {
+        let mut response = Self::plain(StatusCode::SERVICE_UNAVAILABLE, "this site is being built again");
+        response.headers_mut().insert(header::RETRY_AFTER, HeaderValue::from_static(Self::AGAIN));
+        response
     }
 
     fn plain(status: StatusCode, text: &'static str) -> Response {

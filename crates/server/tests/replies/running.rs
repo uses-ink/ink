@@ -1,4 +1,5 @@
-use std::io::{BufRead as _, BufReader, Lines};
+use std::io::{BufRead as _, BufReader, Lines, Read as _, Write as _};
+use std::net::TcpStream;
 use std::process::{Child, ChildStderr, Command, Stdio};
 
 use rustix::process::{Pid, Signal, kill_process};
@@ -52,6 +53,15 @@ impl Running {
     pub fn stop(&mut self) -> Vec<String> {
         kill_process(Pid::from_child(&self.child), Signal::TERM).unwrap();
         self.said.by_ref().map(Result::unwrap).collect()
+    }
+
+    /// All it answers to who asks for the page at `path` of wren.
+    pub fn read(&self, path: &str) -> String {
+        let mut web = TcpStream::connect(self.at("http")).unwrap();
+        write!(web, "GET {path} HTTP/1.1\r\nHost: wren.localhost\r\nConnection: close\r\n\r\n").unwrap();
+        let mut answer = String::new();
+        web.read_to_string(&mut answer).unwrap();
+        answer
     }
 
     /// An address it said it listens on.

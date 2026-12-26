@@ -1,8 +1,10 @@
 use std::sync::atomic::Ordering;
 
+use camino::Utf8Path;
 use exn::ResultExt;
 
 use super::Inbox;
+use super::due::Due;
 use crate::error::Error;
 
 /// What a build and the folder it reads tell each other.
@@ -19,6 +21,24 @@ impl Inbox {
     /// The build that began last came to nothing, so what it was told is for the next one.
     pub fn unbuilt(&self, lost: bool) {
         self.lost.fetch_or(lost, Ordering::Relaxed);
+    }
+
+    /// The same of a site that is safe on the disk: it stands, and may be shown as soon as a server starts, though the
+    /// folder is due.
+    ///
+    /// # Errors
+    /// When that cannot be written down; the next server then shows nothing of it before a build.
+    pub fn stand(&self) -> exn::Result<(), Error> {
+        let _held = self.lock();
+        self.due.stand().or_raise(|| Error::Write { path: self.places.due.clone() })
+    }
+
+    /// Whether the mark at `due`, of a folder that is due, says that its site [stands](Self::stand).
+    ///
+    /// # Errors
+    /// When that cannot be read.
+    pub fn stood(due: &Utf8Path) -> exn::Result<bool, Error> {
+        Due::stood(due).or_raise(|| Error::Read { path: due.to_owned() })
     }
 
     /// Whether something changed since a build began to read it.

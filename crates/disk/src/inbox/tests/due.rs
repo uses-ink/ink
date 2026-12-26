@@ -1,4 +1,5 @@
 use super::{Desk, path};
+use crate::Inbox;
 
 #[test]
 fn a_build_is_due_from_a_change_until_one_that_read_it_is_done() {
@@ -24,4 +25,24 @@ fn a_build_is_due_from_a_change_until_one_that_read_it_is_done() {
     desk.send("a", "late").unwrap();
     desk.inbox.built().unwrap();
     assert!(due(), "the build may not have seen it");
+}
+
+#[test]
+fn a_site_stands_until_the_folder_changes_again() {
+    let desk = Desk::new();
+    let mark = desk.root.join("due");
+    let stood = || Inbox::stood(&mark).unwrap();
+    desk.send("a", "a").unwrap();
+    assert!(!stood());
+    desk.inbox.stand().unwrap();
+    assert!(!stood(), "no build has read it");
+    let _ = desk.inbox.begin();
+    desk.inbox.stand().unwrap();
+    assert!(stood());
+    desk.inbox.remove(&path("a")).unwrap();
+    assert!(!stood(), "what is gone may be on the site");
+    let _ = desk.inbox.begin();
+    desk.inbox.built().unwrap();
+    desk.inbox.stand().unwrap();
+    assert!(!mark.exists(), "none is due");
 }

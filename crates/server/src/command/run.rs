@@ -121,6 +121,7 @@ impl Run {
             self.room(),
             self.share(split),
         ));
+        tokio::task::block_in_place(|| press.doubt());
         let github = self.github.ask.then(|| Github::new(self.github.url.clone()));
         let welcome = self.welcome(&layout)?;
         let layout_of = layout.clone();

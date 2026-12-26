@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""What a writer was told is done is there after a power cut, and their site is built.
+"""What a writer was told is done is there after a power cut, their site is built, and nobody reads what is gone.
 
 `sudo deploy/box/cut <ink-server> [ext4] [btrfs]`. A whole server runs with its folder on a disk that logs what is
 written to it (dm-log-writes). Real clients change the folder in every way there is, and the log is marked at the moment
@@ -122,6 +122,26 @@ class Server:
             os.killpg(self.child.pid, signal.SIGKILL)
             self.child.wait()
 
+    def back(self, state, flight):
+        """The pages that show what a writer was told is gone, from the first moment on until the builds are done."""
+        gone = {path: want for path, want in state.items() if path not in flight and path.endswith(".md")}
+        shown, until, last = set(), time.monotonic() + BUILT, False
+        while not last:
+            last = time.monotonic() > until or "no site is left to build" in self.said()
+            for path, want in gone.items():
+                route = f"/{path.removesuffix('.md')}/"
+                request = urllib.request.Request(f"http://127.0.0.1:{self.http}{route}", headers={"Host": "wren.localhost"})
+                try:
+                    with urllib.request.urlopen(request, timeout=BUILT) as answer:
+                        read = answer.read()
+                except OSError:
+                    continue
+                if want is None:
+                    shown.add(f"the page of {path}, which is gone, was shown")
+                elif want.split(b": ")[1].split(b".")[0] not in read:
+                    shown.add(f"the page of {path} was shown as it was before a change")
+        return sorted(shown)
+
     def page(self, who, route, marker):
         """Whether the page at `route` holds `marker`, or what it is once the builds after a start had their time."""
         request = urllib.request.Request(f"http://127.0.0.1:{self.http}{route}", headers={"Host": f"{who}.localhost"})
@@ -170,6 +190,7 @@ def check(program, work, image, boot, state, flight):
     try:
         mount(loop(copy), at)
         server = Server(program, f"{at}/ink", boot)
+        wrong += server.back(state, flight)
         clients = Clients(work, server)
         for path, want in state.items():
             if path in flight:

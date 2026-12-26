@@ -86,6 +86,18 @@ impl Sight {
         matches!(self.found, Found::Site(_)) && !self.behind
     }
 
+    /// Whether the site was put there by the system as it runs now, so that no stop of it took a later one away.
+    #[must_use]
+    pub fn since(&self, boot: Option<&Boot>) -> bool {
+        matches!(&self.found, Found::Site(site) if site.list.boot.as_ref() == boot)
+    }
+
+    /// Whether the site is safe on the disk.
+    #[must_use]
+    pub fn safe(&self) -> bool {
+        matches!(&self.found, Found::Site(site) if site.list.safe)
+    }
+
     /// The site; `None` when it did not outlast the last stop of the system.
     ///
     /// # Errors

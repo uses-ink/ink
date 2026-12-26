@@ -1,5 +1,5 @@
 use std::fs::File;
-use std::io::{self, ErrorKind};
+use std::io::{self, ErrorKind, Write as _};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use camino::{Utf8Path, Utf8PathBuf};
@@ -28,12 +28,31 @@ impl Due {
         self.path.try_exists()
     }
 
+    /// Whether the mark at `path` says that the site there is the last one the writer had, whatever the folder holds now.
+    pub fn stood(path: &Utf8Path) -> io::Result<bool> {
+        Ok(path.metadata()?.len() > 0)
+    }
+
+    /// Says that a build came to nothing and the site from before it stands, unless the folder changed meanwhile.
+    pub fn stand(&self) -> io::Result<()> {
+        if self.raised() || !self.there()? || Self::stood(&self.path)? {
+            return Ok(());
+        }
+        let mut mark = File::options().write(true).open(&self.path)?;
+        mark.write_all(b"stood\n")?;
+        mark.sync_all()
+    }
+
     /// Says that the folder is about to change; that is safe on the disk before it does.
     pub fn raise(&self) -> io::Result<()> {
         if !self.raised() {
             if let Some(folder) = self.path.parent() {
                 std::fs::create_dir_all(folder)?;
-                File::create(&self.path)?;
+                let stood = self.there()? && Self::stood(&self.path)?;
+                let mark = File::create(&self.path)?;
+                if stood {
+                    mark.sync_all()?;
+                }
                 File::open(folder)?.sync_all()?;
             }
             self.changed.store(true, Ordering::Relaxed);
