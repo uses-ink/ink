@@ -34,3 +34,6 @@ an svg drawing stands on white paper on a dark page. if you have a dark version 
 
 `favicon.png` or `favicon.svg` next to your `{{ readme }}` is the little picture in the browser's tab. a png is also the icon of your
 site on a phone's home screen.
+
+beside a link to a page, a messenger shows the page's `image`, or else its first picture. one that is wide or a webp is
+handed over as a smaller jpg, for many show nothing for a large file.

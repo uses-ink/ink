@@ -1,5 +1,5 @@
 Mail programs show a JPEG where they may not show a newer kind, so a post of the feed with a picture wider than the widest
-copy gets one, and the feed shows that. A page that is no post gets none, and the post's own page is as it was.
+copy gets one, and the feed shows that. A page that is no post gets one only for the picture beside a link to it, and the post's own page is as it was.
 -- @host --
 widths = 16, 32
 -- 2026-01-01-ride.md --
@@ -18,7 +18,7 @@ widths = 16, 32
 -- @check --
 route /canal.png-32w.jpg: jpeg
 route /boat.png-32w.jpg: none
-route /map.png-32w.jpg: none
+route /map.png-32w.jpg: jpeg
 item "Ride": holds `<img src="https://wren.uses.ink/canal.png-32w.jpg" alt="the canal" width="16" height="8">`
 item "Ride": holds `<img src="https://wren.uses.ink/boat.png" alt="a boat" width="16" height="8">`
 page /ride/: attrs `img[alt="the canal"]` src "/canal.png"

@@ -1,5 +1,6 @@
 mod list;
 mod mailed;
+mod picture;
 mod tag;
 
 use std::cmp::Reverse;
@@ -11,9 +12,10 @@ use jiff::civil::Date;
 
 pub use list::{Leaf, List};
 pub use mailed::Mailed;
+pub use picture::{Picture, Variant};
 pub use tag::{Tag, TagId};
 
-use crate::{Lang, Look, Media, Path, Prose, Route, Settings, Tint};
+use crate::{Lang, Look, Media, Path, Prose, Route, Settings};
 
 /// A whole site, assembled: every route decided, every link resolved. Emitters read it and nothing changes it.
 #[derive(Debug, Clone)]
@@ -123,6 +125,15 @@ impl Site {
             .iter()
             .filter_map(|name| self.pictures.get(&Route::file(name)))
             .find(|icon| icon.media == Media::Png)
+    }
+
+    /// The picture beside a link to each page that has one of its own.
+    pub fn previews(&self) -> impl Iterator<Item = &Picture> {
+        let writings = self.writings.iter().chain(&self.drafts);
+        let writings = writings.map(|writing| (writing.image.as_ref(), Some(&*writing.doc)));
+        let sections = self.sections.iter().map(|section| (section.image.as_ref(), section.intro.as_deref()));
+        let home = (self.home.image.as_ref(), self.home.intro.as_deref());
+        writings.chain(sections).chain([home]).filter_map(|(image, doc)| self.preview(image, doc))
     }
 
     /// The picture to show beside a link to a page: the one its writer chose, or the first in its text.
@@ -251,29 +262,6 @@ pub struct Section {
     pub source: Path,
 }
 
-/// A picture, served as it was sent less its metadata.
-#[derive(Debug, Clone)]
-pub struct Picture {
-    /// Where it is served.
-    pub route: Route,
-    /// What kind of image it is.
-    pub media: Media,
-    /// Its bytes, without camera data or editor text.
-    pub bytes: Arc<[u8]>,
-    /// The file it came from.
-    pub source: Path,
-    /// Its width and height in pixels, when ink could read them.
-    pub size: Option<(u32, u32)>,
-    /// The colour of its box until it is there; `None` when the page shows through it, or ink did not decode it.
-    pub tint: Option<Tint>,
-    /// Smaller copies for narrow screens, narrowest first.
-    pub variants: Vec<Variant>,
-    /// How a feed shows it, where mail programs may read it.
-    pub mailed: Mailed,
-    /// The one that stands in for it when the reader prefers dark, by where that is served.
-    pub dark: Option<Route>,
-}
-
 /// A file to take home, served as it was sent.
 #[derive(Debug, Clone)]
 pub struct File {
@@ -285,17 +273,4 @@ pub struct File {
     pub bytes: Arc<[u8]>,
     /// The file it came from.
     pub source: Path,
-}
-
-/// A smaller copy of a picture.
-#[derive(Debug, Clone)]
-pub struct Variant {
-    /// Where it is served.
-    pub route: Route,
-    /// Its width in pixels.
-    pub width: u32,
-    /// What kind of image it is.
-    pub media: Media,
-    /// Its bytes.
-    pub bytes: Arc<[u8]>,
 }

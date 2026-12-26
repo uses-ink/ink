@@ -33,14 +33,14 @@ image: ../pics/a.png
 -- @host --
 address = https://wren.uses.ink
 -- @check --
-page /chosen/: og image "https://wren.uses.ink/pics/a.png"
-page /chosen/: og image:width "40"
+page /chosen/: og image "https://wren.uses.ink/pics/a.png-16w.jpg"
+page /chosen/: og image:width "16"
 page /chosen/: attr `meta[name="twitter:card"]` content "summary_large_image"
-page /first/: og image "https://wren.uses.ink/pics/b.png"
+page /first/: og image "https://wren.uses.ink/pics/b.png-16w.jpg"
 page /none/: lacks `meta[property="og:image"]`
 page /none/: lacks `meta[name="twitter:card"]`
-page /notes/: og image "https://wren.uses.ink/pics/a.png"
-page /: og image "https://wren.uses.ink/pics/b.png"
+page /notes/: og image "https://wren.uses.ink/pics/a.png-16w.jpg"
+page /: og image "https://wren.uses.ink/pics/b.png-16w.jpg"
 file chosen.md: clean
 file wrong.md: ink.picture.missing "pics/aa.png"
 file drawn.md: codes ink.front.value

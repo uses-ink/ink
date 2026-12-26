@@ -21,6 +21,9 @@ impl Copy {
     /// How many for a copy of any size.
     const ANY: u64 = 6 << 20;
 
+    /// The most bytes of a JPEG: the least any messenger is known to take for a link preview, `WhatsApp`'s 600 KB.
+    pub const HEAVIEST: u32 = 600_000;
+
     /// The copy `width` wide of a picture of this size.
     pub fn of(size: (u32, u32), width: u32) -> Self {
         let height = u64::from(size.1) * u64::from(width) / u64::from(size.0).max(1);
@@ -59,17 +62,33 @@ impl Copy {
         Ok(avif.encode_rgba(ravif::Img::new(small.buffer().as_rgba(), w, h))?.avif_file)
     }
 
-    /// Makes it of `full`, through which nothing shows, as JPEG.
-    pub fn jpeg(self, full: &RgbaImage, quality: u8) -> Result<Vec<u8>, Box<dyn Error>> {
+    /// Makes it of `full`, through which nothing shows, as JPEG of at most `most` bytes: at `quality`, or else at the
+    /// best quality under it that is small enough.
+    pub fn jpeg(self, full: &RgbaImage, quality: u8, most: u32) -> Result<Vec<u8>, Box<dyn Error>> {
         let small = self.resized(full)?;
-        let mut jpeg = Vec::new();
         let (width, height) = (u16::try_from(self.width)?, u16::try_from(self.height)?);
-        jpeg_encoder::Encoder::new(&mut jpeg, quality).encode(
-            small.buffer(),
-            width,
-            height,
-            jpeg_encoder::ColorType::Rgba,
-        )?;
-        Ok(jpeg)
+        let at = |quality| -> Result<Vec<u8>, Box<dyn Error>> {
+            let mut jpeg = Vec::new();
+            let encoder = jpeg_encoder::Encoder::new(&mut jpeg, quality);
+            encoder.encode(small.buffer(), width, height, jpeg_encoder::ColorType::Rgba)?;
+            Ok(jpeg)
+        };
+        let most = usize::try_from(most)?;
+        let first = at(quality)?;
+        if first.len() <= most {
+            return Ok(first);
+        }
+        let (mut low, mut high, mut best) = (1, quality.saturating_sub(1), None);
+        while low <= high {
+            let middle = low.midpoint(high);
+            let jpeg = at(middle)?;
+            if jpeg.len() <= most {
+                (low, best) = (middle + 1, Some(jpeg));
+            } else {
+                high = middle - 1;
+            }
+        }
+        // Too large even at the worst, which only a picture many screens long is.
+        best.map_or_else(|| at(1), Ok)
     }
 }

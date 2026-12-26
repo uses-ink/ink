@@ -19,7 +19,7 @@ page /gears/: og image:height "630"
 page /gears/: attr `meta[name="twitter:card"]` content "summary_large_image"
 page /notes/: og image:width "1200"
 page /: og image:width "1200"
-page /boat/: og image "https://wren.uses.ink/boat.png"
+page /boat/: og image "https://wren.uses.ink/boat.png-16w.jpg"
 page /party/: lacks `meta[property="og:image"]`
 page /gears/: attr `meta[property="og:image:alt"]` content "Gears"
 page /boat/: attr `meta[property="og:image:alt"]` content "boat"

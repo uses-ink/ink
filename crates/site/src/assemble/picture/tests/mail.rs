@@ -5,6 +5,7 @@ use image::{ImageFormat, RgbaImage};
 use model::Hash;
 
 use super::super::Shrinking;
+use super::super::copy::Copy;
 use super::super::mail::Found;
 use super::{Place, png};
 use crate::scan::Blob;
@@ -87,4 +88,21 @@ fn one_that_does_not_read_after_all_is_due_once() {
     assert!(due(&place), "its header promises that it can be read");
     place.shrink.mail(std::slice::from_ref(&sent), &place.shelf);
     assert!(!due(&place) && jpeg(&place, &sent).is_none());
+}
+
+#[test]
+fn a_jpeg_too_heavy_to_be_shown_is_made_at_a_lower_quality() {
+    // Noise, which no quality makes small.
+    let noise = RgbaImage::from_fn(64, 64, |x, y| {
+        let [r, g, b, _] =
+            (x.wrapping_mul(2_654_435_761) ^ y.wrapping_mul(40_503)).wrapping_mul(2_246_822_519).to_le_bytes();
+        image::Rgba([r, g, b, u8::MAX])
+    });
+    let made = |most| Copy::of((64, 64), 64).jpeg(&noise, 70, most).unwrap();
+    let free = made(u32::MAX);
+    let size = u32::try_from(free.len()).unwrap();
+    let held = made(size / 2);
+    assert!(held.len() <= free.len() / 2 && held.len() > free.len() / 4, "{} of {}", held.len(), free.len());
+    assert_eq!(made(size), free, "one that fits is at the quality asked for");
+    assert!(!made(1).is_empty(), "there is always one");
 }

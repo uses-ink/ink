@@ -62,7 +62,7 @@ impl<'a> Frame<'a> {
         let card = || {
             site.cards.get(self.route).map(|card| (&card.route, Some(Card::SIZE).map(|(w, h)| (w.into(), h.into()))))
         };
-        let image = self.image.map(|picture| (&picture.route, picture.size)).or_else(card);
+        let image = self.image.map(Picture::linked).or_else(card);
         // A card shows the title, so that is what it says.
         let said = match self.image {
             Some(picture) => self.doc.and_then(|doc| doc.alt(&picture.route)),

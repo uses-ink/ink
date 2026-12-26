@@ -68,6 +68,8 @@ pub struct Jpeg {
     pub width: u32,
     /// The encoder's quality, 1 to 100.
     pub quality: u8,
+    /// The most bytes it may be, for which the quality is lowered.
+    pub most: u32,
 }
 
 /// The mean colour of a picture: three bytes, or none when it is not opaque.
@@ -171,7 +173,8 @@ impl Recipe for Jpeg {
         feed.bytes(self.source.as_bytes())
             .number(u64::from(self.read))
             .number(u64::from(self.width))
-            .number(u64::from(self.quality));
+            .number(u64::from(self.quality))
+            .number(u64::from(self.most));
     }
 }
 

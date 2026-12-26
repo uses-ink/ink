@@ -1,6 +1,6 @@
-//! How a feed shows the pictures of its posts: with a JPEG in place of one that mail programs cannot show or would show
-//! wider than it is worth, and in words where one is too wide and ink can make none. It is so for every post, not only
-//! those the feed has now: mails that were sent and readers that took one keep its address.
+//! How a feed and a link preview show a picture: with a JPEG in place of one that mail programs cannot show or would
+//! show wider than it is worth, and in the feed in words where one is too wide and ink can make none. It is so for
+//! every post, not only those the feed has now: mails that were sent and readers that took one keep its address.
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -16,7 +16,7 @@ use super::{Shrinking, sniff};
 use crate::assemble::outputs::Outputs;
 use crate::scan::{Blob, Tree};
 
-/// Says how a feed shows each of its pictures.
+/// Says how a feed and a link preview show each of their pictures.
 pub struct Mail<'a> {
     pub shrinking: &'a Shrinking<'a>,
     /// The folder, where the pictures are as they were sent.
@@ -50,11 +50,10 @@ impl Mail<'_> {
         kept: &Shelf<S>,
         report: &mut Report,
     ) -> Vec<(Path, u64)> {
-        if !site.feed {
-            return Vec::new();
-        }
-        let posts = site.newest().into_iter();
-        let shown: BTreeSet<Route> = posts.flat_map(|(_, post)| post.doc.pictures().iter().cloned()).collect();
+        let posts = if site.feed { site.newest() } else { Vec::new() };
+        let shown = posts.iter().flat_map(|(_, post)| post.doc.pictures().iter().cloned());
+        let previews = site.previews().map(|picture| picture.route.clone());
+        let shown: BTreeSet<Route> = shown.chain(previews).collect();
         let pictures: Vec<&Picture> = shown.iter().filter_map(|route| site.pictures.get(route)).collect();
         let sent = pictures.iter().map(|picture| self.tree.get(&picture.source)).collect();
         let made = self.shrinking.mailing(sent, kept);
@@ -136,7 +135,8 @@ impl Shrinking<'_> {
         if reading.cost > self.shrink.memory || self.verdict(sent.hash, kept).is_some() {
             return Found::No;
         }
-        let recipe = Jpeg { source: sent.hash, read: reading.size.0, width, quality: self.quality() };
+        let recipe =
+            Jpeg { source: sent.hash, read: reading.size.0, width, quality: self.quality(), most: Copy::HEAVIEST };
         match kept.find(&recipe) {
             Some(bytes) => Found::of(width, bytes),
             None => Found::Due(Box::new(Due { photo, reading, recipe })),
@@ -150,7 +150,8 @@ impl Shrinking<'_> {
         // does not read after all. Either is kept empty: it would wait for ever else.
         let opaque = |full: &RgbaImage| full.pixels().all(|pixel| pixel.0[3] == u8::MAX);
         let full = photo.decode(&reading, self.shrink.memory).ok().filter(opaque);
-        let jpeg = full.and_then(|full| Copy::of(photo.size, recipe.width).jpeg(&full, recipe.quality).ok());
+        let jpeg =
+            full.and_then(|full| Copy::of(photo.size, recipe.width).jpeg(&full, recipe.quality, recipe.most).ok());
         Found::of(recipe.width, kept.keep(&recipe, jpeg.unwrap_or_default()))
     }
 

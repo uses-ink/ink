@@ -1,0 +1,24 @@
+A link preview is given the JPEG of a wide picture, with its size, whether or not the site has a feed.
+-- @host --
+widths = 16, 32
+-- _ink.toml --
+feed = false
+-- ride.md --
+# Ride
+
+![the canal](canal.png)
+-- boat.md --
+# Boat
+
+![a boat](boat.png)
+-- @picture canal.png 40x20 --
+-- @picture boat.png 32x16 --
+-- @check --
+route /canal.png-32w.jpg: jpeg
+route /boat.png-32w.jpg: none
+page /ride/: attr `meta[property="og:image"]` content "https://wren.uses.ink/canal.png-32w.jpg"
+page /ride/: attr `meta[property="og:image:width"]` content "32"
+page /ride/: attr `meta[property="og:image:height"]` content "16"
+page /ride/: attr `meta[property="og:image:alt"]` content "the canal"
+page /ride/: attrs `img[alt="the canal"]` src "/canal.png"
+page /boat/: attr `meta[property="og:image"]` content "https://wren.uses.ink/boat.png"
