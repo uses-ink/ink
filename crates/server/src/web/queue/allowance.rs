@@ -24,7 +24,7 @@ impl Allowance {
     }
 
     /// Whether a search that began so long ago has time for a step. Looking has a fifth of the time someone waits and showing
-    /// another, both with the rest that follows, so whoever comes next waits for two fifths of it.
+    /// another, both with the rest that follows, so each who goes before someone takes two fifths of it at most.
     pub(super) fn more(self, step: Step, since: Instant) -> bool {
         let fifth = self.wait * self.share.min(100) / 100 / 5;
         let steps = match step {

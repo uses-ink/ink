@@ -66,7 +66,7 @@ async fn who_goes_from_one_new_site_to_the_next_does_not_stay_ahead() {
     tokio::join!(wren(1), wren(2), wren(3), wander(4), wander(5));
     let went = done.into_inner().unwrap();
     let wren: Vec<usize> = (0..went.len()).filter(|n| went[*n] == "wren").collect();
-    assert_eq!(wren, [0, 3, 6], "{went:?}");
+    assert_eq!(wren, [0, 2, 4], "each second turn is for a site that was there: {went:?}");
 }
 
 #[tokio::test(start_paused = true)]

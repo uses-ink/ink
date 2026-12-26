@@ -1,8 +1,8 @@
 mod allowance;
+mod turns;
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use std::time::Duration;
 
 use model::Handle;
 use site::Step;
@@ -11,10 +11,11 @@ use tokio::time::{Instant, timeout};
 
 use crate::crowd::Place;
 pub use allowance::Allowance;
+use turns::Turns;
 
 /// Where those who search wait. One search runs at a time on the whole server, and after it none for so long that they
-/// take no more than their share of a core. The next is one of the site that had the least of it since nobody waited, so
-/// that a site which is flooded holds up its own readers.
+/// take no more than their share of a core. The sites take [turns](Turns), so that one which is flooded holds up its own
+/// readers.
 #[derive(Debug)]
 pub struct Queue {
     pub allowance: Allowance,
@@ -29,35 +30,7 @@ struct State {
     waiting: BTreeMap<u64, Waiting>,
     /// How many came.
     came: u64,
-    /// What each site had since nobody waited, counted from where it [started](Self::start).
-    had: BTreeMap<Handle, Duration>,
-    /// What the last site to search had by the end of it.
-    reached: Duration,
-}
-
-impl State {
-    /// Has a site that comes to wait start where the others are: at the least that any who wait had, and not before the last
-    /// that searched. From nothing, whoever goes from one new site to the next would stay ahead of all, and so would two
-    /// who do that in turns if only those who wait counted.
-    fn start(&mut self, site: &Handle) {
-        let waiting = self.waiting.values().filter_map(|waiting| self.had.get(&waiting.site));
-        let least = waiting.min().copied().unwrap_or_default().max(self.reached);
-        let had = self.had.entry(site.clone()).or_default();
-        *had = least.max(*had);
-    }
-
-    /// Adds what a search of a site took.
-    fn took(&mut self, site: &Handle, took: Duration) {
-        let had = self.had.entry(site.clone()).or_default();
-        *had += took;
-        self.reached = *had;
-    }
-
-    /// Forgets what each had, for nobody waits.
-    fn clear(&mut self) {
-        self.had.clear();
-        self.reached = Duration::ZERO;
-    }
+    turns: Turns,
 }
 
 /// Who has one place among those who wait, wherever they ask from.
@@ -114,7 +87,7 @@ impl Queue {
         state.came += 1;
         let number = state.came;
         state.waiting.retain(|_, other| seeker.is_none() || other.seeker != seeker);
-        state.start(site);
+        state.turns.join(site);
         state.waiting.insert(number, Waiting { site: site.clone(), seeker, tell });
         (Held(self, number), told)
     }
@@ -140,9 +113,12 @@ impl Queue {
         if state.busy {
             return;
         }
-        let had = |waiting: &Waiting| state.had.get(&waiting.site).copied().unwrap_or_default();
-        let next = state.waiting.iter().min_by_key(|(number, waiting)| (had(waiting), **number));
-        let Some(number) = next.map(|(number, _)| *number) else { return state.clear() };
+        let State { turns, waiting, .. } = &mut *state;
+        let next = turns.next(waiting.iter().map(|(number, waiting)| (*number, &waiting.site)));
+        let Some(number) = next else {
+            *turns = Turns::default();
+            return;
+        };
         let Some(Waiting { site, tell, .. }) = state.waiting.remove(&number) else { return };
         state.busy = true;
         drop(state);
@@ -171,7 +147,7 @@ impl Go {
 impl Drop for Go {
     fn drop(&mut self) {
         let took = self.since.elapsed();
-        self.queue.state().took(&self.site, took);
+        self.queue.state().turns.took(&self.site, took);
         let (queue, rest) = (Arc::clone(&self.queue), self.queue.allowance.rest(took));
         let go = async move {
             tokio::time::sleep(rest).await;
