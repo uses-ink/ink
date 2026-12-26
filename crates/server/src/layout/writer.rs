@@ -148,6 +148,7 @@ impl Layout {
             drafts: self.work(handle, Work::Uploads),
             before: self.work(handle, Work::Undo),
             due: self.due(handle),
+            lock: self.lock,
         }
     }
 

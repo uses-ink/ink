@@ -3,8 +3,8 @@
 use std::io::ErrorKind;
 
 use camino::{Utf8Path, Utf8PathBuf};
-use disk::{Hold, whole};
-use exn::ResultExt;
+use disk::{Hold, Unheld, whole};
+use exn::{ErrorExt as _, ResultExt};
 use model::Handle;
 use strum::VariantArray as _;
 
@@ -32,8 +32,13 @@ impl Layout {
     /// The right to move or delete what a writer sent, which an undo takes too; `None` when there is nothing of theirs.
     pub(crate) fn hold(&self, handle: &Handle) -> exn::Result<Option<Hold>, Error> {
         match self.places(handle).hold() {
-            Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
-            hold => hold.map(Some).or_raise(|| Error::Keep { path: self.writer(handle) }),
+            Ok(hold) => Ok(Some(hold)),
+            Err(Unheld::Failed(error)) if error.kind() == ErrorKind::NotFound => Ok(None),
+            Err(Unheld::Failed(error)) => Err(error).or_raise(|| Error::Keep { path: self.writer(handle) }),
+            Err(Unheld::Taken) => {
+                tracing::warn!(%handle, "something else keeps this writer's files, and they are left as they are");
+                Err(disk::Error::Changing.raise().raise(Error::Keep { path: self.writer(handle) }))
+            }
         }
     }
 

@@ -150,3 +150,38 @@ fn a_folder_from_before_the_first_release_is_refused_and_left_as_it_is() {
     let same = Command::new("diff").arg("-r").args([early, root]).output().unwrap();
     assert!(same.status.success(), "{}", String::from_utf8_lossy(&same.stdout));
 }
+
+/// An upgrade cannot be taken back, so it waits for all else that a start needs: the server from before goes on where
+/// this one could not.
+#[test]
+fn a_server_that_cannot_start_has_brought_nothing_forward() {
+    let folder = tempfile::tempdir().unwrap();
+    std::fs::create_dir(folder.path().join("ink")).unwrap();
+    let taken = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let at = taken.local_addr().unwrap().to_string();
+    let words = ["run", "--domain", "http://localhost", "--ssh.listen", "127.0.0.1:0", "--http.listen", &at];
+    let done = server(&folder, &words).output().unwrap();
+    assert!(String::from_utf8_lossy(&done.stderr).contains("server.listen"), "{done:?}");
+    assert_eq!(std::fs::read_dir(folder.path().join("ink")).unwrap().count(), 0, "nothing was written in it");
+}
+
+/// A machine may restart while its disk is full. The server writes nothing at a start that is there already, so sites
+/// are served as before.
+#[test]
+fn a_server_starts_again_on_a_full_disk() {
+    let folder = tempfile::tempdir().unwrap();
+    // The port ink tells of stays as it was, as it does where one is set.
+    let words = ["--ssh.port", "22"];
+    drop(Running::start(&folder, &words).stop());
+    std::fs::create_dir(folder.path().join("full")).unwrap();
+    let mut full = Command::new("unshare");
+    full.args(["--user", "--map-root-user", "--mount", "sh", "-c"]);
+    full.arg(
+        "mount -t tmpfs -o size=1m full full && cp -a ink/. full && { dd if=/dev/zero of=full/ballast bs=4k 2>/dev/null; \
+         exec \"$0\" \"$@\"; }",
+    );
+    let words = [&Running::WORDS[..], &words, &["--root", "full"]].concat();
+    let mut running = Running::of(like(full, &server(&folder, &words)));
+    assert!(page(&running, "localhost", "/.well-known/health").starts_with("HTTP/1.1 "));
+    drop(running.rest());
+}

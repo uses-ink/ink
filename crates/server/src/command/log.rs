@@ -71,17 +71,19 @@ impl Log {
     }
 
     fn form(&self) -> Form {
-        let journal = || {
-            let (device, file) = self.journal.as_ref()?.split_once(':')?;
-            let own = fstat(std::io::stderr()).ok()?;
-            // Programs started by one that has the variable inherit it, wherever their stderr goes.
-            (device.parse() == Ok(own.st_dev) && file.parse() == Ok(own.st_ino)).then_some(Form::Journal)
-        };
+        let journal = || Journal::reads(self.journal.as_deref()?).then_some(Form::Journal);
         self.form.or_else(journal).unwrap_or(Form::Plain)
     }
 }
 
 impl Journal {
+    /// Whether stderr is the journal's, going by what `JOURNAL_STREAM` says.
+    fn reads(stream: &str) -> bool {
+        let Some((device, file)) = stream.split_once(':') else { return false };
+        // Programs started by one that has the variable inherit it, wherever their stderr goes.
+        fstat(std::io::stderr()).is_ok_and(|own| device.parse() == Ok(own.st_dev) && file.parse() == Ok(own.st_ino))
+    }
+
     const fn grade(level: Level) -> u8 {
         match level {
             Level::ERROR => 3,
@@ -90,6 +92,16 @@ impl Journal {
             _ => 7,
         }
     }
+}
+
+/// What stopped a command, with each line marked as an error when the journal reads it: `journalctl -p warning` is where
+/// a host looks for why the server does not start.
+pub fn graded(stream: Option<&str>, drawn: &str) -> String {
+    if !stream.is_some_and(Journal::reads) {
+        return drawn.to_owned();
+    }
+    let mark = format!("<{}>", Journal::grade(Level::ERROR));
+    format!("{mark}{}\n", drawn.trim_end().replace('\n', &format!("\n{mark}")))
 }
 
 impl<S, N> FormatEvent<S, N> for Journal

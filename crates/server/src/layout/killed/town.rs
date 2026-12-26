@@ -49,7 +49,7 @@ pub struct Town(pub Layout);
 impl Town {
     pub fn new(root: &Utf8Path) -> Self {
         let town = Self(Layout::new(root));
-        drop(town.0.claim().unwrap());
+        town.0.claim().unwrap().bring().unwrap();
         for (seed, name) in [(1, "wren"), (2, "robin")] {
             town.join(seed, &handle(name));
         }
@@ -148,7 +148,7 @@ impl Town {
 
     /// What a start does before anyone is let in.
     pub fn again(&self) {
-        drop(self.0.claim().unwrap());
+        self.0.claim().unwrap().bring().unwrap();
         let all = self.0.everyone().unwrap().whole().unwrap();
         self.0.sweep(&all).whole().unwrap();
         Fronts::new(self.0.clone()).free().unwrap().whole().unwrap();

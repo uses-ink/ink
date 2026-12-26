@@ -1,9 +1,12 @@
 use std::fs::File;
-use std::io;
 use std::os::unix::fs::MetadataExt as _;
+use std::time::Duration;
 
 use camino::{Utf8Path, Utf8PathBuf};
+use exn::{ErrorExt as _, Exn};
 
+use crate::error::Error;
+use crate::lock::{Hold, Lock, Unheld};
 use crate::whole;
 
 /// Where an [`Inbox`](super::Inbox) keeps what it has. All but the last are folders on one file system, none inside
@@ -20,27 +23,41 @@ pub struct Places {
     pub before: Utf8PathBuf,
     /// A file that is there while the folder holds a change no build has read.
     pub due: Utf8PathBuf,
+    /// How long the right to move or delete the files is waited for.
+    pub lock: Lock,
 }
 
-/// The right to move or delete a writer's files, for one at a time, whichever program they are in.
-#[derive(Debug)]
-pub struct Hold(#[expect(dead_code, reason = "held for its lock")] File);
-
 impl Places {
+    /// The time a writer's folder is waited for, unless whoever names the places sets another.
+    pub const WAIT: Lock = Lock::within(Duration::from_secs(10));
+
     /// Takes the right to move or delete the files, once whoever has it is done: so nobody meets them on their way from
-    /// one of these places to another.
+    /// one of these places to another. One at a time has it, whichever program they are in. Blocks while it waits.
     ///
     /// # Errors
-    /// When the folder they are in is not there, or cannot be locked.
-    pub fn hold(&self) -> io::Result<Hold> {
+    /// When the folder they are in is not there or cannot be locked, or somebody keeps it.
+    pub fn hold(&self) -> Result<Hold, Unheld> {
         let path = whole::folder(&self.files);
         loop {
             let folder = File::open(path)?;
-            folder.lock()?;
+            let opened = folder.metadata()?.ino();
+            let hold = self.lock.alone(folder)?;
             // Whoever had it may have taken it away while this waited, and another may be at its name by now.
-            if folder.metadata()?.ino() == std::fs::metadata(path)?.ino() {
-                return Ok(Hold(folder));
+            if opened == std::fs::metadata(path)?.ino() {
+                return Ok(hold);
             }
+        }
+    }
+
+    /// What to say of a [hold](Self::hold) that did not come about while `path` was changed.
+    pub(super) fn unheld(&self, unheld: Unheld, path: Utf8PathBuf) -> Exn<Error> {
+        match unheld {
+            Unheld::Taken => {
+                // The folder has the writer's handle in it.
+                tracing::warn!(folder = %self.files, "something else keeps this writer's files, and they are left as they are");
+                Error::Changing.raise()
+            }
+            Unheld::Failed(error) => error.raise().raise(Error::Write { path }),
         }
     }
 
@@ -49,6 +66,6 @@ impl Places {
     pub fn under(root: &Utf8Path) -> Self {
         let [files, aside, drafts, before, due] =
             ["files", "aside", "drafts", "before", "due"].map(|name| root.join(name));
-        Self { files, aside, drafts, before, due }
+        Self { files, aside, drafts, before, due, lock: Self::WAIT }
     }
 }

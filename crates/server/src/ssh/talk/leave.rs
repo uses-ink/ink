@@ -69,6 +69,7 @@ impl Talk {
             Err(error) if matches!(*error, crate::Error::Stranger | crate::Error::Closed { .. }) => {
                 self.say.no(Shut::from(error)).await
             }
+            Err(error) if crate::Error::changing(&error) => self.say.no(disk::Error::Changing).await,
             Err(error) => {
                 tracing::error!(%handle, error = %Why::of(&error), "a writer could not be deleted");
                 self.say.no("something broke on this side, and not all is deleted: try again").await

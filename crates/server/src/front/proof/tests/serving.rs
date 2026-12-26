@@ -79,7 +79,7 @@ async fn closing_a_writer_frees_their_name() {
     let writers = Writers::new(host.layout.clone());
     let key = russh::keys::PrivateKey::from(russh::keys::ssh_key::private::Ed25519Keypair::from_seed(&[7; 32]));
     let account = crate::keys::Account { handle: handle("wren"), key: key.public_key().clone() };
-    host.layout.claim().map(drop).unwrap();
+    host.layout.claim().unwrap().bring().unwrap();
     writers.admit(&account).unwrap();
     host.zone.point(BLOG, "wren.uses.ink");
     host.add("wren", BLOG);

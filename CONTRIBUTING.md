@@ -11,9 +11,9 @@ make user namespaces of its own (on ubuntu: `sudo sysctl kernel.apparmor_restric
 ```sh
 git clone https://github.com/uses-ink/ink
 cd ink
-cargo check -p <crate>          # while you edit
-cargo nextest run -p <crate>    # after
-cargo xtask check               # the rules, the lints and all tests, once, before you send it
+cargo check -p <crate>       # while you edit
+cargo nextest run -p <crate> # after
+cargo xtask check            # the rules, the lints and all tests, once, before you send it
 ```
 
 ## before you write code

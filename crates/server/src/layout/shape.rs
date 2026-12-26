@@ -167,7 +167,7 @@ fn every_kept_file_of_every_layout_there_was_is_read() {
         let temp = tempfile::tempdir().unwrap();
         let root = Utf8PathBuf::from_path_buf(temp.path().join("ink")).unwrap();
         copy(old.path(), &root);
-        drop(Layout::new(&root).claim().unwrap());
+        Layout::new(&root).claim().unwrap().bring().unwrap();
         for handle in Layout::new(&root).everyone().unwrap().whole().unwrap() {
             assert_eq!(Layout::new(&root).others(&handle).unwrap(), Vec::<Utf8PathBuf>::new());
         }

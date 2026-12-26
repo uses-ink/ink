@@ -122,6 +122,8 @@ impl Talk {
                     _ => self.say.no(&*error).await,
                 },
                 Err(error) if matches!(*error, crate::Error::Stranger) => self.say.no(Shut::Out).await,
+                // Logged where it was found.
+                Err(error) if crate::Error::changing(&error) => self.say.no(disk::Error::Changing).await,
                 Err(error) => {
                     tracing::error!(handle = %account.handle, error = %Why::of(&error), "a folder could not be opened");
                     self.say.sorry().await

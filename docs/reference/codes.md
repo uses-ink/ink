@@ -110,6 +110,7 @@ that does not, from `crates/model/codes/`, which the harness builds. An error br
 | `disk.same` | an undo of several changes that together changed nothing |
 | `disk.shut` | the folder of a writer who is leaving, which takes nothing more |
 | `disk.barred` | a change to a writer's folder over a connection whose key was removed |
+| `disk.changing` | something else holds a writer's folder, for longer than it is waited for |
 | `disk.crowded` | the site has more files than a server lists |
 | `disk.place` | the output path cannot hold a site |
 | `store.read` | an object of the store could not be read; it is made again |

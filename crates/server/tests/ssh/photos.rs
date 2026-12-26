@@ -99,3 +99,35 @@ fn a_post_has_a_card_soon_and_its_writer_hears_nothing_of_it() {
     assert!(town.ssh("wren", &["canal.png"], &picture()).ok());
     assert!(town.page("wren", "/hi/").contains("/ink/card."), "{}", town.page("wren", "/hi/"));
 }
+
+/// Threads are counted by the system, for the server and all it starts: a machine with many cores has no room for that
+/// many on each of them for every writer.
+#[test]
+fn pictures_are_shrunk_on_no_more_threads_than_there_are_cores_however_many_wait() {
+    let temp = tempfile::tempdir().unwrap();
+    let (script, busy, two) = (temp.path().join("ink"), temp.path().join("busy"), temp.path().join("two"));
+    let town = Town::with(|host| {
+        host.worker.shrinks = std::num::NonZeroUsize::MIN;
+        let (ink, busy, two) = (&host.worker.program, busy.display(), two.display());
+        // Long at it, so that a second one would be seen beside it.
+        let text = format!(
+            "#!/bin/sh\n[ \"$1\" = shrink ] || exec '{ink}' \"$@\"\nmkdir '{busy}' 2>/dev/null || touch '{two}'\n\
+             sleep 1\nrmdir '{busy}' 2>/dev/null\nexec '{ink}' \"$@\"\n"
+        );
+        std::fs::write(&script, text).unwrap();
+        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o700)).unwrap();
+        host.worker.program = script.to_str().unwrap().into();
+    });
+    town.admit("robin", "robin");
+    std::thread::scope(|scope| {
+        for who in ["wren", "robin"] {
+            let town = &town;
+            scope.spawn(move || {
+                assert!(town.ssh(who, &["hi.md"], b"![a canal](canal.png)\n").ok());
+                let sent = town.ssh(who, &["canal.png"], &picture());
+                assert!(sent.ok() && sent.err.contains("your pictures are smaller now"), "{}", sent.err);
+            });
+        }
+    });
+    assert!(!two.exists(), "two were at it at once");
+}

@@ -9,6 +9,8 @@ mod fresh;
 #[cfg(unix)]
 mod inbox;
 #[cfg(unix)]
+mod lock;
+#[cfg(unix)]
 mod pack;
 mod refusal;
 mod tally;
@@ -20,7 +22,9 @@ pub use error::Error;
 pub use folder::Folder;
 pub use fresh::Fresh;
 #[cfg(unix)]
-pub use inbox::{Draft, Found, Held, Hold, Inbox, Places, Room, Step, Still};
+pub use inbox::{Draft, Found, Held, Inbox, Places, Room, Step, Still};
+#[cfg(unix)]
+pub use lock::{Hold, Lock, Unheld};
 #[cfg(unix)]
 pub use pack::{Boot, Item, Pack, Published, Sight, Span, Stretch};
 pub use refusal::Refusal;

@@ -30,7 +30,7 @@ use governor::{DefaultKeyedRateLimiter, Quota, RateLimiter};
 use jiff::Timestamp;
 use jiff::civil::Date;
 use model::{Absolute, Address, Handle, Why};
-use tokio::sync::{Notify, SetOnce};
+use tokio::sync::{Notify, Semaphore, SetOnce};
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
@@ -66,6 +66,9 @@ pub struct Press {
     /// The memory for each build, or push that is read. A push gets some once all of it is there: a slow sender holds up
     /// nobody.
     bench: Arc<Bench>,
+    /// The cores pictures are shrunk on, a thread on each, for all writers together: a system that lets the server have
+    /// only so many threads would otherwise refuse them.
+    cores: Semaphore,
     /// How often each writer's folder is built.
     pace: DefaultKeyedRateLimiter<Handle>,
     setups: Mutex<BTreeMap<Handle, Arc<Setup>>>,
@@ -125,6 +128,7 @@ impl Press {
             layout,
             domain,
             web,
+            cores: Semaphore::new(worker.shrinks.get()),
             worker,
             made: SetOnce::new(),
             room,

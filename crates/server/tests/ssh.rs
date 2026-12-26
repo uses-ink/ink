@@ -31,6 +31,8 @@ mod full;
 mod github;
 #[path = "ssh/given.rs"]
 mod given;
+#[path = "ssh/held.rs"]
+mod held;
 #[path = "ssh/help.rs"]
 mod help;
 #[path = "ssh/host.rs"]
@@ -85,6 +87,8 @@ mod soon;
 mod stats;
 #[path = "ssh/stop.rs"]
 mod stop;
+#[path = "ssh/stopped.rs"]
+mod stopped;
 #[path = "ssh/takeover.rs"]
 mod takeover;
 #[path = "ssh/told.rs"]

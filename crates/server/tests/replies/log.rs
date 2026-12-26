@@ -42,6 +42,24 @@ fn under_systemd_journald_is_told_how_bad_each_line_is_and_not_the_time() {
 }
 
 #[test]
+fn under_systemd_why_the_server_does_not_start_is_an_error_in_the_journal() {
+    let place = Place::new();
+    std::fs::create_dir_all(place.at("ink")).unwrap();
+    std::fs::write(place.at("ink/layout"), r#"{"layout":7}"#).unwrap();
+    let (said, stderr) = std::io::pipe().unwrap();
+    let own = rustix::fs::fstat(&stderr).unwrap();
+    let mut child = server(&place.0, &Running::WORDS)
+        .env("JOURNAL_STREAM", format!("{}:{}", own.st_dev, own.st_ino))
+        .stderr(stderr)
+        .spawn()
+        .unwrap();
+    assert!(!child.wait().unwrap().success());
+    let said: Vec<_> = std::io::BufReader::new(said).lines().map(Result::unwrap).collect();
+    assert!(said.iter().any(|line| line.contains("server.newer")), "{said:?}");
+    assert!(said.iter().all(|line| line.starts_with("<3>")), "{said:?}");
+}
+
+#[test]
 fn at_the_usual_level_no_reader_and_nothing_of_a_file_is_in_the_log() {
     let place = Place::new();
     let mut running = place.start();

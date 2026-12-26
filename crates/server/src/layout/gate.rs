@@ -14,6 +14,10 @@ impl Layout {
     /// # Errors
     /// When it cannot be written.
     pub fn publish_gate(&self, gate: &Gate) -> exn::Result<(), Error> {
+        // Not written over itself, which a full disk would refuse. One that cannot be read is written anew.
+        if matches!(self.gate(), Ok(Some(kept)) if kept == *gate) {
+            return Ok(());
+        }
         self.gate_file().replace(gate)
     }
 

@@ -10,9 +10,10 @@ use super::Inbox;
 use super::contents::Contents;
 use super::history::Step;
 use super::names::Names;
-use super::places::{Hold, Places};
+use super::places::Places;
 use super::room::Held;
 use crate::error::Error;
+use crate::lock::Hold;
 
 /// The folder as it was before the last changes, all that came between two builds. It is a folder of links to the same
 /// files, which costs no room as long as they are there: a file is never changed in place, only replaced.
@@ -43,7 +44,7 @@ impl Inbox {
         if ![files, aside].into_iter().any(|place| place.exists()) {
             exn::bail!(Error::Shut { path: Self::ROOT.into() });
         }
-        hold.or_raise(|| Error::Write { path: Self::ROOT.into() })
+        hold.map_err(|unheld| self.places.unheld(unheld, Self::ROOT.into()))
     }
 
     fn back(&self, held: &mut Held, steps: NonZeroUsize) -> exn::Result<bool, Error> {

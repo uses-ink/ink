@@ -10,13 +10,12 @@ mod upgrade;
 mod writer;
 
 use std::fs::DirBuilder;
-use std::fs::File;
 use std::io::ErrorKind;
 use std::os::unix::fs::DirBuilderExt as _;
 use std::sync::Arc;
 
 use camino::{Utf8Path, Utf8PathBuf};
-use disk::whole;
+use disk::{Hold, Lock, Places, whole};
 use exn::ResultExt;
 use model::Handle;
 
@@ -32,20 +31,29 @@ pub use upgrade::Outlook;
 pub struct Layout {
     root: Utf8PathBuf,
     /// Held by a command for as long as it has the folder, so that no upgrade changes it meanwhile.
-    _still: Option<Arc<File>>,
+    _still: Option<Arc<Hold>>,
+    /// How long a writer's folder, and the folder's layout, are waited for.
+    lock: Lock,
 }
 
 impl Layout {
     /// Everything under `root`.
     #[must_use]
     pub fn new(root: impl Into<Utf8PathBuf>) -> Self {
-        Self { root: root.into(), _still: None }
+        Self { root: root.into(), _still: None, lock: Places::WAIT }
     }
 
     /// The folder everything is in.
     #[must_use]
     pub fn root(&self) -> &Utf8Path {
         &self.root
+    }
+
+    /// The same, where a writer's folder and the layout are waited for no longer than `lock` says.
+    #[must_use]
+    pub fn waiting(mut self, lock: Lock) -> Self {
+        self.lock = lock;
+        self
     }
 
     /// The server's own key.

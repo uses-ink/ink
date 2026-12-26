@@ -43,7 +43,8 @@ fn what_a_key_says_of_its_owner_is_not_kept() {
 fn the_host_keeps_its_key() {
     let temp = tempfile::tempdir().unwrap();
     let layout = Layout::new(camino::Utf8PathBuf::from_path_buf(temp.path().join("ink")).unwrap());
-    let _claim = layout.claim().unwrap();
+    let claim = layout.claim().unwrap();
+    claim.bring().unwrap();
     let keys = Keys::new(layout.clone());
     let first = keys.host(&mut rand::rng()).unwrap();
     assert_eq!(keys.host(&mut rand::rng()).unwrap().public_key(), first.public_key());

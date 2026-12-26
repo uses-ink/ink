@@ -29,6 +29,7 @@ use cli::{Ink, Work};
 use config::Config;
 use exn::{Exn, ResultExt};
 use ink_server::{Error, Layout, Mistake};
+pub use log::graded;
 use model::Handle;
 use owner::Owner;
 use setting::Line;

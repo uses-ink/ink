@@ -70,12 +70,12 @@ impl Town {
     /// A server with other limits.
     pub fn with(change: impl FnOnce(&mut Host)) -> Self {
         let temp = tempfile::tempdir().unwrap();
-        let layout = Layout::new(Utf8PathBuf::from_path_buf(temp.path().join("ink")).unwrap());
-        let keys = Keys::new(layout.clone());
-        let domain: model::Address = "http://localhost".parse().unwrap();
         let mut host = Host::new();
         change(&mut host);
-        let Host { worker, room, pace, share, terms, dns } = host;
+        let Host { worker, room, pace, share, terms, dns, lock } = host;
+        let layout = Layout::new(Utf8PathBuf::from_path_buf(temp.path().join("ink")).unwrap()).waiting(lock);
+        let keys = Keys::new(layout.clone());
+        let domain: model::Address = "http://localhost".parse().unwrap();
         let web = Web::new(layout.clone(), domain.clone(), || jiff::Timestamp::UNIX_EPOCH);
         let web = Arc::new(match dns {
             Some(dns) => web.fronted(Arc::new(dns.proof(layout.clone(), domain.clone()))),
@@ -94,7 +94,7 @@ impl Town {
         let ssh = Arc::new(Ssh::new(press, door, keys.clone(), gate, pace, Self::key("host")));
         let listener = runtime.block_on(tokio::net::TcpListener::bind("127.0.0.1:0")).unwrap();
         let port = listener.local_addr().unwrap().port();
-        drop(layout.claim().unwrap());
+        layout.claim().unwrap().bring().unwrap();
         let stop = CancellationToken::new();
         let served = Some(runtime.spawn(ssh.serve(listener, stop.clone().cancelled_owned())));
         let town = Self { temp, layout, keys, writers, web, port, runtime, stop, served };

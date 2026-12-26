@@ -1,3 +1,4 @@
+use exn::{Exn, Frame};
 use model::{Blame, Coded};
 
 use super::Error;
@@ -92,5 +93,15 @@ impl Coded for Error {
             | Self::Memory { .. } => Blame::Usage,
             _ => Blame::Machine,
         }
+    }
+}
+
+impl Error {
+    /// Whether what failed did so because something else keeps a writer's files, which the writer is told as it is.
+    pub(crate) fn changing(error: &Exn<Self>) -> bool {
+        fn within(frame: &Frame) -> bool {
+            frame.error().downcast_ref() == Some(&disk::Error::Changing) || frame.children().iter().any(within)
+        }
+        within(error.frame())
     }
 }

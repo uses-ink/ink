@@ -92,6 +92,11 @@ impl Layout {
         UPGRADES.outlook(self)
     }
 
+    /// Fails where a server of this ink-server does not start on the folder.
+    pub(super) fn startable(&self) -> exn::Result<(), Error> {
+        UPGRADES.startable(self).map(drop)
+    }
+
     /// Brings the folder to this ink-server's layout. Only one that has the [claim](Self::claim) may.
     pub(super) fn upgrade(&self) -> exn::Result<(), Error> {
         UPGRADES.bring(self)
@@ -180,14 +185,21 @@ impl Upgrades {
         numbers.zip(self.0).filter(move |(number, _)| *number >= from)
     }
 
+    fn startable(&self, layout: &Layout) -> exn::Result<Outlook, Error> {
+        let path = || layout.root.clone();
+        match self.outlook(layout)? {
+            Outlook::Early => exn::bail!(Error::Early { path: path() }),
+            Outlook::Newer { layout, known } => exn::bail!(Error::Newer { path: path(), layout, known }),
+            outlook => Ok(outlook),
+        }
+    }
+
     fn bring(&self, layout: &Layout) -> exn::Result<(), Error> {
         let path = || layout.root.clone();
         // Commands of the older ink-server write in the old layout until they are done.
-        let _alone = match self.outlook(layout)? {
-            Outlook::Early => exn::bail!(Error::Early { path: path() }),
-            Outlook::Newer { layout, known } => exn::bail!(Error::Newer { path: path(), layout, known }),
+        let _alone = match self.startable(layout)? {
             Outlook::Forward { .. } => Some(layout.upgrading()?),
-            Outlook::Same { .. } => None,
+            _ => None,
         };
         let from = self.number(layout)?.layout;
         let kept = layout.number();
@@ -199,7 +211,10 @@ impl Upgrades {
             (upgrade.run)(layout).or_raise(|| Error::Upgrade { path: path(), layout: next.get() })?;
             kept.replace(&Number { layout: next, to: None })?;
         }
-        kept.create(&Number { layout: self.known(), to: None })?;
+        // Written only where there is none: a start on a full disk writes nothing it can do without.
+        if !kept.exists()? {
+            kept.create(&Number { layout: self.known(), to: None })?;
+        }
         Ok(())
     }
 

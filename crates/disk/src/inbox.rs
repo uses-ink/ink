@@ -40,7 +40,7 @@ use may::May;
 pub use may::Still;
 use names::Names;
 use past::Past;
-pub use places::{Hold, Places};
+pub use places::Places;
 pub use room::{Held, Room};
 
 /// The folder of one writer, as uploads change it.
@@ -96,7 +96,7 @@ impl Inbox {
     /// When one cannot be made or read, or the files and the drafts are one inside the other: the drafts are deleted
     /// whole.
     pub fn open(places: Places, room: Room) -> exn::Result<Self, Error> {
-        let Places { files, aside, drafts, before, due } = &places;
+        let Places { files, aside, drafts, before, due, .. } = &places;
         let write = |path: &Utf8Path| Error::Write { path: path.to_owned() };
         let made = |path: &Utf8Path| {
             if !path.exists() {
@@ -111,7 +111,7 @@ impl Inbox {
         if let Some(above) = files.parent() {
             std::fs::create_dir_all(above).or_raise(|| write(above))?;
         }
-        let _hold = places.hold().or_raise(|| write(files))?;
+        let _hold = places.hold().map_err(|unheld| places.unheld(unheld, files.clone()))?;
         past.mend(files).or_raise(|| write(before))?;
         let real = (made(files)?, made(drafts)?);
         past.tidy(files).or_raise(|| write(before))?;

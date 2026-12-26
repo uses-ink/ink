@@ -14,14 +14,16 @@ use crate::writers::Writers;
 
 /// The right to run on a [`Layout`], held by one server at a time and given back when dropped.
 #[derive(Debug)]
-pub struct Claim(#[expect(dead_code, reason = "held for its lock")] File);
+pub struct Claim {
+    _lock: File,
+    layout: Layout,
+}
 
 impl Layout {
-    /// Takes the right to run on the folder, brings it to this ink-server's layout, and makes the folders that must be
-    /// there, for this user alone.
+    /// Takes the right to run on the folder, and changes nothing that is in it: [`Claim::bring`] does.
     ///
     /// # Errors
-    /// When they cannot be made, another server runs on them, a newer one laid them out, or an upgrade fails.
+    /// When it cannot be made, another server runs on it, or this ink-server does not start on its layout.
     pub fn claim(&self) -> exn::Result<Claim, Error> {
         Self::make(&self.root)?;
         let failed = || Error::Keep { path: self.root.clone() };
@@ -31,13 +33,25 @@ impl Layout {
             Err(TryLockError::WouldBlock) => exn::bail!(Error::Busy { path: self.root.clone() }),
             Err(TryLockError::Error(error)) => return Err(error).or_raise(failed),
         }
-        self.upgrade()?;
-        self.peopled()?;
-        for path in [self.keys(), self.labels(), self.writers(), self.dues(), self.aheads()] {
-            Self::make(&path)?;
+        self.startable()?;
+        Ok(Claim { _lock: folder, layout: self.clone() })
+    }
+}
+
+impl Claim {
+    /// Brings the folder to this ink-server's layout, and makes the folders that must be there, for this user alone.
+    /// No older ink-server starts on it afterwards, so whatever else may keep a start from working comes first.
+    ///
+    /// # Errors
+    /// When an upgrade fails, or the folders cannot be made or used.
+    pub fn bring(&self) -> exn::Result<(), Error> {
+        let layout = &self.layout;
+        layout.upgrade()?;
+        layout.peopled()?;
+        for path in [layout.keys(), layout.labels(), layout.writers(), layout.dues(), layout.aheads()] {
+            Layout::make(&path)?;
         }
-        self.joined()?;
-        Ok(Claim(folder))
+        layout.joined()
     }
 }
 
@@ -133,7 +147,7 @@ mod tests {
     fn nothing_is_left_of_the_look_whether_scratch_is_on_the_same_disk() {
         let temp = tempfile::tempdir().unwrap();
         let layout = Layout::new(camino::Utf8PathBuf::from_path_buf(temp.path().join("ink")).unwrap());
-        drop(layout.claim().unwrap());
+        layout.claim().unwrap().bring().unwrap();
         for folder in [layout.writers(), layout.scratch()] {
             let files = std::fs::read_dir(folder).unwrap().filter(|entry| entry.as_ref().unwrap().path().is_file());
             assert_eq!(files.count(), 0);

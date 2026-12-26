@@ -39,6 +39,13 @@ impl Press {
     ) -> exn::Result<Ended, Error> {
         let stop = &desk.photos.stop;
         let failed = || Error::Worker { program: self.worker.program.clone() };
+        // Before the memory, which builds wait for too.
+        let cores = self.cores.acquire_many(u32::try_from(threads.get()).unwrap_or(u32::MAX));
+        let _cores = tokio::select! {
+            biased;
+            () = stop.cancelled() => return Ok(Ended::Stopped),
+            cores = cores => cores.or_raise(|| Error::Crash)?,
+        };
         let lease = tokio::select! {
             biased;
             () = stop.cancelled() => return Ok(Ended::Stopped),

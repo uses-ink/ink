@@ -177,6 +177,10 @@ pub enum Error {
         /// What was to change.
         path: Utf8PathBuf,
     },
+    /// Somebody else keeps the lock of a writer's folder for longer than it is waited for.
+    #[error("something else is changing these files: try again in a moment")]
+    #[strum(serialize = "disk.changing")]
+    Changing,
     /// What an undo would bring back is what is there.
     #[error("{path} is like that already: those changes took each other back")]
     #[strum(serialize = "disk.same")]

@@ -10,7 +10,7 @@ use std::sync::Arc;
 use clap::Args;
 use exn::ResultExt;
 use home::Here;
-use ink_server::{Error, Github, Keys, Layout, Press, Program, Ssh, Web, Writers};
+use ink_server::{Claim, Error, Github, Keys, Layout, Press, Program, Ssh, Web, Writers};
 use model::{Address, Confine, Contact, Gate};
 use tokio::signal::unix::{SignalKind, signal};
 use tokio::sync::{oneshot, watch};
@@ -73,16 +73,14 @@ impl Run {
         Self::own();
         let layout = root.layout();
         // Given up last, after the runtime and with it any worker left: the next server must find no one at work.
-        let _claim = layout.claim()?;
+        let claim = layout.claim()?;
         let runtime = tokio::runtime::Runtime::new().or_raise(|| Error::Start)?;
-        runtime.block_on(self.serve(layout))
+        runtime.block_on(self.serve(layout, &claim))
     }
 
-    async fn serve(self, layout: Layout) -> exn::Result<(), Error> {
-        let keys = Keys::new(layout.clone());
+    async fn serve(self, layout: Layout, claim: &Claim) -> exn::Result<(), Error> {
         // Before anything else: a server that cannot hear that it is to stop had better not start.
         let term = signal(SignalKind::terminate()).or_raise(|| Error::Start)?;
-        let host = keys.host(&mut rand::rng())?;
         let pace = self.pace();
         let split = self.machine.split(self.build.memory)?;
         // Told apart from other versions of it while all else goes on: it is long to read.
@@ -100,8 +98,15 @@ impl Run {
             Confine::Most => tracing::warn!(?lacks, "builds are not wholly kept to their folders"),
             Confine::None => tracing::warn!("builds can reach every file the server can"),
         }
-        let web = Web::new(layout.clone(), self.domain.clone(), worker.clock);
+        // Whoever comes from here on waits until the folder is ready.
+        let (way, window, asking) = self.listeners().await?;
+        let (ssh_at, http_at) = (Self::at(&way, self.ssh.listen)?, Self::at(&window, self.http.listen)?);
         let proof = self.proof(&layout, worker.clock)?;
+        // After all that settings, ports or walls can fail: an older ink-server does not start on what this leaves.
+        tokio::task::block_in_place(|| claim.bring())?;
+        let keys = Keys::new(layout.clone());
+        let host = keys.host(&mut rand::rng())?;
+        let web = Web::new(layout.clone(), self.domain.clone(), worker.clock);
         let web = Arc::new(match &proof {
             Some(proof) => web.fronted(Arc::clone(proof)),
             None => web,
@@ -118,12 +123,6 @@ impl Run {
         let welcome = self.welcome(&layout)?;
         let layout_of = layout.clone();
         let door = self.door(Writers::new(layout), github);
-        let (way, window) = (Self::listen(self.ssh.listen).await?, Self::listen(self.http.listen).await?);
-        let (ssh_at, http_at) = (Self::at(&way, self.ssh.listen)?, Self::at(&window, self.http.listen)?);
-        let asking = match self.domains.listen {
-            Some(address) => Some(Self::listen(address).await?),
-            None => None,
-        };
         let gate = Gate::new(&self.domain, self.ssh.port.map_or(ssh_at.port(), NonZeroU16::get));
         let print = Keys::print(host.public_key());
         let here = self.here(gate.clone(), print.clone(), proof.is_some());

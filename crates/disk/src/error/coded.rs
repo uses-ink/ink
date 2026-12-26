@@ -1,3 +1,5 @@
+//! What each error is called, what helps, and whose doing it is.
+
 use model::{Blame, Coded};
 
 use super::Error;
@@ -29,6 +31,7 @@ impl Coded for Error {
             Self::Deep { .. } => "keep it in fewer folders",
             Self::Twice { .. } => "close that one, or wait until it has ended, and send it again",
             Self::Shut { .. } | Self::Barred { .. } | Self::Same { .. } => "nothing to do",
+            Self::Changing => "end a command that was stopped halfway",
             Self::Short => "send it again later; whoever runs the server is told",
             Self::Place { .. } => "pick a folder with a UTF-8 name inside another folder",
         };
@@ -52,6 +55,8 @@ impl Coded for Error {
             | Self::Folder { .. }
             | Self::Shut { .. }
             | Self::Barred { .. }
+            // Not the disk's doing, and it is logged where it is found.
+            | Self::Changing
             | Self::Same { .. }
             | Self::Missing { .. }
             | Self::Twice { .. }

@@ -1,7 +1,8 @@
 use std::num::NonZeroUsize;
+use std::time::Duration;
 
-use super::{Desk, path};
-use crate::{Error, Places};
+use super::{Desk, ROOM, path};
+use crate::{Error, Inbox, Lock, Places};
 
 #[test]
 fn one_that_is_shut_takes_nothing_more() {
@@ -55,4 +56,16 @@ fn one_whose_files_were_deleted_by_another_program_brings_nothing_back() {
         }
     });
     assert!(![&places.files, &places.before, &places.due].into_iter().any(|place| place.exists()));
+}
+
+#[test]
+fn files_that_another_program_keeps_are_left_as_they_are() {
+    let desk = Desk::new();
+    desk.send("a.md", "one").unwrap();
+    let mut places = Places::under(&desk.root);
+    places.lock = Lock::within(Duration::from_millis(50));
+    let kept = places.hold().unwrap();
+    let refused = Inbox::open(places, ROOM).map(drop).unwrap_err();
+    assert!(matches!(*refused, Error::Changing));
+    drop(kept);
 }
