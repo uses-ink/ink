@@ -8,7 +8,7 @@ use super::Visit;
 /// A file as it was when its text was put beside the list: none where it was not there.
 pub type Shown = (Path, Option<Found>);
 
-/// What another connection does to a file someone reads, or is asked about. Nothing moves under them: they are told.
+/// What is done meanwhile to a file someone reads, or is asked about. Nothing moves under them: they are told.
 impl Visit<'_> {
     pub(super) fn found(&self, path: &Path) -> Option<Found> {
         block_in_place(|| self.desk.inbox.find(&Place::At(path.clone()))).ok()
@@ -22,12 +22,13 @@ impl Visit<'_> {
         let Some((path, shown)) = &self.shown else { return };
         let now = self.found(path);
         if now != *shown {
+            // Not where it was done: what `e` gives sends it back from the computer they sit at.
             let says = if now.is_some() {
-                "changed from another computer: esc shows it"
+                "changed meanwhile: esc shows it"
             } else {
-                "moved or deleted from another computer: esc goes back"
+                "moved or deleted meanwhile: esc goes back"
             };
-            self.tui.say(Tone::Quiet.say(says));
+            self.tui.note(Tone::Quiet.say(says));
         }
     }
 
@@ -37,6 +38,8 @@ impl Visit<'_> {
         if !self.tui.reads() || self.found(&path) == shown {
             return false;
         }
+        // Read before it is ended, which forgets what was searched for.
+        let reading = self.tui.reading();
         self.tui.hush();
         self.tui.settle();
         self.pending = None;
@@ -44,6 +47,8 @@ impl Visit<'_> {
         self.again().await;
         if self.shown.as_ref().is_none_or(|(now, _)| *now != path) {
             self.tui.back();
+        } else {
+            self.tui.resume(reading);
         }
         true
     }

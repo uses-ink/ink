@@ -21,6 +21,9 @@ impl Visit<'_> {
             return Ok(());
         }
         let Some((path, _)) = self.shown.clone() else { return Ok(()) };
+        // Looked at again before it is read anew. One that is gone is not, and that is said.
+        let Some(found) = self.found(&path).filter(|found| !found.folder) else { return Ok(()) };
+        self.shown = Some((path.clone(), Some(found)));
         let gate = &self.talk.say.gate;
         let (fetch, back) = (gate.bring(std::slice::from_ref(&path), None), gate.back(&path));
         let second = self.fetched;

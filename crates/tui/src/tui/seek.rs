@@ -62,7 +62,7 @@ impl Tui {
     }
 
     /// The line of the page that is at the top.
-    fn seen_from(&self) -> usize {
+    pub(super) fn seen_from(&self) -> usize {
         let top = if self.focus() == Pane::Side { self.deep.unwrap_or_default() } else { self.top };
         self.rows(self.focus()).0.get(top).map_or(0, |row| row.line)
     }
@@ -122,6 +122,19 @@ impl Tui {
         if let Some((line, (nth, _))) = self.sought.as_ref().map(|sought| (sought.at, sought.found)) {
             self.go_to(line, nth.saturating_sub(1));
         }
+    }
+
+    /// Counts the places anew in what is another text now, and moves nowhere.
+    pub(super) fn recount(&mut self) {
+        let (rows, _) = self.rows(self.focus());
+        let places = self.places(&rows);
+        let Some(sought) = &mut self.sought else { return };
+        let lines = places.iter().map(|mark| rows.get(mark.row).map_or(0, |row| row.line));
+        let next = lines.clone().enumerate().find(|(_, line)| *line >= sought.at);
+        (sought.found, sought.at) = match next.or_else(|| lines.enumerate().next()) {
+            Some((nth, line)) => ((nth + 1, places.len()), line),
+            None => ((0, 0), sought.at),
+        };
     }
 
     /// Which of the places that have it is looked at, and how many there are.

@@ -28,7 +28,7 @@ impl Tui {
     pub(super) fn said(&self) -> Said<'_> {
         let width = self.size.0.saturating_sub(1);
         let set = |line: Line| Row::all(&Page::default().line(line), self.space(width));
-        let mut rows = self.said.clone().map(set).unwrap_or_default();
+        let mut rows = self.said.clone().map(|(line, _)| set(line)).unwrap_or_default();
         let (question, input): (Line, _) = match &self.mode {
             Mode::Ask(question, input) => (question.clone(), input),
             Mode::Find(input) => (Tone::Ink.say("find").into(), input),

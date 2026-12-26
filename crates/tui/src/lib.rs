@@ -8,4 +8,4 @@ mod keys;
 mod tui;
 
 pub use keys::{Key, Keys};
-pub use tui::{Did, Hint, Tui, View};
+pub use tui::{Did, Hint, Reading, Tui, View};

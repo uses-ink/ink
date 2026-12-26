@@ -18,11 +18,21 @@ use termina::escape::osc::{Osc, Selection};
 
 use crate::canvas::Canvas;
 use crate::keys::Key;
+pub use beside::Reading;
 use laid::Laid;
 pub(crate) use mode::Mode;
 use ratatui_core::layout::Rect;
 use seek::Sought;
 use spot::Spot;
+
+/// Why something is said.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Cause {
+    /// What a key came to.
+    Key,
+    /// Nobody pressed for it.
+    News,
+}
 
 /// A few pages side by side, one of which is shown: a tab for each, what is on it, and what can be done there.
 #[derive(Debug)]
@@ -42,7 +52,7 @@ pub struct Tui {
     /// What is searched for in the text that is read.
     sought: Option<Sought>,
     /// What came of the last thing done.
-    said: Option<Line>,
+    said: Option<(Line, Cause)>,
     /// How many letters go beside and under each other.
     size: (u16, u16),
     blink: bool,
@@ -179,7 +189,14 @@ impl Tui {
 
     /// Says what came of something, until the next key.
     pub fn say(&mut self, line: impl Into<Line>) {
-        self.said = Some(line.into());
+        self.said = Some((line.into(), Cause::Key));
+    }
+
+    /// Says something nobody pressed for, unless what a key came to is still to be read.
+    pub fn note(&mut self, line: impl Into<Line>) {
+        if self.said.as_ref().is_none_or(|(_, cause)| *cause == Cause::News) {
+            self.said = Some((line.into(), Cause::News));
+        }
     }
 
     /// Says no more of it.
