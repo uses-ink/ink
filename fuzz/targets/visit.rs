@@ -73,8 +73,8 @@ async fn look(within: &Within, input: &Input<'_>) {
         }
         // Another size is answered with all of the screen anew, so this is also how one knows that the keys before
         // it were read.
-        (columns, rows) = step.size().unwrap_or((columns, rows));
-        rows = Screen::other(rows);
+        let (wide, high) = step.size().unwrap_or((columns, rows));
+        (columns, rows) = (wide, if screen.has(wide, high) { Screen::other(high) } else { high });
         open = open && channel.window_change(columns, rows, 0, 0).await.is_ok();
         screen.resize(columns, rows);
         open = open && screen.answer(&mut channel, PATIENCE).await;

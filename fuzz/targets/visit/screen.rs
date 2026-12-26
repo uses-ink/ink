@@ -36,6 +36,11 @@ impl Screen {
         if rows >= 100 { 99 } else { rows + 1 }
     }
 
+    /// Whether a visit sees this as the size it has already, which it answers with nothing.
+    pub fn has(&self, columns: u32, rows: u32) -> bool {
+        Self::fit(columns, rows) == self.next
+    }
+
     pub fn resize(&mut self, columns: u32, rows: u32) {
         self.next = Self::fit(columns, rows);
     }

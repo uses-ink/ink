@@ -85,7 +85,8 @@ impl Plain {
         let grows = old.is_none_or(|old| length > old);
         (old.is_some() || self.0.len() < room.files)
             && length <= room.file_bytes
-            && (!grows || length == 0 || total + length <= room.total_bytes)
+            // What it takes the place of goes once it is whole.
+            && (!grows || length == 0 || total - old.unwrap_or_default() + length <= room.total_bytes)
     }
 
     /// Puts a file there as an upload does, if a folder with this room takes it.
