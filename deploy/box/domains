@@ -35,10 +35,16 @@ run dns ghcr.io/letsencrypt/pebble-challtestsrv -dnsserver :53 -http01 '' -https
 run ca -v "$work/pebble.json:/pebble.json:ro" -e PEBBLE_VA_NOSLEEP=1 ghcr.io/letsencrypt/pebble \
     -config /pebble.json -dnsserver 127.0.0.1:53
 podman cp $pod-ca:/test/certs/pebble.minica.pem "$work/minica.pem"
-run ink -v "$server:/usr/local/bin/ink-server:ro" -v "$work/ink:/var/lib/ink" -v "$work/writer:/writer:ro" \
-    "$machines" sh -c 'export INK_ROOT=/var/lib/ink && ink-server keys add wren /writer/wren.pub && ink-server keys add robin /writer/robin.pub && exec ink-server run \
+# `serve <first> <flag>...`: ink, after what it is to do first.
+serve() {
+    first=$1 && shift
+    run ink -v "$server:/usr/local/bin/ink-server:ro" -v "$work/ink:/var/lib/ink" -v "$work/writer:/writer:ro" \
+        "$machines" sh -c "export INK_ROOT=/var/lib/ink && $first exec ink-server run \
     --domain https://uses.ink --ssh.listen 127.0.0.1:2222 --http.listen 127.0.0.1:8080 --github.ask false \
-    --domains.listen 127.0.0.1:8081 --domains.every 3s'
+    --domains.listen 127.0.0.1:8081 $*"
+}
+serve 'ink-server keys add wren /writer/wren.pub && ink-server keys add robin /writer/robin.pub &&' \
+    --domains.every 3s --domains.bare true
 run caddy -v "$work/Caddyfile:/etc/caddy/Caddyfile:ro" -v "$work/caddy:/etc/caddy/ink:ro" -v "$work/tls:/etc/ink/tls:ro" \
     -v "$work/minica.pem:/etc/ink/minica.pem:ro" -e DOMAIN=uses.ink "$machines" \
     caddy run --config /etc/caddy/Caddyfile
@@ -65,6 +71,10 @@ send wren 'hello from wren'
 send robin 'hello from robin'
 
 as wren domain add blog.example.com
+# A zone with nothing in it: the DNS here answers for every name unless it is told not to.
+dns_set set-default-ipv4 '{"ip":""}'
+expect "with no record yet, that is said" "$(as wren domain | grep -c 'no record yet')" 1
+dns_set set-default-ipv4 '{"ip":"127.0.0.1"}'
 expect "a name only wished for gets no certificate" "$(page blog.example.com)" 000
 dns_set set-cname '{"host":"blog.example.com.","target":"elsewhere.example.net."}'
 as wren domain
@@ -99,3 +109,45 @@ expect "and no longer the first writer's" "$(page blog.example.com /wren/)" 404
 as wren domain
 as robin domain remove
 expect "one removed is served no more" "$(page blog.example.com /robin/)" 404
+
+# Every spelling but the name itself is refused, so no order is made for it.
+orders() { podman logs $pod-ca 2>&1 | grep -c 'Added order' || true; }
+dns_set set-cname '{"host":"blog.example.com.","target":"wren.uses.ink."}'
+as wren domain add blog.example.com
+as wren domain
+expect "the name is served again" "$(page blog.example.com /wren/)" 200
+before=$(orders)
+on bash -c 'openssl s_client -connect 127.0.0.1:443 -servername "$(printf "bl\302\255og.example.com")" </dev/null >/dev/null 2>&1' || true
+expect "another spelling of it orders nothing" "$(orders)" "$before"
+
+dns_set set-txt '{"host":"_ink.wren.net.","value":"wren.uses.ink"}'
+dns_set add-a '{"host":"wren.net.","addresses":["192.0.2.9"]}'
+as wren domain add wren.net
+as wren domain
+expect "a bare name that leads elsewhere too is not served" "$(page wren.net)" 000
+expect "and the name had before stays up meanwhile" "$(page blog.example.com /wren/)" 200
+dns_set clear-a '{"host":"wren.net."}'
+as wren domain
+expect "a bare name with its record and our addresses is served" "$(page wren.net /wren/)" 200
+expect "in place of the one before" "$(page blog.example.com /wren/)" 404
+dns_set set-cname '{"host":"www.wren.net.","target":"wren.uses.ink."}'
+as wren domain
+expect "its www name is sent there" "$(page www.wren.net /wren/)" 307
+
+podman exec -e INK_ROOT=/var/lib/ink -e INK_DOMAIN=https://uses.ink $pod-ink ink-server domains block wren.net
+expect "a name the host blocks is served no more" "$(page wren.net /wren/)" 404
+expect "and its writer is told" "$(as wren domain | grep -c 'does not take that name')" 1
+
+# The host switches bare names off and starts again: none is served from the start on, before any look.
+dns_set set-txt '{"host":"_ink.wren.org.","value":"wren.uses.ink"}'
+as wren domain add wren.org
+dns_set set-cname '{"host":"www.wren.org.","target":"wren.uses.ink."}'
+as wren domain
+as wren domain
+expect "a bare name is served before" "$(page wren.org /wren/)" 200
+podman rm -f -t 5 $pod-ink >/dev/null
+serve '' --domains.every 1h
+on curl -s -o /dev/null --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:8080/
+expect "switched off, it is not served from the start on" "$(page wren.org /wren/)" 404
+expect "nor its www name, which has no certificate yet and is refused one" "$(page www.wren.org /wren/)" 000
+expect "and its writer is told" "$(as wren domain | grep -c 'switched off')" 1

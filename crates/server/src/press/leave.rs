@@ -54,7 +54,11 @@ impl Press {
     /// Whether a writer asked to leave, and is not gone altogether yet: their key is the last to go.
     pub fn leaving(&self, handle: &Handle) -> bool {
         let gone = tokio::task::block_in_place(|| self.writers.gone(handle));
-        gone.is_ok_and(|gone| gone == Some(Gone::Left))
+        let gone = gone.unwrap_or_else(|error| {
+            tracing::error!(%handle, error = %Why::of(&error), "whether they are leaving is not known");
+            None
+        });
+        gone == Some(Gone::Left)
     }
 
     /// Deletes what is left of one who is [`leaving`](Self::leaving).

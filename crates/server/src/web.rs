@@ -124,7 +124,7 @@ impl Web {
         uri: &Uri,
         head: bool,
     ) -> exn::Result<Option<Response>, Error> {
-        let Some(site) = self.site(whose)? else { return self.nobody(headers, uri) };
+        let Some(site) = self.site(whose)? else { return self.nobody(front, headers, uri) };
         let asked = Asked { headers, whose: whose.clone(), site };
         let mut response = match Route::lead(uri.path(), |route| asked.site.get(route).is_some()) {
             Some(Lead::Here(route)) if !Self::lost(whose, &route) => asked.file(StatusCode::OK, &route)?,
@@ -153,7 +153,7 @@ impl Web {
     }
 
     /// The page for a name with no site, and the files it needs, from ink's own site; `None` without one.
-    fn nobody(&self, headers: &HeaderMap, uri: &Uri) -> exn::Result<Option<Response>, Error> {
+    fn nobody(&self, front: bool, headers: &HeaderMap, uri: &Uri) -> exn::Result<Option<Response>, Error> {
         let Some(site) = self.site(&Whose::Ink)? else { return Ok(None) };
         let asked = Asked { headers, whose: Whose::Ink, site };
         // A file named by what it holds is the same one at every name.
@@ -163,7 +163,7 @@ impl Web {
             Some(route) => asked.file(StatusCode::OK, &route)?,
             None => asked.file(StatusCode::NOT_FOUND, &::home::Home::nobody())?,
         };
-        self.secured(&mut response, false);
+        self.secured(&mut response, front);
         // The rules are a file of ink's own, which is not at this name.
         response.headers_mut().remove("speculation-rules");
         Ok(Some(response))

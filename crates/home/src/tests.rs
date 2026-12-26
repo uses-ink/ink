@@ -33,7 +33,7 @@ fn here() -> Here {
         contact: None,
         print: "SHA256:x".to_owned(),
         room: ROOM,
-        domains: true,
+        domains: Some(crate::Domains { bare: false, kept: 30 }),
     }
 }
 
@@ -54,7 +54,7 @@ fn other() -> Artifacts {
         contact: None,
         print: "SHA256:x".to_owned(),
         room: ROOM,
-        domains: false,
+        domains: None,
     })
     .unwrap()
     .artifacts

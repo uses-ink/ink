@@ -7,8 +7,8 @@ pub enum Want {
     Look,
     /// `domain add blog.example.com`, as it was typed.
     Add(String),
-    /// `domain remove`
-    Remove,
+    /// `domain remove`, or with the one name to forget.
+    Remove(Option<String>),
 }
 
 /// What changes it.
@@ -30,7 +30,8 @@ impl Want {
             [] | ["check" | "status"] => Self::Look,
             [change, rest @ ..] => match (change.parse().map_err(|_| Denied::Domain)?, rest) {
                 (Change::Add, [name]) => Self::Add((*name).to_owned()),
-                (Change::Remove, _) if rest.len() <= 1 => Self::Remove,
+                (Change::Remove, []) => Self::Remove(None),
+                (Change::Remove, [name]) => Self::Remove(Some((*name).to_owned())),
                 _ => return Err(Denied::Domain),
             },
         })
@@ -45,9 +46,9 @@ mod tests {
     fn a_domain_is_looked_at_added_or_removed() {
         assert_eq!((Want::read(""), Want::read(" check")), (Ok(Want::Look), Ok(Want::Look)));
         assert_eq!(Want::read("add blog.example.com"), Ok(Want::Add("blog.example.com".to_owned())));
-        assert_eq!(Want::read("remove"), Ok(Want::Remove));
-        assert_eq!(Want::read("remove blog.example.com"), Ok(Want::Remove));
-        for wrong in ["add", "add a b", "drop", "blog.example.com"] {
+        assert_eq!(Want::read("remove"), Ok(Want::Remove(None)));
+        assert_eq!(Want::read("remove blog.example.com"), Ok(Want::Remove(Some("blog.example.com".to_owned()))));
+        for wrong in ["add", "add a b", "remove a b", "drop", "blog.example.com"] {
             assert_eq!(Want::read(wrong), Err(Denied::Domain), "{wrong}");
         }
     }

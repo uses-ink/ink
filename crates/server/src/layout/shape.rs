@@ -98,7 +98,8 @@ fn sorts() -> Vec<Sort> {
                 Some(Sort::of(name, Place::Own, &[count]))
             }
             Own::Domain => {
-                let tie = |state, found| Tie { name: front.clone(), state, since: at, wrong: Some(at), found };
+                let tie =
+                    |state, found| Tie { name: front.clone(), state, since: at, wrong: Some(at), found, twin: true };
                 let served = vec![Served { name: front.clone(), at }];
                 let found = [
                     Found::Theirs,
@@ -109,12 +110,21 @@ fn sorts() -> Vec<Sort> {
                     Found::Forbidden("wren.test".to_owned()),
                     Found::Often,
                     Found::Full,
+                    Found::Unnamed,
+                    Found::Unpointed,
+                    Found::Strays(vec![std::net::Ipv4Addr::new(192, 0, 2, 7).into()]),
+                    Found::Several,
+                    Found::Doubled("blog.wren.test.wren.test".to_owned()),
                     Found::Blocked,
+                    Found::Removed,
+                    Found::Off,
                     Found::Silent,
                 ];
                 let ties = [tie(State::Waiting, None), tie(State::Live, None)];
                 let ties = ties.into_iter().chain(found.map(|found| tie(State::Quiet, Some(found))));
-                let books: Vec<_> = ties.map(|tie| Book { tie: Some(tie), served: served.clone() }).collect();
+                let ties = ties.chain([tie(State::Taken, Some(Found::Removed))]);
+                let books: Vec<_> =
+                    ties.map(|tie| Book { next: Some(tie.clone()), tie: Some(tie), served: served.clone() }).collect();
                 Some(Sort::of(name, Place::Own, &books))
             }
             // What they sent, as they sent it, and git's own.

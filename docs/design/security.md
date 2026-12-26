@@ -73,15 +73,24 @@ the log warns of it. rsync is read in the server itself, so what a client says t
 
 ## domains of a writer's own
 
-off unless the host turns it on.
+off unless the host turns it on. a bare name (`example.com` alone) has a switch of its own, `domains.bare`, off too.
 
-- a name is served only while its cname leads to the writer's handle. a handle is never given to a second person, so an old record cannot lead to a stranger.
+- a name under another is served only while its cname leads to the writer's handle. a handle is never given to a second person, so an old record cannot lead to a
+  stranger.
+- a bare name has no cname. it is served only while a txt record at `_ink.` names the writer's site and every address it has is one of that site's. if two records
+  name two writers, the one who is served stays, and otherwise neither is.
+- the `www` name beside a bare one, or the bare one beside it, redirects to the name the writer added, while its own records hold.
 - ink's own names, and names that read like them, are refused. a name like `xn--...` is shown in both spellings.
-- caddy asks ink before it orders a certificate, and ink says yes only for a name it serves. there is a limit for each week.
-- a name that leads elsewhere, or is gone, is served no more after `domains.patience` (3 hours). when dns gives no answer at all, nothing changes.
+- caddy asks ink before it orders a certificate. ink says yes only for a name it serves or redirects, spelled exactly as it keeps it. there is a limit for each week.
+- a name that leads elsewhere, or is gone, is served no more after `domains.patience` (3 hours). one whose record names another writer stops at the next look.
+  after a restart a domain is answered for only once it was looked at again.
+  until then its page says to come back and caddy gets a no. handles and ssh wait for none of this.
+- when dns gives no answer, or takes more than ten seconds, nothing changes.
 - ink never connects to an address it was given.
-- a name without a cname of its own (`example.com` alone) is not taken yet.
-- the host can take a name away (`ink-server domains remove`), or block it with all under it (`ink-server domains block`).
+- your caa record on `*.` your domain covers every name with a cname. it does not reach a bare name, so its writer is shown a caa record of their own when
+  `domains.account` is set. if they skip it, whoever gets an old address of yours could get a certificate for their name.
+- the host can take a name away (`ink-server domains remove`), or block it with all under it (`ink-server domains block`). the writer is told.
+- switching `domains.bare` or domains as a whole off stops those names at the next start, whatever was proven of them. switched on, each is proven anew.
 
 ## known, and accepted
 

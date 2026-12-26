@@ -1,7 +1,7 @@
 use std::net::SocketAddr;
 use std::num::NonZeroUsize;
 
-use clap::Args;
+use clap::{ArgAction, Args};
 use url::Url;
 
 use crate::command::time::Time;
@@ -14,6 +14,10 @@ pub struct Domains {
     /// Turns them on: where Caddy asks before it gets a certificate, an address of this machine alone.
     #[arg(id = "domains.listen", value_name = "ADDRESS")]
     pub listen: Option<SocketAddr>,
+    /// Takes bare names (`example.com`) too. Turning it on promises writers that this machine keeps its addresses, for
+    /// their DNS may hold them as numbers. Switched off, no bare name is served from the next start.
+    #[arg(id = "domains.bare", value_name = "BOOL", default_value_t = false, action = ArgAction::Set)]
+    pub bare: bool,
     /// The account certificates are made under, for the CAA record to name.
     #[arg(id = "domains.account", value_name = "URL")]
     pub account: Option<Url>,

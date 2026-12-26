@@ -1,0 +1,16 @@
+---
+source: crates/server/tests/ssh/domain.rs
+expression: added.out
+---
+
+  domain  add this where you manage example.com
+    type   name              value
+    ALIAS  example.com       wren.localhost
+    TXT    _ink.example.com  wren.localhost
+    CNAME  www.example.com   wren.localhost
+
+  some forms want @ for your name itself
+  no ALIAS there? use A and AAAA records with 192.0.2.1
+  www is optional: www.example.com then redirects here
+
+  ssh localhost domain  checks it

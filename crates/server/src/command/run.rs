@@ -1,3 +1,4 @@
+mod fronts;
 mod limits;
 mod listen;
 mod rights;
@@ -107,6 +108,7 @@ impl Run {
         let keys = Keys::new(layout.clone());
         let host = keys.host(&mut rand::rng())?;
         let web = Web::new(layout.clone(), self.domain.clone(), worker.clock);
+        let books = (layout.clone(), worker.clock);
         let web = Arc::new(match &proof {
             Some(proof) => web.fronted(Arc::clone(proof)),
             None => web,
@@ -125,7 +127,7 @@ impl Run {
         let door = self.door(Writers::new(layout), github);
         let gate = Gate::new(&self.domain, self.ssh.port.map_or(ssh_at.port(), NonZeroU16::get));
         let print = Keys::print(host.public_key());
-        let here = self.here(gate.clone(), print.clone(), proof.is_some());
+        let here = self.here(gate.clone(), print.clone(), Self::offered(proof.as_deref()));
         let ssh = Arc::new(Ssh::new(Arc::clone(&press), Arc::new(door), keys, gate.clone(), pace, host));
         layout_of.publish_gate(&gate)?;
         tracing::info!(all = %split.all, each = %split.each, at_once = split.builds, "memory for builds and pushes");
@@ -142,13 +144,11 @@ impl Run {
         let (served_ssh, web_stop) = watch::channel(());
         let web_stop = wait(web_stop);
         let (press_stop, count_stop) = (wait(stopped.clone()), wait(stopped.clone()));
-        let (watch_stop, ask_stop) = (wait(stopped.clone()), wait(stopped));
-        let ask = async {
-            match (proof, asking) {
-                (Some(proof), Some(listener)) => proof.answer(listener, ask_stop).await,
-                _ => Ok(()),
-            }
-        };
+        let (watch_stop, ask_stop, tidy_stop) = (wait(stopped.clone()), wait(stopped.clone()), wait(stopped));
+        let ask = Self::answer(proof, asking, ask_stop);
+        // Made here: from now on, before any of what follows is polled, a domain waits for its own first look.
+        let watching = Arc::clone(&press).watch(watch_stop)?;
+        let tidy = self.tidy(books.0, books.1, tidy_stop);
         let again = Arc::clone(&press);
         let (mark, marked) = oneshot::channel();
         let asked = async move {
@@ -161,7 +161,7 @@ impl Run {
             drop(stop);
             known
         };
-        let (known, (), (), (), served, (), asked_ok) = tokio::join!(
+        let (known, (), (), (), served, (), asked_ok, ()) = tokio::join!(
             asked,
             Arc::clone(&press).wait(press_stop),
             async {
@@ -173,8 +173,9 @@ impl Run {
             },
             web.tally(count_stop),
             Arc::clone(&web).serve(window, self.http.connections.get(), web_stop, pace.stop),
-            Arc::clone(&press).watch(watch_stop),
-            ask
+            watching,
+            ask,
+            tidy
         );
         // What was read while those connected finished.
         tokio::task::block_in_place(|| web.reads.settle());

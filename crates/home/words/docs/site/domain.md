@@ -4,39 +4,31 @@ title: your own domain
 description: show your site at a name you own, like blog.example.com.
 ---
 
-your site can be at a domain you have bought, too.
+your site can be at a domain you bought, like blog.example.com.
 
 ```sh
 {{ ssh }} domain add blog.example.com
 ```
 
-says which record to add where you manage that domain:
+it prints what to add. log in where you bought the domain, find "DNS", and add each record with that type, name and value.
 
-```text
-blog.example.com    CNAME    {{ site }}
-```
+a few minutes later, `{{ ssh }} domain` says whether it worked, and what to change if not. `{{ site }}` keeps working.
 
-with your own name in place of `wren`. then `{{ ssh }} domain` looks for it, and says what is wrong if something is. a new
-record can take some minutes.
+## example.com alone
 
-once found, your site is at your domain. the first visit takes a few seconds, for the certificate. `{{ site }}` shows the
-same, and readers of your feed see nothing new.
-
-## a bare domain
-
-`example.com` cannot have a CNAME, and ink does not take one yet. use `www.example.com`, and have your registrar send the
-bare name there.
+{% if bare %}
+`{{ ssh }} domain add example.com` works too. it takes two records, one that points the name here and one that says it is
+yours. add the third, for www, and `www.example.com` redirects to `example.com`.
+{% else %}
+not yet. use `www.example.com`. forwarding `example.com` there at your registrar may only work without https.
+{% endif %}
 
 ## if it stops
 
-when the record goes away or points elsewhere for a while, ink stops serving your domain and says so at your next upload.
-your site stays at `{{ site }}`, and the name is kept for you for some weeks.
+if a record goes away, ink stops showing your site there, says so at your next upload, and keeps the name for you for
+{{ kept }} days.
 
 ## giving it back
 
-```sh
-{{ ssh }} domain remove
-```
-
-then delete the record.
+`{{ ssh }} domain remove`, then delete the records.
 {% endif %}

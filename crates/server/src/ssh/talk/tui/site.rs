@@ -86,7 +86,7 @@ impl Visit<'_> {
         if told.is_none() {
             page = page.then(self.talk.first_steps());
         }
-        page = self.talk.domain_line(self.desk).into_iter().fold(page, |page, line| page.line(line).gap());
+        page = self.talk.domain_lines(self.desk).into_iter().fold(page, |page, line| page.line(line).gap());
         let mut hints = Vec::new();
         if !fixes.is_empty() {
             let many = if fixes.len() == 1 { "1 thing".to_owned() } else { format!("{} things", fixes.len()) };

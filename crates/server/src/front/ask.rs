@@ -34,10 +34,13 @@ impl Proof {
     #[must_use]
     pub fn ask(&self, query: &str) -> StatusCode {
         let name = url::form_urlencoded::parse(query.as_bytes()).find(|(key, _)| key == "domain");
-        let Some(name) = name.and_then(|(_, name)| name.parse::<Front>().ok()) else { return StatusCode::NOT_FOUND };
-        match self.fronts.whose(&name) {
-            Ok(Some(_)) => StatusCode::OK,
-            Ok(None) => StatusCode::NOT_FOUND,
+        let Some(name) = name.and_then(|(_, name)| Front::sent(&name)) else { return StatusCode::NOT_FOUND };
+        let answer = self.unseen(&name).and_then(|unseen| match unseen {
+            Some(_) => Ok(StatusCode::SERVICE_UNAVAILABLE),
+            None => Ok(if self.whose(&name)?.is_some() { StatusCode::OK } else { StatusCode::NOT_FOUND }),
+        });
+        match answer {
+            Ok(status) => status,
             Err(error) => {
                 tracing::error!(%name, error = %Why::of(&error), "whether a domain is served is not known");
                 StatusCode::INTERNAL_SERVER_ERROR

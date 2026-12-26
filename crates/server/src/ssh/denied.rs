@@ -74,7 +74,7 @@ pub enum Denied {
     #[error("what is it to be called? like {keys} {name} laptop", keys = Verb::Keys, name = Act::Name)]
     Unnamed,
     /// It is about a domain, and none of the things done with it.
-    #[error("{} takes {} and the name, or {}, or nothing after it", Verb::Domain, Change::Add, Change::Remove)]
+    #[error("{} takes {} <name>, {}, or nothing", Verb::Domain, Change::Add, Change::Remove)]
     Domain,
     /// What it gives for a code is none.
     #[error("the code the other computer shows is {0}")]

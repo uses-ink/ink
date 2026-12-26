@@ -11,7 +11,6 @@ use super::bench::Seat;
 use super::hand::{Done, Settled};
 use super::{Desk, Press, Told};
 use crate::error::Error;
-use crate::front::State;
 use crate::took::{Took, ms};
 
 impl Press {
@@ -79,13 +78,11 @@ impl Press {
         held.past(room).then(|| Tone::Odd.say(said).into())
     }
 
-    /// That their own domain went quiet, which they may hear nowhere else.
+    /// That their own domain is not as it was, which they may hear nowhere else.
     fn quiet(&self, handle: &Handle) -> Option<Line> {
-        let tie = tokio::task::block_in_place(|| self.proof()?.fronts.book(handle).ok()?.tie)?;
-        (tie.state == State::Quiet).then(|| {
-            let says = format!("{} stopped pointing here. domain says why", tie.name.shown());
-            Line::from(Tone::Odd.say(says))
-        })
+        let tie = tokio::task::block_in_place(|| self.proof()?.fronts.known(handle))?.tie?;
+        let what = tie.trouble()?;
+        Some(Line::from(Tone::Odd.say(format!("{} {what}. domain says why", tie.name.shown()))))
     }
 
     /// Keeps when the next post that waits is due, and says so in the report when that fails.

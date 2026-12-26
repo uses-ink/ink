@@ -1,61 +1,21 @@
 //! A writer's own domain, as they meet it over ssh and their readers over http.
 
-use std::collections::BTreeMap;
-use std::sync::{Arc, Mutex};
+#[path = "domain/refused.rs"]
+mod refused;
+#[path = "domain/start.rs"]
+mod start;
+#[path = "domain/zone.rs"]
+mod zone;
 
 use axum::body::to_bytes;
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, header};
-use futures_util::future::{BoxFuture, ready};
-use ink_server::{Dns, Fronts, Issue, Layout, Lost, Proof, Rules};
-use model::Address;
 
 use crate::seat::Seat;
 use crate::town::Town;
+pub use zone::Zone;
 
-/// A DNS of a test: the CNAME of each name.
-#[derive(Debug, Clone, Default)]
-pub struct Zone(Arc<Mutex<BTreeMap<String, String>>>);
-
-impl Zone {
-    pub fn point(&self, name: &str, to: Option<&str>) {
-        let mut records = self.0.lock().unwrap();
-        match to {
-            Some(to) => records.insert(name.to_owned(), to.to_owned()),
-            None => records.remove(name),
-        };
-    }
-
-    /// What proves domains against it, with no patience at all: one wrong look makes a name quiet.
-    pub fn proof(self, layout: Layout, ink: Address) -> Proof {
-        let day = std::time::Duration::from_hours(24);
-        let rules = Rules {
-            account: None,
-            issuer: "letsencrypt.org".to_owned(),
-            most: 5,
-            weekly: 5,
-            every: day,
-            patience: std::time::Duration::ZERO,
-            grace: day,
-        };
-        Proof::new(Fronts::new(layout), ink, rules, Arc::new(self), || jiff::Timestamp::UNIX_EPOCH)
-    }
-}
-
-impl Dns for Zone {
-    fn cname<'a>(&'a self, name: &'a str) -> BoxFuture<'a, Result<Option<String>, Lost>> {
-        Box::pin(ready(Ok(self.0.lock().unwrap().get(name).cloned())))
-    }
-
-    fn addressed<'a>(&'a self, _: &'a str) -> BoxFuture<'a, Result<bool, Lost>> {
-        Box::pin(ready(Ok(false)))
-    }
-
-    fn caa<'a>(&'a self, _: &'a str) -> BoxFuture<'a, Result<Option<Vec<Issue>>, Lost>> {
-        Box::pin(ready(Ok(None)))
-    }
-}
-
-/// What a reader gets who asks `host` for `path`.
+/// What a reader gets who asks `host` for `path`. A town has no pages of ink's own, so a name without a site is to be
+/// asked for again.
 fn read(town: &Town, host: &str, path: &str) -> (StatusCode, HeaderMap, String) {
     town.runtime.block_on(async {
         let mut headers = HeaderMap::new();
@@ -80,8 +40,8 @@ fn a_writer_adds_a_domain_reads_their_site_there_and_gives_it_back() {
     assert!(added.ok(), "{}", added.err);
     insta::assert_snapshot!("domain-add", added.out);
     let waits = town.ssh("wren", &["domain"], b"");
-    assert!(waits.out.contains("is not there yet") && waits.out.contains("no record there yet"), "{}", waits.out);
-    assert_eq!(read(&town, "blog.example.com", "/").0, StatusCode::NOT_FOUND);
+    assert!(waits.out.contains("is not there yet") && waits.out.contains("no record yet"), "{}", waits.out);
+    assert_eq!(read(&town, "blog.example.com", "/").0, StatusCode::SERVICE_UNAVAILABLE);
 
     zone.point("blog.example.com", Some("wren.localhost"));
     let live = town.ssh("wren", &["domain"], b"");
@@ -101,7 +61,8 @@ fn a_writer_adds_a_domain_reads_their_site_there_and_gives_it_back() {
     assert!(moved.contains("href=\"http://blog.example.com/gears/\""), "{moved}");
     assert_eq!(ids(&moved), ids(&feed));
     let sent = town.ssh("wren", &["hi.md"], b"Hi.\n");
-    assert!(sent.err.contains("http://blog.example.com/hi/ in "), "{}", sent.err);
+    // Another build may have taken the file up first: the reply then names the site, and not the file's page.
+    assert!(sent.err.contains("http://blog.example.com/"), "{}", sent.err);
 
     let mut visit = Seat::new(&town, "wren", "xterm-256color");
     visit.see("blog.example.com/ is live");
@@ -112,11 +73,11 @@ fn a_writer_adds_a_domain_reads_their_site_there_and_gives_it_back() {
     drop(visit);
 
     let gone = town.ssh("wren", &["domain", "remove"], b"");
-    assert!(gone.ok() && gone.out.contains("delete the CNAME of blog.example.com"), "{}{}", gone.out, gone.err);
-    assert_eq!(read(&town, "blog.example.com", "/").0, StatusCode::NOT_FOUND);
+    assert!(gone.ok() && gone.out.contains("now delete the blog.example.com record"), "{}{}", gone.out, gone.err);
+    assert_eq!(read(&town, "blog.example.com", "/").0, StatusCode::SERVICE_UNAVAILABLE);
     assert!(read(&town, "wren.localhost", "/gears/").2.contains("href=\"http://wren.localhost/gears/\">"));
     let again = town.ssh("wren", &["domain", "remove"], b"");
-    assert!(!again.ok() && again.err.contains("no domain to remove"), "{}", again.err);
+    assert!(!again.ok() && again.err.contains("no such domain to remove"), "{}", again.err);
 }
 
 #[test]
@@ -130,7 +91,7 @@ fn a_domain_that_stops_pointing_here_is_said_at_the_next_upload() {
     zone.point("blog.example.com", Some("elsewhere.example.net"));
     let quiet = town.ssh("wren", &["domain"], b"");
     assert!(
-        quiet.out.contains("stopped pointing here") && quiet.out.contains("leads to elsewhere.example.net"),
+        quiet.out.contains("stopped pointing here") && quiet.out.contains("points to elsewhere.example.net now"),
         "{}",
         quiet.out
     );
@@ -140,7 +101,7 @@ fn a_domain_that_stops_pointing_here_is_said_at_the_next_upload() {
     let status = town.ssh("wren", &["status"], b"");
     assert!(status.out.contains("domain says why"), "{}", status.out);
     let left = town.ssh("wren", &["leave", "wren"], b"");
-    assert!(left.out.contains("delete the CNAME of blog.example.com"), "{}", left.out);
+    assert!(left.out.contains("now delete the records of blog.example.com"), "{}", left.out);
 }
 
 #[test]
@@ -148,15 +109,15 @@ fn a_name_ink_does_not_take_says_the_way_on() {
     let town = Town::with(|host| host.dns = Some(Zone::default()));
     for (name, says) in [
         ("example.com", "add www.example.com"),
+        ("co.uk", "no domain name"),
         ("10.0.0.1", "that is a number"),
-        ("http://blog.example.com", "no https://"),
-        ("blog.printer.local", "give one you own"),
+        ("ftp://blog.example.com", "no domain name"),
     ] {
         let done = town.ssh("wren", &["domain", "add", name], b"");
         assert!(!done.ok() && done.err.contains(says), "{name}: {}{}", done.out, done.err);
     }
     let mistyped = town.ssh("wren", &["domain", "drop"], b"");
-    assert!(!mistyped.ok() && mistyped.err.contains("domain takes add"), "{}", mistyped.err);
+    assert!(!mistyped.ok() && mistyped.err.contains("domain takes add <name>, remove, or nothing"), "{}", mistyped.err);
     assert!(town.ssh("wren", &["help"], b"").out.contains("a domain of your own"));
 }
 
@@ -165,10 +126,49 @@ fn a_server_with_no_domains_says_so_and_takes_none() {
     let town = Town::new();
     for words in [&["domain"][..], &["domain", "add", "blog.example.com"], &["domain", "remove"]] {
         let done = town.ssh("wren", words, b"");
-        assert!(done.ok() && done.out.contains("gives writers no domains"), "{words:?}: {}{}", done.out, done.err);
+        assert!(
+            !done.ok() && done.err.contains("no domains of your own here. your site is at http://wren.localhost/"),
+            "{words:?}: {}{}",
+            done.out,
+            done.err
+        );
     }
     assert!(!town.ssh("wren", &["help"], b"").out.contains("a domain of your own"));
     assert_eq!(read(&town, "blog.example.com", "/").0, StatusCode::NOT_FOUND);
+}
+
+#[test]
+fn a_bare_name_is_shown_its_records_where_the_host_takes_them() {
+    let zone = Zone { bare: true, ..Zone::default() };
+    let town = Town::with(|host| host.dns = Some(zone.clone()));
+    assert!(town.ssh("wren", &["hi.md"], b"Hi.\n").ok());
+    let added = town.ssh("wren", &["domain", "add", "example.com"], b"");
+    assert!(added.ok(), "{}", added.err);
+    insta::assert_snapshot!("domain-add-bare", added.out);
+    insta::assert_snapshot!("domain-waits-bare", town.ssh("wren", &["domain"], b"").out);
+}
+
+#[test]
+fn another_name_leaves_the_served_one_up_and_the_host_taking_it_is_told() {
+    let zone = Zone::default();
+    let town = Town::with(|host| host.dns = Some(zone.clone()));
+    assert!(town.ssh("wren", &["hi.md"], b"Hi.\n").ok());
+    zone.point("blog.example.com", Some("wren.localhost"));
+    assert!(town.ssh("wren", &["domain", "add", "blog.example.com"], b"").ok());
+    insta::assert_snapshot!("domain-live", town.ssh("wren", &["domain"], b"").out);
+    let other = town.ssh("wren", &["domain", "add", "notes.example.com"], b"");
+    assert!(other.out.contains("blog.example.com stays up until this one is found"), "{}", other.out);
+    assert_eq!(read(&town, "blog.example.com", "/hi/").0, StatusCode::OK);
+    insta::assert_snapshot!("domain-next", town.ssh("wren", &["domain"], b"").out);
+
+    ink_server::Fronts::new(town.layout()).block("example.com", jiff::Timestamp::UNIX_EPOCH).unwrap();
+    let told = town.ssh("wren", &["domain"], b"");
+    insta::assert_snapshot!("domain-taken", told.out);
+    let status = town.ssh("wren", &["status"], b"");
+    assert!(status.out.contains("blog.example.com was taken back"), "{}", status.out);
+    let sent = town.ssh("wren", &["hi.md"], b"Hi again.\n");
+    assert!(sent.err.contains("blog.example.com was taken back. domain says why"), "{}", sent.err);
+    assert_eq!(read(&town, "blog.example.com", "/hi/").0, StatusCode::SERVICE_UNAVAILABLE);
 }
 
 #[test]

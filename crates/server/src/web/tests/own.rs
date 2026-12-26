@@ -6,7 +6,7 @@ use crate::keys::Account;
 use crate::writers::Writers;
 
 /// What a writer may send, for the docs to say.
-const ROOM: ::home::Room =
+pub(super) const ROOM: ::home::Room =
     ::home::Room { file: model::Size(1 << 20), folder: model::Size(1 << 30), files: 100, changes: 10 };
 
 fn here() -> ::home::Here {
@@ -16,7 +16,7 @@ fn here() -> ::home::Here {
         domain,
         github: true,
         contact: None,
-        domains: false,
+        domains: None,
         print: "SHA256:x".to_owned(),
         room: ROOM,
     }

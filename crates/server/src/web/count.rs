@@ -27,7 +27,7 @@ impl Web {
 
     /// Whether a host is another name of the same writer's site, which is no one who sends readers.
     fn theirs(&self, handle: &Handle, host: &str) -> bool {
-        let front = self.proof().and_then(|proof| proof.fronts.served(handle).ok().flatten());
+        let front = self.proof().and_then(|proof| proof.served(handle));
         self.domain.handle(host).as_ref() == Some(handle) || front.is_some_and(|front| front.as_str() == host)
     }
 

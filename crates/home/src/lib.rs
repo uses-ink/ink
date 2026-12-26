@@ -25,7 +25,7 @@ use site::{Build, Built, Host, Limits, Pictures, Robots, Scan, Shrink, Sitemap, 
 use docs::Docs;
 pub use error::Error;
 use front::Front;
-pub use here::{Here, Room};
+pub use here::{Domains, Here, Room};
 use lost::Lost;
 use sample::Sample;
 use term::shown::Shown;

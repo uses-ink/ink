@@ -67,7 +67,7 @@ impl Town {
         let at = Timestamp::UNIX_EPOCH;
         let name: model::Front = format!("blog.{who}.test").parse().unwrap();
         let tie = Tie { state: State::Live, ..Tie::new(name.clone(), at) };
-        let book = Book { tie: Some(tie), served: vec![Served { name, at }] };
+        let book = Book { tie: Some(tie), next: None, served: vec![Served { name, at }] };
         Kept::at(layout.book(who)).replace(&book).unwrap();
         Kept::at(self.name(who)).replace(&Whose(who.clone())).unwrap();
         for path in [layout.reads(who), layout.ahead(who)] {

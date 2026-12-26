@@ -17,8 +17,8 @@ pub struct Here {
     pub gate: Gate,
     /// Whether a name someone has on GitHub goes only to them.
     pub github: bool,
-    /// Whether writers may have a domain of their own there.
-    pub domains: bool,
+    /// What writers may have of a domain of their own there; none where they have none.
+    pub domains: Option<Domains>,
     /// Where someone without an invite may write, when whoever runs it says.
     #[serde_as(as = "Option<DisplayFromStr>")]
     pub contact: Option<Contact>,
@@ -26,6 +26,15 @@ pub struct Here {
     pub print: String,
     /// What one writer may send.
     pub room: Room,
+}
+
+/// What a host allows of writers' domains.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Domains {
+    /// Whether a bare name is taken.
+    pub bare: bool,
+    /// For how many days a name that is not served is kept.
+    pub kept: u64,
 }
 
 /// The most one writer may have there.
@@ -85,13 +94,15 @@ impl Here {
             page,
             context! {
                 github => self.github,
-                domains => self.domains,
+                domains => self.domains.is_some(),
                 source => SOURCE,
                 contact => self.contact.as_ref().map(|contact| context! {
                     link => Self::literal(contact.link()),
                     written => Self::literal(contact.written()),
                 }),
                 print => self.print.as_str(),
+                bare => self.domains.is_some_and(|domains| domains.bare),
+                kept => self.domains.map_or(0, |domains| domains.kept),
                 file => self.room.file.to_string(),
                 folder => self.room.folder.to_string(),
                 files => self.room.files,

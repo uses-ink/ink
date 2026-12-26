@@ -1,0 +1,7 @@
+---
+source: crates/server/tests/ssh/domain.rs
+expression: "town.ssh(\"wren\", &[\"domain\"], b\"\").out"
+---
+
+  ✓ http://blog.example.com/ is your site
+    wren.localhost shows it too

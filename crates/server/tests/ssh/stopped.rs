@@ -16,14 +16,27 @@ fn a_folder_somebody_keeps_is_not_waited_for_without_end() {
     assert!(town.ssh("wren", &["hi.md"], b"Hi again.\n").ok());
     let wren = "wren".parse().unwrap();
     let held = Held::lock(town.layout.writer(&wren).as_str());
-    // Leaving puts the folder away, so what comes after it opens it again.
-    for command in [&["undo"][..], &["rm", "hi.md"], &["leave", "wren"], &["ls"]] {
+    for command in [&["undo"][..], &["rm", "hi.md"], &["leave", "wren"]] {
         let done = town.ssh("wren", command, b"");
         assert!(!done.ok() && done.err.contains(SAYS), "{command:?}: {}{}", done.out, done.err);
     }
+    // Whoever only reads waits for nobody, and is not put out by a refused `leave`.
+    assert!(town.ssh("wren", &["ls"], b"").out.contains("hi.md"));
     drop(held);
     assert_eq!(town.folder("wren")["hi.md"].as_deref(), Some(&b"Hi again.\n"[..]));
     assert!(town.ssh("wren", &["undo"], b"").ok());
+}
+
+#[test]
+fn a_folder_somebody_keeps_from_the_start_is_not_opened() {
+    let town = Town::with(|host| host.lock = Lock::within(Duration::from_millis(200)));
+    let own = town.layout.writer(&"wren".parse().unwrap());
+    std::fs::create_dir_all(&own).unwrap();
+    let held = Held::lock(own.as_str());
+    let done = town.ssh("wren", &["ls"], b"");
+    assert!(!done.ok() && done.err.contains(SAYS), "{}{}", done.out, done.err);
+    drop(held);
+    assert!(town.ssh("wren", &["ls"], b"").ok());
 }
 
 #[test]

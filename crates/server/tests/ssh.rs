@@ -133,24 +133,6 @@ fn a_file_from_a_pipe_is_a_page() {
 }
 
 #[test]
-fn sftp_edits_what_is_there() {
-    let town = Town::new();
-    town.write("a.md", "One.\n");
-    let first = town.sftp("wren", "mkdir notes\nput a.md notes/a.md\nput a.md\nrename a.md b.md\nls -l\nls notes\n");
-    assert_eq!(first.code, 0, "{}", first.err);
-    assert!(first.out.contains("b.md") && first.out.contains("notes/a.md"), "{}", first.out);
-    assert!(town.page("wren", "/b/").contains("One."));
-    let full = town.sftp("wren", "rmdir notes\n");
-    assert!(full.err.contains("notes is not empty"), "{}", full.err);
-    let second = town.sftp("wren", "get notes/a.md got.md\nrm b.md\nrm notes/a.md\nrmdir notes\n");
-    assert_eq!(second.code, 0, "{}", second.err);
-    assert_eq!(town.read("got.md"), "One.\n");
-    assert!(second.err.contains("b.md        removed\n"), "{}", second.err);
-    assert!(!town.has("wren", "/b/"));
-    assert_eq!(town.sftp("wren", "get gone.md\n").code, 1);
-}
-
-#[test]
 fn a_file_too_large_is_refused_and_says_why() {
     let town = Town::new();
     let big = "x".repeat(200_000);

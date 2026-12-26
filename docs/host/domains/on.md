@@ -33,6 +33,18 @@ CAA 0 issue "letsencrypt.org; accounturi=https://..."
 
 the key of that account is in your backup. without it, a restored machine could get no certificates while the record is there.
 
+## take bare domains too
+
+```toml
+[domains]
+bare = true
+```
+
+this takes `wren.net`, with no `blog.` before it. a bare domain cannot have a cname, so its records hold your address as numbers. turn this
+on only if your address stays, or if you can serve the old one beside the new one while writers change their records.
+
+your caa record does not cover such a name. with `account` set, its writer is shown one to add.
+
 ## off again
 
 take the `listen` line out, then:
@@ -42,4 +54,5 @@ rm /etc/caddy/ink/domains.global /etc/caddy/ink/domains.site
 systemctl restart ink.service caddy.service
 ```
 
-sites are only at `<name>.example.com` from then on. leave the caa record as long as cnames of writers lead to you.
+sites are only at `<name>.example.com` from then on. `bare = false` does the same for bare names alone. either way the names
+are kept, and checked again once it is back on. leave the caa record as long as cnames of writers lead to you.

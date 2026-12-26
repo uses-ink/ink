@@ -21,7 +21,7 @@ fn made(layout: &Layout, files: usize) -> bool {
     let room = Room { file: Size(1 << 20), folder: Size(1 << 30), files, changes: 10 };
     let gate = Gate::new(&domain, 22);
     let print = "SHA256:x".to_owned();
-    let here = Here { domain: domain.clone(), gate, github: false, domains: false, contact: None, print, room };
+    let here = Here { domain: domain.clone(), gate, github: false, domains: None, contact: None, print, room };
     let web = Web::new(layout.clone(), domain, || Timestamp::UNIX_EPOCH);
     runtime.block_on(web.furnish(&itself, &here, Duration::from_secs(60))).unwrap()
 }

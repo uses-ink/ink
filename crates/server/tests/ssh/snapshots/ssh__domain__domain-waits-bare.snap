@@ -1,0 +1,18 @@
+---
+source: crates/server/tests/ssh/domain.rs
+expression: "town.ssh(\"wren\", &[\"domain\"], b\"\").out"
+---
+
+  domain  example.com is not there yet
+
+  no record yet. a new one can take some minutes
+    type   name              value
+    ALIAS  example.com       wren.localhost
+    TXT    _ink.example.com  wren.localhost
+    CNAME  www.example.com   wren.localhost
+
+  some forms want @ for your name itself
+  no ALIAS there? use A and AAAA records with 192.0.2.1
+  www is optional: www.example.com then redirects here
+
+  ssh localhost domain  checks again

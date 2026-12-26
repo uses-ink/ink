@@ -23,10 +23,11 @@ impl Layout {
     pub fn unpublish(&self, handle: &Handle) -> exn::Result<bool, Error> {
         Kept::<()>::at(self.ahead(handle)).delete()?;
         Kept::<()>::at(self.due(handle)).delete()?;
-        // Their domain is free again.
-        Fronts::new(self.clone()).release(handle)?;
         let site = Self::discard(&self.site(handle), &self.scratch())?;
-        Ok(site.is_none_or(|site| Self::wipe(&site)))
+        let gone = site.is_none_or(|site| Self::wipe(&site));
+        // Their domain is free again. Last, for it waits for who else changes domains, and may give up.
+        Fronts::new(self.clone()).release(handle)?;
+        Ok(gone)
     }
 
     /// The right to move or delete what a writer sent, which an undo takes too; `None` when there is nothing of theirs.

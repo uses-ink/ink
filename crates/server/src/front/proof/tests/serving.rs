@@ -12,7 +12,7 @@ async fn a_name_is_served_only_once_its_cname_leads_to_the_writer() {
     host.add("wren", BLOG);
     assert_eq!(host.asked(BLOG), StatusCode::NOT_FOUND, "a wish is not enough");
     assert_eq!(host.look("wren").await, (Some(State::Waiting), Some(Found::Nothing)));
-    host.zone.addresses.lock().unwrap().insert(BLOG.to_owned());
+    host.zone.address(BLOG, &["192.0.2.9"]);
     assert_eq!(host.look("wren").await.1, Some(Found::Address));
     for (to, found) in [
         ("pages.example.net", Found::Elsewhere("pages.example.net".to_owned())),
@@ -107,4 +107,25 @@ async fn a_name_whose_owner_has_it_no_more_is_free_at_the_next_start() {
     std::fs::write(host.layout.book(&handle("wren")), "{").unwrap();
     let freed = fronts.free().unwrap();
     assert_eq!((freed.there.len(), freed.bad.len(), fronts.held().unwrap()), (0, 1, 1));
+}
+
+#[test]
+fn a_start_beside_a_look_that_has_just_proven_a_name_keeps_it() {
+    let host = Host::new();
+    host.add("wren", BLOG);
+    let (wren, name): (_, model::Front) = (handle("wren"), BLOG.parse().unwrap());
+    let fronts = &host.proof.fronts;
+    // The look, between the file of the name and the book that says it is served.
+    let look = fronts.change().unwrap();
+    fronts.hold(&name, &wren).unwrap();
+    std::thread::scope(|scope| {
+        let start = scope.spawn(|| fronts.free().unwrap().there);
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        let mut book = fronts.book(&wren).unwrap();
+        book.tie.as_mut().unwrap().state = State::Live;
+        fronts.keep(&wren, &book).unwrap();
+        drop(look);
+        assert_eq!(start.join().unwrap(), []);
+    });
+    assert_eq!(fronts.holder(&name).unwrap(), Some(wren));
 }

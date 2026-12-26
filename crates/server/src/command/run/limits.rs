@@ -1,13 +1,10 @@
-use std::sync::Arc;
-
 use std::time::Duration;
 
 use camino::Utf8PathBuf;
 use disk::Room;
 use exn::ResultExt as _;
 use home::Here;
-use ink_server::{Door, Error, Fronts, Github, Layout, Pace, Proof, Rules, Share, System, Terms, Worker, Writers};
-use jiff::Timestamp;
+use ink_server::{Door, Error, Github, Pace, Share, Terms, Worker, Writers};
 use model::{Gate, Size};
 
 use super::Run;
@@ -54,31 +51,6 @@ impl Run {
             ready: self.build.ready.time.0,
             nap: Share::NAP,
         }
-    }
-
-    /// What proves writers' domains; none unless `domains.listen` turns them on.
-    ///
-    /// # Errors
-    /// When that address is one others reach, or there is no resolver.
-    pub(super) fn proof(&self, layout: &Layout, clock: fn() -> Timestamp) -> exn::Result<Option<Arc<Proof>>, Error> {
-        let Some(address) = self.domains.listen else { return Ok(None) };
-        if !address.ip().is_loopback() {
-            exn::bail!(Error::Loopback { address });
-        }
-        let rules = Rules {
-            account: self.domains.account.as_ref().map(ToString::to_string),
-            issuer: self.domains.issuer.clone(),
-            most: self.domains.most.get(),
-            weekly: self.domains.weekly.get(),
-            every: self.domains.every.0,
-            patience: self.domains.patience.0,
-            grace: self.domains.grace.0,
-        };
-        let fronts = Fronts::new(layout.clone());
-        let proof = Proof::new(fronts, self.domain.clone(), rules, Arc::new(System::new()?), clock);
-        let (name, caa) = (format!("*.{}", self.domain.name()), proof.caa());
-        tracing::info!(name, caa, "writers may have domains; publish this CAA record in your own DNS");
-        Ok(Some(Arc::new(proof)))
     }
 
     pub(super) fn door(&self, writers: Writers, github: Option<Github>) -> Door {
@@ -142,7 +114,7 @@ impl Run {
     }
 
     /// What ink's own pages say of it: how it is reached, and the `print` of its key.
-    pub(super) fn here(&self, gate: Gate, print: String, domains: bool) -> Here {
+    pub(super) fn here(&self, gate: Gate, print: String, domains: Option<home::Domains>) -> Here {
         let room = self.room();
         Here {
             domain: self.domain.clone(),

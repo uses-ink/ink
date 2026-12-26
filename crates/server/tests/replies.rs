@@ -15,6 +15,8 @@ mod config;
 mod crash;
 #[path = "replies/domain.rs"]
 mod domain;
+#[path = "ssh/held.rs"]
+mod held;
 #[path = "replies/home.rs"]
 mod home;
 #[path = "replies/host.rs"]
@@ -37,6 +39,8 @@ mod soon;
 mod stop;
 #[path = "replies/stray.rs"]
 mod stray;
+#[path = "replies/switch.rs"]
+mod switch;
 
 const KEY: &str = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIqI4910CfGV/VLbLTy6XXLKZwm/HZQSG/N0iAG0D29c wren@home";
 
@@ -186,15 +190,4 @@ fn a_server_runs_until_it_is_told_to_stop() {
     let pid = rustix::process::Pid::from_child(&running.child);
     rustix::process::kill_process(pid, rustix::process::Signal::TERM).unwrap();
     assert!(running.child.wait().unwrap().success());
-}
-
-#[test]
-fn what_does_the_servers_work_fails_as_ink_does() {
-    let folder = tempfile::tempdir().unwrap();
-    let words = ["unpack", "none", "none", "--tip", "0000000000000000000000000000000000000000"];
-    let limits = ["--max-files", "1", "--max-file-bytes", "1B", "--max-memory", "100000000B"];
-    let done = server(&folder, &[&words[..], &limits].concat()).output().unwrap();
-    let said = String::from_utf8_lossy(&done.stderr);
-    assert_eq!(done.status.code(), Some(3), "{said}");
-    assert!(said.contains("error[cli.unpack]"), "{said}");
 }

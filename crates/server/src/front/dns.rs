@@ -1,4 +1,5 @@
 use std::fmt;
+use std::net::IpAddr;
 
 use exn::ResultExt;
 use futures_util::future::BoxFuture;
@@ -27,8 +28,11 @@ pub trait Dns: fmt::Debug + Send + Sync {
     /// Where the CNAME at a name leads, if it has one.
     fn cname<'a>(&'a self, name: &'a str) -> BoxFuture<'a, Result<Option<String>, Lost>>;
 
-    /// Whether it has an address.
-    fn addressed<'a>(&'a self, name: &'a str) -> BoxFuture<'a, Result<bool, Lost>>;
+    /// Its addresses, of both families, following its CNAME.
+    fn addresses<'a>(&'a self, name: &'a str) -> BoxFuture<'a, Result<Vec<IpAddr>, Lost>>;
+
+    /// What each of its TXT records says.
+    fn text<'a>(&'a self, name: &'a str) -> BoxFuture<'a, Result<Vec<String>, Lost>>;
 
     /// What its CAA records allow, following its CNAME; `None` when it has none.
     fn caa<'a>(&'a self, name: &'a str) -> BoxFuture<'a, Result<Option<Vec<Issue>>, Lost>>;
@@ -55,8 +59,8 @@ impl System {
         Ok(Self(builder.build().or_raise(|| Error::Resolver)?))
     }
 
+    /// The records of a kind at a name; none when it has none, or is no name.
     async fn records(&self, name: &str, kind: RecordType) -> Result<Vec<RData>, Lost> {
-        // The dot keeps the machine's search domains off it.
         match self.0.lookup(format!("{name}."), kind).await {
             Ok(found) => Ok(found.answers().iter().map(|record| record.data.clone()).collect()),
             Err(error) if Self::none(&error) => Ok(Vec::new()),
@@ -70,6 +74,10 @@ impl System {
     fn none(error: &NetError) -> bool {
         error.is_no_records_found()
     }
+
+    fn plain(name: &str) -> String {
+        name.trim_end_matches('.').to_ascii_lowercase()
+    }
 }
 
 impl Dns for System {
@@ -77,16 +85,34 @@ impl Dns for System {
         Box::pin(async move {
             let records = self.records(name, RecordType::CNAME).await?;
             Ok(records.into_iter().find_map(|record| match record {
-                RData::CNAME(to) => Some(to.0.to_ascii().trim_end_matches('.').to_ascii_lowercase()),
+                RData::CNAME(to) => Some(Self::plain(&to.0.to_ascii())),
                 _ => None,
             }))
         })
     }
 
-    fn addressed<'a>(&'a self, name: &'a str) -> BoxFuture<'a, Result<bool, Lost>> {
+    fn addresses<'a>(&'a self, name: &'a str) -> BoxFuture<'a, Result<Vec<IpAddr>, Lost>> {
         Box::pin(async move {
             let (v4, v6) = tokio::join!(self.records(name, RecordType::A), self.records(name, RecordType::AAAA));
-            Ok(!v4?.is_empty() || !v6?.is_empty())
+            let found = v4?.into_iter().chain(v6?).filter_map(|record| match record {
+                RData::A(address) => Some(IpAddr::V4(address.0)),
+                RData::AAAA(address) => Some(IpAddr::V6(address.0)),
+                _ => None,
+            });
+            let mut found: Vec<IpAddr> = found.collect();
+            found.sort_unstable();
+            Ok(found)
+        })
+    }
+
+    fn text<'a>(&'a self, name: &'a str) -> BoxFuture<'a, Result<Vec<String>, Lost>> {
+        Box::pin(async move {
+            let records = self.records(name, RecordType::TXT).await?;
+            let said = records.into_iter().filter_map(|record| match record {
+                RData::TXT(text) => Some(String::from_utf8_lossy(&text.txt_data.concat()).into_owned()),
+                _ => None,
+            });
+            Ok(said.collect())
         })
     }
 
@@ -107,7 +133,7 @@ impl Dns for System {
             // One that cannot be read lets nobody, as a certificate authority takes it.
             let read = restrictions.map(|caa| match caa.value_as_issue() {
                 Ok((issuer, options)) => Issue {
-                    issuer: issuer.map(|name| name.to_ascii().trim_end_matches('.').to_ascii_lowercase()),
+                    issuer: issuer.map(|name| Self::plain(&name.to_ascii())),
                     account: options.iter().find(|pair| pair.key() == "accounturi").map(|pair| pair.value().to_owned()),
                 },
                 Err(_) => Issue { issuer: None, account: None },

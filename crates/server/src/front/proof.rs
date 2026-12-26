@@ -1,20 +1,27 @@
+mod first;
+mod keep;
 mod look;
+mod offered;
 mod settle;
 #[cfg(test)]
 mod tests;
 
-use std::sync::{Arc, Mutex, PoisonError};
+use std::collections::BTreeSet;
+use std::net::IpAddr;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use jiff::Timestamp;
 use model::{Address, Front, FrontError, Handle};
 
-use super::{Dns, Fronts, Tie};
+use super::{Dns, Fronts, Record, State, Tie};
 use crate::error::Error;
 
 /// What the host allows of writers' domains.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Rules {
+    /// Whether a bare name is taken, which promises that this machine keeps its addresses.
+    pub bare: bool,
     /// The account the certificates are made under, for the CAA record.
     pub account: Option<String>,
     /// The name the certificate authority answers to in a CAA record.
@@ -29,6 +36,8 @@ pub struct Rules {
     pub patience: Duration,
     /// How long a name that is not served is kept for its writer.
     pub grace: Duration,
+    /// The longest one look at one name may take.
+    pub wait: Duration,
 }
 
 /// Why a name is not taken.
@@ -38,8 +47,11 @@ pub enum Turned {
     #[error(transparent)]
     Name(#[from] FrontError),
     /// The host blocked it.
-    #[error("this server does not take {0}: write to whoever runs it")]
+    #[error("this server does not take {0}")]
     Blocked(String),
+    /// The writer was closed while they asked.
+    #[error("this site is closed")]
+    Gone,
     /// Something broke here.
     #[error("something broke on this side; nothing was changed")]
     Broken(exn::Exn<Error>),
@@ -62,15 +74,19 @@ pub struct Proof {
     pub rules: Rules,
     dns: Arc<dyn Dns>,
     clock: fn() -> Timestamp,
-    /// Held while what is kept changes on the strength of a look.
-    change: Mutex<()>,
+    /// Whose domain is still to be looked at since the server started.
+    doubted: Mutex<BTreeSet<Handle>>,
 }
 
 impl Proof {
+    /// The usual [`Rules::wait`]: a resolver gives up on a server in less, and a zone that is slow on purpose holds
+    /// nobody longer.
+    pub const WAIT: Duration = Duration::from_secs(10);
+
     /// For the ink at `ink`, which asks `dns` and takes the time from `clock`.
     #[must_use]
     pub fn new(fronts: Fronts, ink: Address, rules: Rules, dns: Arc<dyn Dns>, clock: fn() -> Timestamp) -> Self {
-        Self { fronts, ink, rules, dns, clock, change: Mutex::default() }
+        Self { fronts, ink, rules, dns, clock, doubted: Mutex::default() }
     }
 
     /// What time it is.
@@ -85,52 +101,101 @@ impl Proof {
         self.ink.under(handle).map_or_else(|| self.ink.name(), |site| site.name())
     }
 
-    /// The CAA record that lets this server's account make certificates, when the host said which that is.
+    /// The CAA record that lets this server's account make certificates.
     #[must_use]
     pub fn caa(&self) -> String {
         let account = self.rules.account.as_ref().map(|account| format!("; accounturi={account}")).unwrap_or_default();
         format!("0 issue \"{}{account}\"", self.rules.issuer)
     }
 
-    /// Notes that a writer wants their site at a name, in place of any other. Nothing is looked up: a resolver asked
-    /// before the record is there remembers that for a long while. The name they had, when it was served and is no more.
+    /// The records that make a name a writer's. A bare one gets no CAA from the host, as one behind a CNAME does, so it
+    /// is offered its own, when the host said under which account certificates are made.
+    #[must_use]
+    pub fn records(&self, handle: &Handle, name: &Front) -> Vec<Record> {
+        let target = self.target(handle);
+        if !name.bare() {
+            return vec![Record::cname(name, &target)];
+        }
+        let caa = self.rules.account.is_some().then(|| Record::caa(name, &self.caa()));
+        let twin = name.twin().map(|twin| Record::cname(&twin, &target));
+        Record::bare(name, &target).into_iter().chain(twin).chain(caa).collect()
+    }
+
+    /// The addresses of this server, for a form that takes no ALIAS; none when the DNS does not say.
+    pub async fn addresses(&self, handle: &Handle) -> Vec<IpAddr> {
+        let target = self.target(handle);
+        let found = tokio::time::timeout(self.rules.wait, self.dns.addresses(&target)).await;
+        found.ok().and_then(Result::ok).unwrap_or_default()
+    }
+
+    /// Notes that a writer wants their site at a name. Nothing is looked up: a resolver asked before the record is there
+    /// remembers that for a long while. One that is served stays until the new one is proven, and is returned.
     ///
     /// # Errors
     /// When the name is not taken, or nothing can be written.
     pub fn add(&self, handle: &Handle, text: &str) -> Result<(Front, Option<Front>), Turned> {
         let name: Front = text.parse()?;
         name.outside(&self.ink)?;
+        if name.bare() && !self.rules.bare {
+            return Err(FrontError::Bare(name.to_string()).into());
+        }
+        let _change = self.fronts.change()?;
         if self.fronts.blocked(&name)? {
             return Err(Turned::Blocked(name.to_string()));
         }
-        let _change = self.change.lock().unwrap_or_else(PoisonError::into_inner);
+        if self.fronts.gone(handle)? {
+            return Err(Turned::Gone);
+        }
         let mut book = self.fronts.book(handle)?;
-        if book.tie.as_ref().is_some_and(|tie| tie.name == name) {
-            return Ok((name, None));
-        }
-        let left = self.fronts.served(handle)?;
-        if let Some(old) = &book.tie {
-            self.fronts.let_go(&old.name, handle)?;
-        }
-        book.tie = Some(Tie::new(name.clone(), self.now()));
+        let fresh = Tie::new(name.clone(), self.now());
+        let stays = match &book.tie {
+            Some(tie) if tie.name == name && tie.state != State::Taken => {
+                book.next = None;
+                None
+            }
+            Some(tie) if tie.state == State::Live => {
+                let stays = tie.name.clone();
+                if book.next.as_ref().is_none_or(|next| next.name != name || next.state == State::Taken) {
+                    book.next = Some(fresh);
+                }
+                Some(stays)
+            }
+            old => {
+                if let Some(old) = old {
+                    self.fronts.drop_names(handle, old)?;
+                }
+                (book.tie, book.next) = (Some(fresh), None);
+                None
+            }
+        };
         self.fronts.keep(handle, &book)?;
-        if left.is_some() {
-            self.fronts.due(handle, self.now())?;
-        }
-        Ok((name, left))
+        Ok((name, stays))
     }
 
-    /// Gives a writer's name back; what it was.
+    /// Gives a writer's name back: the one they wished for beside a served one when it is named, else all they have.
+    /// What the first of them was, and whether the site moved.
     ///
     /// # Errors
     /// When nothing can be written.
-    pub fn remove(&self, handle: &Handle) -> exn::Result<Option<Tie>, Error> {
-        let _change = self.change.lock().unwrap_or_else(PoisonError::into_inner);
+    pub fn remove(&self, handle: &Handle, name: Option<&str>) -> exn::Result<Option<(Tie, bool)>, Error> {
+        let _change = self.fronts.change()?;
         let served = self.fronts.served(handle)?.is_some();
-        let tie = self.fronts.drop_tie(handle)?;
+        let mut book = self.fronts.book(handle)?;
+        let named = name.map(|name| name.parse::<Front>().ok());
+        let is = |tie: &Tie| named.as_ref().is_some_and(|named| named.as_ref() == Some(&tie.name));
+        if book.next.as_ref().is_some_and(is) {
+            let next = book.next.take();
+            self.fronts.keep(handle, &book)?;
+            return Ok(next.map(|next| (next, false)));
+        }
+        // One that is named must be theirs: a slip must not take another down.
+        let Some(tie) = book.tie.take_if(|tie| name.is_none() || is(tie)) else { return Ok(None) };
+        self.fronts.drop_names(handle, &tie)?;
+        book.next = None;
+        self.fronts.keep(handle, &book)?;
         if served {
             self.fronts.due(handle, self.now())?;
         }
-        Ok(tie)
+        Ok(Some((tie, served)))
     }
 }

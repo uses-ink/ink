@@ -1,32 +1,32 @@
+mod page;
+
 use std::sync::Arc;
 
-use jiff::Timestamp;
-use jiff::tz::TimeZone;
-use model::{Front, Why};
+use model::{Handle, Route, Why};
 use russh::Error;
-use show::{Columns, Line, Page, Tone};
+use show::{Line, Page, Tone};
 use tokio::task::block_in_place;
 
 use super::Talk;
 use super::say::{End, Say};
 use crate::door::Shut;
-use crate::front::{Proof, State, Tie, Turned};
+use crate::front::{Proof, State, Turned};
 use crate::keys::Account;
-use crate::press::Desk;
-use crate::ssh::ask::{Change, Verb, Want};
+use crate::press::{Desk, Tell};
+use crate::ssh::ask::{Verb, Want};
 
 impl Talk {
     /// Does what a writer wants of a domain of their own.
     pub(super) async fn domain(&mut self, desk: &Arc<Desk>, account: &Account, want: Want) -> Result<End, Error> {
         let Some(proof) = self.press.proof().cloned() else {
-            let says = Say::head("domain", "this server gives writers no domains of their own");
-            let at = Line::from("your site is at ").and(self.site(&desk.handle));
-            return self.say.page(&Page::default().line(says).gap().line(at)).await;
+            let at = self.press.address(&desk.handle).map(|site| site.at(&Route::home()).to_string());
+            let at = at.unwrap_or_else(|| desk.handle.to_string());
+            return self.say.no(format!("no domains of your own here. your site is at {at}")).await;
         };
         match want {
             Want::Look => self.looked(desk, &proof).await,
             Want::Add(text) => self.add(desk, account, &proof, &text).await,
-            Want::Remove => self.remove_domain(desk, account, &proof).await,
+            Want::Remove(name) => self.remove_domain(desk, account, &proof, name.as_deref()).await,
         }
     }
 
@@ -36,20 +36,25 @@ impl Talk {
             Ok(added) => added,
             Err(why) => return self.say.no(why).await,
         };
-        let (name, left) = match added {
+        let (name, stays) = match added {
             Ok(added) => added,
-            Err(Turned::Broken(error)) => {
-                tracing::error!(%handle, error = %Why::of(&error), "a domain could not be kept");
-                return self.say.sorry().await;
+            Err(Turned::Broken(error)) => return self.broke(handle, &error, "a domain could not be kept").await,
+            Err(turned @ Turned::Blocked(_)) => {
+                return self.say.no(format!("{turned}. write to {}", self.door.host())).await;
             }
             Err(turned) => return self.say.no(turned).await,
         };
         tracing::info!(%handle, %name, "a writer asked for a domain");
-        if left.is_some() {
-            self.publish(desk).await?;
+        let live = block_in_place(|| proof.served(handle)).as_ref() == Some(&name);
+        if live {
+            return self.stood(desk).await;
         }
-        let head = Say::head("domain", format!("add this where you manage {}", name.shown()));
-        let page = Page::default().line(head).under(Columns(vec![Self::cname(proof, desk, &name)]));
+        let head = Say::head("domain", format!("add this where you manage {}", name.apex()));
+        let page = self.wanted(Page::default().line(head), desk, proof, &name).await;
+        let page = stays.into_iter().fold(page, |page, stays| {
+            let kept = format!("{} stays up until this one is found", stays.shown());
+            page.line(Tone::Quiet.say(kept))
+        });
         let check = self.say.typed(Verb::Domain, &[]).and(Tone::Quiet.say("  checks it"));
         self.say.page(&page.line(check)).await
     }
@@ -63,97 +68,71 @@ impl Talk {
         })
     }
 
-    fn cname(proof: &Proof, desk: &Desk, name: &Front) -> [Line; 3] {
-        let target = proof.target(&desk.handle);
-        [Tone::Strong.say(name.to_string()).into(), "CNAME".into(), Tone::Strong.say(target).into()]
+    /// Says that what they asked of their domain did not happen, and whether asking again will help.
+    async fn broke(&self, handle: &Handle, error: &exn::Exn<crate::Error>, what: &str) -> Result<End, Error> {
+        tracing::error!(%handle, error = %Why::of(error), "{what}");
+        if crate::Error::changing(error) {
+            return self.say.no("domains are being changed here just now: try again in a moment").await;
+        }
+        self.say.sorry().await
     }
 
-    /// Looks at the name now, and says how it stands.
+    /// Looks at the names now, and says how they stand.
     async fn looked(&mut self, desk: &Arc<Desk>, proof: &Proof) -> Result<End, Error> {
         let handle = &desk.handle;
-        let before = block_in_place(|| proof.fronts.served(handle).ok().flatten());
-        self.press.look(handle).await;
-        let book = match block_in_place(|| proof.fronts.book(handle)) {
-            Ok(book) => book,
-            Err(error) => {
-                tracing::error!(%handle, error = %Why::of(&error), "a domain is not known");
-                return self.say.sorry().await;
-            }
-        };
-        let after = block_in_place(|| proof.fronts.served(handle).ok().flatten());
+        let before = block_in_place(|| proof.served(handle));
+        if let Err(error) = self.press.look(handle).await {
+            return self.broke(handle, &error, "a domain could not be looked at").await;
+        }
         // Built before it is said to be there.
-        if before != after {
-            self.publish(desk).await?;
+        if before != block_in_place(|| proof.served(handle)) {
+            self.rebuilt(desk).await?;
         }
-        self.say.page(&self.stands_at(desk, proof, book.tie.as_ref())).await
+        self.stood(desk).await
     }
 
-    /// How a writer's domain stands, as a page: what is so, and the one thing to do next.
-    fn stands_at(&self, desk: &Desk, proof: &Proof, tie: Option<&Tie>) -> Page {
-        let handle = &desk.handle;
-        let own = self.press.address(handle).map_or_else(|| handle.to_string(), |site| site.name());
-        let page = Page::default();
-        let Some(tie) = tie else {
-            let add = self.say.typed(Verb::Domain, &[&Change::Add.to_string(), "blog.example.com"]);
-            return page.line(Say::head("domain", format!("your site is at {own}"))).gap().line(add);
-        };
-        let name = tie.name.shown();
-        let (target, caa) = (proof.target(handle), proof.caa());
-        let found = tie.found.as_ref().map(|found| found.says(tie.name.as_str(), &target, &caa));
-        let record = Columns(vec![Self::cname(proof, desk, &tie.name)]);
-        let again = self.say.typed(Verb::Domain, &[]).and(Tone::Quiet.say("  checks again"));
-        match tie.state {
-            State::Live => {
-                let page = page.line(Say::done(Line::from(self.site(handle)).and(" is your site"))).gap();
-                match found {
-                    Some(wrong) => page.line(Tone::Odd.say(wrong)).under(record),
-                    None => page.line(self.say.typed(Verb::Domain, &[&Change::Remove.to_string()])),
-                }
-            }
-            State::Waiting => {
-                let page = page.line(Say::head("domain", format!("{name} is not there yet"))).gap();
-                let page = found.into_iter().fold(page, Page::line);
-                page.under(record).line(again)
-            }
-            State::Quiet => {
-                let page = page.line(Say::head("domain", format!("{name} stopped pointing here"))).gap();
-                let page = found.into_iter().fold(page, |page, says| page.line(Tone::Odd.say(says)));
-                let kept = tie
-                    .idle()
-                    .map(|since| format!("ink keeps it for you until {}", Self::day(since, proof.rules.grace)));
-                kept.into_iter()
-                    .fold(page.under(record), |page, kept| page.line(Tone::Quiet.say(kept)).gap())
-                    .line(again)
-            }
+    async fn stood(&self, desk: &Arc<Desk>) -> Result<End, Error> {
+        let page = self.domain_page(desk).await;
+        self.show(page).await
+    }
+
+    /// Has the site built where it now is, and says only that it could not be: the screens of a domain are about that.
+    async fn rebuilt(&self, desk: &Arc<Desk>) -> Result<(), Error> {
+        let tell = Tell { colour: self.say.colour, whole: false };
+        if !self.press.publish(desk, tell).first().await.live {
+            self.say.note(Say::cross("your site could not be built. status says why")).await?;
         }
+        Ok(())
     }
 
-    /// The day that is `long` after then, where ink counts days.
-    fn day(then: Timestamp, long: std::time::Duration) -> String {
-        let end = jiff::SignedDuration::try_from(long).ok().and_then(|long| then.checked_add(long).ok());
-        TimeZone::UTC.to_datetime(end.unwrap_or(Timestamp::MAX)).date().strftime("%B %-d, %Y").to_string()
-    }
-
-    async fn remove_domain(&mut self, desk: &Arc<Desk>, account: &Account, proof: &Proof) -> Result<End, Error> {
+    async fn remove_domain(
+        &mut self,
+        desk: &Arc<Desk>,
+        account: &Account,
+        proof: &Proof,
+        name: Option<&str>,
+    ) -> Result<End, Error> {
         let handle = &desk.handle;
-        let removed = match self.theirs(account, || proof.remove(handle)) {
+        let removed = match self.theirs(account, || proof.remove(handle, name)) {
             Ok(removed) => removed,
             Err(why) => return self.say.no(why).await,
         };
-        let tie = match removed {
-            Ok(tie) => tie,
-            Err(error) => {
-                tracing::error!(%handle, error = %Why::of(&error), "a domain could not be removed");
-                return self.say.sorry().await;
-            }
+        let removed = match removed {
+            Ok(removed) => removed,
+            Err(error) => return self.broke(handle, &error, "a domain could not be removed").await,
         };
-        let Some(tie) = tie else { return self.say.no("you have no domain to remove").await };
+        let Some((tie, moved)) = removed else { return self.say.no("you have no such domain to remove").await };
         tracing::info!(%handle, name = %tie.name, "a writer gave a domain back");
-        if tie.state == State::Live {
-            self.publish(desk).await?;
+        if moved {
+            self.rebuilt(desk).await?;
         }
-        let says = Line::from(self.site(handle)).and(" is your site again");
-        let delete = format!("delete the CNAME of {}", tie.name.shown());
-        self.say.page(&Page::default().line(Say::done(says)).line(Tone::Quiet.say(delete))).await
+        let still = block_in_place(|| proof.served(handle)).is_some();
+        let says = Line::from(self.site(handle)).and(if still { " stays your site" } else { " is your site again" });
+        let page = Page::default().line(Say::done(says));
+        let what = if tie.name.bare() || tie.twin { "records" } else { "record" };
+        let delete = format!("now delete the {} {what}", tie.name.shown());
+        // One that was taken or never made has nothing left to do.
+        let page = if tie.state == State::Taken { page } else { page.line(Tone::Quiet.say(delete)) };
+        self.say.page(&page).await
     }
 }

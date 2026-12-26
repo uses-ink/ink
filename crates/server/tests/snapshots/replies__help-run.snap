@@ -43,6 +43,7 @@ http:
 
 domains:
       --domains.listen <ADDRESS>  Turns them on: where Caddy asks before it gets a certificate, an address of this machine alone
+      --domains.bare <BOOL>       Takes bare names (`example.com`) too. Turning it on promises writers that this machine keeps its addresses, for their DNS may hold them as numbers. Switched off, no bare name is served from the next start [default: false] [possible values: true, false]
       --domains.account <URL>     The account certificates are made under, for the CAA record to name
       --domains.issuer <DOMAIN>   The name the certificate authority answers to in a CAA record [default: letsencrypt.org]
       --domains.most <COUNT>      The most domains served in all, each of which has a certificate [default: 100]

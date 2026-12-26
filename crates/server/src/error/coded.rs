@@ -47,7 +47,7 @@ impl Coded for Error {
             Self::Github { .. } => "check that this machine reaches github.url, or set github.ask to false",
             Self::Answered { .. } => "wait a while: a service that is asked too often stops answering for a time",
             Self::Loopback { .. } => "give it a loopback address, like 127.0.0.1:8081: Caddy asks on this machine",
-            Self::Domain { .. } => "ink-server domains shows every one",
+            Self::Domain { .. } => "ink-server domains shows every one, and unblock lifts a block",
             Self::Resolver => "set a nameserver in /etc/resolv.conf, or take domains.listen out",
             Self::Listen { .. } => "pick another port, or stop what listens there",
             Self::Worker { .. } => "check build.program; without it the server builds sites itself",

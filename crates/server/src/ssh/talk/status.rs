@@ -7,7 +7,7 @@ use tokio::task::block_in_place;
 
 use super::Talk;
 use super::say::{End, Say};
-use crate::front::State;
+use crate::front::{Book, State, Tie};
 use crate::press::{Desk, Tell, Told};
 use crate::ssh::ask::Verb;
 use crate::writers::Invite;
@@ -33,8 +33,10 @@ impl Talk {
         if let Some(many) = self.unused(desk).map(|invites| invites.len()).filter(|many| *many > 0) {
             asks.push(Say::ask(Verb::Invites, &[], format!("{many} to give")));
         }
-        if self.press.proof().is_some() {
-            asks.push(Say::ask(Verb::Domain, &[], "a domain of your own"));
+        if let Some(proof) = self.press.proof() {
+            let tie = block_in_place(|| proof.fronts.known(&desk.handle)?.tie);
+            let does = tie.map_or_else(|| "a domain of your own".to_owned(), |tie| tie.name.shown());
+            asks.push(Say::ask(Verb::Domain, &[], does));
         }
         asks.push(Say::ask(Verb::Help, &[], "all you can do"));
         let end = self.say.page(&self.say.asks(page, asks)).await?;
@@ -51,7 +53,7 @@ impl Talk {
             Some(told) => told.end.iter().cloned().fold(page, Page::line).gap(),
             None => page.then(self.first_steps()),
         };
-        let page = self.domain_line(desk).into_iter().fold(page, |page, line| page.line(line).gap());
+        let page = self.domain_lines(desk).into_iter().fold(page, |page, line| page.line(line).gap());
         let page = desk.photos.waiting().into_iter().fold(page, |page, waiting| page.line(waiting).gap());
         (page, told.is_none_or(|told| told.live))
     }
@@ -90,17 +92,22 @@ impl Talk {
         Page::default().line(Tone::Ink.say("send")).under(Columns(send.into()))
     }
 
-    /// What is to be said of a domain that is asked for and not there.
-    pub(super) fn domain_line(&self, desk: &Desk) -> Option<Line> {
-        let tie = block_in_place(|| self.press.proof()?.fronts.book(&desk.handle).ok()?.tie)?;
-        let name = tie.name.shown();
-        let (stands, says) = match tie.state {
-            State::Live => return None,
-            State::Waiting => (Tone::Quiet.say(format!("{name} waits for its record. ")), " says which"),
-            State::Quiet => (Tone::Odd.say(format!("{name} stopped pointing here. ")), " says why"),
+    /// What is to be said of the domains that are asked for and not there, or there and wrong.
+    pub(super) fn domain_lines(&self, desk: &Desk) -> Vec<Line> {
+        let book = block_in_place(|| self.press.proof()?.fronts.known(&desk.handle));
+        let line = |tie: &Tie| {
+            let name = tie.name.shown();
+            let (stands, says) = match tie.trouble() {
+                Some(trouble) => (Tone::Odd.say(format!("{name} {trouble}. ")), " says why"),
+                None if tie.state == State::Waiting => {
+                    (Tone::Quiet.say(format!("{name} waits for its record. ")), " says which")
+                }
+                None => return None,
+            };
+            let ask = Tone::Strong.say(self.say.gate.ssh(&["domain"]));
+            Some(Line::from(stands).and(ask).and(Tone::Quiet.say(says)))
         };
-        let ask = Tone::Strong.say(self.say.gate.ssh(&["domain"]));
-        Some(Line::from(stands).and(ask).and(Tone::Quiet.say(says)))
+        book.iter().flat_map(Book::ties).filter_map(line).collect()
     }
 
     /// Says a page, or that it is not their fault that there is none.

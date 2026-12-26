@@ -13,6 +13,7 @@ camino.workspace = true
 derive_more.workspace = true
 exn.workspace = true
 idna.workspace = true
+psl.workspace = true
 jiff.workspace = true
 percent-encoding.workspace = true
 serde.workspace = true

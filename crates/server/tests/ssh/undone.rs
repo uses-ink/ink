@@ -9,8 +9,9 @@ use crate::host::Host;
 use crate::soon::soon;
 use crate::town::{Done, Town};
 
-/// Puts a script in the place of `ink` that holds an order back while there is a `gate` beside it: the builder has confined
-/// itself by then. One that reads `die` there never gets its order. It writes down the lease of each one that starts.
+/// Puts a script in the place of `ink` that holds an order back while there is a `gate` beside it, once the builder has
+/// confined itself: one that does so after an undo builds what the undo left, and is not in its way. One that reads `die`
+/// there never gets its order. It writes down the lease of each one that starts.
 fn gated(host: &mut Host) -> (tempfile::TempDir, PathBuf) {
     let temp = tempfile::tempdir().unwrap();
     let script = temp.path().join("ink");
@@ -18,9 +19,11 @@ fn gated(host: &mut Host) -> (tempfile::TempDir, PathBuf) {
     let text = format!(
         "#!/bin/sh\nfor word; do case $last in --memory) echo \"$word\" >> '{at}/said';; esac; last=$word; done\n\
          [ \"$1\" = press ] || exec '{ink}' \"$@\"\n\
+         filters() {{ grep Seccomp_filters /proc/$$/status; }}; own=$(filters); \
          in='{at}/in'.$$; mkfifo \"$in\"; exec 3<&0\n\
          {{ while IFS= read -r line; do g=$(ls '{at}'/gate* 2>/dev/null | head -n1); \
-         if [ -n \"$g\" ]; then exec 9<\"$g\"; rm \"$g\"; [ \"$(cat <&9)\" = die ] && break; exec 9<&-; fi; \
+         if [ -n \"$g\" ]; then while [ \"$(filters)\" = \"$own\" ]; do sleep 0.01; done; \
+         exec 9<\"$g\"; rm \"$g\"; [ \"$(cat <&9)\" = die ] && break; exec 9<&-; fi; \
          printf '%s\\n' \"$line\"; done; }} <&3 >\"$in\" 2>/dev/null 3<&- &\n\
          exec '{ink}' \"$@\" <\"$in\" 3<&-\n"
     );

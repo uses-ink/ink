@@ -3,7 +3,10 @@ source: crates/server/tests/ssh/domain.rs
 expression: added.out
 ---
 
-  domain  add this where you manage blog.example.com
-    blog.example.com  CNAME  wren.localhost
+  domain  add this where you manage example.com
+    type   name              value
+    CNAME  blog.example.com  wren.localhost
+
+  some forms want only blog as the name
 
   ssh localhost domain  checks it

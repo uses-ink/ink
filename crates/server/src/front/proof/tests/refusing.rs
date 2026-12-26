@@ -8,7 +8,7 @@ use super::{BLOG, DAY, Host, clock, handle, pass};
 
 #[test]
 fn every_name_ink_does_not_take_is_refused() {
-    let host = Host::new();
+    let host = Host::with(|rules| rules.bare = false);
     let fronts = &host.proof.fronts;
     fronts.block("bad.example", clock()).unwrap();
     for (name, refused) in [
@@ -16,8 +16,7 @@ fn every_name_ink_does_not_take_is_refused() {
         ("wren.uses.ink", FrontError::Ours("wren.uses.ink".to_owned())),
         ("uses.ink.example.net", FrontError::Alike("uses.ink.example.net".to_owned())),
         ("127.0.0.1", FrontError::Number),
-        ("a.b.local", FrontError::Special("local".to_owned())),
-        ("https://blog.example.com", FrontError::Shape),
+        ("ftp://blog.example.com", FrontError::Shape),
     ] {
         let turned = host.proof.add(&handle("wren"), name);
         assert!(matches!(&turned, Err(Turned::Name(error)) if *error == refused), "{name}: {turned:?}");
@@ -80,6 +79,6 @@ async fn certificates_have_an_end_for_each_writer_and_in_all() {
     host.add("robin", "b.example.com");
     host.look("wren").await;
     assert_eq!(host.look("robin").await, (Some(State::Waiting), Some(Found::Full)));
-    host.proof.remove(&handle("wren")).unwrap();
+    host.proof.remove(&handle("wren"), None).unwrap();
     assert_eq!(host.look("robin").await.0, Some(State::Live));
 }

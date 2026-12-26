@@ -3,7 +3,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use camino::Utf8PathBuf;
 
+use model::{Front, Handle};
+
 use super::Layout;
+use crate::front::{Book, Fronts, Tie};
 
 /// One upload that comes after the folder is found by its path, and one that had it open before. Neither stops
 /// before the writer is gone.
@@ -76,4 +79,23 @@ fn what_ink_does_not_know_is_left_and_what_was_never_whole_is_not() {
     layout.erase(&layout.hold(&wren).unwrap().unwrap(), &wren).unwrap();
     assert!(!["reads", "folder", ".half-a"].iter().any(|name| at(name).exists()));
     assert!(at("about").exists() && layout.others(&wren).unwrap() == [at("plan")]);
+}
+
+#[test]
+fn a_site_is_taken_down_though_their_domain_cannot_be_freed_yet() {
+    let temp = tempfile::tempdir().unwrap();
+    let layout = Layout::new(Utf8PathBuf::from_path_buf(temp.path().join("ink")).unwrap());
+    let (wren, name): (Handle, Front) = ("wren".parse().unwrap(), "blog.example.com".parse().unwrap());
+    std::fs::create_dir_all(layout.site(&wren)).unwrap();
+    let fronts = Fronts::new(layout.clone());
+    let tie = Tie::new(name, jiff::Timestamp::UNIX_EPOCH);
+    fronts.keep(&wren, &Book { tie: Some(tie), ..Book::default() }).unwrap();
+    let held = std::fs::File::create(layout.root().join("domains.lock")).unwrap();
+    held.lock().unwrap();
+    let refused = layout.unpublish(&wren).unwrap_err();
+    assert!(crate::Error::changing(&refused), "{refused:?}");
+    assert!(!layout.site(&wren).exists());
+    drop(held);
+    layout.unpublish(&wren).unwrap();
+    assert_eq!(fronts.book(&wren).unwrap(), Book::default());
 }

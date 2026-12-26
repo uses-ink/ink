@@ -6,6 +6,7 @@ use headers::{HeaderMapExt, Host};
 use model::Why;
 
 use super::Web;
+use super::front::By;
 use super::home::Own;
 
 impl Web {
@@ -42,13 +43,17 @@ impl Web {
 
     /// The same as things are now; `None` when ink's own site is to answer, and is not there.
     async fn look(self: &Arc<Self>, method: &Method, headers: HeaderMap, uri: Uri) -> Option<Response> {
-        let nowhere = || Some(Self::plain(StatusCode::NOT_FOUND, "no site lives here"));
-        let Some(host) = headers.typed_get::<Host>() else { return nowhere() };
+        let Some(host) = headers.typed_get::<Host>() else { return Some(Self::nowhere()) };
         let web = Arc::clone(self);
         let head = *method == Method::HEAD;
         let work = tokio::task::spawn_blocking(move || {
-            let Some((whose, front)) = web.whose(host.hostname())? else { return Ok(nowhere()) };
-            web.find(&whose, front, &headers, &uri, head)
+            let Some((whose, by)) = web.whose(host.hostname())? else {
+                return web.stranger(host.hostname(), &headers, &uri);
+            };
+            if let Some(response) = web.instead(&by, &uri) {
+                return Ok(Some(response));
+            }
+            web.find(&whose, by == By::Front, &headers, &uri, head)
         });
         match work.await {
             Ok(Ok(found)) => found,

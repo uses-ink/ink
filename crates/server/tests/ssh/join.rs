@@ -56,7 +56,7 @@ fn signing_up_goes_as_the_front_page_says() {
         contact: None,
         print: "SHA256:x".to_owned(),
         room: ROOM,
-        domains: false,
+        domains: None,
     };
     let said = said
         .replace("robin", "wren")

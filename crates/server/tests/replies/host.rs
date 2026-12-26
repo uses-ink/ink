@@ -152,3 +152,14 @@ fn a_size_without_its_unit_and_no_invites_at_all_are_refused() {
         assert!(why.contains("say the unit") || why.contains("zero"), "{words:?}: {why}");
     }
 }
+
+#[test]
+fn what_does_the_servers_work_fails_as_ink_does() {
+    let folder = tempfile::tempdir().unwrap();
+    let words = ["unpack", "none", "none", "--tip", "0000000000000000000000000000000000000000"];
+    let limits = ["--max-files", "1", "--max-file-bytes", "1B", "--max-memory", "100000000B"];
+    let done = server(&folder, &[&words[..], &limits].concat()).output().unwrap();
+    let said = String::from_utf8_lossy(&done.stderr);
+    assert_eq!(done.status.code(), Some(3), "{said}");
+    assert!(said.contains("error[cli.unpack]"), "{said}");
+}

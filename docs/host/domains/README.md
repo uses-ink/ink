@@ -2,7 +2,8 @@
 
 wren has `wren.example.com`, and would like `blog.wren.net`. this is off until you turn it on. then a writer types
 `ssh example.com domain add blog.wren.net` and makes a cname to their site, and caddy gets a certificate when somebody first
-visits. `/docs/site/domain/` on your server tells them which record to add, and that a bare domain like `wren.net` does not work yet.
+visits. `/docs/site/domain/` on your server tells them which record to add, and that a bare domain like `wren.net` works only if you
+[take them](on.md#take-bare-domains-too).
 
 - [turn it on](on.md), or off again.
 - [when one has to go](remove.md), and the limits.

@@ -1,0 +1,12 @@
+---
+source: crates/server/tests/ssh/domain.rs
+expression: told.out
+---
+
+  domain  blog.example.com
+
+  this server does not take that name. write to hi@host.test
+
+  domain  notes.example.com
+
+  this server does not take that name. write to hi@host.test

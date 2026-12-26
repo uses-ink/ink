@@ -22,6 +22,7 @@ pub struct Town {
     keys: Keys,
     pub writers: Writers,
     pub web: Arc<Web>,
+    pub press: Arc<Press>,
     pub port: u16,
     pub runtime: Runtime,
     /// What stops the server.
@@ -91,13 +92,13 @@ impl Town {
         runtime.spawn(Arc::clone(&press).wait(std::future::pending()));
         // Clients come by an address of their own, so the port the server names is any.
         let gate = Gate::new(&domain, 22);
-        let ssh = Arc::new(Ssh::new(press, door, keys.clone(), gate, pace, Self::key("host")));
+        let ssh = Arc::new(Ssh::new(Arc::clone(&press), door, keys.clone(), gate, pace, Self::key("host")));
         let listener = runtime.block_on(tokio::net::TcpListener::bind("127.0.0.1:0")).unwrap();
         let port = listener.local_addr().unwrap().port();
         layout.claim().unwrap().bring().unwrap();
         let stop = CancellationToken::new();
         let served = Some(runtime.spawn(ssh.serve(listener, stop.clone().cancelled_owned())));
-        let town = Self { temp, layout, keys, writers, web, port, runtime, stop, served };
+        let town = Self { temp, layout, keys, writers, web, press, port, runtime, stop, served };
         town.admit("wren", "wren");
         town
     }
@@ -166,6 +167,11 @@ impl Town {
 
     pub fn has(&self, who: &str, route: &str) -> bool {
         self.site(who).is_some_and(|site| site.get(&route.parse().unwrap()).is_some())
+    }
+
+    /// Where its files are, as the host's commands find them.
+    pub fn layout(&self) -> Layout {
+        self.layout.clone()
     }
 
     pub fn page(&self, who: &str, route: &str) -> String {

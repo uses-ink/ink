@@ -24,18 +24,20 @@ fn a_leave_that_was_cut_off_is_finished_by_the_next_start() {
     let mut running = place.start();
     assert!(ask(&place, &running, "hi.md", "Hi.\n"));
     place.settled();
-    // Read once they are marked and before anything of theirs is deleted; the server waits for who writes to it.
+    // Read once they are marked and their site is down, before anything they sent is deleted; the server waits for who
+    // writes to it.
     let gate = place.at("ink/writers/wren/domain");
     mknodat(CWD, &gate, FileType::Fifo, Mode::RUSR | Mode::WUSR, 0).unwrap();
     let mut client = place.send(&running, "leave wren");
     drop(client.stdin.take());
     let about = || std::fs::read_to_string(place.at("ink/writers/wren/about")).unwrap();
     soon("nobody left", || about().contains("left"));
+    soon("the site is up still", || !place.at("ink/scratch/writers/wren/site").exists());
     running.child.kill().unwrap();
     running.child.wait().unwrap();
     assert!(!client.wait().unwrap().success());
     let keys = || std::fs::read_dir(place.at("ink/keys")).unwrap().count();
-    assert!(place.page().contains("Hi.") && place.at("ink/writers/wren/folder/hi.md").exists() && keys() == 1);
+    assert!(place.at("ink/writers/wren/folder/hi.md").exists() && keys() == 1);
 
     std::fs::remove_file(gate).unwrap();
     let _running = place.start();

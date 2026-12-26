@@ -1,3 +1,5 @@
+mod counted;
+mod domains;
 mod own;
 
 use std::sync::Arc;
@@ -57,7 +59,7 @@ impl Place {
 }
 
 fn run<T>(work: impl Future<Output = T>) -> T {
-    tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap().block_on(work)
+    tokio::runtime::Builder::new_multi_thread().worker_threads(1).enable_all().build().unwrap().block_on(work)
 }
 
 fn body(response: Response) -> Vec<u8> {
@@ -144,25 +146,4 @@ fn a_site_replaced_while_it_is_read_is_read_again() {
     assert_eq!(body(place.ask("wren.uses.ink", "/", &[])), b"<p>one</p>");
     place.publish("two");
     assert_eq!(body(place.ask("wren.uses.ink", "/", &[])), b"<p>two</p>");
-}
-
-#[test]
-fn a_page_someone_opens_is_counted_and_nothing_else_is() {
-    let place = Place::new();
-    let dest = HeaderName::from_static("sec-fetch-dest");
-    let opened = (dest.clone(), "document");
-    let from = |from| [opened.clone(), (header::REFERER, from)];
-    let long: &str = format!("https://{}.test/", "h".repeat(9000)).leak();
-    for more in [from("https://www.News.test/x?y"), from("https://wren.uses.ink/a/"), from("no address at all")] {
-        assert_eq!(place.ask("wren.uses.ink", "/", &more).status(), StatusCode::OK);
-    }
-    place.ask("wren.uses.ink", "/", &from(long));
-    place.ask("wren.uses.ink", "/", &[]);
-    place.ask("wren.uses.ink", "/", &[(dest, "empty")]);
-    place.ask("wren.uses.ink", "/a/", std::slice::from_ref(&opened));
-    place.ask("wren.uses.ink", "/gone/", std::slice::from_ref(&opened));
-    place.send(&Method::HEAD, "wren.uses.ink", "/", std::slice::from_ref(&opened));
-    let count = place.web.reads.of(&"wren".parse().unwrap()).unwrap();
-    assert_eq!((count.all(), count.pages.len()), (4, 1));
-    assert_eq!(count.from.into_keys().collect::<Vec<_>>(), ["news.test"]);
 }

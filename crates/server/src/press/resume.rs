@@ -11,7 +11,6 @@ use tracing::Instrument as _;
 use super::made::{Made, Program};
 use super::{Press, Tell};
 use crate::error::Error;
-use crate::front::Fronts;
 use crate::kept::{self, All, Kept};
 use crate::took::ms;
 
@@ -42,7 +41,6 @@ impl Press {
         for error in self.layout.sweep(&names).bad {
             tracing::error!(error = %Why::of(&error), "what a stop left half written is there still");
         }
-        self.free();
         let mut there = Vec::new();
         for handle in &names {
             if !self.layout.sent(handle) {
@@ -130,18 +128,6 @@ impl Press {
         // A mark that cannot be asked for may be there.
         self.layout.due(handle).try_exists().unwrap_or(true)
             || self.stands(handle, boot).is_none_or(|site| site.by() != Some(made.0))
-    }
-
-    /// Frees the names nobody has any more.
-    fn free(&self) {
-        let freed = Fronts::new(self.layout.clone()).free();
-        let All { there, bad } = freed.unwrap_or_else(|error| All { there: Vec::new(), bad: vec![error] });
-        for name in there {
-            tracing::warn!(%name, "nobody here has this domain any more, and it is free");
-        }
-        for error in bad {
-            tracing::error!(error = %Why::of(&error), "whose a domain is is not known");
-        }
     }
 
     pub(super) async fn redo(self: &Arc<Self>, handle: &Handle) {

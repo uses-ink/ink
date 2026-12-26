@@ -42,7 +42,7 @@ impl Talk {
             };
         }
         // It goes with them, so what it was is read first.
-        let name = block_in_place(|| self.press.proof()?.fronts.book(handle).ok()?.tie).map(|tie| tie.name);
+        let name = block_in_place(|| self.press.proof()?.fronts.known(handle)?.tie).map(|tie| tie.name);
         let done = self.press.leave(desk, account).await;
         self.left(handle, done, name).await
     }
@@ -60,7 +60,7 @@ impl Talk {
                 let says = ["all of it is gone".into(), "thank you for writing here".into(), "bye!".into()];
                 let page = Page::default().guy(Guy::Waving, says);
                 let page = match name {
-                    Some(name) => page.line(format!("delete the CNAME of {}", name.shown())),
+                    Some(name) => page.line(format!("now delete the records of {}", name.shown())),
                     None => page,
                 };
                 self.say.page(&page).await

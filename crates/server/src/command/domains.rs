@@ -1,6 +1,7 @@
 use clap::{Args, Subcommand};
-use ink_server::{Error, Fronts};
-use model::{Front, FrontError};
+use ink_server::{Error, Found, Fronts};
+use jiff::tz::TimeZone;
+use model::{Front, FrontError, Handle};
 use show::Columns;
 
 use super::{Command, Root};
@@ -28,7 +29,6 @@ impl Named {
     fn read(text: &str) -> Result<String, FrontError> {
         match text.parse::<Front>() {
             Ok(front) => Ok(front.to_string()),
-            Err(FrontError::Bare(name)) => Ok(name),
             Err(error) => Err(error),
         }
     }
@@ -39,29 +39,40 @@ impl Change {
     pub fn run(change: Option<Self>, root: &Root) -> exn::Result<(), Error> {
         let fronts = Fronts::new(root.there()?);
         let Some(change) = change else {
+            let day = |at: jiff::Timestamp| TimeZone::UTC.to_datetime(at).date().to_string();
             let ties = fronts.list()?;
-            let rows =
-                ties.there.iter().map(|(handle, tie)| [tie.name.shown(), handle.to_string(), tie.state.to_string()]);
-            let blocked = fronts.blocks()?.into_iter().map(|name| [name, String::new(), "blocked".to_owned()]);
-            return Command::all(&Columns::plain(rows.chain(blocked)), ties.bad, "no domains yet");
+            let rows = ties.there.iter().map(|(handle, tie)| {
+                let why = tie.found.as_ref().map(Found::brief).unwrap_or_default();
+                [tie.name.shown(), handle.to_string(), tie.state.to_string(), day(tie.since), why]
+            });
+            let blocked = fronts.blocks()?.into_iter();
+            let blocked = blocked.map(|name| [name, String::new(), "blocked".to_owned(), String::new(), String::new()]);
+            let none = "no domains yet. writers get them where domains.listen is set";
+            return Command::all(&Columns::plain(rows.chain(blocked)), ties.bad, none);
         };
         #[expect(clippy::disallowed_methods, reason = "this is the host that passes it in")]
         let now = jiff::Timestamp::now();
         match change {
             Self::Remove(Named { domain }) => {
-                if fronts.remove(&domain, now)?.is_empty() {
+                let taken = fronts.remove(&domain, now)?;
+                if taken.is_empty() {
                     exn::bail!(Error::Domain { name: domain });
                 }
+                let from = Self::names(&taken);
                 Command::say(format_args!(
-                    "{domain} is taken; a running server has the site at its handle within a minute\n"
+                    "{domain} removed from {from}. their site is at its handle within a minute\n"
                 ))
             }
             Self::Block(Named { domain }) => {
-                let taken = fronts.block(&domain, now)?;
-                Command::say(format_args!(
-                    "{domain} and all under it are blocked, {} taken from a writer\n",
-                    taken.len()
-                ))
+                let taken = fronts.block(&domain, now);
+                if taken.is_err() && fronts.blocks()?.contains(&domain) {
+                    let rest = "and not yet taken from whoever has it: run the command again";
+                    Command::say(format_args!("{domain} is blocked, {rest}\n"))?;
+                }
+                let taken = taken?;
+                let from =
+                    if taken.is_empty() { String::new() } else { format!(", taken from {}", Self::names(&taken)) };
+                Command::say(format_args!("{domain} and all under it are blocked{from}\n"))
             }
             Self::Unblock(Named { domain }) => {
                 if fronts.unblock(&domain)? {
@@ -71,5 +82,9 @@ impl Change {
                 }
             }
         }
+    }
+
+    fn names(handles: &[Handle]) -> String {
+        handles.iter().map(Handle::as_str).collect::<Vec<_>>().join(", ")
     }
 }

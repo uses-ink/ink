@@ -6,12 +6,14 @@ mod book;
 mod dns;
 mod found;
 mod proof;
+mod record;
 mod store;
 
 pub use book::{Book, Served, State, Tie};
 pub use dns::{Dns, Issue, Lost, System};
 pub use found::Found;
 pub use proof::{Proof, Rules, Turned};
+pub use record::{Kind, Record};
 pub use store::Fronts;
 #[cfg(test)]
 pub(crate) use store::Whose;
