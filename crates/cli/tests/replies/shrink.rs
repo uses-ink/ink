@@ -25,7 +25,7 @@ impl Place {
 }
 
 fn want(file: Path) -> Want {
-    Want { file, cost: 1, card: None }
+    Want { file, cost: 1, card: None, smaller: true, mailed: false }
 }
 
 /// Has a batch done in so much memory.

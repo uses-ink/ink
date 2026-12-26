@@ -64,10 +64,13 @@ impl Source {
         let files = wants.iter().filter(|want| want.card.is_none()).map(|want| &want.file);
         let tree = Folder::new(&self.folder).some(files, Scan::new(self.limits)).or_raise(|| Error::Shrink)?;
         let pictures: Vec<_> = tree.iter().map(|(_, blob)| blob.clone()).collect();
+        let fed = wants.iter().filter(|want| want.mailed).filter_map(|want| tree.get(&want.file));
+        let fed: Vec<_> = fed.cloned().collect();
         match batch {
             Batch::Make(_) => {
                 Cards::make(&cards, kept);
                 shrink.make(&pictures, kept);
+                shrink.mail(&fed, kept);
             }
             Batch::Refuse(_) => {
                 for card in &cards {

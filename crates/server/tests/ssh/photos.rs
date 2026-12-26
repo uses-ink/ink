@@ -3,11 +3,12 @@
 use std::io::Cursor;
 use std::os::unix::fs::PermissionsExt as _;
 
+use crate::soon::soon;
 use crate::town::{Done, Town};
 
-/// A picture wide enough for a smaller copy, and low: whoever shrinks it gives way to all else on the machine.
-fn picture() -> Vec<u8> {
-    let image = image::RgbImage::from_fn(700, 20, |x, _| image::Rgb([u8::try_from(x / 3).unwrap(), 90, 40]));
+/// A picture this wide, and low: whoever shrinks it gives way to all else on the machine. From 700 it has a smaller copy.
+fn picture(width: u32) -> Vec<u8> {
+    let image = image::RgbImage::from_fn(width, 20, |x, _| image::Rgb([u8::try_from(x % 256).unwrap(), 90, 40]));
     let mut bytes = Cursor::new(Vec::new());
     image.write_to(&mut bytes, image::ImageFormat::Png).unwrap();
     bytes.into_inner()
@@ -16,7 +17,7 @@ fn picture() -> Vec<u8> {
 /// Sends a post with a picture, and then that.
 fn sent(town: &Town) -> Done {
     assert!(town.ssh("wren", &["hi.md"], b"![a canal](canal.png)\n").ok());
-    town.ssh("wren", &["canal.png"], &picture())
+    town.ssh("wren", &["canal.png"], &picture(700))
 }
 
 #[test]
@@ -32,6 +33,31 @@ fn a_site_is_live_before_its_pictures_are_shrunk() {
     assert!(again.ok() && !again.err.contains("picture"), "{}", again.err);
     assert!(town.page("wren", "/hi/").contains("image/avif"));
     assert!(!town.ssh("wren", &["status"], b"").out.contains("not on the site"));
+}
+
+/// The feed of a site, as text.
+fn feed(town: &Town) -> String {
+    town.page("wren", "/feed.xml")
+}
+
+#[test]
+fn the_jpeg_of_the_feed_is_made_after_the_site_is_live() {
+    let town = Town::new();
+    // On a page that is no post, a picture gets its smaller copies and no JPEG.
+    assert!(town.ssh("wren", &["about.md"], b"![a canal](canal.png)\n").ok());
+    let wide = town.ssh("wren", &["canal.png"], &picture(1500));
+    assert!(wide.ok() && town.has("wren", "/canal.png-640w.avif"), "{}", wide.err);
+    assert!(!town.has("wren", "/canal.png-1280w.jpg"));
+    // A post shows it in the feed. Only the JPEG is left to make, and nothing gets smaller to be told of.
+    let posted = town.ssh("wren", &["2026-01-01-ride.md"], b"![a canal](canal.png)\n");
+    assert!(posted.ok() && !posted.err.contains("smaller"), "{}", posted.err);
+    soon("it did not come", || town.has("wren", "/canal.png-1280w.jpg"));
+    soon("the feed does not show it", || feed(&town).contains("canal.png-1280w.jpg"));
+    // One that comes to a post's picture gets both at once.
+    assert!(town.ssh("wren", &["2026-01-02-boat.md"], b"![a boat](boat.png)\n").ok());
+    assert!(town.ssh("wren", &["boat.png"], &picture(1400)).ok());
+    assert!(town.has("wren", "/boat.png-640w.avif") && town.has("wren", "/boat.png-1280w.jpg"));
+    assert!(feed(&town).contains("boat.png-1280w.jpg"), "{}", feed(&town));
 }
 
 /// Puts a script in the place of `ink` that does `what` instead of shrinking a picture. The line it read goes on through a
@@ -96,7 +122,7 @@ fn a_post_has_a_card_soon_and_its_writer_hears_nothing_of_it() {
     let sent = town.ssh("wren", &["hi.md"], b"# Hello\n");
     assert!(sent.ok() && !sent.err.contains("picture"), "{}", sent.err);
     // Whoever sends a picture waits for all that is made after the site is live.
-    assert!(town.ssh("wren", &["canal.png"], &picture()).ok());
+    assert!(town.ssh("wren", &["canal.png"], &picture(700)).ok());
     assert!(town.page("wren", "/hi/").contains("/ink/card."), "{}", town.page("wren", "/hi/"));
 }
 
@@ -124,7 +150,7 @@ fn pictures_are_shrunk_on_no_more_threads_than_there_are_cores_however_many_wait
             let town = &town;
             scope.spawn(move || {
                 assert!(town.ssh(who, &["hi.md"], b"![a canal](canal.png)\n").ok());
-                let sent = town.ssh(who, &["canal.png"], &picture());
+                let sent = town.ssh(who, &["canal.png"], &picture(700));
                 assert!(sent.ok() && sent.err.contains("your pictures are smaller now"), "{}", sent.err);
             });
         }

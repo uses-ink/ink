@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 
 use disk::Squeeze;
-use store::{Avif, Mean};
+use store::{Avif, Jpeg, Mean};
 
 use super::Rule;
 use crate::repo::Repo;
@@ -53,7 +53,14 @@ impl Rule for Encoders {
             Ok(lock) => lock,
             Err(error) => return vec![(place(), error.to_string())],
         };
-        let named = [Avif::ENCODERS, Mean::ENCODERS, card::Sheet::ENCODERS, Squeeze::ENCODERS, site::Code::ENCODERS];
+        let named = [
+            Avif::ENCODERS,
+            Jpeg::ENCODERS,
+            Mean::ENCODERS,
+            card::Sheet::ENCODERS,
+            Squeeze::ENCODERS,
+            site::Code::ENCODERS,
+        ];
         named
             .into_iter()
             .filter_map(|encoders| {

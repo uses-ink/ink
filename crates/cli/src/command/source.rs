@@ -102,9 +102,13 @@ impl Source {
         Address::local(port).ok_or_raise(|| Error::Serve { port })
     }
 
-    /// Puts the smaller copies of these pictures into the cache.
-    pub fn copy(&self, pictures: &[Blob], kept: &Shelf<Disk>) {
-        self.shrink.make(pictures, kept);
+    /// Puts the copies of these pictures into the cache: of each the smaller ones, and of those marked the one for the
+    /// feed too.
+    pub fn copy(&self, pictures: &[(Blob, bool)], kept: &Shelf<Disk>) {
+        let all: Vec<_> = pictures.iter().map(|(picture, _)| picture.clone()).collect();
+        self.shrink.make(&all, kept);
+        let fed: Vec<_> = pictures.iter().filter(|(_, mailed)| *mailed).map(|(picture, _)| picture.clone()).collect();
+        self.shrink.mail(&fed, kept);
     }
 
     /// What is to be built when it is built by hand: the folder as it is now, for this address.

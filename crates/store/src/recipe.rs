@@ -57,6 +57,19 @@ pub struct Avif {
     pub speed: u8,
 }
 
+/// A picture as wide as `width`, as JPEG: for those that show a feed and know no newer kind.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Jpeg {
+    /// The hash of the picture as sent.
+    pub source: Hash,
+    /// The width it is read at.
+    pub read: u32,
+    /// The width in pixels.
+    pub width: u32,
+    /// The encoder's quality, 1 to 100.
+    pub quality: u8,
+}
+
 /// The mean colour of a picture: three bytes, or none when it is not opaque.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Mean {
@@ -135,6 +148,30 @@ impl Recipe for Avif {
             .number(u64::from(self.width))
             .number(u64::from(self.quality.to_bits()))
             .number(u64::from(self.speed));
+    }
+}
+
+impl Jpeg {
+    /// What decodes and resizes, and what encodes.
+    pub const ENCODERS: Encoders = Encoders {
+        crates: &["image", "zune-jpeg", "moxcms", "fast_image_resize", "jpeg-encoder"],
+        locked: "cb5efca2d78442ad",
+    };
+}
+
+impl Recipe for Jpeg {
+    const KIND: &'static str = "jpeg";
+    const FORMAT: u32 = 1;
+
+    fn encoders(&self) -> Encoders {
+        Self::ENCODERS
+    }
+
+    fn feed(&self, feed: &mut Feed) {
+        feed.bytes(self.source.as_bytes())
+            .number(u64::from(self.read))
+            .number(u64::from(self.width))
+            .number(u64::from(self.quality));
     }
 }
 

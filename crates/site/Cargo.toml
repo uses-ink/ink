@@ -24,6 +24,7 @@ image.workspace = true
 imagesize.workspace = true
 img-parts.workspace = true
 jiff.workspace = true
+jpeg-encoder.workspace = true
 linkify.workspace = true
 look.workspace = true
 math.workspace = true
@@ -56,7 +57,6 @@ zune-jpeg.workspace = true
 [dev-dependencies]
 divan.workspace = true
 insta.workspace = true
-jpeg-encoder.workspace = true
 peak_alloc.workspace = true
 percent-encoding.workspace = true
 proptest.workspace = true

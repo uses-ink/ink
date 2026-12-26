@@ -8,7 +8,7 @@ impl Emit for Pictures {
     fn emit(&self, site: &Site, out: &mut Artifacts, _report: &mut Report) -> exn::Result<(), Failed> {
         for picture in site.pictures.values() {
             out.put(picture.route.clone(), picture.media, picture.bytes.clone())?;
-            for variant in &picture.variants {
+            for variant in picture.variants.iter().chain(picture.mailed.copy()) {
                 out.put(variant.route.clone(), variant.media, variant.bytes.clone())?;
             }
         }

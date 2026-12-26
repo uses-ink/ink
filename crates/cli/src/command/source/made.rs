@@ -83,9 +83,10 @@ impl Made {
         Ok(())
     }
 
-    /// The pictures whose smaller copies it left for later.
-    pub fn left(&self) -> impl Iterator<Item = &Blob> {
-        self.built.wants.keys().filter_map(|file| self.tree.get(file))
+    /// The pictures whose copies it left for later, each with whether the feed waits for one too.
+    pub fn left(&self) -> impl Iterator<Item = (&Blob, bool)> {
+        let wants = self.built.wants.iter();
+        wants.filter_map(|(file, want)| Some((self.tree.get(file)?, want.mailed)))
     }
 
     /// Its report, with a row for each of these files, which lead to the `site` if it is there to be opened.

@@ -80,7 +80,7 @@ pub use route::{Lead, Route, RouteError};
 pub use secret::Secret;
 pub use settings::{Lang, LangError, Origin, Origins, Settings};
 pub use site::{
-    File, Form, Home, Leaf, List, Listed, Lost, Picture, Preview, Section, SectionId, Series, Site, Tag, TagId,
+    File, Form, Home, Leaf, List, Listed, Lost, Mailed, Picture, Preview, Section, SectionId, Series, Site, Tag, TagId,
     Variant, Writing, WritingId,
 };
 pub use size::{Size, SizeError};

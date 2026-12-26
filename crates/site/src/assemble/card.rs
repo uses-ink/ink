@@ -93,7 +93,15 @@ impl Cards {
                     }
                 }
                 Some(Some(None)) => undrawn.push((source, card)),
-                Some(None) | None => wants.push(Want { file: source, cost: Self::COST, card: Some(card) }),
+                Some(None) | None => {
+                    wants.push(Want {
+                        file: source,
+                        cost: Self::COST,
+                        card: Some(card),
+                        smaller: false,
+                        mailed: false,
+                    });
+                }
             }
         }
         if let Some(known) = known {

@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use jiff::Timestamp;
-use model::{Artifacts, Emit, Failed, Gate, Origins, Path, Report, Want};
+use model::{Artifacts, Emit, Failed, Gate, Mailed, Origins, Path, Report, Site, Want};
 use rayon::prelude::*;
 use store::Store;
 
@@ -51,21 +51,39 @@ impl<E: Emit> Build<E> {
         Build { host: self.host, emitters }
     }
 
+    /// Draws the site. A JPEG for mail programs is never why it stops: where it is larger than the host allows with
+    /// them, it is drawn once more with every picture of the feed as it was sent.
+    fn files(&self, site: &mut Site, report: Report) -> exn::Result<(Artifacts, Report), Error> {
+        let mut drawn = self.draw(site, report.clone());
+        let full = matches!(&drawn, Err(failed) if matches!(**failed, Failed::Full { .. }));
+        if full && site.pictures.values().any(|picture| picture.mailed.copy().is_some()) {
+            for picture in site.pictures.values_mut().filter(|picture| picture.mailed.copy().is_some()) {
+                picture.mailed = Mailed::Sent;
+            }
+            drawn = self.draw(site, report);
+        }
+        drawn.or_else(|failed| {
+            // The limit says all there is to say of it.
+            if let Failed::Full { limit } = *failed {
+                exn::bail!(Error::Output { limit });
+            }
+            Err(failed.raise(Error::Emit))
+        })
+    }
+
+    fn draw(&self, site: &Site, mut report: Report) -> exn::Result<(Artifacts, Report), Failed> {
+        let mut artifacts = Artifacts::within(self.host.limits.output);
+        self.emitters.emit(site, &mut artifacts, &mut report)?;
+        Ok((artifacts, report))
+    }
+
     /// Builds a scanned folder, reusing what `cache` kept from the last build and keeping this one's.
     ///
     /// # Errors
     /// When the root settings do not parse or an emitter cannot write a file: the previous site stays.
     pub fn run<S: Store>(&self, tree: &Tree, cache: &mut Cache<S>) -> exn::Result<Built, Error> {
-        let assembled = Assembly::new(tree, &self.host, &cache.shelf, cache.known.as_mut()).run()?;
-        let mut report = assembled.report;
-        let mut artifacts = Artifacts::within(self.host.limits.output);
-        if let Err(failed) = self.emitters.emit(&assembled.site, &mut artifacts, &mut report) {
-            // The limit says all there is to say of it.
-            if let Failed::Full { limit } = *failed {
-                exn::bail!(Error::Output { limit });
-            }
-            return Err(failed.raise(Error::Emit));
-        }
+        let mut assembled = Assembly::new(tree, &self.host, &cache.shelf, cache.known.as_mut()).run()?;
+        let (artifacts, report) = self.files(&mut assembled.site, assembled.report)?;
         // A large site takes as long to give back as to read a tenth of.
         assembled.site.writings.into_par_iter().for_each(drop);
         let report = cache.compare(tree, report);

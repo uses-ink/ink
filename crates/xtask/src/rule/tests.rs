@@ -136,7 +136,7 @@ fn a_code_missing_on_either_side_is_found() {
 #[test]
 fn a_changed_encoder_is_found() {
     let lock = "[[package]]\nname = \"ravif\"\nversion = \"0.0.1\"\n";
-    assert_eq!(places::<Encoders>(&[("Cargo.lock", lock)]).len(), 5);
+    assert_eq!(places::<Encoders>(&[("Cargo.lock", lock)]).len(), 6);
     assert_eq!(places::<Encoders>(&[]).len(), 1, "a lock that cannot be read breaks the rule");
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(2).unwrap();
     let lock = std::fs::read_to_string(root.join("Cargo.lock")).unwrap();

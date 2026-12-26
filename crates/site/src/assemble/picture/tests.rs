@@ -5,6 +5,7 @@ mod colour;
 mod copies;
 mod jpeg;
 mod later;
+mod mail;
 mod memory;
 mod svg;
 

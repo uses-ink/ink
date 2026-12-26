@@ -9,6 +9,6 @@ mod store;
 
 pub use error::Error;
 pub use key::{Key, Space};
-pub use recipe::{Avif, Encoders, Feed, Mean, Recipe, Unread};
+pub use recipe::{Avif, Encoders, Feed, Jpeg, Mean, Recipe, Unread};
 pub use shelf::Shelf;
 pub use store::{Disk, Memory, Store, Swept};

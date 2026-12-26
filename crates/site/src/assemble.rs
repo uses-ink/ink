@@ -157,6 +157,13 @@ impl<'a, S: Store> Assembly<'a, S> {
             lists,
         };
         let mut site = parts.order(&links, report);
+        let mail = picture::Mail { shrinking: &shrinking, tree: self.tree };
+        for (file, cost) in mail.place(&mut site, &mut outputs, self.shelf, report) {
+            // One picture may wait for both.
+            let want =
+                wants.entry(file.clone()).or_insert(Want { file, cost: 0, card: None, smaller: false, mailed: false });
+            (want.cost, want.mailed) = (want.cost.max(cost), true);
+        }
         if self.host.cards {
             let known = self.known.map(|known| &mut known.cards);
             let cards = Cards::place(&mut site, self.host.shrink.later, &mut outputs, self.shelf, known, report);

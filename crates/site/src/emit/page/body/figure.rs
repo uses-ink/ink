@@ -38,7 +38,7 @@ impl<'a> Figure<'a> {
 impl Renderable for Figure<'_> {
     fn render_to(&self, out: &mut Out<'_>) -> Result<(), Halt> {
         let Self { link, target, alt, caption, shown, around } = *self;
-        let shot = Shot { target, alt, title: None, shown };
+        let shot = Shot { target, alt, title: None, shown, linked: link.is_some() };
         html! {
             figure {
                 @if let Some((to, title, name)) = link {

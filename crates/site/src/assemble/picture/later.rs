@@ -19,6 +19,12 @@ impl Shrink {
         drop(shrinking.finished(opened, kept));
     }
 
+    /// Makes the JPEG of each of these for the feed, where one is due and `kept` has none.
+    pub fn mail<S: Store>(&self, pictures: &[Blob], kept: &Shelf<S>) {
+        let shrinking = Shrinking { shrink: &Self { later: false, ..self.clone() }, sent: &BTreeSet::new() };
+        drop(shrinking.mailing(pictures.iter().map(Some).collect(), kept));
+    }
+
     /// Notes that this picture ended whoever read it, so that no other build tries.
     pub fn refuse<S: Store>(&self, picture: &Blob, kept: &Shelf<S>) {
         let problem = Photo::broken(&Reason::of("reading it takes more than it may"));

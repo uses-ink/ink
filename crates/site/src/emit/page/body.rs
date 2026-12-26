@@ -12,7 +12,7 @@ mod shot;
 use std::collections::BTreeMap;
 
 use look::{Sheets, structure};
-use model::{Block, Cite, Hash, Lang, Look, Medium, Picture, Prose, Route, Site, Tint};
+use model::{Block, Cite, Hash, Lang, Look, Mailed, Medium, Picture, Prose, Route, Site, Tint};
 use unspliced::image::Sizes;
 use unspliced::{Halt, Out, Raw, Render, Renderable, html};
 
@@ -96,18 +96,23 @@ struct Face<'a> {
     size: Option<(u32, u32)>,
     tint: Option<Tint>,
     copies: Vec<(&'a Route, u32)>,
+    mailed: Option<&'a Route>,
+    /// Whether a feed shows its words alone.
+    worded: bool,
     dark: Option<Box<Face<'a>>>,
 }
 
 impl<'a> Body<'a> {
     fn face(&self, picture: &'a Picture) -> Face<'a> {
-        let Picture { route, size, tint, variants, dark, .. } = picture;
+        let Picture { route, size, tint, variants, mailed, dark, .. } = picture;
         let dark = dark.as_ref().and_then(|route| self.site.pictures.get(route));
         Face {
             route,
             size: *size,
             tint: *tint,
             copies: variants.iter().map(|copy| (&copy.route, copy.width)).collect(),
+            mailed: mailed.copy().map(|jpeg| &jpeg.route),
+            worded: matches!(mailed, Mailed::Words),
             dark: dark.map(|dark| Box::new(self.face(dark))),
         }
     }
@@ -166,7 +171,7 @@ impl Renderable for Note<'_> {
         let way = cited(self.n);
         match blocks.split_last() {
             Some((Block::Paragraph(last), before)) => html! {
-                (Blocks(before, shown, flow)) p { (Inlines(last, shown)) " " a href=(&back) aria-label=(way) { (shown.voice.ink(shown.words, *word)) } }
+                (Blocks(before, shown, flow)) p { (Inlines(last, shown, false)) " " a href=(&back) aria-label=(way) { (shown.voice.ink(shown.words, *word)) } }
             }
             .render_to(out),
             _ => html! { (self.blocks) " " a href=(&back) aria-label=(way) { (shown.voice.ink(shown.words, *word)) } }.render_to(out),

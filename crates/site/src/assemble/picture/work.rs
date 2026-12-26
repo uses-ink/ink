@@ -47,6 +47,14 @@ impl Work<'_> {
     pub(super) fn cost(&self) -> u64 {
         self.reading.cost + self.photo.sent()
     }
+
+    /// The most bytes reading it takes, of what is read at all.
+    pub(super) fn read(opened: &Opened<'_>) -> u64 {
+        match opened {
+            Ok((_, Some(work))) => work.reading.cost,
+            _ => 0,
+        }
+    }
 }
 
 /// A picture that was read: what is served of it so far, and what is left to do, if anything.
@@ -115,22 +123,19 @@ impl Shrinking<'_> {
         Ok((served, Some(Work { source: sent.hash, photo, reading, mean, wanted })))
     }
 
-    /// The pictures in order, in batches that decode in the memory the host gives. A batch is done before the
-    /// next one starts, so no thread waits for memory another one holds.
-    pub(super) fn batches<'s>(&self, opened: Vec<Opened<'s>>) -> Vec<Vec<Opened<'s>>> {
+    /// These in order, in batches that decode in the memory the host gives, each by what reading it takes. A batch is
+    /// done before the next one starts, so no thread waits for memory another one holds.
+    pub(super) fn batches<T>(&self, all: Vec<T>, cost: impl Fn(&T) -> u64) -> Vec<Vec<T>> {
         let (mut batches, mut left) = (vec![Vec::new()], self.shrink.together);
-        for opened in opened {
-            let cost = match &opened {
-                Ok((_, Some(work))) => work.reading.cost,
-                _ => 0,
-            };
+        for one in all {
+            let cost = cost(&one);
             if cost > left {
                 batches.push(Vec::new());
                 left = self.shrink.together;
             }
             left = left.saturating_sub(cost);
             if let Some(batch) = batches.last_mut() {
-                batch.push(opened);
+                batch.push(one);
             }
         }
         batches
@@ -176,8 +181,9 @@ impl Shrinking<'_> {
 
     /// Where the copy of `width` goes: beside the picture under its whole name, so `a.png` and `a.jpg` never
     /// share one, unless the writer sent a file of that name.
-    pub(super) fn route(&self, source: &Path, width: u32) -> Option<Route> {
-        let name = format!("{}-{width}w.avif", source.name());
+    pub(super) fn route(&self, source: &Path, width: u32, media: Media) -> Option<Route> {
+        let extension = if media == Media::Jpeg { "jpg" } else { "avif" };
+        let name = format!("{}-{width}w.{extension}", source.name());
         let path = source.sibling(&name)?;
         (!self.sent.contains(&path)).then(|| Route::kept(&path))
     }

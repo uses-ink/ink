@@ -23,7 +23,7 @@ Me.
 <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><path d="M0 0h10" stroke="#000000"/></svg>
 -- plan.dark.svg --
 <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><path d="M0 0h10" stroke="#ffffff"/></svg>
--- @picture pics/canal.png 40x20 --
+-- @picture pics/canal.png 32x16 --
 -- @check --
 item "Ride": holds `<img src="https://wren.uses.ink/pics/canal.png" alt="the canal" width="16" height="8">`
 item "Ride": holds `<img src="https://wren.uses.ink/plan.svg" alt="a plan" width="10" height="10">`

@@ -1,4 +1,5 @@
 mod list;
+mod mailed;
 mod tag;
 
 use std::cmp::Reverse;
@@ -9,6 +10,7 @@ use std::sync::Arc;
 use jiff::civil::Date;
 
 pub use list::{Leaf, List};
+pub use mailed::Mailed;
 pub use tag::{Tag, TagId};
 
 use crate::{Lang, Look, Media, Path, Prose, Route, Settings, Tint};
@@ -266,6 +268,8 @@ pub struct Picture {
     pub tint: Option<Tint>,
     /// Smaller copies for narrow screens, narrowest first.
     pub variants: Vec<Variant>,
+    /// How a feed shows it, where mail programs may read it.
+    pub mailed: Mailed,
     /// The one that stands in for it when the reader prefers dark, by where that is served.
     pub dark: Option<Route>,
 }

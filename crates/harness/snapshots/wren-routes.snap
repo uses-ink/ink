@@ -27,6 +27,7 @@ source: crates/harness/src/outcome/snapshot.rs
 /old/gears/ text/html; charset=utf-8
 /pics/canal.png image/png
 /pics/canal.png-16w.avif image/avif
+/pics/canal.png-16w.jpg image/jpeg
 /robots.txt text/plain; charset=utf-8
 /sitemap.xml application/xml
 /style.css text/css; charset=utf-8

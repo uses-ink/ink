@@ -1,6 +1,7 @@
 mod copy;
 mod known;
 mod later;
+mod mail;
 mod mean;
 mod metadata;
 mod photo;
@@ -13,7 +14,7 @@ mod work;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use model::{Diagnostic, Fate, Holder, Kind, Media, Path, Picture, Problem, Report, Route, Variant, Want};
+use model::{Diagnostic, Fate, Holder, Kind, Mailed, Media, Path, Picture, Problem, Report, Route, Variant, Want};
 use rayon::prelude::*;
 use store::{Shelf, Store};
 
@@ -22,6 +23,7 @@ use super::outputs::Outputs;
 use crate::host::Shrink;
 use crate::scan::Blob;
 pub use known::Pictures;
+pub use mail::Mail;
 use work::{Opened, Served, Work};
 
 /// Pictures read for their size and shrunk into AVIF copies for narrow screens, all in parallel.
@@ -74,7 +76,13 @@ impl Shrinking<'_> {
                 .zip(opened)
                 .map(|(file, opened)| {
                     opened.map(|(served, work)| {
-                        let want = |work: Work<'_>| Want { file: file.clone(), cost: work.cost(), card: None };
+                        let want = |work: Work<'_>| Want {
+                            file: file.clone(),
+                            cost: work.cost(),
+                            card: None,
+                            smaller: true,
+                            mailed: false,
+                        };
                         gallery.wants.extend(work.map(|work| (file.clone(), want(work))));
                         served
                     })
@@ -103,7 +111,7 @@ impl Shrinking<'_> {
                 lost.map(|name| Diagnostic::from(Problem::PicturePart { name })).into_iter().collect();
             for (width, bytes) in copies {
                 let free = self
-                    .route(sent.path, width)
+                    .route(sent.path, width, Media::Avif)
                     .filter(|route| outputs.take(route, Media::Avif, Holder::File(sent.path.clone())).is_ok());
                 match free {
                     Some(route) => variants.push(Variant { route, width, media: Media::Avif, bytes }),
@@ -112,7 +120,17 @@ impl Shrinking<'_> {
             }
             report.add(sent.path, Fate::Published(Kind::Picture, route.clone()), notes);
             let (source, dark) = (sent.path.clone(), None);
-            gallery.pictures.push(Picture { route, media, bytes, source, size, tint, variants, dark });
+            gallery.pictures.push(Picture {
+                route,
+                media,
+                bytes,
+                source,
+                size,
+                tint,
+                variants,
+                mailed: Mailed::Sent,
+                dark,
+            });
         }
         if let Some(known) = known {
             known.end(whole);
@@ -132,7 +150,7 @@ impl Shrinking<'_> {
     /// All of these with their copies, no more of them at once than there is memory for.
     fn finished<S: Store>(&self, opened: Vec<Opened<'_>>, kept: &Shelf<S>) -> Vec<Result<Served, Problem>> {
         let mut served = Vec::with_capacity(opened.len());
-        for batch in self.batches(opened) {
+        for batch in self.batches(opened, Work::read) {
             served.par_extend(batch.into_par_iter().map(|opened| self.finish(opened?, kept)));
         }
         served

@@ -117,7 +117,13 @@ mod tests {
     use super::{Photos, Worker};
 
     fn wants(names: &[&str]) -> Wants {
-        let first = names.iter().map(|name| Want { file: name.parse().unwrap(), cost: 1, card: None });
+        let first = names.iter().map(|name| Want {
+            file: name.parse().unwrap(),
+            cost: 1,
+            card: None,
+            smaller: true,
+            mailed: false,
+        });
         Wants { first: first.collect(), pictures: names.len() }
     }
 

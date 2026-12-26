@@ -54,7 +54,7 @@ impl<'a> Blocks<'a> {
         let opens = shown.opening.is_some_and(|first| std::ptr::eq(first, block));
         let initial = (opens && Flow::initial(Flow::words(block)) && Flow::tall(Flow::words(block)))
             .then_some(structure::INITIAL);
-        let line = move |inlines: &'a [Inline<Link>]| Inlines(inlines, shown);
+        let line = move |inlines: &'a [Inline<Link>]| Inlines(inlines, shown, false);
         html! {
             @match block {
                 Block::Paragraph(inlines) => {
@@ -113,7 +113,7 @@ impl Renderable for Heading<'_> {
         // Named by its text alone: the link beside it would be read as part of the name.
         let label = shown.abroad.is_none().then(|| Inline::plain(text));
         let label = label.as_deref();
-        let inside = html! { (Inlines(text, shown)) (Here(anchor, shown)) };
+        let inside = html! { (Inlines(text, shown, false)) (Here(anchor, shown)) };
         match level {
             Level::One | Level::Two => html! { h2 id=(id()) dir=[turn] aria-label=[label] { (inside) } }.render_to(out),
             Level::Three => html! { h3 id=(id()) dir=[turn] aria-label=[label] { (inside) } }.render_to(out),
@@ -168,7 +168,7 @@ impl Renderable for Task<'_> {
             _ => (&[][..], item.blocks.as_slice()),
         };
         html! {
-            label { input type="checkbox" checked=(done) disabled; " " (Inlines(first, shown)) }
+            label { input type="checkbox" checked=(done) disabled; " " (Inlines(first, shown, false)) }
             (Blocks(rest, shown, flow))
         }
         .render_to(out)

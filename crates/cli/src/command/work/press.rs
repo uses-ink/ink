@@ -163,7 +163,7 @@ impl Press {
     fn wants(&self, wants: &BTreeMap<Path, Want>, after: Option<Path>) -> Wants {
         let left = (after.map_or(Bound::Unbounded, Bound::Excluded), Bound::Unbounded);
         let first = wants.range(left).take(self.later.unwrap_or_default());
-        let pictures = wants.values().filter(|want| want.card.is_none()).count();
+        let pictures = wants.values().filter(|want| want.smaller).count();
         Wants { first: first.map(|(_, want)| want.clone()).collect(), pictures }
     }
 

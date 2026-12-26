@@ -12,9 +12,9 @@ use crate::error::Error;
 
 /// Makes the smaller copies of pictures while the preview shows them as they are: one takes seconds.
 pub struct Later {
-    pictures: Sender<Vec<Blob>>,
+    pictures: Sender<Vec<(Blob, bool)>>,
     /// Those it had, for nothing comes of trying again when they could not be kept.
-    had: BTreeSet<Hash>,
+    had: BTreeSet<(Hash, bool)>,
 }
 
 impl Later {
@@ -23,7 +23,7 @@ impl Later {
         // Threads of its own, for a build would wait for those that are at a picture.
         let cores = rayon::current_num_threads().div_ceil(2);
         let threads = rayon::ThreadPoolBuilder::new().num_threads(cores).build().or_raise(|| Error::Threads)?;
-        let (pictures, coming) = channel::<Vec<Blob>>();
+        let (pictures, coming) = channel::<Vec<(Blob, bool)>>();
         std::thread::spawn(move || {
             while let Ok(pictures) = coming.recv() {
                 threads.install(|| source.copy(&pictures, &kept));
@@ -35,7 +35,8 @@ impl Later {
 
     /// Has those made that a build left.
     pub fn make(&mut self, made: &Made) {
-        let new: Vec<_> = made.left().filter(|picture| self.had.insert(picture.hash)).cloned().collect();
+        let new = made.left().filter(|(picture, mailed)| self.had.insert((picture.hash, *mailed)));
+        let new: Vec<_> = new.map(|(picture, mailed)| (picture.clone(), mailed)).collect();
         if !new.is_empty() {
             // It stops with the preview.
             let _ = self.pictures.send(new);

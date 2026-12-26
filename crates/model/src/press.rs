@@ -67,7 +67,7 @@ pub enum Answer {
     },
 }
 
-/// What is still to be made for a file: the smaller copies of a picture, or the card of a page.
+/// What is still to be made for a file: the copies of a picture, or the card of a page.
 #[serde_as]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -79,6 +79,10 @@ pub struct Want {
     pub cost: u64,
     /// The card, unless it is a picture that waits.
     pub card: Option<Card>,
+    /// Whether smaller copies of it wait, which a writer is told of.
+    pub smaller: bool,
+    /// Whether the picture is to be made for the feed too.
+    pub mailed: bool,
 }
 
 /// What a site can be live without, and waits for.

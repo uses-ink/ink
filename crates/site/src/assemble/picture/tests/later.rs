@@ -7,6 +7,7 @@ use model::{Code, Fate, Hash, Media, Path, Report, Tint};
 use store::{Avif, Shelf};
 
 use super::super::photo::Photo;
+use super::super::work::Work;
 use super::super::{Gallery, Pictures, Shrinking};
 use super::{Place, png, refused};
 use crate::assemble::found::Sent;
@@ -92,7 +93,7 @@ fn pictures_that_do_not_fit_in_memory_together_are_made_one_after_the_other() {
     let paths: Vec<Path> = (0..5).map(|n| format!("{n}.png").parse().unwrap()).collect();
     let sent = || paths.iter().map(|path| Sent { path, media: Media::Png, blob: &blob }).collect::<Vec<_>>();
     let opened = sent().iter().map(|sent| shrinking.open(sent.blob, &Shelf::default())).collect();
-    let batches: Vec<_> = shrinking.batches(opened).iter().map(Vec::len).collect();
+    let batches: Vec<_> = shrinking.batches(opened, Work::read).iter().map(Vec::len).collect();
     assert_eq!(batches.iter().filter(|&&held| held > 0).copied().collect::<Vec<_>>(), [1; 5]);
     let placed =
         shrinking.place(sent(), &mut Outputs::new(), (&Shelf::default(), None), &mut Report::default()).pictures;
