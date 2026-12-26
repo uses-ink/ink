@@ -1,9 +1,9 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/cover/front-dark.png">
-  <img src=".github/cover/front-light.png" alt="ink, a little website for your words: scp *.md uses.ink:/ beside the blog it makes, wren.uses.ink">
-</picture>
-
-<br>
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/cover/front-dark.png">
+    <img src=".github/cover/front-light.png" alt="ink, a little website for your words: scp *.md uses.ink:/ beside the blog it makes, wren.uses.ink">
+  </picture>
+</p>
 
 <p align="center">
   <a href="docs/README.md">docs</a> &emsp;&emsp;
@@ -11,24 +11,6 @@
   <a href="CONTRIBUTING.md">contribute</a> &emsp;&emsp;
   <a href="CHANGELOG.md">changes</a>
 </p>
-
-<br>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/cover/send-dark.png">
-  <img src=".github/cover/send-light.png" alt="send it however you like: scp, rsync, git or a pipe. ink answers with what it did to each file">
-</picture>
-
-<br>
-<br>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/cover/looks-dark.png">
-  <img src=".github/cover/looks-light.png" alt="six looks: quiet, plain, mono, magazine, gallery and crayon. pick one, or bring your own css">
-</picture>
-
-<br>
-<br>
 
 ### try it on your computer
 
@@ -42,7 +24,6 @@ target/debug/ink serve blog
 
 <details>
 <summary>what you need first</summary>
-<br>
 
 [rust](https://rustup.rs), and a C compiler:
 
@@ -55,16 +36,26 @@ xcode-select --install    # mac
 
 </details>
 
-<br>
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/cover/looks-dark.png">
+    <img src=".github/cover/looks-light.png" alt="six looks: quiet, plain, mono, magazine, gallery and crayon. pick one, or bring your own css">
+  </picture>
+</p>
 
 ### host it for friends
 
 [the guide](docs/host/README.md) starts on your laptop and ends on a server of your own.
 
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/cover/send-dark.png">
+    <img src=".github/cover/send-light.png" alt="send it however you like: scp, rsync, git or a pipe. ink answers with what it did to each file">
+  </picture>
+</p>
+
 > [!NOTE]
 > ink is early: let in people you know, not strangers. [uses.ink](https://uses.ink) itself is not open yet.
-
-<br>
 
 ### license
 
