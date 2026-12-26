@@ -13,10 +13,14 @@ no email, no password and no real name are asked for. ink has:
 - if you use git, every version you ever pushed, with the name and mail address in each commit.
 - how often your pages were opened, and from which sites.
 - in the server's log, the address you connect from, what you did and how it went.
+- in the host's log, what the host did to your account: closing it, adding a key, giving it more room and the like, and when.
 {% if github %}
 when you pick a name, ink asks github for the ssh keys of that name, to see whose it is. it sends nothing but the name.
 {% endif %}
 ## what you delete
+
+your name stays when you delete everything: ink keeps it so that nobody else gets it, and the host's log has it where the
+host did something to your account.
 
 a file you delete is off your site at once. ink holds it until {{ steps }} more changes have come, so that you can
 [undo](undo.md). backups made the way ink sets them up hold it for about two months more.

@@ -1,6 +1,7 @@
 //! ink as a service: writers send folders over ssh, and each folder is a site at `<handle>.<domain>`.
 
 mod crowd;
+mod deed;
 mod door;
 mod error;
 mod front;
@@ -16,6 +17,7 @@ mod took;
 mod web;
 mod writers;
 
+pub use deed::Deed;
 pub use door::{Door, Shut, Standing, Terms};
 pub use error::{Error, Mistake};
 pub use front::{Book, Dns, Found, Fronts, Issue, Lost, Proof, Rules, Served, State, System, Tie, Turned};

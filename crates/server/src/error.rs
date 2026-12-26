@@ -18,6 +18,10 @@ pub enum Error {
         /// Where.
         path: Utf8PathBuf,
     },
+    /// A command did what it was asked, and the host's log could not be written.
+    #[error("it is done, and only the log lacks it: could not write {0}")]
+    #[strum(serialize = "server.unnoted")]
+    Unnoted(Utf8PathBuf),
     /// A fact the server keeps is there and cannot be read.
     #[error("could not read {path}")]
     #[strum(serialize = "server.illegible")]

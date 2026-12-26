@@ -1,7 +1,7 @@
 use std::num::NonZeroUsize;
 
 use clap::Subcommand;
-use ink_server::{Error, Invite, Writers};
+use ink_server::{Deed, Error, Invite, Writers};
 use show::{Columns, Screen};
 
 use super::{Command, Root};
@@ -31,20 +31,22 @@ impl Change {
         };
         match change {
             Self::Add { count } => {
-                let writers = Writers::new(root.there()?);
+                let layout = root.there()?;
+                let writers = Writers::new(layout.clone());
                 for _ in 0..count.get() {
                     let invite = writers.invite(None, &mut rand::rng())?;
-                    Command::say(format_args!("{invite}\n"))?;
+                    Command::done(&layout, &[Deed::Invited], format_args!("{invite}\n"))?;
                 }
                 // Beside the words, not among them: what reads them keeps reading invites alone.
-                if let Some(gate) = root.there()?.gate()? {
+                if let Some(gate) = layout.gate()? {
                     Screen::print(&format!("send a friend one of these, and this to type: {}\n", gate.join()));
                 }
                 Ok(())
             }
             Self::Remove { invite } => {
-                Writers::new(root.there()?).revoke(&invite)?;
-                Command::say(format_args!("{invite} lets nobody in\n"))
+                let layout = root.there()?;
+                Writers::new(layout.clone()).revoke(&invite)?;
+                Command::done(&layout, &[Deed::Uninvited], format_args!("{invite} lets nobody in\n"))
             }
         }
     }

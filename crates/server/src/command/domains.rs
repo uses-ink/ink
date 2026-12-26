@@ -1,5 +1,5 @@
 use clap::{Args, Subcommand};
-use ink_server::{Error, Found, Fronts};
+use ink_server::{Deed, Error, Found, Fronts};
 use jiff::tz::TimeZone;
 use model::{Front, FrontError, Handle, Visible};
 use show::Columns;
@@ -37,7 +37,8 @@ impl Named {
 impl Change {
     /// Makes the change, or with none lists the domains writers have or wait for, and those blocked.
     pub fn run(change: Option<Self>, root: &Root) -> exn::Result<(), Error> {
-        let fronts = Fronts::new(root.there()?);
+        let layout = root.there()?;
+        let fronts = Fronts::new(layout.clone());
         let Some(change) = change else {
             let day = |at: jiff::Timestamp| TimeZone::UTC.to_datetime(at).date().to_string();
             let ties = fronts.list()?;
@@ -59,25 +60,30 @@ impl Change {
                 if taken.is_empty() {
                     exn::bail!(Error::Domain { name: domain });
                 }
+                let deeds: Vec<_> = taken.iter().map(|handle| Deed::Taken(&domain, handle)).collect();
                 let from = Self::names(&taken);
-                Command::say(format_args!(
-                    "{domain} removed from {from}. their site is at its handle within a minute\n"
-                ))
+                let said = format_args!("{domain} removed from {from}. their site is at its handle within a minute\n");
+                Command::done(&layout, &deeds, said)
             }
             Self::Block(Named { domain }) => {
                 let taken = fronts.block(&domain, now);
                 if taken.is_err() && fronts.blocks()?.contains(&domain) {
                     let rest = "and not yet taken from whoever has it: run the command again";
-                    Command::say(format_args!("{domain} is blocked, {rest}\n"))?;
+                    let said = format_args!("{domain} is blocked, {rest}\n");
+                    Command::done(&layout, &[Deed::Blocked(&domain)], said)?;
                 }
                 let taken = taken?;
                 let from =
                     if taken.is_empty() { String::new() } else { format!(", taken from {}", Self::names(&taken)) };
-                Command::say(format_args!("{domain} and all under it are blocked{from}\n"))
+                let mut deeds = vec![Deed::Blocked(&domain)];
+                deeds.extend(taken.iter().map(|handle| Deed::Taken(&domain, handle)));
+                let said = format_args!("{domain} and all under it are blocked{from}\n");
+                Command::done(&layout, &deeds, said)
             }
             Self::Unblock(Named { domain }) => {
                 if fronts.unblock(&domain)? {
-                    Command::say(format_args!("{domain} is not blocked any more\n"))
+                    let said = format_args!("{domain} is not blocked any more\n");
+                    Command::done(&layout, &[Deed::Unblocked(&domain)], said)
                 } else {
                     exn::bail!(Error::Domain { name: domain })
                 }

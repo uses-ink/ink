@@ -3,7 +3,7 @@ use std::str::FromStr;
 use camino::Utf8PathBuf;
 use clap::Subcommand;
 use exn::ResultExt;
-use ink_server::{Account, Error, Keys, Writers};
+use ink_server::{Account, Deed, Error, Keys, Writers};
 use model::Handle;
 use russh::keys::ssh_key::{self, Fingerprint};
 use russh::keys::{Algorithm, PublicKey};
@@ -59,18 +59,23 @@ impl Change {
             Self::Add { handle, key } => {
                 let key = Shown::read(key)?;
                 let print = Keys::print(&key);
-                Writers::new(root.there()?).admit(&Account { handle: handle.clone(), key })?;
-                Command::say(format_args!("{print} publishes as {handle}\n"))?;
+                let layout = root.there()?;
+                Writers::new(layout.clone()).admit(&Account { handle: handle.clone(), key })?;
+                let said = format_args!("{print} publishes as {handle}\n");
+                Command::done(&layout, &[Deed::Added(&handle, &print)], said)?;
             }
             Self::Remove { key } => {
-                let keys = Keys::new(root.there()?);
+                let layout = root.there()?;
+                let keys = Keys::new(layout.clone());
                 let key = match key {
                     Some(Which::Print(print)) => keys.printed(&print)?,
                     Some(Which::Shown(shown)) => Shown::read(Some(shown))?,
                     None => Shown::read(None)?,
                 };
-                Writers::new(root.there()?).part(&key)?;
-                Command::say(format_args!("{} is removed\n", Keys::print(&key)))?;
+                let handle = Writers::new(layout.clone()).part(&key)?;
+                let print = Keys::print(&key);
+                let said = format_args!("{print} is removed\n");
+                Command::done(&layout, &[Deed::Removed(&handle, &print)], said)?;
             }
         }
         Ok(())

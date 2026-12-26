@@ -27,7 +27,7 @@ the site is gone at once, and `wren` can send nothing more. what they sent is st
 | command | what it does |
 |---|---|
 | `ink-server writers reopen wren` | it was a mistake. the site is built again |
-| `ink-server writers delete wren` | deletes all they sent, for good. start a backup after this too |
+| `ink-server writers delete wren` | deletes all they sent, for good; their name stays in `host.log`. start a backup after this too |
 
 nobody else gets the name, and their keys get no other one. the backups have what they sent for about two months more.
 

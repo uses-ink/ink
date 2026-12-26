@@ -13,6 +13,7 @@ use cap_std::ambient_authority;
 use cap_std::fs::Dir;
 use tempfile::TempDir;
 
+use crate::listed::Listed as _;
 use crate::whole;
 
 /// A folder of second names for files, which take no room and hold what they held: a file that was sent is never changed
@@ -86,7 +87,7 @@ impl Snapshot {
         entries.sort_by_key(|entry| std::cmp::Reverse(entry.file_name()));
         for entry in entries {
             let (name, path) = (entry.file_name(), path.join(entry.file_name()));
-            let Some(kind) = Self::there(entry.file_type())? else { continue };
+            let Some(kind) = Self::there(entry.what())? else { continue };
             if kind.is_dir() {
                 let Some(inner) = Self::still(from, &name, true, from.open_dir(&name))? else { continue };
                 match to.create_dir(&name) {

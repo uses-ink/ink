@@ -67,6 +67,7 @@ readers from elsewhere notice nothing. a school behind one address does: it keep
 
 ink takes nothing more from anyone while less than `spare` is free, and sites stay up. `check` warns before that: once what is free above
 `spare` would not hold all that your writers may still send, or all that one of them may still fill. with the usual limits that is at
-least 1.2 GiB before anything is refused. `ink-server writers` says who holds how much. give somebody
-[less room](../people/writers.md), or make the disk larger.
+least 1.7 GiB before anything is refused, or 1 GiB when builds have a [volume](../run/machine/volume.md) of their own.
+
+`ink-server writers` says who holds how much. give somebody [less room](../people/writers.md), or make the disk larger.
 when only the [volume for builds](../run/machine/volume.md) is full, it is just new builds that wait.

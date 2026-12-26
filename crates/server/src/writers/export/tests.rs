@@ -65,7 +65,7 @@ fn it_has_what_they_sent_and_pushed_what_is_known_of_them_and_their_keys() {
     let here = here();
     let all = export(&here);
     let names: Vec<_> = all.keys().map(String::as_str).collect();
-    assert_eq!(names, ["wren/README", "wren/about", "wren/folder/hi.md", "wren/keys", "wren/repo/HEAD"]);
+    assert_eq!(names, ["wren/README", "wren/folder/hi.md", "wren/keys", "wren/repo/HEAD", "wren/who"]);
     assert_eq!(all["wren/folder/hi.md"], "hi.md");
     assert!(all["wren/keys"].starts_with(KEY), "{}", all["wren/keys"]);
 }
@@ -75,11 +75,11 @@ fn a_closed_writer_one_without_a_key_and_one_who_left_can_be_had_and_one_who_nev
     let here = here();
     here.writers.close(&here.wren).unwrap();
     assert!(export(&here).contains_key("wren/folder/hi.md"));
-    here.writers.part(&PublicKey::from_openssh(KEY).unwrap()).unwrap();
+    here.writers.part(&PublicKey::from_openssh(KEY).unwrap()).map(drop).unwrap();
     let all = export(&here);
     assert!(all.contains_key("wren/folder/hi.md") && !all.contains_key("wren/keys"), "{all:?}");
     here.writers.delete(&here.wren).unwrap();
-    assert_eq!(export(&here).keys().collect::<Vec<_>>(), ["wren/README", "wren/about"]);
+    assert_eq!(export(&here).keys().collect::<Vec<_>>(), ["wren/README", "wren/who"]);
     let robin: Handle = "robin".parse().unwrap();
     let refused = here.writers.export(&robin).map(drop).unwrap_err();
     assert_eq!(*refused, Error::Nobody { handle: robin });

@@ -25,4 +25,5 @@ shows what will be deleted, and the line to type if you are sure. then your site
 backups made the way ink sets them up hold them for about two months more. a host may do it another way, so ask if it matters
 to you.
 
-nobody else gets your name, so old links to you never lead to a stranger.
+nobody else gets your name, so old links to you never lead to a stranger. the name stays for that, and it stays in the
+host's log too if the host did something to your account.

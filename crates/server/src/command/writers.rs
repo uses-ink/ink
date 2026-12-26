@@ -4,7 +4,7 @@ use std::os::fd::AsFd as _;
 
 use clap::{Args, Subcommand};
 use exn::ResultExt;
-use ink_server::{Error, Gone, Mistake, Return, Seen, Writers};
+use ink_server::{Deed, Error, Gone, Layout, Mistake, Return, Seen, Writers};
 use jiff::tz::TimeZone;
 use model::{Handle, Size};
 use show::Columns;
@@ -59,51 +59,83 @@ impl Change {
             return Command::all(&Columns::plain(seen.there.iter().map(Self::row)), seen.bad, "no writers yet");
         };
         match change {
-            Self::Close(Named { handle }) => match Writers::new(root.there()?).close(&handle)? {
-                Gone::Closed => Command::say(format_args!("{handle} is closed, and their site is down\n")),
-                Gone::Left => Command::say(format_args!("{handle} has left already, and nothing of theirs is here\n")),
-            },
-            Self::Reopen(Named { handle }) => {
-                #[expect(clippy::disallowed_methods, reason = "this is the host that passes it in")]
-                let now = jiff::Timestamp::now();
-                match Writers::new(root.there()?).reopen(&handle, now)? {
-                    Return::Here => Command::say(format_args!("{handle} is not closed\n")),
-                    Return::Back => Command::say(format_args!(
-                        "{handle} is back; a running server has their site up within a minute\n"
-                    )),
-                    Return::Keyless => Command::say(format_args!(
-                        "{handle} may come back: ink-server keys add {handle} {handle}.pub\n"
-                    )),
-                }
+            Self::Close(Named { handle }) => {
+                let layout = root.there()?;
+                match Writers::new(layout.clone()).close(&handle)? {
+                    Gone::Closed => Command::done(
+                        &layout,
+                        &[Deed::Closed(&handle)],
+                        format_args!("{handle} is closed, and their site is down\n"),
+                    ),
+                    Gone::Left => {
+                        Command::say(format_args!("{handle} has left already, and nothing of theirs is here\n"))
+                    }
+                }?;
             }
+            Self::Reopen(Named { handle }) => Self::reopen(&handle, &root.there()?)?,
             Self::Room { handle, size } => {
-                Writers::new(root.there()?).allow(&handle, size)?;
+                let layout = root.there()?;
+                Writers::new(layout.clone()).allow(&handle, size)?;
                 let may = size.map_or_else(|| "what everyone may".to_owned(), |size| size.to_string());
-                Command::say(format_args!(
-                    "{handle} may hold {may}; a running server goes by it from their next visit\n"
-                ))
+                Command::done(
+                    &layout,
+                    &[Deed::Room(&handle, size)],
+                    format_args!("{handle} may hold {may}; a running server goes by it from their next visit\n"),
+                )?;
             }
-            Self::Export(Named { handle }) => Self::export(&handle, root),
+            Self::Export(Named { handle }) => Self::export(&handle, root)?,
             Self::Delete(Named { handle }) => {
-                let all = Writers::new(root.there()?).delete(&handle)?;
+                let layout = root.there()?;
+                let writers = Writers::new(layout.clone());
+                let all = writers.delete(&handle).inspect_err(|_| {
+                    // Marked as gone and not all deleted; before that, nothing was done.
+                    if writers.find(&handle).is_ok_and(|writer| writer.is_some_and(|one| one.gone == Some(Gone::Left)))
+                    {
+                        Command::stopped(&layout, Deed::Undeleted(&handle));
+                    }
+                })?;
                 let said = if all {
                     format!("all of {handle} is deleted")
                 } else {
                     format!("{handle} is deleted; what was still being written goes within a day, while a server runs")
                 };
-                Command::say(format_args!("{said}; backups hold it until they age out\n"))
+                let said = format_args!("{said}; backups hold it until they age out\n");
+                Command::done(&layout, &[Deed::Deleted(&handle)], said)?;
             }
         }
+        Ok(())
+    }
+
+    fn reopen(handle: &Handle, layout: &Layout) -> exn::Result<(), Error> {
+        #[expect(clippy::disallowed_methods, reason = "this is the host that passes it in")]
+        let now = jiff::Timestamp::now();
+        let back = Writers::new(layout.clone()).reopen(handle, now)?;
+        let said = match back {
+            Return::Here => return Command::say(format_args!("{handle} is not closed\n")),
+            Return::Back => format!("{handle} is back; a running server has their site up within a minute"),
+            Return::Keyless => format!("{handle} may come back: ink-server keys add {handle} {handle}.pub"),
+        };
+        Command::done(layout, &[Deed::Reopened(handle)], format_args!("{said}\n"))
     }
 
     fn export(handle: &Handle, root: &Root) -> exn::Result<(), Error> {
         let out = std::io::stdout();
         // The folder is let go of before the writing, which may take as long as whoever reads it likes.
-        let mut export = Writers::new(root.there()?).export(handle)?;
+        let layout = root.there()?;
+        let mut export = Writers::new(layout.clone()).export(handle)?;
+        // Before the first byte, so that nothing leaves unnoted.
+        Command::note(&layout, &[Deed::Exporting(handle)])?;
+        drop(layout);
         // Past the lines that stdout holds on to.
         let out = out.as_fd().try_clone_to_owned().or_raise(|| Error::Reply)?;
-        export.write(BufWriter::new(File::from(out)))?;
-        export.end()
+        // What of theirs could not be read is known by now, and is said once the rest is out.
+        let written = export.write(BufWriter::new(File::from(out))).and_then(|()| export.end());
+        let layout = root.there()?;
+        if let Err(error) = written {
+            Command::stopped(&layout, Deed::Unexported(handle));
+            return Err(error);
+        }
+        Command::after(&layout, &[Deed::Exported(handle)])
     }
 
     fn row((handle, seen): &(Handle, Seen)) -> [String; 5] {

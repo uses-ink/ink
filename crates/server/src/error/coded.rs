@@ -14,6 +14,7 @@ impl Coded for Error {
             return format!("chgrp -R \"$(id -g {user} 2>/dev/null || echo {user})\" '{path}'");
         }
         let help = match self {
+            Self::Unnoted(_) => "do not run it again for this: see that the file can be written and its disk has room",
             Self::Keep { .. } => {
                 "check the folder that is root and its space, and run this as the user the server runs as"
             }

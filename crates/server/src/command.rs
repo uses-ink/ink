@@ -7,6 +7,7 @@ mod init;
 mod invites;
 mod keys;
 mod log;
+mod noted;
 mod owner;
 mod rate;
 mod run;

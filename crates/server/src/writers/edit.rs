@@ -65,15 +65,16 @@ impl Writers {
         Ok(hold)
     }
 
-    /// Removes a key, whoever has it; what it published stays. Once this is done, nothing that key asked for later is
+    /// Removes a key, whoever has it, and says who had it; what it published stays. Once this is done, nothing that key asked for later is
     /// done.
     ///
     /// # Errors
     /// When no one has it, or it cannot be deleted.
-    pub fn part(&self, key: &PublicKey) -> exn::Result<(), Error> {
+    pub fn part(&self, key: &PublicKey) -> exn::Result<Handle, Error> {
         let handle = self.keys.find(key)?.ok_or_raise(|| Error::Stranger)?;
         let _hold = self.layout.hold(&handle)?;
-        self.keys.remove(key)
+        self.keys.remove(key)?;
+        Ok(handle)
     }
 
     /// The same for who holds the writer already.

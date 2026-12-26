@@ -3,8 +3,9 @@ what the server had of you, as folders and files.
 folder/   your files, as you sent them
 repo/     what you pushed with git: `git clone repo blog` gives it back
 keys      your public keys, and the names of your computers
-about     who let you in, your invites, and whether you are closed
+who       who let you in, your invites, and whether you are closed
 reads     how often your pages were opened
+unread    the same from before, if it could not be read
 domain    your own domain
 aside/    there only if a change of your folder was cut off halfway: an older
           state of it, or the folder itself when there is no folder/
