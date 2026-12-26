@@ -1,7 +1,7 @@
 use model::Media;
 
 use super::clean::{holds, photo};
-use super::served;
+use super::{Place, served};
 
 #[test]
 fn what_hides_in_a_jpeg_is_left_behind() {
@@ -46,4 +46,15 @@ fn a_jpeg_ends_where_a_second_frame_would_begin() {
     // A reader stops at the marker that stands alone, which ink leaves out.
     let sent = [&clean[..clean.len() - 2], b"\xff\x01", &clean[frame..]].concat();
     assert_eq!(served(&sent, Media::Jpeg).bytes, clean);
+}
+
+#[test]
+fn a_jpeg_with_a_second_frame_before_any_pixels_is_left_out() {
+    let clean = served(&photo(b""), Media::Jpeg).bytes;
+    let at = |marker: &[u8]| clean.windows(2).position(|at| at == marker).unwrap();
+    let (frame, scan) = (at(b"\xff\xc0"), at(b"\xff\xda"));
+    // A reader takes the frame after the marker that stands alone, and ink ends the picture before it.
+    let sent = [&clean[..scan], b"\xff\x01", &clean[frame..]].concat();
+    let (picture, _) = Place::default().put(&sent, Media::Jpeg);
+    assert!(picture.is_none());
 }

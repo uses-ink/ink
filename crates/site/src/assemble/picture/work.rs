@@ -82,7 +82,10 @@ impl Shrinking<'_> {
             _ => Photo::open(bytes, media)?,
         };
         self.fits(photo.size)?;
-        let mut served = served(Some(photo.size), metadata::clean(bytes, media, photo.turned)?);
+        let clean = metadata::clean(bytes, media, photo.turned)?;
+        // What is served has to read as what was sent did: one that only read by what was taken out is left out.
+        Photo::open(&clean, media)?;
+        let mut served = served(Some(photo.size), clean);
         let full = photo.size.0;
         let mut narrower: BTreeSet<u32> =
             self.shrink.widths.iter().map(|width| width.get()).filter(|&width| width < full).collect();
