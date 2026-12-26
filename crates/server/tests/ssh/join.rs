@@ -21,9 +21,10 @@ fn an_invited_stranger_gets_a_site() {
     let invite = town.writers.invite(Some(&handle("wren")), &mut rand::rng()).unwrap();
     let done = town.typed("robin", &format!("robin\r{invite}\r"));
     assert!(done.ok(), "{}{}", done.out, done.err);
-    for said in ["yours on github", "from wren", "http://robin.localhost/", "rsync -r ./blog/ localhost:/"] {
+    for said in ["yours on github", "from wren", "http://robin.localhost/", "scp -r ./blog/. localhost:/"] {
         assert!(done.out.contains(said), "{said}: {}", done.out);
     }
+    assert!(!done.out.contains("rsync") && !done.out.contains("*.md"), "one way to send: {}", done.out);
     assert!(town.ssh("robin", &["hi.md"], b"Hi.\n").ok());
     assert!(town.page("robin", "/hi/").contains("Hi."));
     let status = town.ssh("robin", &[], b"");

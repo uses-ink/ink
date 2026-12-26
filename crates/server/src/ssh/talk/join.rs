@@ -126,10 +126,7 @@ impl Asked<'_> {
         let gate = &self.talk.say.gate;
         let row = |typed: Line, does: &'static str| [typed, Tone::Quiet.say(does).into()];
         let next = Columns(vec![
-            row(gate.pipe("# hi", "hi.md").into(), "say hello"),
-            // The same as on the front page: who has ssh has it, and Windows has no rsync.
-            row(gate.every("md").into(), "send the posts you have"),
-            row(gate.rsync("./blog/").into(), "send a folder"),
+            row(gate.whole("./blog/").into(), "send your folder"),
             row(self.talk.say.typed(Verb::Help, &[]), "all you can do"),
         ]);
         let site = Line::from(self.talk.site(&account.handle));

@@ -35,12 +35,7 @@ impl Shown<'_> {
     /// All the server says to one who signs up. A test of the server holds it to this.
     pub fn hello(self) -> Lines {
         let gate = &self.here.gate;
-        let next = [
-            (gate.pipe("# hi", "hi.md"), "say hello"),
-            (gate.every("md"), "send the posts you have"),
-            (gate.rsync("./blog/"), "send a folder"),
-            (gate.ssh(&["help"]), "all you can do"),
-        ];
+        let next = [(gate.whole("./blog/"), "send your folder"), (gate.ssh(&["help"]), "all you can do")];
         let wide = next.iter().map(|(typed, _)| typed.len()).max().unwrap_or_default();
         let row = |(typed, does): (String, &'static str)| {
             let gap = " ".repeat(wide.saturating_sub(typed.len()) + 2);
