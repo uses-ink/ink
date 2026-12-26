@@ -13,8 +13,8 @@ source: crates/harness/src/outcome/snapshot.rs
 <link rel="alternate" type="application/atom+xml" title="wren’s notes" href="/feed.xml">
 <link rel="icon" href="/favicon.ico">
 <link rel="preload" href="/ink/literata-english.e2ee7811751d.woff2" as="font" type="font/woff2" crossorigin="anonymous">
-<link rel="stylesheet" href="/ink/structure.951d12e374cf.css">
-<link rel="stylesheet" href="/ink/quiet.983e9ba91f6a.css">
+<link rel="stylesheet" href="/ink/structure.da0b87030a93.css">
+<link rel="stylesheet" href="/ink/quiet.a48c6600236c.css">
 <link rel="stylesheet" href="/style.css">
 <meta property="og:title" content="wren’s notes">
 <meta property="og:site_name" content="wren’s notes">
@@ -34,7 +34,7 @@ source: crates/harness/src/outcome/snapshot.rs
 <div class="intro">
 <p>I fix old bikes and write down what I learn. Mostly gears, sometimes bread.</p>
 </div>
-<h2 class="year">2026</h2>
+<h2 class="year" id="year:2026">2026</h2>
 <ol class="posts" role="list">
 <li>
 <time datetime="2026-12-18">Dec 18</time> <a href="/gear-ratios/">Gear ratios, by hand</a>

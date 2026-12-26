@@ -1,11 +1,12 @@
 use look::{Sheets, structure};
 use model::{Lang, List, Look, Route, Site, Writing, WritingId};
 use unspliced::image::Sizes;
-use unspliced::{Class, DateTime, Render, Renderable, html};
+use unspliced::{Render, Renderable, Url, html};
 
 use super::body::Tile;
 use super::entry::{Entries, Entry};
-use super::micro;
+use super::id::{Part, Scope};
+use super::when::When;
 use crate::emit::flow::Voice;
 use crate::emit::words::Words;
 
@@ -51,6 +52,21 @@ impl<'a> Page<'a> {
         if self.first() { name.to_owned() } else { (Words::of(self.lang).titled)(name, self.at + 1) }
     }
 
+    /// Every year of the list, newest first, with the page it begins on; none while there is no choice to make,
+    /// with one year or all on one page.
+    fn years(self) -> Vec<(i16, &'a Route)> {
+        let mut years: Vec<(i16, &Route)> = Vec::new();
+        for leaf in self.list.leaves.iter().filter(|_| self.list.leaves.len() > 1) {
+            let writings = leaf.ids.iter().filter_map(|id| self.site.writings.get(id.0));
+            for date in writings.filter_map(Writing::date) {
+                if years.last().is_none_or(|(year, _)| *year != date.year()) {
+                    years.push((date.year(), &leaf.route));
+                }
+            }
+        }
+        if years.len() > 1 { years } else { Vec::new() }
+    }
+
     /// The page before this one and the one after, each with its number.
     fn near(self) -> [Option<(usize, &'a Route)>; 2] {
         let to = |at: Option<usize>| at.and_then(|at| Some((at + 1, &self.list.leaves.get(at)?.route)));
@@ -64,6 +80,7 @@ impl Renderable for Page<'_> {
         let voice = Voice::of(self.lang);
         let writings: Vec<_> = self.ids.iter().filter_map(|id| self.site.writings.get(id.0)).collect();
         let [newer, older] = self.near();
+        let index = self.years();
         let mut years: Vec<(i16, Vec<&Writing>)> = Vec::new();
         let mut undated = Vec::new();
         for writing in writings {
@@ -83,7 +100,7 @@ impl Renderable for Page<'_> {
         let (undated, tiles) = (Entries(undated, Voice::of(self.lang)), Sheets::tiles(self.look));
         html! {
             @for (at, (year, group)) in years.iter().enumerate() {
-                h2.structure::YEAR { (*year) }
+                h2.structure::YEAR id=(Scope::Main.id(Part::Year(*year))) { (*year) }
                 @if let Some(sizes) = &tiles {
                     ol.structure::TILES role="list" {
                         @for (n, writing) in group.iter().enumerate() { (self.tile(writing, sizes, self.first() && at == 0 && n == 0)) }
@@ -93,6 +110,15 @@ impl Renderable for Page<'_> {
                 }
             }
             (undated)
+            @if !index.is_empty() {
+                @let (said, _) = voice.labelled(words);
+                nav.structure::YEARS lang=[said] aria-label=(words.years) {
+                    @for (year, page) in &index {
+                        @let to = Scope::Main.id(Part::Year(*year)).on(page);
+                        @if let Ok(to) = Url::checked(&to) { a href=(to) { (*year) } " " }
+                    }
+                }
+            }
             @if newer.is_some() || older.is_some() {
                 @let (said, within) = voice.labelled(words);
                 nav.structure::NEAR lang=[said] aria-label=(words.nearby) {
@@ -169,39 +195,5 @@ impl Renderable for Posts<'_> {
             }
         }
         .render_to(out)
-    }
-}
-
-/// A date as a `<time>`: short in lists (`Dec 18`), in the words of the list.
-pub struct When(pub Option<jiff::civil::Date>, pub &'static Words);
-
-impl Renderable for When {
-    fn render_to(&self, out: &mut unspliced::Out<'_>) -> Result<(), unspliced::Halt> {
-        let Some(date) = self.0 else { return Ok(()) };
-        let iso = date.to_string();
-        let short = self.1.brief(date);
-        Self::time(&iso, short, None).render_to(out)
-    }
-}
-
-impl When {
-    /// The day a page came out, on the page itself.
-    pub fn published(iso: &str, text: String) -> impl Render + '_ {
-        Self::time(iso, text, Some(micro::PUBLISHED))
-    }
-
-    /// The day it last changed.
-    pub fn updated(iso: &str, text: String) -> impl Render + '_ {
-        Self::time(iso, text, Some(micro::UPDATED))
-    }
-
-    /// A `<time>` with `text`, whose `datetime` is the ISO date (always a date unspliced accepts).
-    fn time(iso: &str, text: String, class: Option<Class>) -> impl Render + '_ {
-        html! {
-            @match DateTime::checked(iso) {
-                Ok(stamp) => { time class=(class) datetime=(stamp) { (text) } },
-                Err(_) => { span { (text) } },
-            }
-        }
     }
 }

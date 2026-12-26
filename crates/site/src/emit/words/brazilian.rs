@@ -8,6 +8,7 @@ pub const WORDS: Words = Words {
     leap: "ir para o texto",
     anchor: "link para esta parte",
     nearby: "Continue lendo",
+    years: "Anos",
     sections: "Seções",
     feed: "Isto é um feed. Coloque o endereço num leitor de feeds para saber das novas publicações.",
     ..portuguese::WORDS

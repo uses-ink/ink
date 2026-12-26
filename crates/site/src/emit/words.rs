@@ -109,6 +109,8 @@ pub struct Words {
     /// What the menu, the ways to other writings and the list of a folder are called.
     pub menu: &'static str,
     pub nearby: &'static str,
+    /// What the line of years under a long list is called.
+    pub years: &'static str,
     pub sections: &'static str,
     /// `Page 2`.
     pub page: fn(usize) -> String,

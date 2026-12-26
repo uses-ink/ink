@@ -33,7 +33,7 @@ pub mod structure {
         CENTER, FORMULA, FRAMED, LEFT, LINE, LINE_ABOVE, LINE_BELOW, LINE_END, LINE_START, LISTING, PAIRS, RIGHT,
         STRUCK_DOWN, STRUCK_UP, TIGHT, WHOLE, WIDE,
     };
-    pub use super::list::sheet::{ENTRIES, LEAD, NEAR, OLDER, POSTS, TILES, YEAR};
+    pub use super::list::sheet::{ENTRIES, LEAD, NEAR, OLDER, POSTS, TILES, YEAR, YEARS};
     pub use super::print::sheet::{BARE, LENGTH, PRINTED};
     pub use super::shape::sheet::{BELOW, CREDIT, END, NAME, TOP};
     pub use super::text::sheet::{

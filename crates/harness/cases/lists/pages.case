@@ -23,7 +23,8 @@ section /page/2/: posts "C", "B"
 section /page/3/: posts "Y", "X"
 section /page/4/: posts "A"
 section /page/4/: years "2025"
-page /: lacks `main nav a:not(.older)`
+page /: lacks `main nav.near a:not(.older)`
+page /: attrs `main nav.years a` href "/#year:2026", "/page/4/#year:2025"
 page /: has `main nav a.older[href="/page/2/"]`
 page /page/2/: has `main nav a[href="/"]`
 page /page/2/: has `main nav a.older[href="/page/3/"]`

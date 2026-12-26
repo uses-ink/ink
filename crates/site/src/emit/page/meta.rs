@@ -2,8 +2,8 @@ use look::structure;
 use model::Tag;
 use unspliced::{Halt, Out, Renderable, html};
 
-use super::list::When;
 use super::micro;
+use super::when::When;
 use crate::emit::flow::Voice;
 use crate::emit::words::Words;
 

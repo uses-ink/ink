@@ -64,6 +64,10 @@ unspliced::css! {
     .near a:only-child { grid-column: 1 / -1; }
     .near small { font-family: var(--font-ui); font-size: (text::SMALL); color: var(--muted); }
     .older { text-align: end; grid-column: 2; }
+    .years { display: flex; flex-wrap: wrap; gap: (gap::HAIR) (gap::WIDE); margin-top: (gap::DEEP); font-family: var(--font-ui); font-size: (text::SMALL); font-variant-numeric: tabular-nums; }
+    .years a { margin-block: calc(-1 * (gap::THIN)); padding-block: (gap::THIN); color: var(--muted); text-decoration: none; }
+    .years a:hover { color: var(--fg); }
+    .years + .near { margin-top: (gap::WIDE); }
     .near a { text-wrap: balance; }
 
     /* Beside its day, a title would have room for a few letters only. */

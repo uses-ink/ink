@@ -10,6 +10,7 @@ mod micro;
 mod missing;
 mod near;
 mod tag;
+mod when;
 
 use look::structure;
 use model::{Artifacts, Emit, Failed, Lang, Media, Report, Route, Section, Site, Tag, Writing};

@@ -1,0 +1,23 @@
+A list of more than one page has a line of its years, each leading to where that year begins.
+-- @host --
+list = 2
+-- 2026-03-01-c.md --
+# C
+-- 2026-02-01-b.md --
+# B
+-- 2025-01-01-a.md --
+# A
+-- 2019-01-01-z.md --
+# Z
+-- @check --
+page /: texts `nav[aria-label="Years"] a` "2026", "2025", "2019"
+page /: attrs `nav[aria-label="Years"] a` href "/#year:2026", "/page/2/#year:2025", "/page/2/#year:2019"
+page /page/2/: attrs `nav[aria-label="Years"] a` href "/#year:2026", "/page/2/#year:2025", "/page/2/#year:2019"
+page /page/2/: has `h2[id="year:2019"]`
+-- @then --
+-- @remove 2025-01-01-a.md --
+-- @remove 2019-01-01-z.md --
+-- 2026-01-01-d.md --
+# D
+-- @check --
+page /: lacks `nav[aria-label="Years"]`

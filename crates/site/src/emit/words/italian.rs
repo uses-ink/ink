@@ -60,6 +60,7 @@ pub const WORDS: Words = Words {
     formula: "Formula",
     menu: "Menu",
     nearby: "Continua a leggere",
+    years: "Anni",
     sections: "Sezioni",
     page: |n| format!("Pagina {n}"),
     titled: |name, n| format!("{name}, pagina {n}"),

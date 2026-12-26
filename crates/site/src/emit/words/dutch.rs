@@ -54,6 +54,7 @@ pub const WORDS: Words = Words {
     formula: "Formule",
     menu: "Menu",
     nearby: "Verder lezen",
+    years: "Jaren",
     sections: "Rubrieken",
     page: |n| format!("Pagina {n}"),
     titled: |name, n| format!("{name}, pagina {n}"),
