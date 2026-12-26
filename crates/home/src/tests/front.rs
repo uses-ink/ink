@@ -90,3 +90,15 @@ fn inks_own_pages_share_these_classes_with_a_writers_text_and_no_others() {
     // What the foot of a writer's page holds is drawn by its class, for theirs has a paragraph too.
     assert!(!Sheets::structure().contains(".end>p"));
 }
+
+#[test]
+fn the_front_page_asks_early_only_for_what_a_frame_wears() {
+    let site = built();
+    let front = page(&site, &Route::home());
+    let early = each(&front, "link[as=style]", "href");
+    assert_ne!(early, [""; 0]);
+    let frames = each(&front, "iframe", "srcdoc").concat();
+    for sheet in early {
+        assert!(frames.contains(sheet), "no frame asks for {sheet}");
+    }
+}

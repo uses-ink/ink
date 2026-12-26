@@ -111,7 +111,8 @@ impl Sample {
     /// The sheets its home page is drawn with.
     pub fn sheets(&self) -> impl Iterator<Item = &Route> {
         let files = self.looks.first().into_iter().flat_map(|(_, files)| files.iter());
-        files.filter(|(_, file)| file.media == Media::Css).map(|(route, _)| route)
+        let sheets = files.filter(|(route, file)| file.media == Media::Css && **route != Styles::feed());
+        sheets.map(|(route, _)| route)
     }
 
     /// Its newest post in every look.
