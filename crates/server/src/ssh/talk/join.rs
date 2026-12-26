@@ -1,5 +1,7 @@
 mod answer;
 
+use std::borrow::Cow;
+
 use russh::Error;
 use russh::keys::PublicKey;
 use show::glyph;
@@ -87,9 +89,9 @@ impl Asked<'_> {
                     |text| {
                         let (handle, standing) = door.name(text, key)?;
                         let how = match standing {
-                            Standing::Listed => Tone::Good.say(format!("{} yours on github", glyph::DONE)),
-                            Standing::Unclaimed => Tone::Good.say(format!("{} free", glyph::DONE)),
-                            Standing::Kept => Tone::Quiet.say("taken"),
+                            Standing::Listed => Self::done(" yours on github"),
+                            Standing::Unclaimed => Self::done(" free"),
+                            Standing::Kept => Tone::Quiet.say("taken").into(),
                         };
                         Ok(((Account { handle, key: key.clone() }, standing), how))
                     },
@@ -110,7 +112,7 @@ impl Asked<'_> {
                     let (invite, from) = door.giver(text)?;
                     let writer = door.enter(&account, &invite)?;
                     let from = from.map_or_else(|| "the host".to_owned(), |from| from.to_string());
-                    Ok((writer, Tone::Good.say(format!("{} from {from}", glyph::DONE))))
+                    Ok((writer, Self::done(format!(" from {from}"))))
                 })
                 .await?;
             if let Some(writer) = writer {
@@ -128,6 +130,11 @@ impl Asked<'_> {
         let says = [site, "it's all yours!".into(), Tone::Quiet.say("your key is your account").into()];
         self.page(Page::default().guy(Guy::Cheering, says).line(Tone::Ink.say("next")).under(next)).await?;
         Ok(account)
+    }
+
+    /// That an answer will do, and how.
+    fn done(how: impl Into<Cow<'static, str>>) -> Line {
+        Line::from(Tone::Good.sign(glyph::DONE)).and(Tone::Good.say(how))
     }
 
     /// Why a line is no try at an invite, when it holds none.

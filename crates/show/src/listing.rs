@@ -64,7 +64,8 @@ impl<'a, F: Fn(&Path) -> Option<Cow<'a, str>>> Listing<'a, F> {
         let private = private::folders(self.report).filter(|_| self.rows != Shown::Off);
         let told = [self.undated(&news), private].into_iter().flatten();
         let told: Vec<String> = told.map(|line| screen.tint(Tone::Note, &line) + "\n").collect();
-        let keys: String = Self::keys(&news).map(|line| screen.tint(Tone::Bad, &line) + "\n").collect();
+        let keys: String =
+            Self::keys(&news, screen.sign(glyph::WRONG)).map(|line| screen.tint(Tone::Bad, &line) + "\n").collect();
         let keys = (!keys.is_empty()).then_some(keys);
         let last = [Some(format!("{sum}\n")), keys];
         [rows, notes, told, last.into_iter().flatten().collect()].concat().join("\n")
@@ -92,11 +93,11 @@ impl<'a, F: Fn(&Path) -> Option<Cow<'a, str>>> Listing<'a, F> {
     }
 
     /// A line of its own for each private key that was sent: it is kept, and has to be dealt with.
-    fn keys(news: &[&FileReport]) -> impl Iterator<Item = String> {
+    fn keys(news: &[&FileReport], cross: &'static str) -> impl Iterator<Item = String> {
         let keys = news.iter().filter(|file| file.fate == Fate::Skipped(Code::FileKey));
-        keys.map(|file| {
+        keys.map(move |file| {
             let name = Visible::line(file.name.as_str());
-            format!("{} {name} holds a private key: take it out, and make a new one", glyph::WRONG)
+            format!("{cross} {name} holds a private key: take it out, and make a new one")
         })
     }
 

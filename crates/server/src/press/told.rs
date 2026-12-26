@@ -58,7 +58,7 @@ impl Told {
 
     /// That there is no new site, and why.
     pub(super) fn no(why: impl Into<String>) -> Self {
-        let end = Line::from(Tone::Bad.say(glyph::WRONG)).and(" ").and(why.into());
+        let end = Line::from(Tone::Bad.sign(glyph::WRONG)).and(" ").and(why.into());
         Self {
             report: String::new(),
             end: vec![end],

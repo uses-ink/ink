@@ -87,8 +87,8 @@ impl Say {
 
     /// Adds what can be asked, a word a row and what it does: how one asks is said once, above them.
     pub(super) fn asks(&self, page: Page, rows: Vec<[Line; 2]>) -> Page {
-        let how = format!("{} {}", self.gate.ssh(&[]), glyph::MORE);
-        page.line(Self::head("ask", how)).under(Columns(rows))
+        let how = Self::head("ask", format!("{} ", self.gate.ssh(&[]))).and(Tone::Quiet.sign(glyph::MORE));
+        page.line(how).under(Columns(rows))
     }
 
     /// The first line of what is about one thing: its name, and a few words beside it.
@@ -98,12 +98,12 @@ impl Say {
 
     /// That something is done.
     pub(super) fn done(line: Line) -> Line {
-        Line::from(Tone::Good.say(glyph::DONE)).and(" ").then(line)
+        Line::from(Tone::Good.sign(glyph::DONE)).and(" ").then(line)
     }
 
     /// That something is not.
     pub(super) fn cross(why: impl Display) -> Line {
-        Line::from(Tone::Bad.say(glyph::WRONG)).and(" ").and(why.to_string())
+        Line::from(Tone::Bad.sign(glyph::WRONG)).and(" ").and(why.to_string())
     }
 
     /// A row of them.

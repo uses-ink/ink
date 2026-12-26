@@ -94,9 +94,9 @@ impl Talk {
             self.say.typed(Verb::Keys, &words).and(Tone::Quiet.say(does))
         };
         match came {
-            Came::All(all) => self.say.asks(self.computers(account, &all), Self::ways(account, &all)),
+            Came::All(all) => self.say.asks(self.computers(account, &all), self.ways(account, &all)),
             Came::How(pass) => {
-                let add = self.say.typed(Verb::Keys, &[&Act::Add.to_string(), glyph::MORE]);
+                let add = self.say.typed(Verb::Keys, &[&Act::Add.to_string(), self.say.screen().sign(glyph::MORE)]);
                 self.how(&account.handle, add, Some(&pass))
             }
             Came::In(name, given) => {
@@ -109,7 +109,12 @@ impl Talk {
                 if given {
                     page
                 } else {
-                    page.line(next(Act::Name, &[name.as_str(), glyph::MORE], "  gives it a better name")).gap()
+                    page.line(next(
+                        Act::Name,
+                        &[name.as_str(), self.say.screen().sign(glyph::MORE)],
+                        "  gives it a better name",
+                    ))
+                    .gap()
                 }
             }
             Came::Called(old, name) => {
@@ -153,16 +158,16 @@ impl Talk {
     }
 
     /// What can be done about them.
-    fn ways(account: &Account, all: &[Computer]) -> Vec<[Line; 2]> {
+    fn ways(&self, account: &Account, all: &[Computer]) -> Vec<[Line; 2]> {
         let ask = |act: Act, words: &[&str], does: &'static str| {
             let words = [&[act.into()], words].concat();
             Say::ask(Verb::Keys, &words, Tone::Quiet.say(does))
         };
         let mut asks = vec![ask(Act::Add, &[], "let another one in")];
         // What can be typed as it stands is about a computer they have.
-        asks.extend(
-            all.first().map(|one| ask(Act::Name, &[one.label.name.as_str(), glyph::MORE], "give it another name")),
-        );
+        asks.extend(all.first().map(|one| {
+            ask(Act::Name, &[one.label.name.as_str(), self.say.screen().sign(glyph::MORE)], "give it another name")
+        }));
         asks.extend(
             all.last()
                 .filter(|one| !account.holds(&one.key))

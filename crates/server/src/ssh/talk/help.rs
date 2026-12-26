@@ -41,8 +41,8 @@ impl Talk {
             row(format!("TERM=dumb {}", gate.ssh(&[])), "how it stands, in plain lines"),
             row("SetEnv NO_COLOR=1".into(), "in ~/.ssh/config: no colours"),
         ]);
-        let how = format!("{} {}", gate.ssh(&[]), glyph::MORE);
-        let page = Page::default().line(Say::head("your site", how)).under(Columns(site));
+        let how = Say::head("your site", format!("{} ", gate.ssh(&[]))).and(Tone::Quiet.sign(glyph::MORE));
+        let page = Page::default().line(how).under(Columns(site));
         let page = page.line(Tone::Ink.say("look after it")).under(Columns(care));
         let page = page.line(Tone::Ink.say("your readers")).under(Columns(readers));
         let page = page.line(Tone::Ink.say("help")).under(help);

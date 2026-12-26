@@ -22,3 +22,20 @@ pub const SIDE: &str = "\u{2502}";
 pub const MEET: &str = "\u{252c}";
 /// The same, where the line is thick.
 pub const MEET_HERE: &str = "\u{252f}";
+
+/// What stands for one of these signs where there are few letters beyond those of a keyboard.
+#[must_use]
+pub fn plain(sign: &str) -> &str {
+    match sign {
+        PICK => ">",
+        BACK => "<",
+        DONE | MEET | MEET_HERE => "+",
+        WRONG => "x",
+        MORE => "...",
+        NOTE => "`",
+        RULE => "-",
+        HERE => "=",
+        SIDE => "|",
+        other => other,
+    }
+}

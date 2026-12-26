@@ -95,7 +95,7 @@ impl<'a, K: Known> Failure<'a, K> {
         // Settings that hold a site back are told of in one line, in the same words by whoever draws the error, and then
         // where and what the parser says.
         let held = head.bars().and_then(|code| Filed::barred(code, head.excerpt()).held());
-        let held = held.map(|held| format!("{} {held}\n\n", screen.tint(Tone::Bad, glyph::WRONG)));
+        let held = held.map(|held| format!("{} {held}\n\n", screen.tint(Tone::Bad, screen.sign(glyph::WRONG))));
         if let (Some(held), Some(excerpt)) = (&held, head.excerpt()) {
             let place = Group::with_level(level).element(excerpt::draw(excerpt));
             return format!("{held}{}\n", screen.render(&[place]));

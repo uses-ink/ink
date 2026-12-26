@@ -1,7 +1,7 @@
 use model::Why;
 use russh::{ChannelMsg, Error};
 use show::glyph;
-use show::{Line, Tone, Words};
+use show::{Line, Tone};
 use tokio::task::block_in_place;
 use tokio::time::timeout;
 
@@ -34,10 +34,10 @@ impl Asked<'_> {
         what: &str,
         tries: &mut usize,
         unfit: fn(&str) -> Option<&'static str>,
-        read: impl Fn(&str) -> Result<(T, Words), Shut>,
+        read: impl Fn(&str) -> Result<(T, Line), Shut>,
     ) -> Result<Option<T>, Gone> {
         let screen = self.talk.say.screen();
-        let mark = screen.tint(Tone::Ink, glyph::PICK);
+        let mark = Line::from(Tone::Ink.sign(glyph::PICK)).draw(&screen);
         while let Some(left) = tries.checked_sub(1) {
             self.say(&format!("  {what:<8} {mark} ")).await?;
             let line = self.line().await?;
@@ -58,7 +58,7 @@ impl Asked<'_> {
             *tries = left;
             match block_in_place(|| self.door.hear(self.from).and_then(|()| read(line))) {
                 Ok((answer, how)) => {
-                    let how = Line::from("  ").and(how);
+                    let how = Line::from("  ").then(how);
                     self.say(&(how.draw(&screen) + "\n")).await?;
                     return Ok(Some(answer));
                 }
@@ -66,7 +66,7 @@ impl Asked<'_> {
                     if let Shut::Broken(error) = &shut {
                         tracing::error!(error = %Why::of(error), "a sign-up failed");
                     }
-                    let why = Line::from("  ").and(Tone::Bad.say(glyph::WRONG)).and(" ").and(shut.to_string());
+                    let why = Line::from("  ").and(Tone::Bad.sign(glyph::WRONG)).and(" ").and(shut.to_string());
                     self.say(&format!("\n{}\n", why.draw(&screen))).await?;
                     if !shut.again() {
                         return Err(Gone::Shut);

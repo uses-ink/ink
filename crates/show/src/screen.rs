@@ -7,6 +7,7 @@ use anstream::stream::RawStream;
 use anstyle_hyperlink::Hyperlink;
 use model::Absolute;
 
+use crate::glyph;
 use crate::page::Space;
 use crate::style::Tone;
 
@@ -107,6 +108,17 @@ impl Screen {
         } else {
             text.to_owned()
         }
+    }
+
+    /// Whether it has few letters beyond those of a keyboard.
+    pub(crate) fn few(&self) -> bool {
+        self.few
+    }
+
+    /// One of ink's own signs, as this screen has it.
+    #[must_use]
+    pub fn sign(&self, sign: &'static str) -> &'static str {
+        if self.few { glyph::plain(sign) } else { sign }
     }
 
     /// `text`, which leads there. What takes no colour may show the address of a link as it is written, so it gets none.

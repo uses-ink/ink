@@ -1,4 +1,4 @@
-use show::{Columns, Line, Page, Screen, Tone};
+use show::{Columns, Line, Page, Screen, Tone, glyph};
 
 /// How every command of `ink` speaks to a terminal: what came of it, and what to do next, set as the server's pages are.
 #[derive(Debug, Clone, Default)]
@@ -7,7 +7,7 @@ pub struct Told(Page);
 impl Told {
     /// Something was done to `what`, with a few words about it.
     pub fn done(what: impl Into<String>, about: impl Into<String>) -> Self {
-        let line = Line::from(Tone::Good.say("\u{2713}")).and(" ").and(Tone::Strong.say(what.into()));
+        let line = Line::from(Tone::Good.sign(glyph::DONE)).and(" ").and(Tone::Strong.say(what.into()));
         Self::default().line(line.and("  ").and(Tone::Quiet.say(about.into()))).gap()
     }
 

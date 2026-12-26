@@ -44,7 +44,7 @@ impl Press {
             // The address of the site would read as if it were there.
             (Some(_), Some(Sole::Off(path))) => {
                 let name = Visible::line(path.as_str());
-                vec![Line::from(Tone::Bad.say(glyph::WRONG)).and(format!(" {name} is not on your site"))]
+                vec![Line::from(Tone::Bad.sign(glyph::WRONG)).and(format!(" {name} is not on your site"))]
             }
             // The report has said what to do about it, at its end.
             (Some(_), Some(Sole::Key(_))) => Vec::new(),
