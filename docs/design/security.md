@@ -59,6 +59,7 @@ begins. the table in `key/tests` has every way that was tried. what ink does not
 | the connection of a removed key ends at once, or within a second when the host removed it with a command | `Stay` |
 | the server's own key is made on the first run, and only the server's user can read it | `Keys` |
 | nobody takes every seat: connections are counted in all and by address, and an ipv6 /64 is one address | `Crowd` |
+| a reader who takes nothing of what is sent loses the connection after `http.silence`, and when every connection is taken, the one that stood still longest ends for whoever comes | `Readers`, `Seated` |
 | names and texts of strangers cannot steer a terminal (one exception is under *known, and accepted*) | `Visible` |
 | no other web page can read the preview of `ink serve`. it answers to `localhost` only, by the `Host` header, and its own addresses also look at `Sec-Fetch-Site` | `crates/cli/src/command/serve.rs` |
 

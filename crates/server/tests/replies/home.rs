@@ -77,9 +77,9 @@ fn who_waits_for_a_page_whose_builder_hangs_is_answered_after_the_limit() {
 fn those_who_wait_for_a_page_leave_room_for_others() {
     let folder = tempfile::tempdir().unwrap();
     let _writing = writing(&folder);
-    let running = Running::start(&folder, &["--build.time", "1h", "--http.connections", "2"]);
-    // As many as there may be connections: one of them waits, for as long as this test runs.
-    let _asked = [ask(&running, "/"), ask(&running, "/")];
+    // Half of the connections there may be, which is none of one.
+    let running = Running::start(&folder, &["--build.time", "1h", "--http.connections", "1"]);
+    assert!(answer(ask(&running, "/")).starts_with("HTTP/1.1 503"));
     assert!(answer(ask(&running, Web::HEALTH)).ends_with("ok\n"));
 }
 

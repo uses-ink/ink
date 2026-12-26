@@ -3200,6 +3200,7 @@ dependencies = [
  "serde_json",
  "serde_with",
  "shlex",
+ "socket2",
  "ssh-key",
  "strum",
  "sysinfo",

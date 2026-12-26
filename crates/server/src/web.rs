@@ -5,6 +5,7 @@ mod count;
 mod front;
 mod home;
 mod opened;
+mod readers;
 mod reply;
 mod seated;
 #[cfg(test)]
@@ -37,7 +38,7 @@ use seated::Seats;
 
 /// The web server: ink's own site at the domain, and every writer's at `<handle>.<domain>`.
 ///
-/// It speaks plain HTTP and stands behind something that ends TLS and slow clients.
+/// It speaks plain HTTP and stands behind something that ends TLS.
 #[derive(Debug)]
 pub struct Web {
     layout: Layout,
@@ -78,8 +79,8 @@ impl Web {
         }
     }
 
-    /// Answers requests on `listener`, over at most `most` connections at once, until `stop` is done, then for at
-    /// most `parting` those already begun.
+    /// Answers requests on `listener`, over at most `most` connections at once, to readers who may take nothing
+    /// for as long as `silence`, until `stop` is done, then for at most `parting` those already begun.
     ///
     /// # Errors
     /// When the listener fails.
@@ -87,6 +88,7 @@ impl Web {
         self: Arc<Self>,
         listener: tokio::net::TcpListener,
         most: usize,
+        silence: Duration,
         stop: impl Future<Output = ()> + Send + 'static,
         parting: Duration,
     ) -> std::io::Result<()> {
@@ -113,7 +115,7 @@ impl Web {
             tokio::time::sleep(parting).await;
         };
         tokio::select! {
-            done = axum::serve(Seats::new(listener, most), app).with_graceful_shutdown(stop) => done,
+            done = axum::serve(Seats::new(listener, most, silence), app).with_graceful_shutdown(stop) => done,
             () = late => Ok(()),
         }
     }
