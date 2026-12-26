@@ -46,10 +46,10 @@ unspliced::css! {
     .top nav, .below { display: flex; flex-wrap: wrap; gap: (gap::HAIR) (gap::WIDE); }
     /* A finger needs more than the letters; the room around them stays. */
     a.name, .top nav a, .below a { margin-block: calc(-1 * (gap::THIN)); padding-block: (gap::THIN); }
+    .end a { color: inherit; }
     .top nav a, .below a { color: var(--muted); text-decoration: none; }
     .top nav a:hover, .below a:hover { color: var(--fg); }
     .below { flex: 1 0 100%; align-items: baseline; }
-    .end a { color: inherit; }
     .end .credit { margin-inline-start: auto; }
     .credit strong { font-weight: var(--title-weight); color: var(--fg); }
 
