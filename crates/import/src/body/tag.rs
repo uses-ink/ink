@@ -30,6 +30,11 @@ impl Tag {
         Self::whole.parse(inside).ok().or_else(|| Self::call(inside)).or_else(|| Self::loose.parse(inside).ok())
     }
 
+    /// The one that ends another of this name.
+    pub fn closing(name: &str) -> Self {
+        Self { closes: true, name: name.trim().to_owned(), text: false, given: Vec::new() }
+    }
+
     /// One whose quotes do not add up, as in `note Ann's own`: they are words like any other.
     fn loose(input: &mut &str) -> Result<Self> {
         let _ = (opt('-'), multispace0).parse_next(input)?;

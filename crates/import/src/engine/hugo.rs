@@ -1,13 +1,18 @@
+mod bundle;
+mod calls;
+mod part;
+
 use model::{Key, Path, Route};
 use pulldown_cmark::Options;
 use site::Tree;
 
-use super::{Folder, Program};
-use crate::body::{Code, Mark, Tag, Turn};
+use super::{Folder, Hiding, Program};
+use crate::body::{Mark, Turn};
 use crate::config::{Config, Root};
 use crate::field::Field;
 use crate::front::Front;
 use crate::pattern::{Filling, Pattern};
+use crate::rule::Rule;
 use crate::said::Said;
 use crate::stand::{Stand, letter};
 use crate::table::Value;
@@ -23,17 +28,6 @@ impl Hugo {
     const FOLDERS: [&'static str; 2] = ["config/production", "config/_default"];
     /// <https://gohugo.io/content-management/organization/#index-pages-_indexmd>
     const INDEX: &'static str = "_index.";
-
-    /// The setting a file of the folder is the text of: `params.fr.toml` is the `params` of the language `fr`.
-    fn part(path: &Path) -> String {
-        let (name, lang) = path.stem().split_once('.').unwrap_or((path.stem(), ""));
-        match lang {
-            _ if Self::NAMES.contains(&path.stem()) => String::new(),
-            "" => name.to_owned(),
-            lang if name == "languages" => format!("languages.{lang}"),
-            lang => format!("languages.{lang}.{name}"),
-        }
-    }
 
     fn page(rest: &Path, front: &Front) -> Option<Stand> {
         let stand = Stand::page(rest, Some(front))?;
@@ -51,14 +45,14 @@ impl Program for Hugo {
         let ends = |path: &Path| path.extension().is_some_and(|end| Self::ENDS.contains(&end.as_str()));
         let paths = || tree.iter().map(|(path, _)| path).filter(|path| ends(path));
         let parts = Self::FOLDERS.iter().flat_map(|folder| {
-            paths().filter(|path| path.below(folder).is_some()).map(|path| (Self::part(path), path.clone()))
+            paths().filter(|path| path.below(folder).is_some()).map(|path| (part::of(path), path.clone()))
         });
         let roots = Self::NAMES.iter().flat_map(|name| Self::ENDS.iter().map(move |end| format!("{name}.{end}")));
         let root = roots.filter_map(|name| name.parse().ok()).find(|path| tree.get(path).is_some());
         parts.chain(root.map(|path| (String::new(), path))).collect()
     }
 
-    fn read(&self, said: &mut Said, _: &Tree) -> Config {
+    fn read(&self, said: &mut Said, tree: &Tree) -> Config {
         // https://gohugo.io/configuration/languages/: what is said of the first counts for its pages before the rest.
         let named = said.word(&["defaultContentLanguage"]);
         let first = named.clone().unwrap_or_else(|| "en".to_owned());
@@ -92,6 +86,15 @@ impl Program for Hugo {
             // https://gohugo.io/configuration/permalinks/
             patterns: said.table("permalinks").into_iter().chain(said.table("permalinks.page")).collect(),
             feeds: vec![format!("{feed}.xml")],
+            // https://gohugo.io/configuration/all/#ignorefiles
+            rules: said
+                .words(&["ignoreFiles"])
+                .unwrap_or_default()
+                .iter()
+                .filter_map(|expression| Rule::new("ignoreFiles", expression))
+                .chain(Rule::cascade("cascade", "", &said.whole("cascade")))
+                .chain(Rule::sections(self, tree))
+                .collect(),
             languages,
             first,
             roots: roots.into_iter().flatten().collect(),
@@ -118,6 +121,7 @@ impl Program for Hugo {
         let lang = root.lang.as_deref().or(named.map(|(_, lang)| lang)).filter(|lang| *lang != folder.config.first);
         let plain = named.map_or_else(|| Some(rest.clone()), |(stem, _)| rest.sibling(&format!("{stem}.md")))?;
         let stand = front.map_or_else(|| Some(Stand::at(plain.clone())), |front| Self::page(&plain, front))?;
+        let stand = if front.is_some() && bundle::holds(path, folder.tree) { stand.drafted() } else { stand };
         Some(if let Some(lang) = lang { stand.under(&lang.to_lowercase().parse().ok()?) } else { stand })
     }
 
@@ -165,11 +169,27 @@ impl Program for Hugo {
             Field::Own(Key::Description) => &["summary"],
             Field::Own(Key::Contents) => &["toc"],
             Field::Own(Key::Image) => &["images"],
+            Field::Out => &["publishDate"],
             Field::Filed => &["categories"],
             Field::Slug => &["slug"],
             Field::Address => &["url"],
             _ => &[],
         }
+    }
+
+    /// <https://gohugo.io/content-management/build-options/>, which had `_` before its name until 0.145, and
+    /// <https://gohugo.io/content-management/front-matter/#expirydate>
+    fn hides(&self) -> &'static [Hiding] {
+        &[
+            ("build.render", Value::limits),
+            ("build.list", Value::limits),
+            ("_build.render", Value::limits),
+            ("_build.list", Value::limits),
+            ("params.password", Value::holds),
+            ("headless", Value::holds),
+            ("expiryDate", Value::holds),
+            ("unpublishDate", Value::holds),
+        ]
     }
 
     /// <https://gohugo.io/shortcodes/ref/>
@@ -184,27 +204,10 @@ impl Program for Hugo {
 
     /// <https://gohugo.io/content-management/shortcodes/#notation>
     fn marks(&self) -> &'static [Mark] {
-        &[Mark::Angled, Mark::Percent]
+        &[Mark::Angled, Mark::Percent, Mark::Remark]
     }
 
-    /// Those Hugo brings along: <https://gohugo.io/shortcodes/>
-    fn turn(&self, _: Mark, inside: &str) -> Turn {
-        Tag::read(inside).map_or(Turn::Leave, |tag| match (tag.name.as_str(), tag.closes) {
-            ("figure", false) => Turn::figure(&tag),
-            ("ref" | "relref", false) => tag.either("path").map_or(Turn::Leave, Turn::place),
-            // https://gohugo.io/shortcodes/param/
-            ("param", false) => tag.first().map_or(Turn::Leave, |name| Turn::Said(name.to_owned())),
-            ("highlight", false) => Turn::Code(Code::of(&tag)),
-            ("details", false) => Turn::Under(tag.named("summary").unwrap_or("Details").to_owned()),
-            ("comment", false) => Turn::Drop,
-            ("vimeo", false) => Turn::film("https://vimeo.com/", &tag),
-            ("youtube", false) => Turn::film(Turn::YOUTUBE, &tag),
-            ("gist", false) => {
-                // The first word is whose it is, and may be left out.
-                let words: Vec<&str> = tag.words().take(2).collect();
-                if words.is_empty() { Turn::Leave } else { Turn::web("https://gist.github.com/", &words.join("/")) }
-            }
-            _ => Turn::Leave,
-        })
+    fn turn(&self, mark: Mark, inside: &str) -> Turn {
+        if mark.remarks() { Turn::Leave } else { calls::read(inside) }
     }
 }

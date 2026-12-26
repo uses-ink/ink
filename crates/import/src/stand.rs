@@ -75,6 +75,17 @@ impl Stand {
         Self { among: Some(collection.to_owned()), ..self }
     }
 
+    /// Whether it is of this kind, by the names of Jekyll: posts, drafts, those of a collection, or pages, which are the rest.
+    /// <https://jekyllrb.com/docs/configuration/front-matter-defaults/>
+    pub fn is(&self, kind: &str) -> bool {
+        match (kind, &self.among) {
+            ("drafts", None) => self.draft,
+            ("posts", None) => self.dated,
+            ("pages", None) => !self.dated,
+            (kind, among) => among.as_deref() == Some(kind),
+        }
+    }
+
     /// The day its name gives.
     pub fn day(&self) -> Option<Date> {
         match Class::of(&self.to) {

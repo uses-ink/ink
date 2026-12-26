@@ -1,6 +1,10 @@
+mod collection;
+mod extension;
+mod given;
+
 use std::collections::BTreeMap;
 
-use model::{Key, Path, Place, Route, Special};
+use model::{Key, Path, Route, Special};
 use pulldown_cmark::Options;
 use site::{Named, Tree};
 
@@ -35,26 +39,6 @@ impl Jekyll {
         let named = Self::NAMED.iter().find(|(name, _)| *name == text).map(|(_, pattern)| *pattern);
         Pattern::read(named.unwrap_or(text))
     }
-
-    /// How the addresses of posts and of each collection are made: what the settings say for all of a kind comes before what they
-    /// say of the collection. <https://jekyllrb.com/docs/configuration/front-matter-defaults/>
-    fn patterns(said: &mut Said, collections: &Value) -> BTreeMap<String, String> {
-        let at = |value: &Value, path: &[&str]| value.at(path).and_then(Value::word);
-        let of = |(name, one): (&String, &Value)| Some((name.clone(), at(one, &["permalink"])?));
-        let mut patterns: BTreeMap<_, _> = collections.entries().filter_map(of).collect();
-        for rule in said.whole("defaults").items().iter().filter(|rule| at(rule, &["scope", "path"]).is_none()) {
-            patterns.extend(at(rule, &["scope", "type"]).zip(at(rule, &["values", "permalink"])));
-        }
-        patterns
-    }
-
-    /// Where a file of a collection goes, whose name begins with `_` in the folder and not in addresses.
-    fn collected(rest: &Path, front: Option<&Front>, name: &str, named: bool) -> Option<Stand> {
-        let to = if named { Place::At(name.parse().ok()?) } else { Place::Root }.under(rest);
-        let Some(_) = front else { return Some(Stand::at(to)) };
-        let stand = Stand::at(to.sibling(&format!("{}.md", to.stem()))?).among(name);
-        Some(if named { stand.dated() } else { stand })
-    }
 }
 
 impl Program for Jekyll {
@@ -70,7 +54,10 @@ impl Program for Jekyll {
     fn read(&self, said: &mut Said, _: &Tree) -> Config {
         // https://jekyllrb.com/docs/collections/
         let made = said.whole("collections");
-        let mut patterns = Self::patterns(said, &made);
+        let defaults = said.whole("defaults");
+        let mut patterns = given::patterns(&defaults, &made);
+        // https://jekyllrb.com/docs/configuration/options/#global-configuration, `exclude`
+        let rules = given::excluded(said).chain(defaults.items().iter().filter_map(given::rule)).collect();
         let mut collections = BTreeMap::new();
         for (name, one) in made.entries() {
             // One whose addresses do not name it holds pages of the site itself.
@@ -108,6 +95,7 @@ impl Program for Jekyll {
             breaks: said.flag(&["kramdown.hard_wrap"]) == Some(true),
             pattern: said.word(&["permalink"]),
             patterns,
+            rules,
             collections,
             // https://github.com/jekyll/jekyll-feed#optional-configuration-options
             feeds: said.words(&["feed.path"]).unwrap_or_default(),
@@ -121,7 +109,7 @@ impl Program for Jekyll {
         if let Some((name, named)) =
             first.strip_prefix('_').and_then(|name| folder.config.collections.get_key_value(name))
         {
-            return Self::collected(&path.below(first)?, front, name, *named);
+            return collection::stand(&path.below(first)?, front, name, *named);
         }
         let written = |part: &&str| *part != Self::POSTS && *part != Self::DRAFTS;
         let to: Path = path.parts().filter(written).collect::<Vec<_>>().join("/").parse().ok()?;
@@ -203,10 +191,16 @@ impl Program for Jekyll {
 
     /// Liquid, and <https://kramdown.gettalong.org/syntax.html#attribute-list-definitions>
     fn marks(&self) -> &'static [Mark] {
-        &[Mark::Run, Mark::Show, Mark::Attribute]
+        &[Mark::Run, Mark::Show, Mark::Extension, Mark::Attribute]
     }
 
     fn turn(&self, mark: Mark, inside: &str) -> Turn {
-        if mark == Mark::Attribute { Turn::Put(String::new()) } else { liquid::read(inside) }
+        match mark {
+            // The end of an extension that is not turned stays with it.
+            Mark::Attribute if inside.starts_with('/') => Turn::Leave,
+            Mark::Attribute => Turn::Put(String::new()),
+            Mark::Extension => extension::read(inside),
+            _ => liquid::read(inside),
+        }
     }
 }

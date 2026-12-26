@@ -49,8 +49,9 @@ impl Body<'_> {
     /// The text for ink: marks only the other program reads become markdown, then HTML does, then links lead to where the files
     /// went. What has no counterpart stays as it is, for the report of a build to point at.
     pub fn own(self, index: &Index<'_>) -> Turned {
-        let marked = mark::turned(self, Self::DEEPEST);
-        let text = markup::turned(&callout::turned(&marked.text));
+        let mut marked = mark::turned(self, Self::DEEPEST);
+        let (text, hidden) = markup::turned(&callout::turned(&marked.text));
+        marked.held.extend(hidden);
         let (text, loose) = links::turned(Body { text: &text, ..self }, index);
         Turned { text, loose, ..marked }
     }

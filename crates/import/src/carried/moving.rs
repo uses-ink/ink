@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use model::{Key, Path, Place, Route, Special};
@@ -16,8 +17,12 @@ pub struct Moving<'a> {
     pub stand: Stand,
     /// What it says, when it is a writing that can be read.
     pub written: Option<Written<'a>>,
+    /// All of it, when it is one that cannot.
+    pub unread: Option<&'a str>,
     /// Whether there is front matter and no text.
     pub blank: bool,
+    /// What keeps it from readers beside that: a name in its front matter, or where that is said for many files.
+    pub hidden: BTreeSet<String>,
     /// Whether it says it is a draft, as ink reads it.
     pub held: bool,
     /// All that is in it.
@@ -34,12 +39,12 @@ impl Moving<'_> {
 
     /// Whether ink does not show it.
     pub fn draft(&self) -> bool {
-        self.stand.draft || self.held || self.odd().is_some()
+        self.stand.draft || self.held || !self.hidden.is_empty() || self.odd().is_some()
     }
 
     /// What stands for a day that it needs and nobody can tell.
     pub fn odd(&self) -> Option<&(String, String)> {
-        self.written.as_ref()?.front.odd.as_ref().filter(|_| self.stand.dated && self.stand.day().is_none())
+        self.written.as_ref()?.front.odd.as_ref().filter(|_| self.stand.dated)
     }
 
     /// The old addresses it says it had.
@@ -69,7 +74,9 @@ impl Moving<'_> {
 
     /// What it says for ink, `held` when nobody is to see it before its writer did.
     pub fn front(&self, front: &Front, other: &Other, route: Option<Route>, held: bool) -> Own {
-        let day = front.day.filter(|day| self.stand.dated && self.stand.day() != Some(*day));
+        // ink shows a post from its day on, which may be no earlier than it was to be seen there.
+        let day = front.day.or(self.stand.day()).max(front.out);
+        let day = day.filter(|day| self.stand.dated && self.stand.day() != Some(*day));
         let mut aliases: Vec<String> = Vec::new();
         for alias in self.aliases(front).into_iter().chain(route.map(|route| route.to_string())) {
             if !aliases.contains(&alias) && !self.at(&alias) {

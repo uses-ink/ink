@@ -1,12 +1,13 @@
 use model::{Key, Path, Route, Special};
 use site::Tree;
 
-use super::{Folder, Program};
+use super::{Folder, Hiding, Program};
 use crate::config::{Config, Root};
 use crate::field::Field;
 use crate::front::Front;
 use crate::said::Said;
 use crate::stand::Stand;
+use crate::table::Value;
 
 #[derive(Debug)]
 pub struct Markdown;
@@ -51,6 +52,10 @@ impl Program for Markdown {
     /// Nothing says how it was made, but for a page that names its own.
     fn route(&self, _: &Stand, front: &Front, _: &Config) -> Option<Route> {
         front.own()
+    }
+
+    fn hides(&self) -> &'static [Hiding] {
+        &[("permalink", Value::denies), ("render", Value::denies), ("expiryDate", Value::holds)]
     }
 
     /// It may be of any program, so what the others call things counts.

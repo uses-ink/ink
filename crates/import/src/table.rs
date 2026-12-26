@@ -176,6 +176,21 @@ impl Value {
         }
     }
 
+    /// Whether it says no.
+    pub fn denies(&self) -> bool {
+        self.flag() == Some(false)
+    }
+
+    /// Whether it says something, and not no.
+    pub fn holds(&self) -> bool {
+        self.says() && !self.denies()
+    }
+
+    /// Whether it says anything but yes or always.
+    pub fn limits(&self) -> bool {
+        self.says() && self.flag() != Some(true) && self.word().as_deref() != Some("always")
+    }
+
     /// The day it says, where it was written.
     pub fn day(&self) -> Option<Date> {
         let text = self.word()?;

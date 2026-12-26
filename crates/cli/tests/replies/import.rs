@@ -60,6 +60,12 @@ fn what_an_import_cannot_read_is_on_no_page() {
     std::fs::write(posts.join("locked.md"), locked).unwrap();
     std::fs::write(posts.join("soon.md"), "---\ndate: 01/02/2026\n---\nhi\n").unwrap();
     std::fs::write(posts.join("open.md"), "---\ndate: 2026-01-03\n---\neverybody\n").unwrap();
+    std::fs::write(posts.join("part.md"), "---\ndate: 2026-01-04\n---\n<p hidden>very private</p>\n").unwrap();
+    std::fs::create_dir(posts.join("later")).unwrap();
+    std::fs::write(posts.join("later/_index.md"), "---\ntitle: later\ncascade:\n  draft: true\n---\n").unwrap();
+    for name in ["a", "b"] {
+        std::fs::write(posts.join(format!("later/{name}.md")), "very private\n").unwrap();
+    }
     assert_cmd_snapshot!("import-doubted", place.ink(&["import", "old", "blog"]));
     let own = std::fs::read_to_string(place.path().join("blog/posts/locked.md")).unwrap();
     assert!(

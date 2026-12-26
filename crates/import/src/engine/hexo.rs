@@ -7,6 +7,7 @@ use crate::config::{Config, Root};
 use crate::field::Field;
 use crate::front::Front;
 use crate::pattern::{Filling, Pattern};
+use crate::rule::Rule;
 use crate::said::Said;
 use crate::stand::Stand;
 use crate::table::{Value, yaml};
@@ -53,6 +54,8 @@ impl Program for Hexo {
                 (Key::Timezone, &["timezone"]),
             ]),
             site: said.url("url"),
+            // https://hexo.io/docs/configuration#Include-Exclude-Files-or-Folders
+            rules: Rule::globs(said, &["exclude", "ignore"]).collect(),
             path: said.word(&["root"]),
             roots: Root::new(said.word(&["source_dir"]).as_deref().unwrap_or("source")).into_iter().collect(),
             breaks: Self::pandoc(tree) != Some(true) && breaks != Some(false),
@@ -122,8 +125,16 @@ impl Program for Hexo {
         text.replace('\t', "  ").into()
     }
 
+    /// Those of Nunjucks: <https://mozilla.github.io/nunjucks/templating.html#comments>
+    fn marks(&self) -> &'static [Mark] {
+        &[Mark::Run, Mark::Show, Mark::Aside]
+    }
+
     /// <https://hexo.io/docs/tag-plugins>
-    fn turn(&self, _: Mark, inside: &str) -> Turn {
+    fn turn(&self, mark: Mark, inside: &str) -> Turn {
+        if mark == Mark::Aside {
+            return Turn::Put(String::new());
+        }
         let picture = |word: &&str| {
             let name = word.parse::<Path>().ok().or_else(|| word.trim_start_matches('/').parse().ok());
             name.and_then(|name| Media::picture(&name.extension()?)).is_some() || word.contains("://")

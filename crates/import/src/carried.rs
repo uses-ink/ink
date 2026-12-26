@@ -1,4 +1,5 @@
 mod moving;
+mod seats;
 
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
@@ -11,10 +12,11 @@ use crate::anchors::Anchors;
 use crate::body::{Body, Turned};
 use crate::config::Config;
 use crate::engine::{Engine, Folder};
-use crate::front::Written;
+use crate::front::{Front, Own, Written};
 use crate::index::{Index, Known};
 use crate::stand::Stand;
 use moving::Moving;
+use seats::Seats;
 
 /// A folder for ink, made of one for another program, and what of that is not in it.
 #[derive(Debug, Default)]
@@ -27,6 +29,10 @@ pub struct Carried {
     pub keys: BTreeMap<String, usize>,
     /// The writings that are not in it, in a kind of markdown ink does not read or where the program shows none.
     pub lost: Vec<Path>,
+    /// Those of them that another writing has the address of.
+    pub without: Vec<Path>,
+    /// The writings with a number behind their name, for another has it, and had another address.
+    pub renamed: Vec<Path>,
     /// The other files that are not in it.
     pub left: Vec<Path>,
     /// The settings of the program that have a mistake, so nothing of them came along.
@@ -49,8 +55,8 @@ pub struct Carried {
     pub days: BTreeMap<String, usize>,
     /// The notes of a diary, which are posts now like any other.
     pub diary: Vec<Path>,
-    /// The writings that are drafts now, for nobody can tell whether all of them was to be seen, or when: by what the marks call that
-    /// ink does not know, or by what stands for a day.
+    /// The writings that are drafts now, for not everybody was to see all of them, or nobody can tell: by what the marks call that ink
+    /// does not know, what hides words, where a program is told to show nobody, or what stands for a day.
     pub doubted: BTreeMap<String, Vec<Path>>,
     /// The writings that are drafts too, which nobody sees: some programs hide only from lists what ink holds back.
     pub drafts: Vec<Path>,
@@ -69,7 +75,8 @@ impl Carried {
         (carried.feeds, carried.makers) = config.feeds(program, tree);
         carried.coded = program.coded();
         carried.files.extend(config.file(&carried.feeds).map(|(path, bytes)| (path, bytes.into())));
-        let mut moving: BTreeMap<Path, Moving<'_>> = BTreeMap::new();
+        let old = |file: &Moving<'_>| file.old(program, &file.written.as_ref()?.front, &config);
+        let mut seats = Seats::new(&old);
         // ink writes these itself, `robots.txt` and the feed among them.
         let own: BTreeSet<Route> = Reserved::routes().chain(carried.feeds.iter().cloned()).collect();
         let texts = tree.iter().filter(|(path, _)| Stand::markdown(path));
@@ -79,31 +86,33 @@ impl Carried {
             let text = texts.get(from);
             let written = text.and_then(|text| Written::read(text, program));
             let unread = written.is_none() && Stand::markdown(from);
-            let stand = program.stand(from, written.as_ref().map(|written| &written.front), folder);
+            let none = Front::default();
+            let front = written.as_ref().map(|written| &written.front);
+            let stand = program.stand(from, front, folder).filter(|_| text.is_some() || !config.apart(from));
             let held = text.is_some_and(|text| site::Front::held(text));
             // A page without a word is a place where the program puts a list or a form of its own.
             let blank = written.as_ref().is_some_and(|written| written.front.given && written.body.trim().is_empty());
             let stand = stand.filter(|stand| {
                 let used = matches!(Class::of(&stand.to), Ok(class) if class != Class::Private);
-                used && !own.contains(&Route::kept(&stand.to))
-                    // Of two with one place, the one that was to be seen.
-                    && moving.get(&stand.to).is_none_or(|other| other.draft() && !stand.draft && !held)
-                    && !carried.files.contains_key(&stand.to)
+                used && !own.contains(&Route::kept(&stand.to)) && !carried.files.contains_key(&stand.to)
             });
             match stand {
                 Some(stand) => {
-                    let to = stand.to.clone();
-                    carried.unread.extend(unread.then(|| from.clone()));
-                    let file = Moving { from, stand, written, blank, held, bytes: &blob.bytes };
-                    if let Some(other) = moving.insert(to, file) {
-                        carried.leave(other.from);
-                    }
+                    let hidden = text.map(|_| config.hidden(program, from, &stand, front.unwrap_or(&none)));
+                    let hidden = hidden.unwrap_or_default();
+                    let unread = text.map(|text| &**text).filter(|_| unread);
+                    seats.add(Moving { from, stand, written, unread, blank, hidden, held, bytes: &blob.bytes });
                 }
                 // What its settings say is in the settings of ink.
                 None if config.from.contains(from) || carried.broken.contains(from) => {}
                 None => carried.leave(from),
             }
         }
+        let Seats { taken: mut moving, without, renamed, .. } = seats;
+        for from in &without {
+            carried.leave(from);
+        }
+        (carried.without, carried.renamed) = (without, renamed);
         // It still says something when it is a post, the home page, or the title of a folder with writings in it.
         let written = moving.values().filter(|file| !file.blank && file.written.is_some());
         let folders = written.flat_map(|file| std::iter::successors(file.stand.to.parent(), Path::parent));
@@ -133,7 +142,10 @@ impl Carried {
         }
         for (to, file) in &moving {
             let bytes = match &file.written {
-                None => Arc::clone(file.bytes),
+                None => carried.whole(file, |front, text| {
+                    let body = Body { program, path: file.from, front, text, broken: config.breaks };
+                    body.own(&index).held
+                }),
                 Some(written) => {
                     carried.writings += 1;
                     carried.filed += usize::from(!written.front.filed.is_empty());
@@ -163,9 +175,21 @@ impl Carried {
         carried
     }
 
+    /// A file as it was. A writing that cannot be read is a draft when some of it is `held`, all that is in it below that.
+    fn whole(&mut self, file: &Moving<'_>, held: impl Fn(&Front, &str) -> BTreeSet<String>) -> Arc<[u8]> {
+        let held = file.unread.map(|text| held(&Front::default(), text)).unwrap_or_default();
+        if let Some(text) = file.unread.filter(|_| !file.hidden.is_empty() || !held.is_empty()) {
+            self.hold(file, held, false);
+            return Own::draft().around(text).into_bytes().into();
+        }
+        self.unread.extend(file.unread.map(|_| file.from.clone()));
+        Arc::clone(file.bytes)
+    }
+
     /// Names a writing nobody is to see yet, or a page of a `diary` that everybody can.
     fn hold(&mut self, file: &Moving<'_>, held: BTreeSet<String>, diary: bool) {
-        let doubts: Vec<String> = held.into_iter().chain(file.odd().map(|(_, text)| text.clone())).collect();
+        let doubts = held.into_iter().chain(file.hidden.iter().cloned());
+        let doubts: BTreeSet<String> = doubts.chain(file.odd().map(|(_, text)| text.clone())).collect();
         if file.draft() && doubts.is_empty() {
             self.drafts.push(file.from.clone());
         } else if doubts.is_empty() && diary {

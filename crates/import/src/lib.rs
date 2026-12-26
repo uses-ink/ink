@@ -9,6 +9,7 @@ mod field;
 mod front;
 mod index;
 mod pattern;
+mod rule;
 mod said;
 mod stand;
 mod table;

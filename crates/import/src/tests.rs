@@ -1,6 +1,7 @@
 mod body;
 mod drafts;
 mod feed;
+mod hidden;
 mod hugo;
 mod jekyll;
 mod links;
@@ -8,6 +9,8 @@ mod manuals;
 mod markup;
 mod obsidian;
 mod others;
+mod ruled;
+mod seats;
 mod settings;
 mod shortcodes;
 

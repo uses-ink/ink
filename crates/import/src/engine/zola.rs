@@ -2,11 +2,12 @@ use model::{Key, Path, Route};
 use pulldown_cmark::Options;
 use site::{Named, Tree};
 
-use super::{Folder, Program, hugo};
+use super::{Folder, Hiding, Program, hugo};
 use crate::body::{Mark, Tag, Turn};
 use crate::config::{Config, Root};
 use crate::field::Field;
 use crate::front::Front;
+use crate::rule::Rule;
 use crate::said::Said;
 use crate::stand::Stand;
 use crate::table::Value;
@@ -24,7 +25,7 @@ impl Program for Zola {
         super::program::first(tree, &["zola.toml", "config.toml"])
     }
 
-    fn read(&self, said: &mut Said, _: &Tree) -> Config {
+    fn read(&self, said: &mut Said, tree: &Tree) -> Config {
         let languages = said.keys("languages");
         let first = said.word(&["default_language"]);
         said.lift(&format!("languages.{}", first.as_deref().unwrap_or("en")));
@@ -37,6 +38,8 @@ impl Program for Zola {
             own,
             site: said.url("base_url"),
             feeds: if feeds { names } else { Vec::new() },
+            // https://www.getzola.org/documentation/getting-started/configuration/, `ignored_content`
+            rules: Rule::globs(said, &["ignored_content"]).chain(Rule::sections(self, tree)).collect(),
             languages,
             first: first.unwrap_or_else(|| "en".to_owned()),
             // https://www.getzola.org/documentation/getting-started/directory-structure/
@@ -72,6 +75,11 @@ impl Program for Zola {
             Field::Address => &["path"],
             _ => &[],
         }
+    }
+
+    /// <https://www.getzola.org/documentation/content/section/#front-matter>
+    fn hides(&self) -> &'static [Hiding] {
+        &[("render", Value::denies), ("extra.password", Value::holds)]
     }
 
     /// <https://www.getzola.org/documentation/content/linking/#heading-id-and-anchor-insertion>

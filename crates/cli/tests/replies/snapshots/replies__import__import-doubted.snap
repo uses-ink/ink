@@ -13,13 +13,22 @@ exit_code: 0
 
 ----- stderr -----
 
-  ✓ blog  3 writings and 1 other file, from hugo
+  ✓ blog  7 writings and 1 other file, from hugo
 
   your feed is given at /index.xml too, so its readers stay
 
   drafts now: ink cannot tell if everybody may read them, or when they are from
-  01/02/2026  content/posts/soon.md
-  encryptor   content/posts/locked.md
+  content/posts/later/_index.md
+    content/posts/later/_index.md, content/posts/later/a.md and content/posts/later/b.md
+  01/02/2026
+    content/posts/soon.md
+  encryptor
+    content/posts/locked.md
+  hidden
+    content/posts/part.md
+
+  left behind
+  front matter  cascade
 
   next
     ink serve blog             look at it

@@ -79,7 +79,7 @@ impl Program for Obsidian {
     }
 
     fn turn(&self, mark: Mark, words: &str) -> Turn {
-        let whole = !words.is_empty() && words.trim() == words && !words.contains(['\n', '=']);
+        let whole = !words.is_empty() && words.trim() == words && !words.contains(['\n', '=']) && !words.contains("%%");
         match mark {
             Mark::Comment => Turn::Put(String::new()),
             Mark::Pen if whole => Turn::Put(format!("**{words}**")),

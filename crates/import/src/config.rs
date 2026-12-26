@@ -8,6 +8,7 @@ use url::Url;
 
 use crate::engine::Program;
 use crate::front::Own;
+use crate::rule::Rule;
 use crate::said::Said;
 use crate::table::{Table, yaml};
 
@@ -40,6 +41,8 @@ pub struct Config {
     pub collections: BTreeMap<String, bool>,
     /// Whether the names of files begin with a day that addresses leave out.
     pub dated: bool,
+    /// What is said in one place of many files, and may keep them from readers.
+    pub rules: Vec<Rule>,
     /// Where the feeds are.
     pub feeds: Vec<String>,
     /// The files it was read from.

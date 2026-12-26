@@ -13,7 +13,7 @@ use model::Path;
 use site::Tree;
 
 use crate::config::Config;
-pub use program::{Folder, Program};
+pub use program::{Folder, Hiding, Program};
 
 /// A program whose folders ink can take over, in the order a folder is looked at: files of one may be in a folder of the next.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, strum::Display, strum::EnumString, strum::VariantArray)]

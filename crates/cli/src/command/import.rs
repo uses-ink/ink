@@ -116,10 +116,7 @@ impl Import {
         let mut doubted: Vec<_> = carried.doubted.iter().collect();
         doubted.sort_by_key(|(_, files)| std::cmp::Reverse(files.len()));
         let row = |(name, files): (&String, &Vec<Path>)| {
-            [
-                Tone::Odd.say(Visible::line(name)).into(),
-                Self::few(&files.iter().map(Path::as_str).collect::<Vec<_>>()).into(),
-            ]
+            [Tone::Odd.say(Visible::line(name)).into(), Every(files).to_string().into()]
         };
         doubted.into_iter().map(row).collect()
     }
@@ -134,6 +131,14 @@ impl Import {
         if !carried.lost.is_empty() {
             let count = Self::many(carried.lost.len(), "writing");
             left.push([Tone::Odd.say(count).into(), some(&carried.lost).into()]);
+        }
+        if !carried.without.is_empty() {
+            let why = format!("{}: another writing has the address", some(&carried.without));
+            left.push([Tone::Odd.say("one address").into(), why.into()]);
+        }
+        if !carried.renamed.is_empty() {
+            let why = format!("{}: another has it, so theirs end in a number", some(&carried.renamed));
+            left.push([Tone::Odd.say("one name").into(), why.into()]);
         }
         for path in &carried.broken {
             let why = format!("{path} has a mistake: none of its settings came");

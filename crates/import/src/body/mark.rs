@@ -8,6 +8,7 @@ use std::ops::Range;
 use pulldown_cmark::{CodeBlockKind, Event, Parser, Tag as Part};
 
 use super::edits::Edits;
+use super::markup::hidden;
 use super::{Body, Tag, Turn};
 use ends::Ends;
 use marks::Marks;
@@ -25,6 +26,12 @@ pub enum Mark {
     Show,
     /// `{: .class }` of Jekyll's markdown.
     Attribute,
+    /// `{::comment}` of the same, which `{:/comment}` or `{:/}` ends.
+    Extension,
+    /// `{# later #}` of Nunjucks.
+    Aside,
+    /// `{{/* later */}}` of the templates of Hugo, who shows it in a text as it is typed: whoever writes it there means to hide it.
+    Remark,
     /// `%% later %%` of Obsidian.
     Comment,
     /// `==loud==` of Obsidian.
@@ -39,19 +46,38 @@ impl Mark {
             Self::Run => ("{%", "%}"),
             Self::Show => ("{{", "}}"),
             Self::Attribute => ("{:", "}"),
+            Self::Extension => ("{::", "}"),
+            Self::Aside => ("{#", "#}"),
+            Self::Remark => ("{{/*", "*/}}"),
             Self::Comment => ("%%", "%%"),
             Self::Pen => ("==", "=="),
         }
     }
 
+    /// How one begins that ends another, when it does not begin like that one.
+    fn ends(self) -> Option<&'static str> {
+        (self == Self::Extension).then_some("{:/")
+    }
+
+    /// Whether it may hide words, wherever it stands but in code: these are read before formulas are, or keep a formula from being
+    /// one.
+    fn hides(self) -> bool {
+        self.pairs() || self.remarks() || self == Self::Comment
+    }
+
     /// Whether what is between its sides is the name of something to run, and what is given to it.
     fn calls(self) -> bool {
-        self.pairs() || self == Self::Show
+        self.pairs() || self.remarks() || self == Self::Show
+    }
+
+    /// Whether it is about the text, and calls nothing.
+    pub fn remarks(self) -> bool {
+        matches!(self, Self::Aside | Self::Remark)
     }
 
     /// Whether one may open what another closes.
     fn pairs(self) -> bool {
-        matches!(self, Self::Angled | Self::Percent | Self::Run)
+        matches!(self, Self::Angled | Self::Percent | Self::Run | Self::Extension)
     }
 }
 
@@ -83,7 +109,7 @@ pub fn turned(body: Body<'_>, deep: usize) -> Turned {
     out.plainer = Parser::new(text)
         .any(|event| matches!(event, Event::Start(Part::CodeBlock(CodeBlockKind::Fenced(info))) if info.contains('{')));
     let (mut marks, mut ends) = (Marks::of(program, text), Ends::of(program.marks(), text));
-    let mut known = 0;
+    let (mut known, mut read, mut held) = (0, Vec::new(), Vec::new());
     while let Some(found) = marks.next() {
         if ends.taken(&found) {
             continue;
@@ -94,7 +120,12 @@ pub fn turned(body: Body<'_>, deep: usize) -> Turned {
             Turn::Put(_) if found.mark == Mark::Attribute && !found.follows(text) => Turn::Leave,
             turn => turn,
         };
+        if found.mark == Mark::Attribute {
+            out.held.extend(hidden::all(&format!("<p {called}>")));
+        }
         let inside = |end: &Range<usize>| text.get(found.at.end..end.start).unwrap_or_default();
+        // A program may leave out some of what it shows as code.
+        let code = matches!(turn, Turn::Code(_));
         let (at, new) = match (turn, ends.close(&found)) {
             (Turn::Put(new), _) => (found.at, new),
             (Turn::Under(line), Some(end)) => {
@@ -122,17 +153,21 @@ pub fn turned(body: Body<'_>, deep: usize) -> Turned {
                 marks.done = found.inside.start;
                 let whole = ends.close(&found).map_or(found.at.end, |end| end.end);
                 if found.mark.calls() && found.at.start >= known {
-                    out.held
-                        .insert(Tag::read(called).and_then(|tag| tag.told()).unwrap_or_else(|| found.mark.to_string()));
+                    let name = Tag::read(called).filter(|_| !found.mark.remarks()).and_then(|tag| tag.told());
+                    out.held.insert(name.unwrap_or_else(|| found.mark.to_string()));
                     // What is in it is held back with it.
                     known = whole;
+                    held.push(found.at.start..whole);
                 }
                 continue;
             }
         };
         marks.go(at.end);
+        read.extend((!code).then(|| at.clone()));
         edits.put(at, new);
     }
+    out.held.extend(marks.open.iter().map(ToString::to_string));
+    out.held.extend(ends.unread(program, text, &read, &held));
     out.text = edits.made(text);
     out
 }

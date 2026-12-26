@@ -1,12 +1,13 @@
 mod around;
 mod film;
 mod flow;
+pub mod hidden;
 mod part;
 mod prefix;
 mod table;
 mod words;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
 
 use html5gum::{DefaultEmitter, HtmlString, Spanned, Token, Tokenizer};
@@ -31,26 +32,48 @@ pub fn tokens(html: &str) -> impl Iterator<Item = Token<usize>> {
 }
 
 /// The text with HTML written as markdown, where markdown has a way to say it. What has none stays, for the report of a build to
-/// point at.
-pub fn turned(text: &str) -> String {
+/// point at. What hides words stays too, by which they are held back.
+pub fn turned(text: &str) -> (String, BTreeSet<String>) {
+    let mut held = BTreeSet::new();
     if !text.contains('<') {
-        return text.to_owned();
+        return (text.to_owned(), held);
     }
     let mut edits = Edits::default();
     let mut line = Line { text, open: Vec::new() };
     let mut block = String::new();
+    let mut code = false;
     for (event, at) in Parser::new_ext(text, Markdown::options()).into_offset_iter() {
         match event {
             Event::Start(Tag::HtmlBlock) => block.clear(),
+            Event::Start(Tag::CodeBlock(_)) => code = true,
+            Event::End(TagEnd::CodeBlock) => code = false,
+            // One over several paragraphs is none to markdown, and was meant for one.
+            Event::Text(_) if !code && opens(text, at.clone()) => {
+                held.insert("<!-- -->".to_owned());
+            }
             // It has no mark of a quote around it, which the text has.
             Event::Html(html) => block.push_str(&html),
-            Event::End(TagEnd::HtmlBlock) => apart(text, at, &Flow::of(&block), &block, &mut edits),
-            Event::InlineHtml(_) => line.tag(at, &mut edits),
+            Event::End(TagEnd::HtmlBlock) => {
+                held.extend(hidden::all(&block));
+                apart(text, at, &Flow::of(&block), &block, &mut edits);
+            }
+            Event::InlineHtml(html) => {
+                held.extend(hidden::all(&html));
+                line.tag(at, &mut edits);
+            }
             Event::End(TagEnd::Paragraph | TagEnd::Heading(_) | TagEnd::TableCell | TagEnd::Item) => line.open.clear(),
             _ => {}
         }
     }
-    edits.made(text)
+    (edits.made(text), held)
+}
+
+/// Whether a comment opens in these words, by its own sign.
+fn opens(text: &str, at: Range<usize>) -> bool {
+    let comment = "<!--";
+    let typed = |place: &usize| text.get(..*place).is_some_and(|before| !before.ends_with('\\'));
+    let signs = text.get(at.clone()).unwrap_or_default().match_indices('<').map(|(sign, _)| at.start + sign);
+    signs.filter(typed).any(|place| text.get(place..).is_some_and(|rest| rest.starts_with(comment)))
 }
 
 /// Puts a block of HTML as markdown in its place, apart from what is above and below it.

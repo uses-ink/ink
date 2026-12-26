@@ -2,9 +2,9 @@ use std::ops::Range;
 
 use html5gum::HtmlString;
 
-use super::Given;
 use super::around::{Around, To};
 use super::film::Film;
+use super::{Given, hidden};
 use crate::body::turn::Target;
 
 /// What a tag of HTML means to a text.
@@ -51,6 +51,9 @@ pub enum Part {
 impl Part {
     /// The tag of this name.
     pub fn of(name: &HtmlString, given: &Given) -> Self {
+        if hidden::by(name, given).is_some() {
+            return Self::Shut;
+        }
         let film = || Self::source(given).map(|src| Film::new(&src));
         match String::from_utf8_lossy(name).as_ref() {
             "b" | "strong" | "mark" => Self::Around(Around::Mark("**", "strong")),

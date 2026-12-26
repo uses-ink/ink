@@ -1,11 +1,14 @@
+mod own;
+
 use std::collections::BTreeSet;
 
 use jiff::civil::Date;
 use model::{Key, Route};
-use serde::ser::{Serialize, SerializeMap as _, Serializer};
 use site::{Cut, Fence};
 
-use crate::engine::Program;
+pub use own::Own;
+
+use crate::engine::{Hiding, Program};
 use crate::field::Field;
 use crate::said::Said;
 use crate::table::{Table, Value, yaml};
@@ -19,8 +22,12 @@ pub struct Front {
     pub title: Option<String>,
     /// The day.
     pub day: Option<Date>,
+    /// The day from which it is to be seen, when that is said apart.
+    pub out: Option<Date>,
     /// What stands where the day should, by its name there, when ink cannot tell which day it is.
     pub odd: Option<(String, String)>,
+    /// The name by which it says that not everybody may read it, or only for a time.
+    pub hides: Option<String>,
     /// The day it was last changed.
     pub updated: Option<Date>,
     /// A sentence about it.
@@ -96,12 +103,17 @@ impl Front {
         };
         let names = said.words(&places(Field::Names)).unwrap_or_default();
         let days = places(Field::Own(Key::Date));
-        let day = said.day(&days);
+        // What counts first is the day, and no other is when that is none.
+        let odd = said.odd(&days);
+        let out = said.clone().day(&places(Field::Out));
+        let day = if odd.is_none() { said.day(&days) } else { None };
         let mut front = Self {
             given: true,
             title: said.word(&places(Field::Own(Key::Title))),
             day,
-            odd: if day.is_none() { said.odd(&days) } else { None },
+            out,
+            odd,
+            hides: Self::hidden(&mut said, program),
             updated: said.day(&places(Field::Own(Key::Updated))),
             description: said.word(&places(Field::Own(Key::Description))),
             contents: said.flag(&places(Field::Own(Key::Contents))),
@@ -121,6 +133,26 @@ impl Front {
         said.flag(&["published", "publish"]);
         front.rest = said;
         front
+    }
+
+    /// What plugins of several programs call the word a page is locked with, as
+    /// <https://github.com/D0n9X1n/hexo-blog-encrypt> does, and the words themes have for a page that is in no list.
+    const HIDES: [Hiding; 4] =
+        [("password", Value::holds), ("private", Value::holds), ("hidden", Value::holds), ("unlisted", Value::holds)];
+
+    /// The name by which a page is kept from readers, or shown only for a time: ink takes none down when its day has come.
+    pub fn hidden(said: &mut Said, program: &dyn Program) -> Option<String> {
+        said.which(program.hides().iter().chain(&Self::HIDES))
+    }
+
+    /// Whether it says anything by this name.
+    pub fn has(&self, name: &str) -> bool {
+        self.whole.get(name).is_some()
+    }
+
+    /// All it says by this name.
+    pub fn value(&self, name: &str) -> Value {
+        self.whole.get(name).cloned().unwrap_or_default()
     }
 
     /// The one word or line it says by this name.
@@ -159,63 +191,5 @@ impl Front {
     /// The address it says it has.
     pub fn own(&self) -> Option<Route> {
         self.address.as_deref()?.parse().ok()
-    }
-}
-
-/// Front matter or settings of ink's, in the order they are written.
-#[derive(Debug, Clone, Default)]
-pub struct Own(Vec<(Key, Value)>);
-
-impl Own {
-    /// Adds a key, if there is something to say.
-    pub fn say(&mut self, key: Key, value: Option<Value>) {
-        self.0.extend(value.map(|value| (key, value)));
-    }
-
-    /// Adds a key that is not there yet.
-    pub fn or(&mut self, key: Key, value: Option<Value>) {
-        if self.0.iter().all(|(there, _)| *there != key) {
-            self.say(key, value);
-        }
-    }
-
-    /// Adds a key with a list, if there is something in it.
-    pub fn list(&mut self, key: Key, words: Vec<String>) {
-        let items: Vec<Value> = words.into_iter().map(Value::Text).collect();
-        self.say(key, (!items.is_empty()).then_some(Value::List(items)));
-    }
-
-    /// A file with these above its text.
-    pub fn around(&self, body: &str) -> String {
-        // It cannot fail: every key is a word, and no value holds a type YAML has not.
-        match serde_saphyr::to_string(self) {
-            Ok(text) if !self.is_empty() => {
-                format!("---\n{}\n---\n\n{}", text.trim_end(), body.trim_start_matches(['\r', '\n']))
-            }
-            // A rule that was below the front matter would be the start of one: a line above keeps it a rule.
-            _ if matches!(Cut::of(body), Some(Ok(_))) => format!("\n{body}"),
-            _ => body.to_owned(),
-        }
-    }
-
-    /// Only the keys that mean something in this kind of file.
-    pub fn only(mut self, used: &[Key]) -> Self {
-        self.0.retain(|(key, _)| used.contains(key));
-        self
-    }
-
-    /// Whether nothing is said.
-    pub fn is_empty(&self) -> bool {
-        self.0.is_empty()
-    }
-}
-
-impl Serialize for Own {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let mut map = serializer.serialize_map(Some(self.0.len()))?;
-        for (key, value) in &self.0 {
-            map.serialize_entry(&key.to_string(), value)?;
-        }
-        map.end()
     }
 }

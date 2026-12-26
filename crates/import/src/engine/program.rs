@@ -10,6 +10,7 @@ use crate::field::Field;
 use crate::front::Front;
 use crate::said::Said;
 use crate::stand::Stand;
+use crate::table::Value;
 
 /// A folder of a program.
 #[derive(Debug, Clone, Copy)]
@@ -33,6 +34,9 @@ impl Folder<'_> {
         skipped.chain(self.tree.iter().map(|(path, _)| path.as_str())).any(|file| file.starts_with(name))
     }
 }
+
+/// A name in front matter, and whether by what is said there a page is not for everybody.
+pub type Hiding = (&'static str, fn(&Value) -> bool);
 
 /// What there is to know of a program, each thing with the page of its manual that says so. What one does not say of itself is
 /// what most do.
@@ -74,6 +78,12 @@ pub trait Program: Sync + std::fmt::Debug {
 
     /// What it calls something in front matter, the name that counts most first. Each has the name ink has for it too.
     fn names(&self, field: Field) -> &'static [&'static str];
+
+    /// What in front matter keeps a page from readers, or from some, or ends its time, and what is said by it then. Being a draft is
+    /// none of these: ink knows that in all words there are for it.
+    fn hides(&self) -> &'static [Hiding] {
+        &[]
+    }
 
     /// Whether a link may be the name of a page alone, in whatever folder that is.
     fn named(&self) -> bool {

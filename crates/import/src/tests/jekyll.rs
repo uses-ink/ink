@@ -58,7 +58,7 @@ fn an_old_address_is_the_one_jekyll_gave() {
     assert!(lake.contains("- /walks/2024/01/02/lake.html\n") && lake.contains("[a](/about.md)"), "{lake}");
     assert_eq!(texts["about.md"].matches("/about.html").count(), 1, "{}", texts["about.md"]);
     assert_eq!(carried.unread.iter().map(model::Path::as_str).collect::<Vec<_>>(), ["bad.md"]);
-    assert!(carried.keys.contains_key("date"), "a day nobody can read is told of");
+    assert!(carried.doubted.contains_key("some day in May"), "a day nobody can read is told of");
 }
 
 #[test]

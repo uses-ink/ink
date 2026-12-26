@@ -4,6 +4,7 @@ use jiff::civil::Date;
 use model::Key;
 use url::Url;
 
+use crate::engine::Hiding;
 use crate::front::Own;
 use crate::table::{Table, Value};
 
@@ -98,11 +99,26 @@ impl Said {
         })
     }
 
-    /// What is said first of these, and is no day; it stays there. A yes or no is about something else.
+    /// What is said first of these, when it is no day; it stays there. A yes or no is about something else.
     pub fn odd(&mut self, places: &[impl AsRef<str>]) -> Option<(String, String)> {
-        places.iter().map(AsRef::as_ref).find_map(|place| {
+        let said = places.iter().map(AsRef::as_ref).find_map(|place| {
             let value = self.at(place).filter(|value| value.flag().is_none())?;
-            Some((place.to_owned(), value.word()?))
+            Some((place.to_owned(), value.word()?, value.day().is_none()))
+        });
+        said.filter(|(.., odd)| *odd).map(|(place, text, _)| (place, text))
+    }
+
+    /// What is said by this name, which stays there.
+    pub fn get(&self, name: &str) -> Option<&Value> {
+        self.all.iter().find(|(key, _)| key.eq_ignore_ascii_case(name)).map(|(_, value)| value)
+    }
+
+    /// Takes the first of these that says what its rule has, by its name.
+    pub fn which<'a>(&mut self, rules: impl IntoIterator<Item = &'a Hiding>) -> Option<String> {
+        rules.into_iter().find_map(|(place, says)| {
+            self.at(place).filter(|value| says(value)).map(std::mem::take)?;
+            self.opened.insert(place.to_lowercase());
+            Some((*place).to_owned())
         })
     }
 
