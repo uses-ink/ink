@@ -9,7 +9,7 @@ pub struct Sheet<'a>(pub &'a Card);
 impl Sheet<'_> {
     /// What sets the words, draws them and encodes the picture.
     pub const ENCODERS: Encoders =
-        Encoders { crates: &["png", "parley", "vello_cpu", "wuff"], locked: "11497e221d39dc06" };
+        Encoders { crates: &["png", "parley", "vello_cpu", "wuff"], locked: "00da9a0c1597970c" };
 }
 
 impl Recipe for Sheet<'_> {

@@ -1,12 +1,35 @@
-use std::cmp::Reverse;
 use std::collections::BTreeMap;
-use std::sync::Arc;
 
 use jiff::civil::Date;
 use model::{Findable, Site, Titled, Worded, Wording, Writing};
 use rayon::prelude::*;
 
 use crate::emit::{Around, Words};
+
+/// What is left of the most bytes a search reads. Once something does not fit nothing after it does, so that what is found
+/// is the newest, and not what happens to be short.
+#[derive(Debug)]
+pub struct Budget(Option<u64>);
+
+impl Budget {
+    /// So many bytes.
+    #[must_use]
+    pub fn new(most: u64) -> Self {
+        Self(Some(most))
+    }
+
+    /// Whether these fit too.
+    pub fn takes(&mut self, bytes: u64) -> bool {
+        self.0 = self.0.and_then(|left| left.checked_sub(bytes));
+        self.left()
+    }
+
+    /// Whether all has fitted so far.
+    #[must_use]
+    pub fn left(&self) -> bool {
+        self.0.is_some()
+    }
+}
 
 /// The words of a site, for who searches it. Drafts, and all else that is no page of the site, are not among them.
 pub struct Kept;
@@ -25,22 +48,25 @@ impl Kept {
         [line(&writing.title), line(&under.join(" "))].concat().into()
     }
 
-    /// Those of its pages, the newest first until the texts are `most` bytes; of the others there is only what stands over
-    /// their text.
+    /// Those of its pages. What stands over the texts takes of `most` bytes first, then the texts, the newest first.
     pub fn of(site: &Site, most: u64) -> Findable {
-        let mut writings: Vec<&Writing> = site.writings.iter().collect();
-        writings.sort_by_key(|writing| (Reverse(writing.date()), &writing.title));
-        let (mut left, mut pages) = (Some(most), BTreeMap::new());
-        for some in writings.chunks(Self::ONCE) {
-            let read = left.is_some();
-            let worded =
-                some.par_iter().map(|writing| (Self::head(site, writing), read.then(|| writing.doc.wording())));
-            let worded: Vec<(Wording, Option<Arc<Wording>>)> = worded.collect();
-            for (writing, (head, body)) in some.iter().zip(worded) {
-                let bytes = body.as_ref().map_or(0, |body| body.plain().len()).saturating_add(head.plain().len());
-                left = left.and_then(|left| left.checked_sub(u64::try_from(bytes).ok()?));
-                let titled = Titled { title: writing.title.clone(), date: writing.date(), lang: writing.lang.clone() };
-                pages.insert(writing.route.clone(), Worded { titled, head, body: body.filter(|_| left.is_some()) });
+        let worded = |writing: &Writing| {
+            let titled = Titled { title: writing.title.clone(), date: writing.date(), lang: writing.lang.clone() };
+            Worded { titled, head: Self::head(site, writing), body: None }
+        };
+        let heads = site.writings.par_iter().map(|writing| (writing, worded(writing)));
+        let mut heads: Vec<(&Writing, Worded)> = heads.collect();
+        heads.sort_by(|(_, one), (_, other)| one.titled.age().cmp(&other.titled.age()));
+        let mut budget = Budget::new(most);
+        heads.retain(|(_, page)| budget.takes(page.head.plain().len() as u64));
+        let mut pages = BTreeMap::new();
+        for some in heads.chunks_mut(Self::ONCE) {
+            if budget.left() {
+                some.par_iter_mut().for_each(|(writing, page)| page.body = Some(writing.doc.wording()));
+            }
+            for (writing, page) in some {
+                page.body.take_if(|body| !budget.takes(body.plain().len() as u64));
+                pages.insert(writing.route.clone(), page.clone());
             }
         }
         Findable { masthead: Around::from(site).into(), pages }

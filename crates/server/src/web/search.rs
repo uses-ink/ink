@@ -56,9 +56,9 @@ impl Searches {
         let most = self.queue.allowance.most;
         let page = Web::aside(move || {
             // Until it is done, also for who went away meanwhile.
-            let _go = go;
+            let go = go;
             let Some(words) = site.words(most)? else { return Ok(None) };
-            Search::of(&masthead).answer(&query, &words).map(Some)
+            Search::of(&masthead).answer(&query, &words, |step| go.more(step)).map(Some)
         });
         match page.await {
             Ok(Some(page)) => Self::drawn(StatusCode::OK, page),

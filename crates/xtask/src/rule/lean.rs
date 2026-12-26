@@ -52,7 +52,7 @@ impl Lean {
     const LOCK: &str = "Cargo.lock";
     const MANIFEST: &str = "Cargo.toml";
     /// How many packages are in the lock file, ink's own among them.
-    pub(super) const PACKAGES: usize = 740;
+    pub(super) const PACKAGES: usize = 744;
     /// How many names are there in more than one version.
     pub(super) const TWICE: usize = 44;
 

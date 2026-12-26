@@ -1,3 +1,4 @@
+use std::cmp::Reverse;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -40,7 +41,7 @@ impl From<String> for Wording {
 
 /// What is said of a page that was found, beside its words.
 #[serde_as]
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Titled {
     /// Its title.
@@ -50,6 +51,14 @@ pub struct Titled {
     /// The language it is written in.
     #[serde_as(as = "Option<DisplayFromStr>")]
     pub lang: Option<Lang>,
+}
+
+impl Titled {
+    /// What pages are put in order by: the newest first, those without a day last, and those of one day by title.
+    #[must_use]
+    pub fn age(&self) -> impl Ord + use<'_> {
+        (Reverse(self.date), &self.title)
+    }
 }
 
 /// A page a search can find.

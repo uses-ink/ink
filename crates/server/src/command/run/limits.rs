@@ -53,9 +53,14 @@ impl Run {
         }
     }
 
-    /// How much searches may take.
+    /// How much searches may take. Those who wait hold at most half of the connections, so that others can read.
     pub(super) fn allowance(&self) -> Allowance {
-        Allowance { share: self.search.share, wait: self.search.wait.0, most: self.writer.search.0 }
+        Allowance {
+            share: self.search.share,
+            wait: self.search.wait.0,
+            room: self.http.connections.get() / 2,
+            most: self.writer.search.0,
+        }
     }
 
     pub(super) fn door(&self, writers: Writers, github: Option<Github>) -> Door {

@@ -42,7 +42,7 @@ fn pages(words: &[(&str, &str)]) -> Artifacts {
 
 fn found(site: &Arc<Published>, typed: &str) -> Vec<String> {
     let words = site.words(u64::MAX).unwrap().unwrap();
-    let found = Query::of(typed).find(&words).unwrap();
+    let found = Query::of(typed).find(&words, |_| true).unwrap();
     found.hits.iter().map(|hit| hit.route.to_string()).collect()
 }
 
@@ -130,10 +130,34 @@ fn a_catalog_that_lists_what_is_no_page_shows_nothing_of_it() {
 }
 
 #[test]
-fn a_search_reads_no_more_than_it_may() {
+fn a_search_reads_no_more_than_it_may_and_that_is_the_newest() {
     let place = Place::new();
-    place.pack("a").take(pages(&[("/a/", "one"), ("/b/", "one"), ("/c/", "one")])).unwrap();
-    let words = place.site("a").unwrap().words(24).unwrap().unwrap();
-    let read: usize = words.pages().map(|(route, _)| words.plain(route).unwrap().len()).sum();
-    assert!((1..=24).contains(&read), "{read}");
+    let mut site = pages(&[("/a/", "one"), ("/b/", "one"), ("/c/", "one")]);
+    let days = ["2024-01-01", "2026-01-01", "2025-01-01"];
+    for (page, day) in site.findable.as_mut().unwrap().pages.values_mut().zip(days) {
+        page.titled.date = Some(day.parse().unwrap());
+    }
+    place.pack("a").take(site).unwrap();
+    // A head is five bytes, a text four.
+    for (most, read) in [
+        (27, vec![("/b/", 9), ("/c/", 9), ("/a/", 9)]),
+        (26, vec![("/b/", 9), ("/c/", 9), ("/a/", 5)]),
+        (18, vec![("/b/", 5), ("/c/", 5), ("/a/", 5)]),
+        (14, vec![("/b/", 5), ("/c/", 5)]),
+        (4, vec![]),
+    ] {
+        let words = place.site("a").unwrap().words(most).unwrap().unwrap();
+        let pages = words.pages().map(|(route, _)| (route.to_string(), words.plain(route).unwrap().len()));
+        let read: Vec<_> = read.into_iter().map(|(route, len)| (route.to_owned(), len)).collect();
+        assert_eq!(pages.collect::<Vec<_>>(), read, "{most}");
+    }
+}
+
+#[test]
+fn a_text_much_longer_than_its_plain_form_is_still_found() {
+    let place = Place::new();
+    place.pack("a").take(pages(&[("/a/", &["oil ", &"ｗ".repeat(9)].concat())])).unwrap();
+    let words = place.site("a").unwrap().words(20).unwrap().unwrap();
+    let found = Query::of("oil").find(&words, |_| true).unwrap();
+    assert_eq!((found.count, found.hits[0].passage.is_none()), (1, true), "by its title");
 }

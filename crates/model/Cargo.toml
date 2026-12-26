@@ -12,6 +12,7 @@ blake3.workspace = true
 camino.workspace = true
 derive_more.workspace = true
 exn.workspace = true
+icu_collator.workspace = true
 idna.workspace = true
 psl.workspace = true
 jiff.workspace = true

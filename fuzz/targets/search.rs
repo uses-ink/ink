@@ -21,9 +21,9 @@ fuzz_target!(|request: (&str, &str, &str)| {
     let masthead = serde_json::from_value(masthead).unwrap();
     let findable = Findable { masthead, pages: [("/a/".parse().unwrap(), Worded { titled, head, body })].into() };
     let query = Query::asked(Some(asked));
-    let Ok(page) = Search::of(&findable.masthead).answer(&query, &findable);
+    let Ok(page) = Search::of(&findable.masthead).answer(&query, &findable, |_| true);
     assert!(!page.contains("<script"), "{page}");
-    let Ok(found) = query.find(&findable);
+    let Ok(found) = query.find(&findable, |_| true);
     for passage in found.hits.iter().filter_map(|hit| hit.passage.as_ref()) {
         assert!(!passage.text().contains('\n') && text.contains(&passage.text()), "{passage:?}");
     }

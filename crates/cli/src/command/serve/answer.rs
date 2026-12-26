@@ -107,7 +107,7 @@ impl Serve {
 
     /// The page the site is searched on, with what was asked for.
     fn search(findable: &Findable, uri: &Uri, live: &Live) -> Response {
-        let Ok(page) = site::Search::of(&findable.masthead).answer(&Query::asked(uri.query()), findable);
+        let Ok(page) = site::Search::of(&findable.masthead).answer(&Query::asked(uri.query()), findable, |_| true);
         let mut response = Response::new(Body::from(live.page(page.as_bytes())));
         for (name, value) in site::Headers::tried() {
             response.headers_mut().insert(HeaderName::from_static(name), HeaderValue::from_static(value));

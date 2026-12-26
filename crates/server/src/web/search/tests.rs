@@ -15,7 +15,7 @@ use crate::reads::Count;
 use crate::web::proxy::Proxy;
 use crate::web::{Allowance, Hall, Web};
 
-const ALLOWANCE: Allowance = Allowance { share: 20, wait: Duration::from_secs(5), most: 1 << 20 };
+const ALLOWANCE: Allowance = Allowance { share: 20, wait: Duration::from_secs(5), room: 9, most: 1 << 20 };
 
 /// A server with one site, `wren`, that says `oil` on one page.
 struct Place {
@@ -66,6 +66,10 @@ impl Place {
 
 async fn body(response: Response) -> String {
     String::from_utf8(to_bytes(response.into_body(), 1 << 20).await.unwrap().to_vec()).unwrap()
+}
+
+fn hall(connections: usize) -> Hall {
+    Hall { connections, silence: Duration::from_secs(60), proxy: None, parting: Duration::ZERO }
 }
 
 #[tokio::test]
@@ -136,8 +140,7 @@ async fn who_goes_away_gives_up_their_turn() {
     let held = queue.enter(&"robin".parse().unwrap(), None).await.unwrap();
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let at = listener.local_addr().unwrap();
-    let hall = Hall { connections: 9, silence: Duration::from_secs(60), proxy: None, parting: Duration::ZERO };
-    let served = Arc::clone(&place.web).serve(listener, hall, std::future::pending());
+    let served = Arc::clone(&place.web).serve(listener, hall(9), std::future::pending());
     let served = tokio::spawn(served);
     let mut reader = tokio::net::TcpStream::connect(at).await.unwrap();
     reader.write_all(b"GET /search/?q=oil HTTP/1.1\r\nHost: wren.uses.ink\r\n\r\n").await.unwrap();
@@ -155,5 +158,34 @@ async fn who_goes_away_gives_up_their_turn() {
     let mut answer = String::new();
     reader.read_to_string(&mut answer).await.unwrap();
     assert!(answer.starts_with("HTTP/1.1 200") && answer.contains("/a/"), "{answer}");
+    served.abort();
+}
+
+#[tokio::test]
+async fn readers_who_search_hold_up_no_page() {
+    const CONNECTIONS: usize = 32;
+    let place = Place::new(Allowance { room: CONNECTIONS / 2, ..ALLOWANCE });
+    let queue = Arc::clone(&place.web.searches.as_ref().unwrap().queue);
+    let _held = queue.enter(&"wren".parse().unwrap(), None).await.unwrap();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let at = listener.local_addr().unwrap();
+    let served = tokio::spawn(Arc::clone(&place.web).serve(listener, hall(CONNECTIONS), std::future::pending()));
+    let ask = async |path: &str| {
+        let mut reader = tokio::net::TcpStream::connect(at).await.unwrap();
+        let asked = format!("GET {path} HTTP/1.1\r\nHost: wren.uses.ink\r\nConnection: close\r\n\r\n");
+        reader.write_all(asked.as_bytes()).await.unwrap();
+        reader
+    };
+    let mut searching = Vec::new();
+    for _ in 0..CONNECTIONS * 3 / 2 {
+        searching.push(ask("/search/?q=oil").await);
+    }
+    let mut page = ask("/a/").await;
+    let mut answer = String::new();
+    tokio::time::timeout(ALLOWANCE.wait / 2, page.read_to_string(&mut answer))
+        .await
+        .expect("nobody waits to read")
+        .unwrap();
+    assert!(answer.starts_with("HTTP/1.1 200"), "{answer}");
     served.abort();
 }

@@ -1,10 +1,10 @@
-use std::cmp::Reverse;
 use std::ops::Range;
 
 use model::{Plain, Worded, Wording};
 use unicode_segmentation::UnicodeSegmentation as _;
 
-use super::{Level, Query};
+use super::Level;
+use super::words::Words;
 
 /// Where in a page the words of a search are: a part of one line of it, as it was typed.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -23,7 +23,7 @@ impl Passage {
 
     /// The passage of a page with the most of the words; `None` when its text has none of them. Of a text as long as a
     /// writer likes it keeps no more than this.
-    pub(super) fn of(query: &Query, level: Level, plain: &str, typed: &str) -> Option<Self> {
+    pub(super) fn of(words: &Words, level: Level, plain: &str, typed: &str) -> Option<Self> {
         let mut shown = true;
         let mut best = None;
         for (number, line) in plain.split('\n').enumerate().skip(Worded::HEAD) {
@@ -33,23 +33,22 @@ impl Passage {
             }
             // What the page shows goes first, then the line with the most of them, then the first.
             let had = best.map_or(0, |(_, had, _)| had);
-            if had == query.count() || (had > 0 && !shown) {
+            if had == words.count() || (had > 0 && !shown) {
                 break;
             }
-            let words = query.words(line, level);
-            if words > had {
-                best = Some((number, words, shown));
+            let here = words.on(line, level);
+            if here > had {
+                best = Some((number, here, shown));
             }
         }
         let (number, _, shown) = best?;
         let (plain, typed) = (plain.split('\n').nth(number)?, typed.split('\n').nth(number)?);
-        let first = Self::typed(Self::ends(typed), &query.first(plain, level)?);
+        let first = Self::typed(Self::ends(typed), &words.first(plain, level)?);
         let part = Self::around(typed, &first);
         let cut = (part.start > 0, part.end < typed.len());
         let typed = typed.get(part)?;
         let ends: Vec<_> = Self::ends(typed).collect();
-        let mut places = query.places(&Plain::of(typed), level);
-        places.sort_by_key(|place| (place.start, Reverse(place.end)));
+        let places = words.at(&Plain::of(typed), level);
         let places = places.iter().map(|place| Self::typed(ends.iter().copied(), place));
         Some(Self { parts: Self::parts(typed, places), cut, shown })
     }

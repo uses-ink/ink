@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use model::{Findable, Look, Masthead, Route, Titled, Worded};
 
-use super::{Level, Query};
+use super::{Level, Query, Step};
 use crate::Search;
 
 /// A site of these pages: the address, the title, the day, and the text.
@@ -27,15 +27,16 @@ fn site(pages: &[(&str, &str, Option<&str>, &str)]) -> Findable {
 }
 
 fn found(typed: &str, site: &Findable) -> Vec<String> {
-    let Ok(found) = Query::of(typed).find(site);
+    let Ok(found) = Query::of(typed).find(site, |_| true);
     found.hits.iter().map(|hit| hit.route.to_string()).collect()
 }
 
 #[test]
 fn a_word_is_found_however_it_is_typed_and_says_how() {
     use Level::{Begins, Inside, Whole};
-    let level =
-        |typed: &str, text: &str| Query::of(typed).rank(&["\n\n", &model::Plain::of(text)].concat()).map(|(l, _)| l);
+    let level = |typed: &str, text: &str| {
+        Query::of(typed).plain?.rank(&["\n\n", &model::Plain::of(text)].concat()).map(|(l, _)| l)
+    };
     for (typed, text, how) in [
         ("cafe", "im Café.", Some(Whole)),
         ("CAFÉ", "a cafe", Some(Whole)),
@@ -55,6 +56,10 @@ fn a_word_is_found_however_it_is_typed_and_says_how() {
         ("ＡＢＣ", "abc", Some(Whole)),
         ("bracket oil", "a bracket", None),
         ("&&", "a && b", None),
+        ("lodz", "aus Łódź", Some(Whole)),
+        ("soren aeble", "Søren, Æbler", Some(Begins)),
+        ("b", "a brake", Some(Begins)),
+        ("aa a", "aab a", Some(Begins)),
         ("", "a", None),
     ] {
         assert_eq!(level(typed, text), how, "{typed} in {text}");
@@ -76,11 +81,40 @@ fn the_better_page_goes_first() {
 }
 
 #[test]
+fn a_mark_that_was_typed_puts_the_page_that_has_it_first() {
+    let new = Some("2026-01-01");
+    let pages = |text| site(&[("/new/", "n", new, "far, dormir\n"), ("/old/", "o", None, text)]);
+    assert_eq!(found("får", &pages("ett Får\n")), ["/old/", "/new/"]);
+    assert_eq!(found("FA\u{30a}R", &pages("ett får\n")), ["/old/", "/new/"], "however the mark is written");
+    assert_eq!(found("far", &pages("ett får\n")), ["/new/", "/old/"], "without one nobody asked for it");
+    assert_eq!(found("får", &pages("ett fårskinn\n")), ["/new/", "/old/"], "a whole word is still better");
+}
+
+#[test]
+fn a_search_without_more_time_says_how_many_of_the_newest_it_looked_at() {
+    let day = |n: usize| ["2020-01-01", "2023-01-01", "2026-01-01"][n];
+    let site = site(&[
+        ("/a/", "a", Some(day(0)), "oil\n"),
+        ("/b/", "b", Some(day(2)), "oil\n"),
+        ("/c/", "c", Some(day(1)), "oil\n"),
+    ]);
+    let part = |pages: usize, show: bool| {
+        let asked = std::cell::Cell::new(1);
+        let more = move |step| if step == Step::Look { asked.replace(asked.get() + 1) < pages } else { show };
+        let page = Search::of(&site.masthead).answer(&Query::of("oil"), &site, &more).unwrap();
+        (page.contains("Only the newest"), page.contains("2 of 3"), page.contains("<strong>"), page.contains("/a/"))
+    };
+    assert_eq!(part(2, true), (true, true, true, false));
+    assert_eq!(part(9, false), (false, false, false, true), "and shows titles alone when only that is left");
+}
+
+#[test]
 fn words_inside_others_are_shown_when_there_are_no_better() {
     let start = ("/start/", "start", None, "a start\n");
     let site = |more: &[_]| site(&[&[start], more].concat());
     assert_eq!(found("art", &site(&[])), ["/start/"]);
-    let Ok(both) = Query::of("art").find(&site(&[("/art/", "art", None, "")])).map(|found| (found.count, found.inside));
+    let Ok(both) =
+        Query::of("art").find(&site(&[("/art/", "art", None, "")]), |_| true).map(|found| (found.count, found.inside));
     assert_eq!(both, (1, false));
 }
 
@@ -89,7 +123,8 @@ fn a_passage_is_as_it_was_typed_and_within_a_line() {
     let long = "word ".repeat(40);
     let text = format!("Oil first.\nStraße, {long}the Öl and the Straße {long}\n\u{c}\noil in a picture\n");
     let site = site(&[("/a/", "a", None, &text)]);
-    let passage = |typed: &str| Query::of(typed).find(&site).map(|found| found.hits[0].passage.clone()).unwrap();
+    let passage =
+        |typed: &str| Query::of(typed).find(&site, |_| true).map(|found| found.hits[0].passage.clone()).unwrap();
     let both = passage("strasse ol").unwrap();
     let words: Vec<&str> = both.parts.iter().filter(|(found, _)| *found).map(|(_, text)| text.as_str()).collect();
     assert_eq!((words, both.cut, both.shown), (vec!["Straße"], (false, true), true));
@@ -103,7 +138,7 @@ fn a_passage_is_as_it_was_typed_and_within_a_line() {
 #[test]
 fn what_is_typed_is_shown_as_text_and_cut() {
     let site = site(&[("/a/", "A <b>bold</b> one", Some("2024-03-03"), "a & \"b\" <i>\n")]);
-    let page = |asked: &str| Search::of(&site.masthead).answer(&Query::asked(Some(asked)), &site).unwrap();
+    let page = |asked: &str| Search::of(&site.masthead).answer(&Query::asked(Some(asked)), &site, |_| true).unwrap();
     let hostile = page("q=%22%3E%3Cscript%3Ealert(1)%3C/script%3E");
     assert!(!hostile.contains("<script") && hostile.contains("&lt;script"), "{hostile}");
     assert!(page("q=%C3").contains('\u{fffd}'), "half a letter");

@@ -128,6 +128,8 @@ pub struct Words {
     pub pages: fn(usize) -> String,
     /// `The first 50 of 212. Add a word.`
     pub first: fn(usize, usize) -> String,
+    /// That a search looked at only so many of all pages.
+    pub looked: fn(usize, usize) -> String,
     /// `Nothing found for "brakcet".`
     pub none: fn(&str) -> String,
     /// `Page 2`.

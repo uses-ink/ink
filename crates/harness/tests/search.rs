@@ -9,7 +9,7 @@ use site::{Query, Search};
 
 /// Every result: where it leads, its title and what is said of it.
 fn hits(findable: &Findable, typed: &str) -> Vec<String> {
-    let Ok(found) = Query::of(typed).find(findable);
+    let Ok(found) = Query::of(typed).find(findable, |_| true);
     found.hits.iter().map(|hit| hit.route.to_string()).collect()
 }
 
@@ -67,7 +67,7 @@ fn a_result_leads_to_words_that_stand_in_one_block_of_the_page() {
         .map(|(code, text)| if code { text } else { text.split_whitespace().collect::<Vec<_>>().join(" ") })
         .collect();
     let draw = |typed: &str| {
-        let Ok(page) = Search::of(&findable.masthead).answer(&Query::of(typed), findable);
+        let Ok(page) = Search::of(&findable.masthead).answer(&Query::of(typed), findable, |_| true);
         let html = scraper::Html::parse_document(&page);
         let link = html.select(&scraper::Selector::parse("main ul a").unwrap()).next().unwrap();
         link.value().attr("href").unwrap().to_owned()
@@ -92,11 +92,14 @@ fn a_result_leads_to_words_that_stand_in_one_block_of_the_page() {
 
 #[test]
 fn words_past_the_limit_are_left_and_the_newest_stay() {
-    let built = Case::new("search past the limit")
-        .file("2026-01-01-old.md", "# Old\n\noldword\n")
-        .file("2026-01-02-new.md", "# New\n\nnewword\n")
-        .host(|plan| plan.set("search_bytes", "40"))
-        .build();
+    let case = || {
+        let case = Case::new("search past the limit").file("2026-01-01-old.md", "# Old\n\noldword\n");
+        case.file("2026-01-02-new.md", "# New\n\nnewword\n")
+    };
+    let whole = case().build();
+    let pages = whole.built().artifacts.findable.as_ref().unwrap().pages.values();
+    let bytes: usize = pages.map(|page| page.head.plain().len() + page.body.as_ref().unwrap().plain().len()).sum();
+    let built = case().host(move |plan| plan.set("search_bytes", &(bytes - 1).to_string())).build();
     let findable = built.built().artifacts.findable.as_ref().unwrap();
     assert_eq!(
         (hits(findable, "newword").len(), hits(findable, "oldword").len(), hits(findable, "old").len()),
@@ -109,7 +112,7 @@ fn the_page_leads_to_nothing_a_writer_styled_and_a_site_may_be_without() {
     let case = Case::new("search without the writer's style").file("a.md", "# A\n");
     let built = case.file("_styles.css", "p { color: red }").file("_footer.md", "[me](https://me.test/)\n").build();
     let findable = built.built().artifacts.findable.as_ref().unwrap();
-    let Ok(page) = Search::of(&findable.masthead).answer(&Query::of("a"), findable);
+    let Ok(page) = Search::of(&findable.masthead).answer(&Query::of("a"), findable, |_| true);
     assert!(!page.contains("/style.css") && !page.contains("me.test") && page.contains("noindex"), "{page}");
     let mut linked = page.split("href=\"").skip(1).filter_map(|rest| rest.split('"').next());
     assert!(

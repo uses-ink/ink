@@ -64,6 +64,7 @@ pub const WORDS: Words = Words {
     sections: "Secções",
     pages: |n| if n == 1 { "1 página".to_owned() } else { format!("{n} páginas") },
     first: |n, all| format!("As primeiras {n} de {all}. Junte uma palavra."),
+    looked: |n, all| format!("Só se pesquisou nas páginas mais recentes, {n} de {all}."),
     none: |typed| format!("Nada encontrado para “{typed}”."),
     page: |n| format!("Página {n}"),
     titled: |name, n| format!("{name}, página {n}"),

@@ -70,6 +70,7 @@ pub const WORDS: Words = Words {
     sections: "Rubriques",
     pages: |n| if n == 1 { "1 page".to_owned() } else { format!("{n} pages") },
     first: |n, all| format!("Les {n} premières sur {all}. Ajoutez un mot."),
+    looked: |n, all| format!("Seules les pages les plus récentes ont été parcourues, {n} sur {all}."),
     none: |typed| format!("Rien trouvé pour « {typed} »."),
     page: |n| format!("Page {n}"),
     titled: |name, n| format!("{name}, page {n}"),

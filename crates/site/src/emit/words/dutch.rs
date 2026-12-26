@@ -64,6 +64,7 @@ pub const WORDS: Words = Words {
     sections: "Rubrieken",
     pages: |n| if n == 1 { "1 pagina".to_owned() } else { format!("{n} pagina’s") },
     first: |n, all| format!("De eerste {n} van {all}. Voeg een woord toe."),
+    looked: |n, all| format!("Alleen de nieuwste pagina’s zijn doorzocht, {n} van {all}."),
     none: |typed| format!("Niets gevonden voor ‘{typed}’."),
     page: |n| format!("Pagina {n}"),
     titled: |name, n| format!("{name}, pagina {n}"),
