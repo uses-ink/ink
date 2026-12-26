@@ -20,6 +20,9 @@ again. give it to whoever should read it first. it stays the same until you rena
 its pictures and files are at addresses under that one, for who has it. one that a page for everyone shows as well is at its
 usual address.
 
+look at ink's answer: the word `draft` stands beside the file. if it does not, ink did not see the three lines as
+[the ones on top](lines.md), and everyone can read the page. type them as they stand here, with nothing above them.
+
 to publish, take the lines out and send the file again.
 
 ## a post for later

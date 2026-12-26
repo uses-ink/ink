@@ -1,4 +1,4 @@
-use model::Code;
+use model::{Code, Problem};
 
 use super::RULES;
 use crate::front::{Day, Front, NoDay};
@@ -9,7 +9,6 @@ fn a_draft_is_one_however_it_is_said() {
     for text in [
         "draft: \"true\"",
         "draft: 1",
-        "draft: 'no'",
         "Draft: true",
         "DRAFT: maybe",
         "Draft:",
@@ -38,6 +37,9 @@ fn a_draft_is_one_however_it_is_said() {
     }
     for text in [
         "Draft: false",
+        "draft: 'no'",
+        "draft: \"false\"",
+        "cover:\n  hidden: true",
         "published: true",
         "published: yes",
         "published: 2024-05-06",
@@ -82,4 +84,11 @@ fn a_day_is_read_as_other_programs_write_it() {
     for text in ["2024-05", "05/06/2024", "2024-05-061", "2024-05-06 or later", "May 40, 2024", "soon"] {
         assert_eq!(text.parse::<Day>(), Err(NoDay), "{text}");
     }
+}
+
+#[test]
+fn a_page_that_is_only_hidden_is_told_why() {
+    let note = Front::split("---\nhidden: true\n---\n", RULES).front.unwrap_err();
+    let Problem::FrontValue(misfit) = note.problem else { panic!("{note:?}") };
+    assert!(misfit.wanted.ends_with("ink has no page that is up and in no list"), "{misfit:?}");
 }

@@ -59,3 +59,13 @@ pub fn meant(name: &str, value: &str) -> bool {
         away(name, value) || says == Some(true) && (among(&KEPT, name) || Near::far(name, DRAFT).is_some())
     }
 }
+
+/// What the note on such a line says to do.
+pub fn wanted(name: &str) -> String {
+    let unlisted = if letters(name).to_lowercase().starts_with("hidden") {
+        "; ink has no page that is up and in no list"
+    } else {
+        ""
+    };
+    format!("draft: true, or this line taken out to have it on the site{unlisted}")
+}

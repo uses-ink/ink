@@ -9,9 +9,8 @@ use jiff::tz::TimeZone;
 use model::math::Notation;
 use model::{Diagnostic, Key, Lang, Look, Misfit, Over, Problem, Value};
 
-pub use cut::{Cut, Fence, Open};
-
 use crate::table::{Foreign, Syntax, Table, Toml, Typed, Words, Yaml};
+pub use cut::{Cut, Fence, Open};
 
 /// What a writer may say about a file before its text. Every key is optional; ink fills the rest.
 #[derive(Debug, Default)]
@@ -139,11 +138,20 @@ impl Front {
         }
     }
 
+    /// Whether a writing says it is a draft, in any of the ways ink takes for one.
+    #[must_use]
+    pub fn held(text: &str) -> bool {
+        match Self::split(text, Rules { limit: usize::MAX, used: Key::WRITING }).front {
+            Ok(front) => front.draft,
+            Err(note) => matches!(note.problem, Problem::FrontValue(misfit) if misfit.key == Key::Draft),
+        }
+    }
+
     /// The note on a key that is none of ink's and still says that the file is a draft.
     fn withheld(Foreign { name, text, spot }: Foreign<'_>) -> Option<Diagnostic> {
-        let wanted = "draft: true, or draft: false to have it on the site".to_owned();
-        let misfit = Misfit { key: Key::Draft, text: format!("typed as {name}: {text}"), wanted };
-        draft::meant(name, &text).then(|| spot.note(Problem::FrontValue(misfit)))
+        let misfit =
+            || Misfit { key: Key::Draft, text: format!("typed as {name}: {text}"), wanted: draft::wanted(name) };
+        draft::meant(name, &text).then(|| spot.note(Problem::FrontValue(misfit())))
     }
 
     /// Reads what is between the fences, the first of which is on line `opens`.
@@ -156,7 +164,12 @@ impl Front {
         }
         let mut table = Table::<S>::read(raw, opens + 1, rules.used, &Self::WORDS)
             .map_err(|fault| fault.note(raw, opens + 1, Problem::FrontSyntax))?;
-        let draft = table.flag(Key::Draft)?.is_some_and(|draft| draft.value);
+        let draft = match table.flag(Key::Draft) {
+            Ok(flag) => flag.is_some_and(|flag| flag.value),
+            // A yes in quotes may be a slip, a no in quotes is a no.
+            Err(_) if table.word(Key::Draft).is_some_and(|word| draft::answer(&word) == Some(false)) => false,
+            Err(note) => return Err(note),
+        };
         if let Some(note) = table.foreign().find_map(Self::withheld) {
             return Err(note);
         }

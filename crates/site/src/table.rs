@@ -108,6 +108,11 @@ impl<'a, S: Syntax> Table<'a, S> {
         )
     }
 
+    /// What is typed at a key, as one word or line.
+    pub fn word(&self, key: Key) -> Option<String> {
+        self.given(key)?.word()
+    }
+
     /// Every key ink does not know.
     pub fn foreign(&self) -> impl Iterator<Item = Foreign<'_>> {
         self.entries.iter().filter(|(key, _)| key.value.parse::<Key>().is_err()).map(|(key, placed)| {

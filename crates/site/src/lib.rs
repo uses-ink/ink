@@ -24,7 +24,7 @@ pub use emit::{
     Speculation, Standard, Styles, Tags,
 };
 pub use error::Error;
-pub use front::{Cut, Fence};
+pub use front::{Cut, Fence, Front};
 pub use headers::Headers;
 pub use host::{Host, Limits, Shrink};
 pub use markdown::{Code, Markdown};
