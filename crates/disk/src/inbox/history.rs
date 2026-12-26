@@ -42,6 +42,14 @@ impl Inbox {
         }
         Ok(steps)
     }
+
+    /// Whether the last change came to an empty folder, so that one undo empties it again.
+    #[must_use]
+    pub fn first(&self) -> bool {
+        let _held = self.lock();
+        let before = self.past.all().ok().and_then(|all| all.into_iter().next());
+        before.and_then(|folder| std::fs::read_dir(folder).ok()).is_some_and(|mut held| held.next().is_none())
+    }
 }
 
 impl Past {

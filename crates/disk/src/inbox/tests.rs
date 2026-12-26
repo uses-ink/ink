@@ -14,6 +14,7 @@ mod undo;
 mod unsettled;
 mod untold;
 mod walk;
+mod wrapped;
 
 use std::io::Read as _;
 use std::sync::Arc;
