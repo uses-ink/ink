@@ -90,8 +90,9 @@ impl Plain {
 
     /// Puts a file there as an upload does, if a folder with this room takes it.
     pub fn put(&mut self, path: &str, bytes: &[u8], room: Room) -> bool {
-        // What is on its way in is one more, whether or not it takes another's place.
-        let kept = self.admits(path, bytes.len() as u64, room) && !self.is_folder(path) && self.parents(path, room, 1);
+        let kept = self.admits(path, bytes.len() as u64, room)
+            && !self.is_folder(path)
+            && self.parents(path, room, usize::from(self.file(path).is_none()));
         if kept {
             self.0.insert(path.to_owned(), Some(bytes.to_vec()));
         }

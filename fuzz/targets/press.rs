@@ -1,4 +1,4 @@
-//! A server's press over the folder of a target, whose builds never run.
+//! A server's press over the folder of a target, whose builds run only where `INK_BUILDER` names an `ink-server`.
 
 use std::num::{NonZeroU32, NonZeroUsize};
 use std::sync::Arc;
@@ -9,14 +9,15 @@ use model::{Address, Confine};
 
 use super::within::{ROOM, Within};
 
+#[expect(clippy::disallowed_methods, reason = "whoever runs a target says which builder it has, if any")]
 pub fn of(within: &Within) -> Arc<Press> {
     let layout = Layout::new(within.path("ink"));
     let domain: Address = "https://uses.ink".parse().unwrap();
     let web = Arc::new(Web::new(layout.clone(), domain.clone(), || jiff::Timestamp::UNIX_EPOCH));
     let worker = Worker {
-        program: "/bin/false".into(),
+        program: std::env::var("INK_BUILDER").map_or_else(|_| "/bin/false".into(), Into::into),
         memory: 1 << 28,
-        time: Duration::from_secs(1),
+        time: Duration::from_secs(5),
         threads: NonZeroUsize::MIN,
         shrinks: NonZeroUsize::MIN,
         output: 1 << 20,

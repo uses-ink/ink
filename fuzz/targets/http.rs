@@ -81,7 +81,7 @@ fuzz_target!(|request: Request<'_>| {
     TOWN.runtime.block_on(async {
         let response = TOWN.web.answer(&method, headers, uri).await;
         let status = response.status();
-        let known = [200, 304, 307, 404, 405].map(|code| StatusCode::from_u16(code).unwrap());
+        let known = [200, 304, 307, 404, 405, 503].map(|code| StatusCode::from_u16(code).unwrap());
         assert!(known.contains(&status), "{status}");
         if let Some(to) = response.headers().get(header::LOCATION) {
             let to = to.to_str().unwrap();
@@ -89,7 +89,8 @@ fuzz_target!(|request: Request<'_>| {
         }
         let packed = response.headers().contains_key(header::CONTENT_ENCODING);
         let body = to_bytes(response.into_body(), 1 << 20).await.unwrap();
-        let ours = ["a site is only read", "no site lives here", "", "nothing here"];
+        let ours =
+            ["a site is only read", "no site lives here", "", "nothing here", "ink's own pages are not here yet"];
         let whole = PAGES.iter().chain(&ours).any(|page| page.as_bytes() == body);
         // A compressed copy is other bytes.
         assert!(whole || packed, "{:?}", String::from_utf8_lossy(&body));

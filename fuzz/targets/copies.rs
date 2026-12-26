@@ -116,8 +116,10 @@ fuzz_target!(|session: (u8, Vec<Item>)| {
                             let path = place(called).filter(|place| *place != Place::Root);
                             let admitted =
                                 path.as_ref().is_some_and(|path| model.admits(text(path), length as u64, ROOM));
-                            assert_eq!(answer().await, u8::from(!admitted), "{called} of {length}");
-                            if !admitted {
+                            // Room is judged once a file is whole, so one there is none for may still be asked for.
+                            let asked = answer().await;
+                            assert!(asked == 0 || !admitted, "{called} of {length}");
+                            if asked != 0 {
                                 continue;
                             }
                             let bytes = vec![*byte; length];

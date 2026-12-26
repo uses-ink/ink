@@ -4,6 +4,8 @@
 
 #![expect(clippy::unwrap_used, clippy::indexing_slicing, reason = "a target: a panic is what it finds")]
 
+#[path = "session/asked.rs"]
+mod asked;
 #[expect(clippy::unwrap_used, reason = "a target may panic")]
 mod press;
 #[path = "session/town.rs"]
@@ -78,7 +80,7 @@ fuzz_target!(|asks: Vec<Ask<'_>>| {
     std::fs::write(within.path("ink/writers/wren/folder/old.md"), "old").unwrap();
     let asks: Vec<(Vec<u8>, &[u8], bool)> =
         asks.iter().take(4).map(|ask| (ask.command.bytes(), ask.sent, ask.terminal)).collect();
-    for ((command, ..), said) in asks.iter().zip(town::visit(&within, &asks)) {
+    for ((command, ..), said) in asks.iter().zip(asked::visit(&within, &asks)) {
         // A file that is asked for comes as it is, and a program that uploads is answered in its own protocol.
         let first = command.split(u8::is_ascii_whitespace).find(|word| !word.is_empty());
         if !first.is_some_and(|word| AS_IT_IS.iter().any(|known| word == known.as_bytes())) {

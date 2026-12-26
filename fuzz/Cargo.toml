@@ -22,7 +22,9 @@ media.longest = 16384
 picture.longest = 16384
 session = { longest = 160, grows = false }
 undo = { longest = 1024, grows = false }
+unpack = { longest = 1024, grows = false }
 upload = { longest = 1024, grows = false }
+visit = { longest = 640, grows = false }
 words.longest = 1024
 
 [features]
@@ -54,10 +56,11 @@ show.workspace = true
 site.workspace = true
 strum.workspace = true
 tempfile.workspace = true
-tokio = { workspace = true, features = ["io-util", "net", "process", "rt-multi-thread", "signal", "time"] }
+tokio = { workspace = true, features = ["fs", "io-util", "net", "process", "rt-multi-thread", "signal", "time"] }
 tokio-util.workspace = true
 toml.workspace = true
 tui.workspace = true
+vt100.workspace = true
 
 [[bin]]
 name = "markdown"
@@ -223,6 +226,20 @@ bench = false
 [[bin]]
 name = "undo"
 path = "targets/undo.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "visit"
+path = "targets/visit.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "unpack"
+path = "targets/unpack.rs"
 test = false
 doc = false
 bench = false
