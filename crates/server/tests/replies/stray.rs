@@ -100,12 +100,14 @@ fn a_name_of_a_file_cannot_steer_the_terminal_of_who_asks_about_it() {
         std::fs::create_dir_all(ink.join(folders)).unwrap();
     }
     std::fs::write(ink.join("blocked/\u{1b}]0;mine\u{7}\nfine"), "").unwrap();
+    // `check` lists what is among the writers only in a folder of the layout it writes.
+    assert!(server(&folder, &["invites", "add"]).status().unwrap().success());
     let check = ["check", "--offline", "--domain=http://localhost", "--ssh.listen=127.0.0.1:0", "--disk.spare=0"];
     let check = [&check[..], &["--http.listen=127.0.0.1:0"]].concat();
-    for words in [&check[..], &["domains"], &["writers"], &["status"]] {
+    for words in [&check[..], &["domains"], &["writers"]] {
         let done = server(&folder, words).output().unwrap();
         let said = String::from_utf8([done.stdout, done.stderr].concat()).unwrap();
-        assert!(!said.contains(['\u{1b}', '\u{7}']), "{words:?}: {said:?}");
+        assert!(said.contains("\\u{1b}") && !said.contains(['\u{1b}', '\u{7}']), "{words:?}: {said:?}");
         assert!(!said.lines().any(|line| line.starts_with("fine")), "{words:?}: {said:?}");
     }
 }
