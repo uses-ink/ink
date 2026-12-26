@@ -137,16 +137,44 @@ impl<'a> Slips<'a> {
         }
     }
 
-    /// The link or picture whose `](name)` is at `at`, with `<` and `>` around the name.
+    /// The link or picture whose `](name)` is at `at`, with `<` and `>` around the name and its title and words kept:
+    /// only the name in them when the rest cannot be written anew.
     fn bracketed(text: &str, at: &Range<usize>) -> String {
-        let name = text.get(at.clone()).and_then(|found| found.strip_prefix("](")?.strip_suffix(')'));
-        let before = text.get(..at.start).unwrap_or_default();
-        let line = before.lines().next_back().unwrap_or_default();
-        let words = line.rfind('[').and_then(|open| {
-            let open = if line.get(..open)?.ends_with('!') { open - 1 } else { open };
-            line.get(open..)
-        });
-        format!("{}](<{}>)", words.unwrap_or("["), name.unwrap_or_default())
+        let inside = text.get(at.clone()).and_then(|found| found.strip_prefix("](")?.strip_suffix(')'));
+        let inside = inside.unwrap_or_default();
+        let title = ['"', '\'']
+            .into_iter()
+            .filter(|&quote| inside.ends_with(quote))
+            .find_map(|quote| inside.find(&format!(" {quote}")));
+        let (name, title) = inside.split_at_checked(title.unwrap_or(inside.len())).unwrap_or((inside, ""));
+        let target = format!("<{}>{title}", name.trim_end());
+        match Self::words(text.get(..at.start).unwrap_or_default()) {
+            Some(words) => format!("{words}]({target})"),
+            None => format!("({target})"),
+        }
+    }
+
+    /// The `[words` that `before` ends with, on one line; none when what opens them is not found before a blank line,
+    /// or a line of them is quoted.
+    fn words(before: &str) -> Option<String> {
+        let paragraph = before.rfind("\n\n").and_then(|blank| before.get(blank..)).unwrap_or(before);
+        let mut depth = 0_usize;
+        let (open, _) = paragraph.char_indices().rev().find(|&(_, c)| match c {
+            ']' => {
+                depth += 1;
+                false
+            }
+            '[' if depth == 0 => true,
+            '[' => {
+                depth -= 1;
+                false
+            }
+            _ => false,
+        })?;
+        let open = if paragraph.get(..open)?.ends_with('!') { open - 1 } else { open };
+        let mut lines = paragraph.get(open..)?.lines().map(str::trim);
+        let first = lines.next()?.to_owned();
+        lines.try_fold(first, |words, line| (!line.starts_with('>')).then(|| words + " " + line))
     }
 
     /// Whether every brace has its other one.

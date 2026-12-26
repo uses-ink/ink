@@ -30,6 +30,19 @@ fn a_name_with_spaces_between_brackets_is_shown_as_it_is_written() {
 }
 
 #[test]
+fn a_link_with_spaces_in_its_name_is_written_anew_with_its_title_and_words_kept() {
+    for (typed, written) in [
+        ("![a boat](my boat.png \"At dawn\")", "write ![a boat](<my boat.png> \"At dawn\")"),
+        ("see [the [old] one](my file.md)", "write [the [old] one](<my file.md>)"),
+        ("[link\nwords](my file.md)", "write [link words](<my file.md>)"),
+        ("> [link\n> words](my file.md)", "write (<my file.md>)"),
+    ] {
+        let err = said("hi.md", &format!("{typed}\n"));
+        assert!(err.contains(written), "{typed}: {err}");
+    }
+}
+
+#[test]
 fn the_one_invite_in_a_line_is_read() {
     let town = Town::new();
     for (name, before, after) in [("robin", "invite: ", "."), ("mira", "\u{201c}", "\u{201d}"), ("lark", "it is ", "!")]
