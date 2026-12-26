@@ -38,22 +38,19 @@ impl Asked<'_> {
     ) -> Result<Option<T>, Gone> {
         let screen = self.talk.say.screen();
         let mark = screen.tint(Tone::Ink, glyph::PICK);
-        // Whether the last line was unfit: an empty one after it came with it in a paste, and does not go back.
-        let mut stray = false;
         while let Some(left) = tries.checked_sub(1) {
             self.say(&format!("  {what:<8} {mark} ")).await?;
             let line = self.line().await?;
             let line = line.trim();
             if line.is_empty() {
                 self.say("\n").await?;
-                if std::mem::take(&mut stray) {
+                // One with more behind it came with that in a paste, and is passed over.
+                if self.waiting() {
                     continue;
                 }
                 return Ok(None);
             }
-            stray = false;
             if let Some(why) = unfit(line) {
-                stray = true;
                 let why = Line::from("  ").and(Tone::Quiet.say(why));
                 self.say(&format!("\n{}\n", why.draw(&screen))).await?;
                 continue;
@@ -78,6 +75,11 @@ impl Asked<'_> {
             }
         }
         Err(Gone::Tried)
+    }
+
+    /// Whether more has come in than was read, the end of the last line aside.
+    fn waiting(&self) -> bool {
+        !matches!(&self.came.get_ref()[..], [] | [b'\n'])
     }
 
     /// The next line they type.

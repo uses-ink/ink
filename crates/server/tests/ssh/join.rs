@@ -5,7 +5,12 @@ use std::num::NonZeroU32;
 use ink_server::{Account, Door, Github, Shut, Standing, Terms};
 use model::{Gate, Handle};
 
+use crate::seat::Seat;
 use crate::town::Town;
+
+/// What stands at the end of the screen while each is asked.
+const NAME: &str = "name     \u{203a}";
+const INVITE: &str = "invite   \u{203a}";
 
 /// What a writer may send, for the docs to say.
 const ROOM: home::Room =
@@ -108,18 +113,27 @@ fn a_name_goes_to_who_has_it() {
 fn a_name_typed_wrong_is_left_with_enter() {
     let town = Town::new();
     let invite = town.writers.invite(None, &mut rand::rng()).unwrap();
-    let done = town.typed("mira", &format!("mirra\r\rmira\r{invite}\r"));
-    assert!(done.ok() && done.out.contains("http://mira.localhost/"), "{}{}", done.out, done.err);
+    let mut seat = Seat::at(&town, "mira", "xterm", "join@127.0.0.1");
+    seat.asked(NAME).press("mirra\r").asked(INVITE).press("\r");
+    seat.asked(NAME).press("mira\r").asked(INVITE).press(&format!("{invite}\r"));
+    seat.see("http://mira.localhost/");
     assert_eq!(town.writers.find(&handle("mirra")).unwrap(), None);
 }
 
 #[test]
 fn going_back_to_the_name_gives_no_more_tries_at_an_invite() {
     let town = Town::new();
-    let wrong = "mira\rno-such-old-invite\rno-such-old-invite\r\r".repeat(4);
-    let done = town.typed("mira", &wrong);
-    assert!(!done.ok() && done.out.contains("the last try"), "{}", done.out);
-    assert_eq!(done.out.matches("no-such-old-invite").count(), 6);
+    let mut seat = Seat::at(&town, "mira", "xterm", "join@127.0.0.1");
+    for wrong in 0..6 {
+        if wrong % 2 == 0 {
+            seat.asked(NAME).press("mira\r");
+        }
+        seat.asked(INVITE).press("no-such-old-invite\r");
+        if wrong % 2 == 1 && wrong < 5 {
+            seat.asked(INVITE).press("\r");
+        }
+    }
+    seat.see("that was the last try");
 }
 
 #[test]

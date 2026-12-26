@@ -38,12 +38,8 @@ fn the_one_invite_in_a_line_is_read() {
         let done = town.typed(name, &format!("{name}\r{before}{invite}{after}\r"));
         assert!(done.ok(), "{name}: {}", done.out);
     }
-    let [one, other] = std::array::from_fn(|_| town.writers.invite(None, &mut rand::rng()).unwrap());
-    let mistyped = "that invite is mistyped, or used already: check it, or ask for another";
-    for (wrong, says) in [(format!("{one} {other}"), mistyped), ("two-words".to_owned(), "no invite in that line")] {
-        let done = town.typed("finch", &format!("finch\r{wrong}\r"));
-        assert!(done.out.contains(says), "{}", done.out);
-    }
+    let done = town.typed("finch", "finch\rtwo-words\r");
+    assert!(done.out.contains("no invite in that line"), "{}", done.out);
 }
 
 #[test]

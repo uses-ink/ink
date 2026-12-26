@@ -106,17 +106,12 @@ impl Asked<'_> {
                 .and(Tone::Quiet.say("a name is for good. for another one, press enter with no invite"));
             self.say(&(last.draw(&self.talk.say.screen()) + "\n")).await?;
             let writer = self
-                .ask(
-                    "invite",
-                    &mut tries,
-                    |line| Invite::all_in(line).next().is_none().then_some("no invite in that line: it is four words"),
-                    |text| {
-                        let (invite, from) = door.giver(text)?;
-                        let writer = door.enter(&account, &invite)?;
-                        let from = from.map_or_else(|| "the host".to_owned(), |from| from.to_string());
-                        Ok((writer, Tone::Good.say(format!("{} from {from}", glyph::DONE))))
-                    },
-                )
+                .ask("invite", &mut tries, Self::unfit, |text| {
+                    let (invite, from) = door.giver(text)?;
+                    let writer = door.enter(&account, &invite)?;
+                    let from = from.map_or_else(|| "the host".to_owned(), |from| from.to_string());
+                    Ok((writer, Tone::Good.say(format!("{} from {from}", glyph::DONE))))
+                })
                 .await?;
             if let Some(writer) = writer {
                 break (account, writer);
@@ -135,6 +130,13 @@ impl Asked<'_> {
         Ok(account)
     }
 
+    /// Why a line is no try at an invite, when it holds none.
+    fn unfit(line: &str) -> Option<&'static str> {
+        let wrong = "a word of that invite is not right: check it, and type it as word-word-word-word";
+        let none = "no invite in that line: it is four words";
+        Invite::all_in(line).next().is_none().then(|| if Invite::nearly_in(line) { wrong } else { none })
+    }
+
     /// Whether one who is in now wants to look around.
     async fn stays(&mut self) -> Result<bool, Error> {
         if self.talk.room().is_none() {
@@ -143,9 +145,11 @@ impl Asked<'_> {
         let press = Line::from("  press ").and(Tone::Strong.say("enter")).and(" to look around, or ");
         let press = press.and(Tone::Strong.say("q")).and(" to leave");
         self.talk.say.part(&press.draw(&self.talk.say.screen())).await?;
+        // What came after the invite was pasted with it, and answers nothing; nor does a line with words on it.
+        self.came = bytes::Bytes::new().into_iter();
         let stays = loop {
             match self.key().await {
-                Ok(Typed::Line(_)) => break true,
+                Ok(Typed::Line(line)) if line.trim().is_empty() => break true,
                 Err(Gone::Lost(error)) => return Err(error),
                 Ok(Typed::More('q' | 'Q') | Typed::Leave) | Err(_) => break false,
                 Ok(_) => {}

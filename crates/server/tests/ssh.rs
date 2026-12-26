@@ -45,6 +45,8 @@ mod held;
 mod help;
 #[path = "ssh/host.rs"]
 mod host;
+#[path = "ssh/invites.rs"]
+mod invites;
 #[path = "ssh/join.rs"]
 mod join;
 #[path = "ssh/leave.rs"]

@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::fmt;
 use std::str::FromStr;
 
@@ -35,21 +36,48 @@ impl<const N: u8> Words<N> {
 }
 
 impl Invite {
-    /// The one invite in a line, whatever was copied along with it; none when there is none, or more than one.
-    #[must_use]
-    pub fn within(line: &str) -> Option<Self> {
-        let mut found = Self::all_in(line);
-        found.next().filter(|_| found.next().is_none())
+    /// The most of one line that are tried.
+    const MOST: usize = 4;
+
+    /// Those a line may hold: first what is written with dashes, as ink writes one, then any four words in a row that are
+    /// out of the lists an invite is made from. Other words are a sentence.
+    pub fn all_in(line: &str) -> impl Iterator<Item = Self> {
+        let runs = || line.split(|c: char| !(c.is_alphabetic() || c == '-' || c.is_whitespace()));
+        let dashed = runs().flat_map(str::split_whitespace).filter_map(|word| word.parse::<Self>().ok());
+        let mut found: Vec<Self> = dashed.collect();
+        let lists = Petnames::medium();
+        for run in runs() {
+            let words = run.split(|c: char| c == '-' || c.is_whitespace()).filter(|word| !word.is_empty());
+            let words: Vec<&str> = words.collect();
+            let four = words.windows(4).filter_map(|four| four.join(Self::BETWEEN).parse::<Self>().ok());
+            found.extend(four.filter(|invite| invite.made_of(&lists)));
+        }
+        let mut seen = BTreeSet::new();
+        found.into_iter().filter(move |invite| seen.insert(invite.clone())).take(Self::MOST)
     }
 
-    /// Those in a line: the ones written with dashes, as ink writes one, or failing any, those typed with spaces.
-    pub fn all_in(line: &str) -> impl Iterator<Item = Self> {
-        let of = move |keep: fn(char) -> bool| {
-            line.split(move |c| !keep(c)).filter_map(|run| run.parse::<Self>().ok()).peekable()
-        };
-        let mut dashed = of(|c| c.is_alphabetic() || c == '-');
-        let spaced = dashed.peek().is_none().then(|| of(|c| c.is_alphabetic() || c == '-' || c == ' '));
-        dashed.chain(spaced.into_iter().flatten())
+    /// Whether a line holds four words with blanks of which all but one, at least, are from the list of their place: an
+    /// invite with a word wrong, which lets nobody in and so is no try at one.
+    pub fn nearly_in(line: &str) -> bool {
+        let lists = Petnames::medium();
+        line.split(|c: char| !(c.is_alphabetic() || c.is_whitespace())).any(|run| {
+            let words: Vec<&str> = run.split_whitespace().collect();
+            words.windows(4).any(|four| {
+                let invite = four.join(Self::BETWEEN).parse::<Self>();
+                invite.is_ok_and(|invite| invite.listed(&lists) >= 3)
+            })
+        })
+    }
+
+    /// Whether each word is from the list its place in an invite is filled from.
+    fn made_of(&self, lists: &Petnames<'_>) -> bool {
+        self.listed(lists) == 4
+    }
+
+    /// How many of its words are.
+    fn listed(&self, lists: &Petnames<'_>) -> usize {
+        let places = [&lists.adverbs, &lists.adverbs, &lists.adjectives, &lists.nouns];
+        self.0.split(Self::BETWEEN).zip(places).filter(|(word, list)| list.contains(word)).count()
     }
 }
 
@@ -83,10 +111,12 @@ mod tests {
         }
         let [one, other] = std::array::from_fn(|_| Invite::random(&mut rand::rng()).unwrap());
         for line in [format!("Invite: {one}."), format!("\u{201c}{one}\u{201d} "), one.to_string().replace('-', " ")] {
-            assert_eq!(Invite::within(&line), Some(one.clone()), "{line}");
+            assert_eq!(Invite::all_in(&line).collect::<Vec<_>>(), std::slice::from_ref(&one), "{line}");
         }
-        for line in [format!("{one} {other}"), "invite:".to_owned(), "two-words".to_owned()] {
-            assert_eq!(Invite::within(&line), None, "{line}");
+        let both = format!("{one} {other}");
+        assert_eq!(Invite::all_in(&both).collect::<Vec<_>>(), [one, other], "{both}");
+        for line in ["invite:", "two-words", "see you there soon my friend"] {
+            assert_eq!(Invite::all_in(line).next(), None, "{line}");
         }
         for text in ["", "one", "one-two", "a-b-c", "a-b-c-d-e", "../a-b-c-d", "a-b-c-d1", "a-b-c-\u{e9}"] {
             assert!(text.parse::<Invite>().is_err(), "{text}");

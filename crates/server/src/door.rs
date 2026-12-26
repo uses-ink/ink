@@ -216,14 +216,19 @@ impl Door {
         }
     }
 
-    /// Reads an invite, and says whose it is. It blocks.
+    /// Takes the first invite in a line that lets somebody in, and says whose it is. It blocks.
     ///
     /// # Errors
     /// Why it lets nobody in.
     pub fn giver(&self, text: &str) -> Result<(Invite, Option<Handle>), Shut> {
-        let invite = Invite::within(text).ok_or(Shut::Uninvited)?;
-        let from = self.writers.giver(&invite)?;
-        Ok((invite, from))
+        for invite in Invite::all_in(text) {
+            match self.writers.giver(&invite).map_err(Shut::from) {
+                Ok(from) => return Ok((invite, from)),
+                Err(Shut::Uninvited) => {}
+                Err(shut) => return Err(shut),
+            }
+        }
+        Err(Shut::Uninvited)
     }
 
     /// Makes them a writer. It blocks.

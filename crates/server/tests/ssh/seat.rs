@@ -43,10 +43,20 @@ impl Seat {
 
     /// Waits until the screen shows this, and gives all of it.
     pub fn see(&mut self, text: &str) -> String {
+        self.until(text, |seen| seen.contains(text))
+    }
+
+    /// Waits until this is what stands last on the screen: a question that is asked now.
+    pub fn asked(&mut self, question: &str) -> &mut Self {
+        self.until(question, |seen| seen.trim_end().ends_with(question));
+        self
+    }
+
+    fn until(&mut self, text: &str, shown: impl Fn(&str) -> bool) -> String {
         let start = Instant::now();
         loop {
             let seen = self.screen.screen().contents();
-            if seen.contains(text) {
+            if shown(&seen) {
                 // What a frame before left blank there is not looked at.
                 return seen.lines().map(str::trim_end).collect::<Vec<_>>().join("\n");
             }
