@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use model::{Fate, FileId, Name, Path, Problem, Rank, Report, Special};
+use model::{Code, Fate, FileId, Name, Path, Problem, Rank, Report, Special};
 use rayon::iter::{IntoParallelRefIterator as _, ParallelIterator as _};
 
 use super::known::Known;
@@ -62,7 +62,7 @@ impl<'a> Found<'a> {
             if let Some((_, name)) = Special::meant(path).filter(|(special, _)| !held.contains(special))
                 && let Some(line) = report.line(path)
             {
-                report.note(line, [Problem::FileNear(name).into()]);
+                report.instead(line, Code::FileKind, Problem::FileNear(name));
             }
         }
     }

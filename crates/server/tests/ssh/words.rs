@@ -78,6 +78,7 @@ fn a_name_like_one_of_inks_own_is_asked_about() {
     for (name, meant) in [("style.css", "_styles.css"), ("ink.toml", "_ink.toml")] {
         let err = said(name, "x = 1\n");
         assert!(err.contains(&format!("did you mean {meant}?")), "{name}: {err}");
+        assert!(!err.contains("does not read"), "{name}: {err}");
     }
     assert!(!said("Cargo.toml", "x = 1\n").contains("did you mean"));
 }

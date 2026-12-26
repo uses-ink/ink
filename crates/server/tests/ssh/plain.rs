@@ -14,6 +14,15 @@ fn a_text_file_named_as_a_page_before_its_ending_is_told_how_to_make_it_one() {
 }
 
 #[test]
+fn a_text_file_is_told_no_name_that_another_file_has() {
+    let town = Town::new();
+    town.write("site/notes.md", "Two.\n");
+    town.write("site/notes.md.txt", "One.\n");
+    let done = town.scp("wren", &["-r", "site/."], "/");
+    assert!(done.ok() && !done.err.contains("name it notes.md"), "{}", done.err);
+}
+
+#[test]
 fn a_site_of_text_files_and_no_page_is_told_how_to_make_one() {
     let err = said("first.txt", "One.\n");
     assert!(err.contains("not a page") && err.contains("name it first.md"), "{err}");

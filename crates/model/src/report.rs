@@ -82,6 +82,14 @@ impl Report {
         }
     }
 
+    /// Notes `problem` on the line of a file in place of what `code` said there, which it says better.
+    pub fn instead(&mut self, at: FileId, code: Code, problem: Problem) {
+        if let Some(file) = self.files.get_mut(at.0) {
+            file.diagnostics.retain(|note| note.code() != code);
+        }
+        self.note(at, [problem.into()]);
+    }
+
     /// Every file's line.
     #[must_use]
     pub fn files(&self) -> &[FileReport] {

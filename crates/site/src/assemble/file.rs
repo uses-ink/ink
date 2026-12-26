@@ -47,6 +47,10 @@ pub fn stray(plain: Vec<Plain>, links: &Links, report: &mut Report) {
             (false, false) => format!("{stem}.md"),
             (false, true) => continue,
         };
+        // Renamed to one that is there, it would take its place.
+        if path.sibling(&page).is_some_and(|held| report.line(&held).is_some()) {
+            continue;
+        }
         report.note(line, [Diagnostic::from(Problem::FilePage(page))]);
     }
 }
