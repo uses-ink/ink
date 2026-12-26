@@ -150,6 +150,7 @@ that does not, from `crates/model/codes/`, which the harness builds. An error br
 | `cli.code` | `ink explain` was given no known code |
 | `server.keep` | a file or folder the server keeps could not be used |
 | `server.illegible` | a fact the server keeps is there and cannot be read |
+| `server.terminal` | a tar was asked for with a terminal to write it to |
 | `server.stray` | something else is where a folder of a writer is to be: a file, a link, or a folder whose name is no handle |
 | `server.busy` | another server runs on the same folder |
 | `server.key` | the text is no ssh public key |

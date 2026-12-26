@@ -69,6 +69,7 @@ site.workspace = true
 ssh-key.workspace = true
 strum.workspace = true
 sysinfo.workspace = true
+tar.workspace = true
 tempfile.workspace = true
 thiserror.workspace = true
 toml.workspace = true
@@ -94,6 +95,8 @@ vt100.workspace = true
 image.workspace = true
 insta.workspace = true
 insta-cmd.workspace = true
+rustix = { workspace = true, features = ["pty"] }
+tar.workspace = true
 tokio = { workspace = true, features = ["test-util"] }
 
 [lints]

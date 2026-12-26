@@ -28,4 +28,4 @@ pub use press::{Press, Program, Share, Worker};
 pub use ssh::fuzz;
 pub use ssh::{Pace, Ssh};
 pub use web::{Hall, Web};
-pub use writers::{Gone, Invite, Return, Seen, Writer, Writers};
+pub use writers::{Export, Gone, Invite, Return, Seen, Writer, Writers};

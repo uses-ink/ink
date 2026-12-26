@@ -23,6 +23,8 @@ mod domain;
 mod drafts;
 #[path = "ssh/ended.rs"]
 mod ended;
+#[path = "ssh/exported.rs"]
+mod exported;
 #[path = "ssh/fixes.rs"]
 mod fixes;
 #[path = "ssh/folder.rs"]

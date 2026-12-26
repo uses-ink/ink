@@ -23,11 +23,23 @@ they are below it.
 
 ## they want what they sent
 
-they can fetch it themselves with `scp` or `rsync`. for somebody who is closed or has no key, this puts all of it into one file:
+they can fetch it themselves with `scp` or `rsync`. for somebody who is closed or has no key, or who asks for all you have of them:
 
 ```sh
-tar -C /var/lib/ink/writers/wren -czf wren.tar.gz folder
+ink-server writers export wren > wren.tar
 ```
+
+you can run it while the server runs and they send; what arrives at that moment may or may not be in it. `wren/folder`
+is what they sent, and `wren/repo` what they pushed with git. beside those are `wren/keys`, their public keys with the
+names of their computers, and what ink knows of them: `about`, `reads` and `domain`. `wren/README` says all this to
+whoever you give the file to, and how to go on without your server. earlier versions that only `undo` has are not in it.
+
+their uploads wait while it is set aside, not while it is written. with 100,000 files that was about 6 seconds on a
+32-core machine, and one try that came meanwhile waited 14; after 10 an upload is refused and has to be tried again. a
+warning about a key file that cannot be read means one of their keys may be missing from `wren/keys`.
+
+in containers it is `podman exec ink ink-server writers export wren > wren.tar`, without `-t`. if it ends with an error, the file
+is not all of it.
 
 ## they want to leave
 

@@ -29,7 +29,7 @@ impl Coded for Error {
             Self::Key => "give one line of a .pub file: ssh-ed25519 AAAA...",
             Self::Several => "give one at a time: run this once for each line",
             Self::Stdin => "give the .pub file by name instead",
-            Self::Reply => "whatever reads it closed early, or its disk is full",
+            Self::Reply => "whatever reads it closed early, or its disk is full, so it does not have all of it",
             Self::Start => "raise how many threads and files this user may have",
             Self::Taken { .. } => "remove it there first: ink-server keys remove their.pub",
             Self::Stranger => "ink-server keys shows every key",

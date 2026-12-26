@@ -1,5 +1,10 @@
+use std::fs::File;
+use std::io::BufWriter;
+use std::os::fd::AsFd as _;
+
 use clap::{Args, Subcommand};
-use ink_server::{Error, Gone, Return, Seen, Writers};
+use exn::ResultExt;
+use ink_server::{Error, Gone, Mistake, Return, Seen, Writers};
 use jiff::tz::TimeZone;
 use model::{Handle, Size};
 use show::Columns;
@@ -15,6 +20,11 @@ pub enum Change {
     /// Deletes a closed writer for good: what they sent, their invites and their keys. Nobody else gets the name.
     /// If it stops halfway, run it again.
     Delete(Named),
+    /// Writes all of one writer to stdout as a tar: what they sent and pushed, what ink knows of them, and their keys.
+    /// Closed or without a key too.
+    ///
+    /// Their uploads wait while it is set aside: some 6 seconds for 100,000 files.
+    Export(Named),
     /// Gives one writer more room or less than everyone has: the most their folder may hold. With no size, the same as
     /// everyone again. What a folder holds already stays on its site.
     Room {
@@ -33,6 +43,14 @@ pub struct Named {
 }
 
 impl Change {
+    /// Refuses a tar to a `terminal`.
+    pub fn fits(&self, terminal: bool) -> exn::Result<(), Mistake> {
+        match self {
+            Self::Export(Named { handle }) if terminal => Err(Mistake::Terminal { handle: handle.clone() }.into()),
+            _ => Ok(()),
+        }
+    }
+
     /// Makes the change, or with none lists every writer: who let them in, their invites or why they are gone, what
     /// they sent, and the day (UTC) of their last build.
     pub fn run(change: Option<Self>, root: &Root) -> exn::Result<(), Error> {
@@ -65,6 +83,7 @@ impl Change {
                     "{handle} may hold {may}; a running server goes by it from their next visit\n"
                 ))
             }
+            Self::Export(Named { handle }) => Self::export(&handle, root),
             Self::Delete(Named { handle }) => {
                 let all = Writers::new(root.there()?).delete(&handle)?;
                 let said = if all {
@@ -75,6 +94,16 @@ impl Change {
                 Command::say(format_args!("{said}; backups hold it until they age out\n"))
             }
         }
+    }
+
+    fn export(handle: &Handle, root: &Root) -> exn::Result<(), Error> {
+        let out = std::io::stdout();
+        // The folder is let go of before the writing, which may take as long as whoever reads it likes.
+        let mut export = Writers::new(root.there()?).export(handle)?;
+        // Past the lines that stdout holds on to.
+        let out = out.as_fd().try_clone_to_owned().or_raise(|| Error::Reply)?;
+        export.write(BufWriter::new(File::from(out)))?;
+        export.end()
     }
 
     fn row((handle, seen): &(Handle, Seen)) -> [String; 5] {

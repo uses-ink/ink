@@ -24,7 +24,7 @@ Commands:
   health   Asks the server on this machine whether it answers
   keys     Lists the ssh keys that may publish, and as whom; adds one, or removes one
   invites  Lists the invites nobody has used, each of which lets one person sign up; makes and takes back
-  writers  Lists writers; closes one, lets one back in, gives one another room, or deletes one
+  writers  Lists writers; closes one, lets one back in, gives one another room, writes one out, or deletes one
   domains  Lists writers' own domains; takes one back, or blocks one
 
 Options:

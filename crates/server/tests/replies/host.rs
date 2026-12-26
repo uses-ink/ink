@@ -6,6 +6,8 @@ use ink_server::{Full, Layout};
 use crate::running::Running;
 use crate::{KEY, server};
 
+#[path = "host/export.rs"]
+mod export;
 #[path = "host/monitor.rs"]
 mod monitor;
 

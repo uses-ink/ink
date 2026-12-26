@@ -18,7 +18,7 @@ mod writers;
 
 use std::ffi::OsString;
 use std::fmt::Arguments;
-use std::io::{ErrorKind, Write as _};
+use std::io::{ErrorKind, IsTerminal as _, Write as _};
 use std::os::unix::fs::MetadataExt as _;
 use std::process::ExitCode;
 
@@ -81,7 +81,7 @@ enum Command {
         #[command(subcommand)]
         change: Option<invites::Change>,
     },
-    /// Lists writers; closes one, lets one back in, gives one another room, or deletes one.
+    /// Lists writers; closes one, lets one back in, gives one another room, writes one out, or deletes one.
     Writers {
         #[command(subcommand)]
         change: Option<writers::Change>,
@@ -153,7 +153,11 @@ impl Server {
         variables: impl IntoIterator<Item = (OsString, OsString)>,
     ) -> exn::Result<Self, Mistake> {
         let matches = Self::line().read(words, variables)?;
-        Ok(Self::from_arg_matches(&matches).unwrap_or_else(|error| error.exit()))
+        let server = Self::from_arg_matches(&matches).unwrap_or_else(|error| error.exit());
+        if let Command::Writers { change: Some(change) } = &server.command {
+            change.fits(std::io::stdout().is_terminal())?;
+        }
+        Ok(server)
     }
 
     fn line() -> Line {

@@ -9,6 +9,7 @@ mod killed;
 #[cfg(test)]
 mod shape;
 mod still;
+mod taken;
 mod upgrade;
 mod writer;
 
@@ -27,6 +28,8 @@ use crate::error::Error;
 pub use claim::Claim;
 pub use full::Full;
 pub use upgrade::Outlook;
+#[cfg(test)]
+pub(crate) use writer::Own;
 
 /// Where the server keeps everything, under one folder: what is a writer's in `writers/<handle>`, all that can be made
 /// again in `scratch`, and what is of all of them beside those. Both are on one file system, or a writer's folder could not

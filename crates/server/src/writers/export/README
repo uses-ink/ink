@@ -1,0 +1,20 @@
+what the server had of you, as folders and files.
+
+folder/   your files, as you sent them
+repo/     what you pushed with git: `git clone repo blog` gives it back
+keys      your public keys, and the names of your computers
+about     who let you in, your invites, and whether you are closed
+reads     how often your pages were opened
+domain    your own domain
+aside/    there only if a change of your folder was cut off halfway: an older
+          state of it, or the folder itself when there is no folder/
+
+what there was nothing of is not here.
+
+you need no server of ink's to go on. ink, the program, is free software and
+makes the same site from your folder, on your own computer:
+
+    ink build folder --address https://your.site --out site
+
+then put what is in site/ on any web host. your files are plain text and
+pictures, so any other program that reads markdown reads them too.

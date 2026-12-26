@@ -11,7 +11,7 @@ info:
 success: true
 exit_code: 0
 ----- stdout -----
-Lists writers; closes one, lets one back in, gives one another room, or deletes one
+Lists writers; closes one, lets one back in, gives one another room, writes one out, or deletes one
 
 Usage: ink-server writers [OPTIONS] [COMMAND]
 
@@ -19,6 +19,7 @@ Commands:
   close   Shuts a writer out and takes their site down. What they sent and their keys stay, and nobody else gets the name
   reopen  Undoes `close`. One who has left gets their name back, and a key with `keys add`
   delete  Deletes a closed writer for good: what they sent, their invites and their keys. Nobody else gets the name. If it stops halfway, run it again
+  export  Writes all of one writer to stdout as a tar: what they sent and pushed, what ink knows of them, and their keys. Closed or without a key too
   room    Gives one writer more room or less than everyone has: the most their folder may hold. With no size, the same as everyone again. What a folder holds already stays on its site
 
 Options:
