@@ -92,3 +92,27 @@ fn what_fails_takes_no_step() {
     desk.inbox.rename(&path("d"), &path("d/e"), false).unwrap_err();
     assert_eq!(desk.inbox.history().unwrap().len(), steps);
 }
+
+#[test]
+fn a_name_that_is_no_text_takes_nothing_else_from_its_writer() {
+    use std::os::unix::ffi::OsStrExt as _;
+
+    let mut desk = Desk::new();
+    desk.send("a.md", "one").unwrap();
+    built(&desk);
+    let odd = |folder: &str| desk.root.join(folder).as_std_path().join(std::ffi::OsStr::from_bytes(b"b\xff.md"));
+    let (here, kept) = (odd("files"), odd("before/kept"));
+    std::fs::write(&here, "the host's").unwrap();
+    std::fs::create_dir(here.with_file_name("in\nside")).unwrap();
+    desk.inbox = Arc::new(Inbox::open(Places::under(&desk.root), ROOM).unwrap());
+    let names = Inbox::odd(&desk.root.join("files")).unwrap();
+    assert!(names.len() == 2 && names.iter().any(|name| name == "b\u{fffd}.md"), "{names:?}");
+    desk.send("a.md", "two").unwrap();
+    built(&desk);
+    assert_eq!(desk.inbox.history().unwrap().len(), 2);
+    assert!(desk.inbox.undo(NonZeroUsize::new(2).unwrap()).unwrap());
+    assert_eq!(says(&desk), ["", "two", "one"]);
+    assert!(!here.exists() && kept.exists(), "it goes back with the rest");
+    assert!(desk.inbox.undo(NonZeroUsize::MIN).unwrap());
+    assert_eq!(std::fs::read_to_string(here).unwrap(), "the host's");
+}

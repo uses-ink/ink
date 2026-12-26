@@ -25,7 +25,7 @@ impl Found {
             | Self::Open { .. }
             | Self::Unwritable { .. } => "folder",
             Self::Layout(_) | Self::Unread { .. } => "layout",
-            Self::Stray { .. } | Self::Illegible { .. } | Self::Unpeopled { .. } => "writers",
+            Self::Stray { .. } | Self::Illegible { .. } | Self::Unpeopled { .. } | Self::Nameless { .. } => "writers",
             Self::Walls | Self::Unheld { .. } | Self::Unconfined | Self::NoBuild { .. } => "walls",
             Self::Room(_) | Self::Short(_) | Self::Tight(_) => "disk",
             Self::Volume(_) | Self::Filled(_) | Self::Beside { .. } => "builds",
@@ -54,6 +54,7 @@ impl Found {
             Self::Unwritable { .. } => "see that its disk is not full or mounted to be read only".to_owned(),
             Self::Layout(Outlook::Forward { .. }) => "back up first: systemctl start ink-backup".to_owned(),
             Self::Layout(Outlook::Newer { .. }) => "run the ink-server that wrote it, or a later one".to_owned(),
+            Self::Nameless { .. } => "give it a name that is text, or delete it".to_owned(),
             Self::Unpeopled { .. } => "put right what is named here first: the server does not start".to_owned(),
             Self::Unread { .. } => {
                 "see that the file `layout` in the folder can be read, and holds its number".to_owned()
@@ -125,6 +126,7 @@ impl fmt::Display for Found {
             Self::Unread { why } => write!(f, "the number of the folder's layout cannot be read: {why}"),
             Self::Stray { path } => write!(f, "{path} is no folder of a writer: ink goes on without it"),
             Self::Unpeopled { path } => write!(f, "nothing in {path} can be read as a writer"),
+            Self::Nameless { path } => write!(f, "{path} is on no site, and its writer cannot see it"),
             Self::Illegible { why } => write!(f, "ink goes on without one it cannot read: {why}"),
             Self::Walls => f.write_str("a build was tried, and is kept to its folders"),
             Self::Unheld { lacks } => write!(f, "builds are not wholly kept to their folders: {lacks}"),

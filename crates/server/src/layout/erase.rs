@@ -110,15 +110,16 @@ impl Layout {
     pub fn others(&self, handle: &Handle) -> exn::Result<Vec<Utf8PathBuf>, Error> {
         let own = self.writer(handle);
         let failed = || Error::Keep { path: own.clone() };
-        let entries = match own.read_dir_utf8() {
+        let entries = match std::fs::read_dir(&own) {
             Err(error) if error.kind() == ErrorKind::NotFound => return Ok(Vec::new()),
             entries => entries.or_raise(failed)?,
         };
         let mut others = Vec::new();
         for entry in entries {
-            let entry = entry.or_raise(failed)?;
-            if entry.file_name().parse::<Own>().is_err() {
-                others.push(entry.into_path());
+            // A name that is no text is none of ink's, and is told of as near as text comes to it.
+            let name = entry.or_raise(failed)?.file_name();
+            if name.to_str().is_none_or(|name| name.parse::<Own>().is_err()) {
+                others.push(own.join(&*name.to_string_lossy()));
             }
         }
         Ok(others)

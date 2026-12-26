@@ -59,6 +59,10 @@ pub enum Found {
     Unpeopled {
         path: Utf8PathBuf,
     },
+    /// In what a writer sent, with a name they cannot have given.
+    Nameless {
+        path: Utf8PathBuf,
+    },
     Illegible {
         why: String,
     },
@@ -155,6 +159,7 @@ impl Found {
             Self::Low { .. } | Self::NoClock | Self::Offline => Verdict::Unknown,
             Self::Open { .. }
             | Self::Layout(Outlook::Forward { .. })
+            | Self::Nameless { .. }
             | Self::Unheld { .. }
             | Self::Unconfined
             | Self::Tight(_)

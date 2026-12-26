@@ -46,14 +46,15 @@ impl Inbox {
 
 impl Past {
     /// Forgets the states that are the folder as it is now, to the last file: to go back to one would change nothing. A
-    /// stop before a change leaves one, and so does an undo of several steps.
-    pub fn tidy(&self, files: &Utf8Path) -> io::Result<()> {
+    /// stop before a change leaves one, and so does an undo of several steps. It gives what the folder holds.
+    pub fn tidy(&self, files: &Utf8Path) -> io::Result<Contents> {
         let now = Contents::of(files)?;
         for folder in self.all()? {
             if Contents::of(&folder)? == now {
                 self.older.discard(&folder)?;
             }
         }
-        self.mend(files)
+        self.mend(files)?;
+        Ok(now)
     }
 }

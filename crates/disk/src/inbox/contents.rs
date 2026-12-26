@@ -2,15 +2,16 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs::File;
 use std::io;
 use std::os::unix::fs::{FileExt as _, MetadataExt as _};
+use std::path::{Path, PathBuf};
 
 use camino::{Utf8Path, Utf8PathBuf};
-use model::Change;
+use model::{Change, Visible};
 
-/// What is in a folder, by where it is in it.
+/// What is in a folder, by where it is in it. A host or a backup may have put a name there that is no text.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Contents {
-    pub files: BTreeMap<Utf8PathBuf, Known>,
-    folders: BTreeSet<Utf8PathBuf>,
+    pub files: BTreeMap<PathBuf, Known>,
+    folders: BTreeSet<PathBuf>,
 }
 
 /// What tells a file from another without reading it: one that is changed is another file under the same name.
@@ -41,9 +42,9 @@ pub fn alike(one: &File, other: &File, bytes: u64) -> io::Result<bool> {
 
 impl Contents {
     pub fn of(folder: &Utf8Path) -> io::Result<Self> {
-        let (mut files, mut folders, mut left) = (BTreeMap::new(), BTreeSet::new(), vec![Utf8PathBuf::new()]);
+        let (mut files, mut folders, mut left) = (BTreeMap::new(), BTreeSet::new(), vec![PathBuf::new()]);
         while let Some(inside) = left.pop() {
-            for entry in folder.join(&inside).read_dir_utf8()? {
+            for entry in std::fs::read_dir(folder.as_std_path().join(&inside))? {
                 let entry = entry?;
                 let place = inside.join(entry.file_name());
                 if entry.file_type()?.is_dir() {
@@ -74,7 +75,7 @@ impl Contents {
             }
         }
         for (place, bytes) in read {
-            let [one, other] = [one, other].map(|folder| folder.join(place));
+            let [one, other] = [one, other].map(|folder| folder.as_std_path().join(place));
             // A link may lead anywhere, and is not read.
             if ![&one, &other].into_iter().all(|path| path.symlink_metadata().is_ok_and(|file| file.is_file()))
                 || !alike(&File::open(one)?, &File::open(other)?, bytes)?
@@ -93,6 +94,19 @@ impl Contents {
             None => Some((Change::New, place)),
             Some(before) => (before != file).then_some((Change::Changed, place)),
         });
-        here.chain(gone).map(|(change, place)| (change, place.clone())).collect()
+        here.chain(gone).map(|(change, place)| (change, Self::shown(place))).collect()
+    }
+
+    /// The names here that no writer can have given, nor ask for: ink leaves them where they are.
+    pub fn odd(&self) -> Vec<Utf8PathBuf> {
+        let named = |place: &Path| place.to_str().is_some_and(|place| place.parse::<model::Path>().is_ok());
+        let above = |place: &Path| place.parent().is_none_or(|above| above.as_os_str().is_empty() || named(above));
+        let odd = self.files.keys().chain(&self.folders).filter(|place| !named(place) && above(place));
+        odd.map(|place| Self::shown(place)).collect()
+    }
+
+    /// It as near as text comes to it.
+    fn shown(place: &Path) -> Utf8PathBuf {
+        Visible::line(&place.to_string_lossy()).into()
     }
 }

@@ -25,7 +25,7 @@ use std::os::unix::fs::MetadataExt as _;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock, RwLockReadGuard};
 
-use camino::Utf8Path;
+use camino::{Utf8Path, Utf8PathBuf};
 use cap_std::ambient_authority;
 use cap_std::fs::{Dir, MetadataExt as _};
 use exn::ResultExt;
@@ -33,6 +33,7 @@ use model::Path;
 
 use crate::error::Error;
 use crate::whole;
+use contents::Contents;
 pub use draft::Draft;
 use due::Due;
 pub use found::Found;
@@ -117,7 +118,9 @@ impl Inbox {
         let _hold = places.hold().map_err(|unheld| places.unheld(unheld, files.clone()))?;
         past.mend(files).or_raise(|| write(before))?;
         let real = (made(files)?, made(drafts)?);
-        past.tidy(files).or_raise(|| write(before))?;
+        for name in past.tidy(files).or_raise(|| write(before))?.odd() {
+            tracing::warn!(folder = %files, %name, "no writer can have given this name, or ask for it: it is left as it is");
+        }
         if real.0.starts_with(&real.1) || real.1.starts_with(&real.0) {
             exn::bail!(Error::Nested { path: files.to_owned(), other: drafts.to_owned() });
         }
@@ -149,6 +152,14 @@ impl Inbox {
             claimed: Mutex::default(),
         };
         Ok(Self { tree: Arc::new(tree), may: May::default(), untold: Untold::default() })
+    }
+
+    /// The names in a folder nobody has open that no writer can have given: only the host can move or delete those alone.
+    ///
+    /// # Errors
+    /// When it cannot be read.
+    pub fn odd(files: &Utf8Path) -> exn::Result<Vec<Utf8PathBuf>, Error> {
+        Contents::of(files).map(|all| all.odd()).or_raise(|| Error::Read { path: files.to_owned() })
     }
 
     /// What it holds now, unfinished uploads counted.

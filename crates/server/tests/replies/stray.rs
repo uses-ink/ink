@@ -1,6 +1,7 @@
 //! What a restore, a stray `touch` or a wrong `chmod` leaves among the writers, and a server that starts on it.
 
 use std::io::Write as _;
+use std::os::unix::ffi::OsStrExt as _;
 use std::os::unix::fs::{PermissionsExt, symlink};
 
 use crate::layout::page;
@@ -48,6 +49,10 @@ fn whatever_lies_among_the_writers_the_others_are_served_and_built() {
         std::fs::write(half, "never whole").unwrap();
     }
 
+    // One name that is no text costs its writer nothing.
+    let nameless = place.at("ink/writers/wren/folder").join(std::ffi::OsStr::from_bytes(b"\xff.md"));
+    std::fs::write(&nameless, "The host's.").unwrap();
+
     // Twice: once with the site there, and once with nothing of it left but what was sent.
     for scratch in [true, false] {
         if !scratch {
@@ -73,6 +78,7 @@ fn whatever_lies_among_the_writers_the_others_are_served_and_built() {
     let ports = ["--ssh.listen=127.0.0.1:0", "--http.listen=127.0.0.1:0", "--disk.spare=0"];
     let (ended, found, _) = said(&[&["check", "--offline", "--domain=http://localhost"][..], &ports].concat());
     assert!(!ended && BAD.iter().all(|bad| found.contains(bad)), "{found}");
+    assert!(nameless.exists() && found.contains("wren/folder/\u{fffd}.md is on no site"), "{found}");
     let (ended, there, bad) = said(&["writers"]);
     assert!(!ended && there.starts_with("wren") && there.lines().count() == 1, "{there}");
     assert!(BAD.iter().all(|name| bad.contains(name)) && bad.matches("server.stray").count() == 4, "{bad}");

@@ -69,6 +69,31 @@ fn one_who_leaves_takes_everything_but_the_name() {
 }
 
 #[test]
+fn a_name_that_is_no_text_shuts_its_writer_out_of_nothing() {
+    use std::os::unix::ffi::OsStrExt as _;
+
+    let town = Town::new();
+    town.put("wren", "hi.md", "Hi.\n");
+    let odd = std::ffi::OsStr::from_bytes(b"\xff.md");
+    let wren = "wren".parse().unwrap();
+    for folder in [town.layout.folder(&wren), town.layout.writer(&wren)] {
+        std::fs::write(folder.as_std_path().join(odd), "The host's.").unwrap();
+    }
+    for (words, sent) in [(&["new.md"][..], &b"New.\n"[..]), (&[], b""), (&["undo"], b""), (&["history"], b"")] {
+        let done = town.ssh("wren", words, sent);
+        assert!(done.ok(), "{words:?}: {}{}", done.out, done.err);
+    }
+    assert!(town.has("wren", "/hi/") && !town.has("wren", "/new/"));
+    assert!(town.layout.folder(&wren).as_std_path().join(odd).exists());
+    assert!(town.ssh("wren", &["leave", "wren"], b"").ok());
+    assert!(!town.layout.folder(&wren).exists());
+    // This one is not in what they sent: ink does not know it, and says so.
+    let left = town.layout.writer(&wren).as_std_path().join(odd);
+    assert_eq!(town.layout.others(&wren).unwrap().len(), 1);
+    std::fs::remove_file(left).unwrap();
+}
+
+#[test]
 fn a_connection_that_was_open_brings_nothing_back() {
     let town = Town::new();
     town.runtime.block_on(async {

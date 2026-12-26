@@ -5,6 +5,7 @@ use std::process::Command;
 use std::time::Duration;
 
 use camino::Utf8Path;
+use disk::Inbox;
 use exn::ResultExt;
 use ink_server::{Error, Keys, Layout, Writers};
 use model::{Coded as _, Confine, Why};
@@ -58,8 +59,14 @@ impl Found {
             Error::Stray { path } => Self::Stray { path: path.clone() },
             _ => Self::Illegible { why: Why::of(&error).to_string() },
         });
+        let there = Writers::new(layout.clone()).list().map(|all| all.there).unwrap_or_default();
+        let folders = there.into_iter().map(|(handle, _)| layout.folder(&handle)).filter(|folder| folder.exists());
+        let odd = folders.flat_map(|folder| match Inbox::odd(&folder) {
+            Ok(names) => names.into_iter().map(|name| Self::Nameless { path: folder.join(name) }).collect(),
+            Err(error) => vec![Self::Illegible { why: Why::of(&error).to_string() }],
+        });
         let nobody = layout.peopled().is_err().then(|| Self::Unpeopled { path: layout.writers() });
-        found.chain(nobody).collect()
+        found.chain(nobody).chain(odd).collect()
     }
 
     /// Builds an empty folder as the server does when it starts.
