@@ -5,6 +5,7 @@ use std::process::Command;
 use insta_cmd::assert_cmd_snapshot;
 
 use crate::Place;
+use crate::preview::Preview;
 
 #[test]
 fn a_new_site() {
@@ -104,6 +105,44 @@ fn check_ends_in_how_to_publish_when_something_says_where() {
     assert!(by_settings.contains("with ink's default limits; evil.example may have others"), "{by_settings}");
     std::fs::write(place.path().join("notes/broken.md"), "---\ntitle: [\n---\n").unwrap();
     assert!(!said("notes").contains("publish it"), "a writing is left out, which comes first");
+}
+
+#[test]
+fn a_repository_somebody_sent_has_nothing_read_that_could_go_on_forever() {
+    let place = Place::new();
+    let git = place.path().join("notes/.git");
+    let pipe = |at: &std::path::Path| assert!(Command::new("mkfifo").arg(at).status().unwrap().success());
+    let check = || Preview::start(place.ink(&["check", "notes", "--cache", "cache"]));
+    let init = Command::new("git").args(["init", "--quiet"]).arg(place.path().join("notes")).status().unwrap();
+    assert!(init.success());
+    pipe(&git.join("pipe"));
+    std::fs::write(git.join("config"), "[include]\npath = pipe\n[remote \"ink\"]\nurl = nas.test:/\n").unwrap();
+    Preview::until(&check().err, "publish it");
+
+    std::fs::remove_file(git.join("config")).unwrap();
+    pipe(&git.join("config"));
+    Preview::until(&check().err, "with the limits of uses.ink");
+
+    std::fs::remove_dir_all(&git).unwrap();
+    pipe(&git);
+    Preview::until(&check().err, "with the limits of uses.ink");
+}
+
+#[test]
+fn a_config_behind_a_link_or_too_large_to_be_written_by_hand_is_not_read() {
+    let place = Place::new();
+    let git = place.path().join("notes/.git");
+    let check = || Preview::start(place.ink(&["check", "notes", "--cache", "cache"]));
+    let init = Command::new("git").args(["init", "--quiet"]).arg(place.path().join("notes")).status().unwrap();
+    assert!(init.success());
+    let remote = "[remote \"ink\"]\nurl = nas.test:/\n";
+    std::fs::write(git.join("config"), format!("{remote}{}", "#\n".repeat(1 << 20))).unwrap();
+    Preview::until(&check().err, "with the limits of uses.ink");
+
+    std::fs::write(place.path().join("elsewhere"), remote).unwrap();
+    std::fs::remove_file(git.join("config")).unwrap();
+    std::os::unix::fs::symlink(place.path().join("elsewhere"), git.join("config")).unwrap();
+    Preview::until(&check().err, "with the limits of uses.ink");
 }
 
 #[test]

@@ -26,6 +26,7 @@ to report a hole, see [SECURITY.md](../../SECURITY.md).
 
 | what holds | where |
 |---|---|
+| of a repository's git config `ink check` and `ink serve` read the one file and nothing it includes, and only when it is a file, not a link, of at most 1 MiB | `crates/cli/src/publish/remote.rs` |
 | nothing outside the folder is read. files are opened from the folder's own handle, and symbolic links are refused | `cap-std` in `crates/disk` |
 | nothing outside the output is written or deleted | `Path` has no `..`, and ink only replaces what it wrote itself |
 | a writer reaches their own folder and no other, whichever way they send | `Inbox` |

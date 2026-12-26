@@ -1,4 +1,4 @@
-use std::process::{Command, Stdio};
+mod remote;
 
 use camino::Utf8Path;
 use model::{Gate, Name, Report, Special};
@@ -22,13 +22,10 @@ enum From {
 }
 
 impl<'a> Publish<'a> {
-    /// The remote of a repository that is believed: any other was put there for something else.
-    const REMOTE: &'static str = "remote.ink.url";
-
     /// That of `folder`, built into this.
     pub fn of(folder: &'a Utf8Path, built: &Built) -> Self {
         let settings = || built.server.clone().map(|gate| (gate, From::Settings));
-        let to = settings().or_else(|| Self::remote(folder).map(|gate| (gate, From::Remote)));
+        let to = settings().or_else(|| remote::gate(folder).map(|gate| (gate, From::Remote)));
         Self { folder, to, whole: Self::whole(&built.report) }
     }
 
@@ -43,19 +40,6 @@ impl<'a> Publish<'a> {
             Name::Other(_) => false,
         };
         writing && matches!(fate, model::Fate::Skipped(_))
-    }
-
-    /// Only of a folder that is a repository itself: one inside it would be sent to where the whole belongs. No
-    /// git and no such remote both mean that nothing is known here.
-    fn remote(folder: &Utf8Path) -> Option<Gate> {
-        if !folder.join(".git").exists() {
-            return None;
-        }
-        let mut git = Command::new("git");
-        git.arg("-C").arg(folder).args(["config", "--null", "--get", Self::REMOTE]);
-        let url = git.stdin(Stdio::null()).stderr(Stdio::null()).output().ok()?;
-        let url = String::from_utf8(url.stdout).ok()?;
-        Gate::of_remote(url.strip_suffix('\0')?)
     }
 
     /// The server it goes to, if something says which.

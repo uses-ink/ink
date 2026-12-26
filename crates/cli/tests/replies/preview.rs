@@ -14,14 +14,14 @@ use crate::shrink;
 const PATIENCE: Duration = Duration::from_secs(20);
 
 /// A preview that is running, ended with this.
-struct Preview {
+pub(crate) struct Preview {
     child: Child,
     out: Receiver<String>,
-    err: Receiver<String>,
+    pub(crate) err: Receiver<String>,
 }
 
 impl Preview {
-    fn start(mut ink: Command) -> Self {
+    pub(crate) fn start(mut ink: Command) -> Self {
         let mut child = ink.stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
         let out = Self::lines(child.stdout.take().unwrap());
         let err = Self::lines(child.stderr.take().unwrap());
@@ -37,7 +37,7 @@ impl Preview {
     }
 
     /// The lines up to the one that has `part`.
-    fn until(lines: &Receiver<String>, part: &str) -> String {
+    pub(crate) fn until(lines: &Receiver<String>, part: &str) -> String {
         let mut said = String::new();
         while !said.contains(part) {
             let line = lines.recv_timeout(PATIENCE).unwrap_or_else(|_| panic!("no {part:?} in:\n{said}"));
@@ -58,9 +58,9 @@ impl Preview {
         let mut web = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
         web.set_read_timeout(Some(PATIENCE)).unwrap();
         write!(web, "GET {path} HTTP/1.1\r\nHost: localhost:{port}\r\nConnection: close\r\n\r\n").unwrap();
-        let mut answer = String::new();
-        web.read_to_string(&mut answer).unwrap();
-        answer
+        let mut answer = Vec::new();
+        web.read_to_end(&mut answer).unwrap();
+        String::from_utf8_lossy(&answer).into_owned()
     }
 }
 
