@@ -1,3 +1,5 @@
+#[cfg(test)]
+mod busy;
 mod claim;
 mod erase;
 mod full;

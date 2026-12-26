@@ -23,6 +23,13 @@ pub fn handle(name: &str) -> Handle {
     name.parse().unwrap()
 }
 
+/// Who comes with the key of this writer, the same each time.
+pub fn account(who: &Handle) -> Account {
+    let seed = who.as_str().bytes().fold(0, u8::wrapping_add);
+    let key = PrivateKey::from(Ed25519Keypair::from_seed(&[seed; 32])).public_key().clone();
+    Account { handle: who.clone(), key }
+}
+
 /// Every file in a folder, with what it holds.
 pub fn tree(root: &Utf8Path) -> BTreeMap<String, Vec<u8>> {
     let (mut all, mut left) = (BTreeMap::new(), vec![root.to_owned()]);
@@ -51,17 +58,16 @@ impl Town {
     pub fn new(root: &Utf8Path) -> Self {
         let town = Self(Layout::new(root));
         town.0.claim().unwrap().bring().unwrap();
-        for (seed, name) in [(1, "wren"), (2, "robin")] {
-            town.join(seed, &handle(name));
+        for name in ["wren", "robin"] {
+            town.join(&handle(name));
         }
         town
     }
 
-    fn join(&self, seed: u8, who: &Handle) {
+    fn join(&self, who: &Handle) {
         let (layout, random) = (&self.0, &mut rand::rng());
-        let key = PrivateKey::from(Ed25519Keypair::from_seed(&[seed; 32])).public_key().clone();
         let invite = self.writers().invite(None, random).unwrap();
-        self.writers().join(&Account { handle: who.clone(), key }, &invite, 1, random).unwrap();
+        self.writers().join(&account(who), &invite, 1, random).unwrap();
         for text in ALL {
             self.publish(who, text);
         }

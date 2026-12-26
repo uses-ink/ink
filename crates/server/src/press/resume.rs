@@ -161,7 +161,13 @@ impl Press {
 
     pub(super) async fn redo(self: &Arc<Self>, handle: &Handle) {
         // Opening a desk counts all that is in the folder, and one who is closed gets no site.
-        let desk = tokio::task::block_in_place(|| self.desk(handle));
+        let desk = tokio::task::block_in_place(|| match self.desk(handle) {
+            // Who is let in again has their site made due first, and is here once their lock is free.
+            Err(error) if matches!(*error, Error::Closed { .. }) => {
+                self.writers.finish(handle).and_then(|()| self.desk(handle))
+            }
+            desk => desk,
+        });
         match desk {
             Ok(desk) => {
                 // Else a stop between its pages and its pictures would leave it without those.
@@ -171,12 +177,10 @@ impl Press {
                 // The pictures go on by themselves: all pages come first.
                 self.publish(&desk, Tell::default()).first().await;
             }
-            Err(error) if matches!(*error, Error::Closed { .. }) => {
-                if let Err(error) = tokio::task::block_in_place(|| self.writers.finish(handle)) {
-                    tracing::error!(%handle, error = %Why::of(&error), "what is left of them could not be deleted");
-                }
+            Err(error) if matches!(*error, Error::Closed { .. }) => {}
+            Err(error) => {
+                tracing::error!(%handle, error = %Why::of(&error), "a folder could not be opened, or deleted with who is gone");
             }
-            Err(error) => tracing::error!(%handle, error = %Why::of(&error), "a folder could not be opened"),
         }
     }
 

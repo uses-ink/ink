@@ -1,7 +1,8 @@
-use std::sync::PoisonError;
+use std::sync::{Arc, PoisonError};
 
 use model::{Handle, Why};
 
+use super::desk::Setup;
 use super::{Desk, Press};
 use crate::error::Error;
 use crate::keys::Account;
@@ -25,11 +26,14 @@ impl Press {
             let setup = self.setup(&desk.handle);
             // Held meanwhile, or one that is set up now would make their folder anew.
             let mut place = setup.desk.lock().unwrap_or_else(PoisonError::into_inner);
-            // It takes nothing more, and has folders open that are no more, should the host let them have the name again.
-            *place = None;
+            // It has folders open that are no more, should the host let them have the name again. Another session may have had
+            // it set up since theirs was shut.
+            if let Some(desk) = place.take() {
+                desk.shut();
+            }
             self.writers.leave(&desk.handle)
         });
-        self.setups.lock().unwrap_or_else(PoisonError::into_inner).remove(&desk.handle);
+        self.tidy(&desk.handle);
         self.web.forget(&desk.handle);
         done.map(|()| true)
     }
@@ -49,6 +53,18 @@ impl Press {
                 tracing::error!(handle = %desk.handle, error = %Why::of(&error), "whether they are gone is not known");
             }
         });
+    }
+
+    /// Forgets what there was for a writer, unless someone has it: they would have a desk, and the next to come another.
+    fn tidy(&self, handle: &Handle) {
+        let mut setups = self.setups.lock().unwrap_or_else(PoisonError::into_inner);
+        // Nobody gets it but with this lock, so whoever is not counted now does not come.
+        let idle = |setup: &Arc<Setup>| {
+            Arc::strong_count(setup) == 1 && setup.desk.try_lock().is_ok_and(|desk| desk.is_none())
+        };
+        if setups.get(handle).is_some_and(idle) {
+            setups.remove(handle);
+        }
     }
 
     /// Whether a writer asked to leave, and is not gone altogether yet: their key is the last to go.

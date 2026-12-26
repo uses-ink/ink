@@ -10,7 +10,7 @@ use crate::kept::{All, Kept};
 use crate::keys::Account;
 
 /// Why a writer is here no more.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, Display)]
 #[serde(rename_all = "lowercase")]
 #[strum(serialize_all = "lowercase")]
 pub enum Gone {
@@ -124,10 +124,11 @@ impl Writers {
             return Ok(Return::Here);
         }
         self.conclude(&hold, handle)?;
-        self.mark(&hold, handle, |writer| writer.gone = None)?;
+        // First: one who is here again and whose site nobody knows to be due would have none until they send something.
         if self.layout.sent(handle) {
             Kept::at(self.layout.ahead(handle)).replace(&now)?;
         }
+        self.mark(&hold, handle, |writer| writer.gone = None)?;
         let keyed = self.keys.list()?.there.iter().any(|account| account.handle == *handle);
         Ok(if keyed { Return::Back } else { Return::Keyless })
     }
