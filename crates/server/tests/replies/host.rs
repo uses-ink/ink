@@ -6,6 +6,9 @@ use ink_server::{Full, Layout};
 use crate::running::Running;
 use crate::{KEY, server};
 
+#[path = "host/monitor.rs"]
+mod monitor;
+
 /// What a command said on stdout, and whether it ended well.
 fn said(folder: &tempfile::TempDir, words: &[&str]) -> (String, bool) {
     let done = server(folder, words).output().unwrap();

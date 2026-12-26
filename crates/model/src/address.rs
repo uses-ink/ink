@@ -1,4 +1,5 @@
 mod absolute;
+mod reach;
 
 use std::fmt;
 use std::str::FromStr;
@@ -69,20 +70,6 @@ impl FromStr for Address {
 }
 
 impl Address {
-    /// Whether it is reached over `https`.
-    #[must_use]
-    pub fn secure(&self) -> bool {
-        self.0.scheme() == "https"
-    }
-
-    /// The address of a server on this machine.
-    #[must_use]
-    pub fn local(port: u16) -> Option<Self> {
-        let mut url = Url::parse("http://localhost").ok()?;
-        url.set_port(Some(port)).ok()?;
-        Some(Self(url))
-    }
-
     /// The host alone, as one types it: `uses.ink`.
     #[must_use]
     pub fn name(&self) -> String {

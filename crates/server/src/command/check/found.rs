@@ -3,10 +3,12 @@ use std::time::Duration;
 
 use camino::Utf8PathBuf;
 use ink_server::Outlook;
+use jiff::Timestamp;
 use model::Address;
 
 use crate::command::space::Space;
 
+mod fix;
 mod said;
 mod verdict;
 mod way;
@@ -15,7 +17,8 @@ pub use verdict::Verdict;
 pub use way::Way;
 
 /// What `check` found of one thing.
-#[derive(Debug)]
+#[derive(Debug, strum::IntoStaticStr)]
+#[strum(serialize_all = "kebab-case")]
 pub enum Found {
     Settings {
         file: Option<Utf8PathBuf>,
@@ -97,6 +100,11 @@ pub enum Found {
     Beside {
         path: Utf8PathBuf,
     },
+    /// What is free would not hold `need` bytes, which the writers who are here may still come to fill.
+    Promised {
+        space: Space,
+        need: u64,
+    },
     Clock,
     Drifting,
     NoClock,
@@ -110,6 +118,10 @@ pub enum Found {
         mark: Utf8PathBuf,
     },
     Local {
+        domain: String,
+    },
+    /// The domain is an address, which has no names under it.
+    Numbered {
         domain: String,
     },
     Names {
@@ -129,61 +141,38 @@ pub enum Found {
     Offline,
     Secure {
         domain: Address,
+        under: bool,
     },
     Local443,
-    Insecure,
+    /// Without TLS; `inside` when only this machine or a network of its own is told where it is.
+    Insecure {
+        inside: bool,
+    },
     Refused {
         name: String,
         why: String,
     },
+    /// The certificate that is shown ends on that day, and there is time to renew it.
+    Valid {
+        name: String,
+        issuer: String,
+        ends: Timestamp,
+    },
+    /// Its renewal should have happened by `late`, and has not.
+    Unrenewed {
+        name: String,
+        issuer: String,
+        ends: Timestamp,
+        late: Timestamp,
+    },
 }
 
 impl Found {
-    pub fn verdict(&self) -> Verdict {
+    /// The last day of the certificate it is about.
+    pub fn ends(&self) -> Option<Timestamp> {
         match self {
-            Self::Settings { .. }
-            | Self::Free { .. }
-            | Self::Ours { .. }
-            | Self::Unmade { .. }
-            | Self::Folder { .. }
-            | Self::Layout(Outlook::Same { .. })
-            | Self::Walls
-            | Self::Room(_)
-            | Self::Volume(_)
-            | Self::Clock
-            | Self::Backup { .. }
-            | Self::Local { .. }
-            | Self::Local443
-            | Self::Names { .. }
-            | Self::Secure { .. } => Verdict::Fine,
-            Self::Low { .. } | Self::NoClock | Self::Offline => Verdict::Unknown,
-            Self::Open { .. }
-            | Self::Layout(Outlook::Forward { .. })
-            | Self::Nameless { .. }
-            | Self::Unheld { .. }
-            | Self::Unconfined
-            | Self::Tight(_)
-            | Self::Filled(_)
-            | Self::Beside { .. }
-            | Self::Drifting
-            | Self::Stale { .. }
-            | Self::Never { .. }
-            | Self::Apart { .. }
-            | Self::Loop { .. }
-            | Self::Insecure => Verdict::Odd,
-            Self::Busy { .. }
-            | Self::Unbound { .. }
-            | Self::Foreign { .. }
-            | Self::Unwritable { .. }
-            | Self::Layout(Outlook::Newer { .. })
-            | Self::Stray { .. }
-            | Self::Illegible { .. }
-            | Self::Unpeopled { .. }
-            | Self::Unread { .. }
-            | Self::NoBuild { .. }
-            | Self::Short(_)
-            | Self::Unnamable { .. }
-            | Self::Refused { .. } => Verdict::Wrong,
+            Self::Valid { ends, .. } | Self::Unrenewed { ends, .. } => Some(*ends),
+            _ => None,
         }
     }
 }

@@ -1,7 +1,8 @@
 use std::fmt;
 use std::time::Duration;
 
-use ink_server::Outlook;
+use jiff::Timestamp;
+use jiff::tz::TimeZone;
 use model::Size;
 
 use super::{Found, Way};
@@ -27,7 +28,7 @@ impl Found {
             Self::Layout(_) | Self::Unread { .. } => "layout",
             Self::Stray { .. } | Self::Illegible { .. } | Self::Unpeopled { .. } | Self::Nameless { .. } => "writers",
             Self::Walls | Self::Unheld { .. } | Self::Unconfined | Self::NoBuild { .. } => "walls",
-            Self::Room(_) | Self::Short(_) | Self::Tight(_) => "disk",
+            Self::Room(_) | Self::Short(_) | Self::Tight(_) | Self::Promised { .. } => "disk",
             Self::Volume(_) | Self::Filled(_) | Self::Beside { .. } => "builds",
             Self::Clock | Self::Drifting | Self::NoClock => "clock",
             Self::Backup { .. } | Self::Stale { .. } | Self::Never { .. } => "backup",
@@ -36,64 +37,15 @@ impl Found {
             | Self::Unnamable { .. }
             | Self::Apart { .. }
             | Self::Loop { .. }
+            | Self::Numbered { .. }
             | Self::Offline => "dns",
-            Self::Secure { .. } | Self::Local443 | Self::Insecure | Self::Refused { .. } => "https",
+            Self::Secure { .. } | Self::Local443 | Self::Insecure { .. } | Self::Refused { .. } => "https",
+            Self::Valid { .. } | Self::Unrenewed { .. } => "certificate",
         }
     }
 
-    /// What to do about it.
-    pub fn fix(&self) -> Option<String> {
-        let fix = match self {
-            Self::Busy { way: Way::Ssh, .. } => {
-                "move what listens there, or set ssh.listen; on a new machine its own sshd has port 22".to_owned()
-            }
-            Self::Busy { way: Way::Http, .. } => "stop what listens there, or set http.listen".to_owned(),
-            Self::Unbound { way, .. } => format!("set {}.listen to an address of this machine", way.as_ref()),
-            Self::Foreign { path } => format!("chown -R it to the user the server runs as: {path}"),
-            Self::Open { path, .. } => format!("chmod 700 {path}"),
-            Self::Unwritable { .. } => "see that its disk is not full or mounted to be read only".to_owned(),
-            Self::Layout(Outlook::Forward { .. }) => "back up first: systemctl start ink-backup".to_owned(),
-            Self::Layout(Outlook::Newer { .. }) => "run the ink-server that wrote it, or a later one".to_owned(),
-            Self::Nameless { .. } => "give it a name that is text, or delete it".to_owned(),
-            Self::Unpeopled { .. } => "put right what is named here first: the server does not start".to_owned(),
-            Self::Unread { .. } => {
-                "see that the file `layout` in the folder can be read, and holds its number".to_owned()
-            }
-            Self::Stray { .. } => {
-                "put the folder itself there, not a link, with a handle for its name, or move it away".to_owned()
-            }
-            Self::Illegible { .. } => {
-                "see that it belongs to the user the server runs as, or put it back from a backup".to_owned()
-            }
-            Self::Unheld { .. } => {
-                "needs Linux 5.19 with landlock and seccomp; build.confine says what to do without".to_owned()
-            }
-            Self::NoBuild { fix, .. } => fix.clone(),
-            Self::Unconfined => "set build.confine to full unless you trust every writer".to_owned(),
-            Self::Short(space) => {
-                format!("free {} or lower disk.spare", Size(space.spare - space.free.min(space.spare)))
-            }
-            Self::Tight(_) => "a larger disk, or lower writer.folder, writer.site, writer.repo".to_owned(),
-            Self::Filled(_) => "a larger volume, or lower writer.site, writer.cache".to_owned(),
-            Self::Beside { path } => format!("if you let in people you do not know, mount a volume at {path}"),
-            Self::Drifting => "timedatectl set-ntp true".to_owned(),
-            Self::NoClock => "see that something sets the clock of this machine".to_owned(),
-            Self::Stale { .. } => "see journalctl -u ink-backup".to_owned(),
-            Self::Never { .. } => "systemctl start ink-backup, or touch backup.mark from your own backup".to_owned(),
-            Self::Unnamable { name } => {
-                let under = if name.starts_with("ink-check.") { "*." } else { "" };
-                let domain = name.strip_prefix("ink-check.").unwrap_or(name);
-                format!("add an A record, or AAAA, for {under}{domain} with the address of this machine")
-            }
-            Self::Apart { .. } => "point both records at the same machine".to_owned(),
-            Self::Loop { .. } => "see that the records others get have the public address".to_owned(),
-            Self::Insecure => "give domain as https:// once something ends TLS before http.listen".to_owned(),
-            Self::Refused { .. } => {
-                "see that Caddy runs with a certificate for the domain and *. of it, and read its log".to_owned()
-            }
-            _ => return None,
-        };
-        Some(fix)
+    fn day(at: Timestamp) -> String {
+        TimeZone::UTC.to_datetime(at).strftime("%F").to_string()
     }
 
     /// A time as long as it matters here.
@@ -132,13 +84,27 @@ impl fmt::Display for Found {
             Self::Unheld { lacks } => write!(f, "builds are not wholly kept to their folders: {lacks}"),
             Self::Unconfined => f.write_str("builds reach every file the server can"),
             Self::NoBuild { why, .. } => write!(f, "nothing can be built here: {why}"),
-            Self::Room(space) | Self::Tight(space) => write!(
+            Self::Room(space) => write!(
                 f,
                 "{} free of {}; {} more writers can each fill {}",
                 Size(space.free),
                 Size(space.total),
                 space.writers,
                 Size(space.each)
+            ),
+            Self::Tight(space) => write!(
+                f,
+                "{} free of {}; no room for one more writer who fills all of theirs, {}",
+                Size(space.free),
+                Size(space.total),
+                Size(space.each)
+            ),
+            Self::Promised { space, need } => write!(
+                f,
+                "{} free, {} of it spare; those here may still take {}",
+                Size(space.free),
+                Size(space.spare),
+                Size(*need)
             ),
             Self::Volume(space) | Self::Filled(space) => write!(
                 f,
@@ -166,11 +132,20 @@ impl fmt::Display for Found {
             Self::Unnamable { name } => write!(f, "asked this machine's resolver: there is no {name}"),
             Self::Apart { at, other } => write!(f, "the domain is {at}, and names under it are {other}"),
             Self::Loop { at } => write!(f, "this machine's resolver says {at}, which is itself"),
+            Self::Numbered { domain } => write!(f, "{domain} is an address: no writer's site has a name under it"),
             Self::Offline => f.write_str("not asked, nor the certificate: --offline"),
-            Self::Secure { domain } => write!(f, "asked {domain} and a name under it: both certificates hold"),
+            Self::Secure { domain, under: true } => {
+                write!(f, "asked {domain} and a name under it: both certificates hold")
+            }
+            Self::Secure { domain, under: false } => write!(f, "asked {domain}: its certificate holds"),
             Self::Local443 => f.write_str("this machine only: no certificate needed"),
-            Self::Insecure => f.write_str("pages go out without TLS"),
+            Self::Insecure { .. } => f.write_str("pages go out without TLS"),
             Self::Refused { name, why } => write!(f, "asked {name}: {why}"),
+            Self::Valid { name, issuer, ends } => write!(f, "of {name}, from {issuer}, ends {}", Self::day(*ends)),
+            Self::Unrenewed { name, issuer, ends, late } => {
+                let (ends, late) = (Self::day(*ends), Self::day(*late));
+                write!(f, "of {name}, from {issuer}, ends {ends}, and was to be renewed by {late}")
+            }
         }
     }
 }

@@ -17,8 +17,10 @@ Usage: ink-server check [OPTIONS] --domain <URL>
 
 Options:
       --config <FILE>  The TOML file with the settings [default: /etc/ink/ink.toml, when it is there] [env: INK_CONFIG=]
-      --offline        Asks nothing over the network. Without it, this machine's resolver is asked for the domain and a name under it, and both are asked for a page over https. Nothing else is asked
+      --offline        Asks nothing over the network. Without it, this machine's resolver is asked for the domain and a name under it, and both are asked for a page over https, where the certificate's last day is read. Nothing else is asked
       --root <FOLDER>  The folder the server keeps everything in [default: /var/lib/ink]
+      --strict         Ends with 1 on a warning too, not only on what is wrong
+      --json           Says it as one object of JSON
       --no-color       Says everything without colour, as `NO_COLOR=1` does
   -h, --help           Print help
 

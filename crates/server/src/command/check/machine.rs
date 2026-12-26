@@ -12,8 +12,8 @@ use model::{Coded as _, Confine, Why};
 
 use super::found::{Found, Way};
 use crate::command::run::Run;
-use crate::command::run::section::{Backup, Disk, Writer};
-use crate::command::space::{Last, Space};
+use crate::command::run::section::Backup;
+use crate::command::space::Last;
 
 impl Found {
     pub fn port(way: Way, at: SocketAddr, served: bool) -> Self {
@@ -70,7 +70,7 @@ impl Found {
     }
 
     /// Builds an empty folder as the server does when it starts.
-    pub fn walls(run: &Run) -> Self {
+    pub(super) fn walls(run: &Run) -> Self {
         let built = run.machine.split(run.build.memory).and_then(|split| {
             let worker = run.worker(split, run.program()?);
             let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build();
@@ -84,22 +84,6 @@ impl Found {
             }
             Ok(_) => Self::Walls,
         }
-    }
-
-    /// The disk, and what builds write to.
-    pub fn space(layout: &Layout, writer: &Writer, disk: &Disk) -> exn::Result<[Self; 2], Error> {
-        let (space, own) = Space::of(layout, writer, disk)?;
-        let disk = match space {
-            Space { free, spare, .. } if free < spare => Self::Short(space),
-            Space { writers: 0, .. } => Self::Tight(space),
-            _ => Self::Room(space),
-        };
-        let builds = match own {
-            Some(own) if own.writers == 0 => Self::Filled(own),
-            Some(own) => Self::Volume(own),
-            None => Self::Beside { path: layout.builds() },
-        };
-        Ok([disk, builds])
     }
 
     pub fn clock() -> Self {
