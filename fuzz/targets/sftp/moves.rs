@@ -6,6 +6,7 @@ impl Model {
     pub(super) fn cut(&mut self, name: Option<String>, length: usize, done: bool) {
         let Some(name) = name else { return assert!(!done, "cut what has no name") };
         if self.writes(&name) {
+            let held = self.holds(&name);
             for open in self.drafts(&name) {
                 if let Open::Write { bytes, unsure, .. } = open {
                     if done {
@@ -15,6 +16,10 @@ impl Model {
                     }
                 }
             }
+            // With every draft of it maybe given up, it may be the file in the folder that was cut.
+            if done && !held {
+                self.unsure.push(name);
+            }
         } else if done {
             let file = self.folder.0.get_mut(&name).and_then(Option::as_mut);
             assert!(file.is_some(), "cut {name}, which is no file");
@@ -22,10 +27,13 @@ impl Model {
         }
     }
 
+    /// Whether something is being written under this name for certain: a refused call may have given up a draft.
+    fn holds(&mut self, name: &str) -> bool {
+        self.drafts(name).any(|open| matches!(open, Open::Write { unsure: false, .. }))
+    }
+
     pub(super) fn rename(&mut self, from: &str, to: &str, over: bool) {
-        // One that a refused call may have given up holds its name no more.
-        let held = self.drafts(to).any(|open| matches!(open, Open::Write { unsure: false, .. }));
-        assert!(over || !held, "took the name of a file on its way");
+        assert!(over || !self.holds(to), "took the name of a file on its way");
         let new = self.writes(from) && !self.folder.0.contains_key(from);
         assert!(self.folder.placed(to), "moved {from} to where there is no folder");
         if !new {
