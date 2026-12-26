@@ -101,7 +101,7 @@ fn a_name_of_a_file_cannot_steer_the_terminal_of_who_asks_about_it() {
     }
     std::fs::write(ink.join("blocked/\u{1b}]0;mine\u{7}\nfine"), "").unwrap();
     // `check` lists what is among the writers only in a folder of the layout it writes.
-    assert!(server(&folder, &["invites", "add"]).status().unwrap().success());
+    std::fs::write(ink.join("layout"), r#"{"layout":1}"#).unwrap();
     let check = ["check", "--offline", "--domain=http://localhost", "--ssh.listen=127.0.0.1:0", "--disk.spare=0"];
     let check = [&check[..], &["--http.listen=127.0.0.1:0"]].concat();
     for words in [&check[..], &["domains"], &["writers"]] {

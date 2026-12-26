@@ -65,7 +65,7 @@ DEBIAN_FRONTEND=noninteractive apt-get install -y \
 
 # The firewall lets ADMIN_FROM alone at ADMIN_PORT. Over ssh, one that leaves out who runs this would shut them out.
 if [ -n "${SSH_CONNECTION:-}" ]; then
-	python3 - "${SSH_CONNECTION%% *}" "$ADMIN_FROM" <<'WITHIN' || {
+	python3 -I - "${SSH_CONNECTION%% *}" "$ADMIN_FROM" <<'WITHIN' || {
 import ipaddress, sys
 
 at = ipaddress.ip_address(sys.argv[1].split("%")[0])
@@ -97,7 +97,8 @@ trap 'rm -rf "$fresh"' EXIT
 keep() {
 	[ -e "$1" ] || return 0
 	[ -e $written ] && grep -qxF "$(sha256sum "$1")" $written && return 0
-	cp "$1" "$1.before"
+	# One that is there already keeps its text, under a number.
+	cp --backup=numbered "$1" "$1.before"
 	chmod a-x "$1.before"
 	echo "kept $1.before: $1 was not as prepare left it"
 }
@@ -106,7 +107,8 @@ put() {
 	cmp -s "$2" "$3" || keep "$3"
 	install -m "$1" "$2" "$3.new"
 	mv "$3.new" "$3"
-	sha256sum "$3" >>"$fresh/written"
+	# At once too: a run that is cut off left these as well.
+	sha256sum "$3" | tee -a "$fresh/written" >>$written
 }
 
 # The one that was there stays beside as `ink-server.before`, the way back from an update. Run again with the same one,
@@ -160,16 +162,18 @@ put 644 journal.conf /etc/systemd/journald.conf.d/ink.conf
 # Strangers' folders are read by this kernel: it takes its updates, and starts again when one needs it.
 printf 'Unattended-Upgrade::Automatic-Reboot "true";\nUnattended-Upgrade::Automatic-Reboot-Time "04:30";\n' >"$fresh/52ink"
 # apt says a word of every file here it does not know the ending of.
-printf 'Dir::Ignore-Files-Silently:: "\\.before$";\n' >>"$fresh/52ink"
+printf 'Dir::Ignore-Files-Silently:: "\\.before(\\.~[0-9]+~)?$";\n' >>"$fresh/52ink"
 put 644 "$fresh/52ink" /etc/apt/apt.conf.d/52ink
 install -m 644 "$fresh/written" $written
 
 # Room for restic and what the provider runs, beside ink, whose own unit takes none of it.
 [ -e /swapfile ] || {
-	fallocate --length 1G /swapfile
-	chmod 600 /swapfile
-	mkswap /swapfile
-	echo '/swapfile none swap sw 0 0' >>/etc/fstab
+	# Under its name last, or a run that is cut off leaves one that cannot be used.
+	fallocate --length 1G /swapfile.new
+	chmod 600 /swapfile.new
+	mkswap /swapfile.new
+	grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >>/etc/fstab
+	mv /swapfile.new /swapfile
 }
 swapon --all
 

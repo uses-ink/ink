@@ -188,6 +188,9 @@ for file in $caddyfile $hook $journal; do
     expect "what a host wrote into $file is kept" "$(has '# mine' $file.before) $(has '# mine' $file)" "yes no"
     expect "and said" "$(says "kept $file.before")" yes
 done
+on three sh -c "echo '# mine too' >>$caddyfile"
+expect "a second change to a file is kept beside the first" \
+    "$(works update) $(has '# mine too' $caddyfile.before) $(has '# mine' $caddyfile.before.~1~)" "yes yes yes"
 expect "a kept hook is none that certbot runs" "$(works on three test -x $hook.before)" no
 expect "a file nobody touched is only replaced" \
     "$(has '# newer' /etc/systemd/system/ink.service) $(works on three test -e /etc/systemd/system/ink.service.before)" "yes no"

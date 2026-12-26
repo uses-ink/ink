@@ -15,7 +15,7 @@ every command of `ink-server` in this guide works like that, with `podman exec i
 ## ports and settings
 
 any setting goes in `.env` too, [under its `INK_` name](../settings/README.md). all of that file reaches the server, so keep passwords
-out of it.
+out of it. a variable your shell has already, like `IMAGE` or `MEMORY`, wins over the one in the file.
 
 ports 22, 80 and 443 need root. without it, set `SSH_PORT`, `HTTP_PORT` and `HTTPS_PORT` in `.env`.
 

@@ -9,9 +9,9 @@ first let the new ink look at what is there, which changes nothing:
 ~<you>/ink/ink-server check
 ```
 
-then back up, and run `prepare` with the same values as the first time, `READERS` too if you gave it. it writes the firewall anew, so if you have changed
-the address in `/etc/nftables.conf`, give the new one. over ssh it refuses an `ADMIN_FROM` without the address you are connected from.
-behind `sudo` it cannot see that address, and says so.
+then back up, and run `prepare` with the same values as the first time, `READERS` too if you gave it. it writes the firewall anew, so
+if you have changed the address in `/etc/nftables.conf`, give the new one. over ssh it refuses an `ADMIN_FROM` without the address you
+are connected from. behind `sudo` it cannot see that address, and says so.
 
 ```sh
 systemctl start ink-backup.service &&
@@ -40,8 +40,8 @@ systemd-run --pipe --wait -p EnvironmentFile=/etc/ink/backup.env restic --no-cac
 - `/etc/apt/apt.conf.d/52ink`
 - `/etc/ink/server.env`, the domain your backups are marked with
 
-a file you had changed stays beside the new one as `.before`, and `prepare` names it. put your change into the new one. a second
-change to the same file takes the place of that `.before`. what you added with `systemctl edit` is not touched, nor are your settings.
+a file you had changed stays beside the new one as `.before`, and `prepare` names it. put your change into the new one. the one
+from the time before is then called `.before.~1~`. what you added with `systemctl edit` is not touched, nor are your settings.
 
 ### then
 
