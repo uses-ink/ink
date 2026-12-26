@@ -4,12 +4,14 @@ use std::num::NonZeroU32;
 use std::sync::Arc;
 use std::time::Duration;
 
+use russh::ChannelMsg;
 use russh::client::{self, Handle};
 use tokio::io::AsyncReadExt as _;
 use tokio::net::{TcpSocket, TcpStream};
 use tokio::time::timeout;
 
 use crate::caller::{Caller, call, hung_up, key, wren};
+use crate::device::told;
 use crate::town::Town;
 
 #[test]
@@ -80,6 +82,34 @@ fn who_has_shown_no_key_makes_room_where_most_are_and_who_has_stays() {
         let mut rest = Vec::new();
         timeout(Duration::from_secs(5), held[0].read_to_end(&mut rest)).await.unwrap().unwrap();
         assert!(wren.channel_open_session().await.is_ok());
+    });
+}
+
+#[test]
+fn a_device_let_in_by_a_word_keeps_its_seat_where_most_are() {
+    let town = Town::with(|host| (host.pace.connections, host.pace.each) = (4, 4));
+    town.runtime.block_on(async {
+        // It stays connected, so that every seat is known to be taken.
+        let wren = wren(&town).await;
+        let mut keys = wren.channel_open_session().await.unwrap();
+        keys.exec(true, "keys add").await.unwrap();
+        let mut out = Vec::new();
+        while let Some(said) = keys.wait().await {
+            match said {
+                ChannelMsg::Data { data: more } => out.extend_from_slice(&more),
+                ChannelMsg::Close => break,
+                _ => {}
+            }
+        }
+        let out = anstream::adapter::strip_str(&String::from_utf8(out).unwrap()).to_string();
+        let crowded = [127, 0, 0, 2];
+        let mut phone = client::connect_stream(Arc::default(), line(&town, crowded).await, Caller).await.unwrap();
+        assert!(phone.authenticate_publickey(told(&out), key("phone")).await.unwrap().success());
+        let mut held = [silent(&town, crowded).await, silent(&town, crowded).await];
+        let _comes = silent(&town, [127, 0, 0, 1]).await;
+        let mut rest = Vec::new();
+        timeout(Duration::from_secs(5), held[0].read_to_end(&mut rest)).await.unwrap().unwrap();
+        assert!(phone.channel_open_session().await.is_ok());
     });
 }
 
