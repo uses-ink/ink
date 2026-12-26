@@ -10,6 +10,9 @@ expression: status.out
 
   2 pages
 
+    next
+      lang = "en"  in _ink.toml: what you write in
+
   ask  ssh localhost …
     history  what changed, and how to undo it
     help     all you can do

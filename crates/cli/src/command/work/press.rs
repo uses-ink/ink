@@ -140,7 +140,9 @@ impl Press {
             let report = if quiet {
                 String::new()
             } else {
-                self.cut(made.listing(rows, Some(order.front.as_ref().unwrap_or(&self.address))).draw(&screen))
+                let listed = made.listing(rows, Some(order.front.as_ref().unwrap_or(&self.address))).draw(&screen);
+                let unsaid = made.unsaid(order.whole).filter(|_| !order.again);
+                self.cut(listed + &unsaid.map(|page| format!("\n{}", page.draw(&screen))).unwrap_or_default())
             };
             let sole = made.built.report.sole().filter(|_| !order.whole);
             let wants = self.wants(&made.built.wants, order.after);
