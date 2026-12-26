@@ -8,9 +8,10 @@ fail-fast = false
 filter = "binary(properties)"
 slow-timeout = { period = "10s", terminate-after = 3 }
 
-# One of its three servers runs under strace, which stops it at every call. The last starts three, and runs six commands.
+# One of its three servers runs under strace, which stops it at every call. The next starts three, and runs six commands, and
+# the last has thirteen clients one after the other, with a server under strace too.
 [[profile.default.overrides]]
-filter = "test(/^crash::halfway::an_undo/) | test(/^stray::/)"
+filter = "test(/^crash::halfway::an_undo/) | test(/^stray::/) | test(/^crash::unsynced::nothing_is_told/)"
 slow-timeout = { period = "2s", terminate-after = 5 }
 
 # Each makes ink's own pages twice, on every core there is: beside thirty others they would be slow for no fault of theirs.
