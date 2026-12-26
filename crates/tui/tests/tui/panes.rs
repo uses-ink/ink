@@ -1,6 +1,7 @@
 //! A page and what belongs to its picked row.
 
 use ink_tui::{Did, Key};
+use show::Page;
 
 use crate::seat::Seat;
 
@@ -88,4 +89,16 @@ fn all_that_can_be_pressed_can_be_clicked() {
     assert_eq!(seat.press(&click(3, 20)), [Did::Sure]);
     seat.tui.show(Seat::pair());
     assert_eq!(seat.press(&click(10, 6)), [Did::Nothing], "nothing of it was seen yet");
+}
+
+#[test]
+fn what_is_shown_alone_has_the_whole_width() {
+    let line = "scp -p uses.ink:/a/name/long/enough/to/break/in/a/half/of/a/screen.md .";
+    let mut seat = Seat::new((100, 16));
+    seat.tui.go(1, Seat::pair());
+    seat.tui.beside(Some(Page::default().line(line)), Vec::new());
+    seat.tui.enter();
+    seat.tui.alone();
+    let screen = seat.see();
+    assert!(screen.contains(line), "{screen}");
 }

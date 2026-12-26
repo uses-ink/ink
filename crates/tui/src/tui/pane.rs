@@ -3,8 +3,8 @@ use std::sync::Arc;
 use ratatui_core::layout::Rect;
 use show::{Page, Space, grid};
 
-use super::Tui;
 use super::row::Row;
+use super::{Share, Tui};
 
 /// Where on the screen the page is, and what belongs to its picked row.
 #[derive(Debug, Clone, Copy)]
@@ -34,12 +34,11 @@ impl Tui {
         if self.view.side.is_none() {
             return Panes { page: Some(all), side: None };
         }
+        if self.inside && (self.share == Share::Whole || width < Self::WIDE) {
+            return Panes { page: None, side: Some(all) };
+        }
         if width < Self::WIDE {
-            return if self.inside {
-                Panes { page: None, side: Some(all) }
-            } else {
-                Panes { page: Some(all), side: None }
-            };
+            return Panes { page: Some(all), side: None };
         }
         // As wide as the page needs, but no less than a third and no more than a half.
         // Whether eyes are open or shut has no part in how wide it is.

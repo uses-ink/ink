@@ -1,5 +1,5 @@
 use russh::Error;
-use show::{Columns, Line, Page, Tone};
+use show::{Line, Page, Tone};
 use tui::{Hint, Key, Tui};
 
 use super::super::say::Say;
@@ -30,9 +30,10 @@ impl Visit<'_> {
         self.fetched = !second;
         let (copied, which) = if second { (&back, "sends it back") } else { (&fetch, "fetches it") };
         self.talk.say.reply(&Tui::copy(copied)).await?;
-        let rows = [&fetch, &back].map(|line| [Line::from(Tone::Strong.say(line.clone()))]);
         let about = Tone::Quiet.say("fetch it, change it, send it back: e copies one line, then the other");
-        let mut over = Some(Page::default().line(about).under(Columns(rows.into())));
+        // Lines to copy, so they are set in no further than the text, and have the whole width.
+        let [first, then] = [&fetch, &back].map(|line| Line::from(Tone::Strong.say(line.clone())));
+        let mut over = Some(Page::default().line(about).line(first).line(then).gap());
         // Where a warning is picked, one stays at its line: both go above that one, and else above it all.
         let at = match &self.items {
             Items::Fixes(fixes) => fixes.get(self.tui.pick()).and_then(|fix| fix.line),
@@ -45,6 +46,7 @@ impl Visit<'_> {
         };
         self.tui.beside(Some(page), self.hints(self.tui.pick()));
         self.tui.enter();
+        self.tui.alone();
         self.tui.say(Say::done(format!("asked your terminal to copy the line that {which}").into()));
         Ok(())
     }

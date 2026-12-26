@@ -3,7 +3,7 @@ use tui_input::Input;
 
 use super::pane::Pane;
 use super::seek::Sought;
-use super::{Hint, Mode, Tui};
+use super::{Hint, Mode, Share, Tui};
 
 /// Where one is in what is read, and what is searched for there.
 #[derive(Debug)]
@@ -18,7 +18,7 @@ impl Tui {
     /// Shows what there is to see of the picked row, and what can be done now that it is picked.
     pub fn beside(&mut self, side: Option<Page>, hints: Vec<Hint>) {
         (self.view.side, self.view.hints) = (side, hints);
-        (self.deep, self.sought) = (None, None);
+        (self.deep, self.sought, self.share) = (None, None, Share::Half);
         self.laid.turned();
     }
 
@@ -31,6 +31,11 @@ impl Tui {
     /// Goes into that.
     pub fn enter(&mut self) {
         self.inside = self.view.side.is_some();
+    }
+
+    /// Gives what they are in the whole width, until another is shown: lines to copy are not to share it.
+    pub fn alone(&mut self) {
+        self.share = Share::Whole;
     }
 
     /// Comes out of it again.

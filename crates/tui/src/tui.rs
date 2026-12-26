@@ -34,6 +34,15 @@ enum Cause {
     News,
 }
 
+/// How much of a wide screen what belongs to the picked row has, once they are in it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Share {
+    /// Beside the page.
+    Half,
+    /// All of it.
+    Whole,
+}
+
 /// A few pages side by side, one of which is shown: a tab for each, what is on it, and what can be done there.
 #[derive(Debug)]
 pub struct Tui {
@@ -48,6 +57,8 @@ pub struct Tui {
     /// Whether they went into what belongs to the picked row, and its first line that is seen: none until it was placed.
     inside: bool,
     deep: Option<usize>,
+    /// How much of the screen what they are in has.
+    share: Share,
     mode: Mode,
     /// What is searched for in the text that is read.
     sought: Option<Sought>,
@@ -127,6 +138,7 @@ impl Tui {
             follow: true,
             inside: false,
             deep: None,
+            share: Share::Half,
             mode: Mode::Look,
             sought: None,
             said: None,
@@ -166,7 +178,7 @@ impl Tui {
     /// Shows this in place of what is there, with the same row picked if there is one. What is looked for stays.
     pub fn show(&mut self, view: View) {
         (self.view, self.laid) = (view, Laid::default());
-        (self.deep, self.follow) = (None, true);
+        (self.deep, self.follow, self.share) = (None, true, Share::Half);
         // Nobody has seen yet where things are now.
         self.spots.clear();
         if !matches!(self.mode, Mode::Find(_)) {

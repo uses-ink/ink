@@ -85,3 +85,15 @@ fn e_on_a_warning_stays_at_its_line() {
     let again = seat.press("\r").see("[It](gone.md)");
     assert!(!again.contains("row 1."), "{again}");
 }
+
+#[test]
+fn a_line_to_copy_is_set_in_no_further_than_the_text() {
+    let town = town();
+    // With its line it is 76 letters, of the 80 there are.
+    let name = format!("{}.md", "a".repeat(53));
+    assert!(town.ssh("wren", &[&name], b"Long.\n").ok());
+    let mut seat = Seat::new(&town, "wren", "xterm-256color");
+    seat.press("2").see("all you sent");
+    let shown = seat.press("e").see("copy the line that fetches it");
+    assert!(shown.contains(&format!("scp -p localhost:/{name} .")), "{shown}");
+}
