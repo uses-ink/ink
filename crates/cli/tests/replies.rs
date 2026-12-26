@@ -12,6 +12,8 @@ mod ci;
 #[cfg(target_os = "linux")]
 #[path = "replies/hand.rs"]
 mod hand;
+#[path = "replies/import.rs"]
+mod import;
 // What a server runs, tried as it runs it: on linux.
 #[cfg(target_os = "linux")]
 #[path = "replies/press.rs"]
@@ -143,25 +145,6 @@ fn what_a_command_needs_is_named_when_it_is_missing() {
         let said = String::from_utf8_lossy(&done.stderr);
         assert!(done.status.code() == Some(3) && said.contains(&format!("error[{code}]")), "{words:?}: {said}");
     }
-}
-
-#[test]
-fn an_import() {
-    let place = Place::new();
-    let old = place.path().join("old");
-    std::fs::create_dir_all(old.join("_posts")).unwrap();
-    std::fs::write(old.join("_config.yml"), "title: gears\n").unwrap();
-    std::fs::write(old.join("_posts/2026-01-02-hi.md"), "---\nlayout: post\n---\nhi\n").unwrap();
-    assert_cmd_snapshot!("import", place.ink(&["import", "old", "blog"]));
-    assert_eq!(std::fs::read_to_string(place.path().join("blog/_ink.toml")).unwrap(), "title = \"gears\"\n");
-    assert_cmd_snapshot!("import-taken", place.ink(&["import", "old", "blog"]));
-    assert_cmd_snapshot!("import-unknown", place.ink(&["import", "notes", "other"]));
-    std::fs::write(old.join("_config.yml"), "a: b: c\n").unwrap();
-    let done = place.ink(&["import", "old", "bare"]).output().unwrap();
-    let said = String::from_utf8_lossy(&done.stderr);
-    assert!(said.contains("_config.yml has a mistake: none of its settings came"), "{said}");
-    assert_cmd_snapshot!("import-inside", place.ink(&["import", "old", "old/blog"]));
-    assert!(!old.join("blog").exists(), "what is imported is left as it is");
 }
 
 #[test]

@@ -18,7 +18,7 @@ Arguments:
   <TO>    The folder to make
 
 Options:
-      --as <PROGRAM>  What it was made for, if ink cannot tell [possible values: hugo, jekyll, obsidian]
+      --as <PROGRAM>  The program it was made for, if ink takes it for another [possible values: zola, hugo, astro, hexo, eleventy, jekyll, obsidian, markdown]
   -h, --help          Print help
 
 Exit codes: 0 done, 1 the folder, 2 the command, 3 this machine, 4 a bug in ink.

@@ -1,12 +1,20 @@
 use std::collections::BTreeMap;
 
-use jiff::civil::{Date, DateTime};
-use jiff::fmt::strtime;
+use jiff::civil::Date;
+use jiff::fmt::strtime::BrokenDownTime;
 use serde::{Deserialize, Serialize};
+use serde_saphyr::DuplicateKeyPolicy;
 use toml::value::Datetime;
 
 /// The values of a table of YAML or TOML, by name.
 pub type Table = BTreeMap<String, Value>;
+
+/// A table of YAML, if it can be read. A key that is there twice is no reason to lose a text: the last one counts, as it did there.
+/// Only `true` and `false` are no words: a tag may be called `no`.
+pub fn yaml(text: &str) -> Option<Table> {
+    let options = serde_saphyr::options! { duplicate_keys: DuplicateKeyPolicy::LastWins, strict_booleans: true };
+    serde_saphyr::from_str_with_options::<Option<Table>>(text, options).ok().map(Option::unwrap_or_default)
+}
 
 /// Any value of YAML or TOML.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -30,11 +38,31 @@ pub enum Value {
     Empty(()),
 }
 
+impl Default for Value {
+    fn default() -> Self {
+        Self::Empty(())
+    }
+}
+
 impl Value {
-    /// How Jekyll writes the time of a post.
-    const TIMED: &'static str = "%Y-%m-%d %H:%M:%S %z";
-    /// Where the words are in a table that says more than one thing of them.
-    const OWN: [&'static str; 6] = ["path", "image", "src", "url", "relative", "name"];
+    /// How a day may be written, whatever comes after it: the forms of
+    /// <https://docs.ruby-lang.org/en/master/Date.html#method-c-parse>, which Jekyll reads by. One of numbers alone begins with the
+    /// year, or nobody could tell the day from the month.
+    const DAYS: [&'static str; 10] = [
+        "%Y-%m-%d",
+        "%Y/%m/%d",
+        "%Y.%m.%d",
+        "%b %d, %Y",
+        "%B %d, %Y",
+        "%b %d %Y",
+        "%B %d %Y",
+        "%d %b %Y",
+        "%d %B %Y",
+        "%a, %d %b %Y",
+    ];
+    /// Where the words are in a table that says more than one thing of a picture or a person:
+    /// <https://github.com/jekyll/jekyll-seo-tag/blob/master/docs/advanced-usage.md>
+    const OWN: [&'static str; 2] = ["path", "name"];
 
     /// It as one word or line; the first of a list, and what a table is about.
     pub fn word(&self) -> Option<String> {
@@ -58,6 +86,74 @@ impl Value {
         }
     }
 
+    /// The items of a list.
+    pub fn items(&self) -> &[Self] {
+        if let Self::List(items) = self { items } else { &[] }
+    }
+
+    /// What a table holds, by name.
+    pub fn entries(&self) -> impl Iterator<Item = (&String, &Self)> {
+        if let Self::Table(table) = self { Some(table) } else { None }.into_iter().flatten()
+    }
+
+    /// Takes one word or line out of it; what else it holds stays.
+    pub fn take(&mut self) -> Option<String> {
+        match self {
+            Self::List(items) => items.iter_mut().find_map(Self::take),
+            Self::Table(table) => Self::OWN.iter().find_map(|name| table.get_mut(*name)?.take()),
+            one => {
+                let word = one.word()?;
+                *one = Self::default();
+                Some(word)
+            }
+        }
+    }
+
+    /// Whether it says anything.
+    pub fn says(&self) -> bool {
+        match self {
+            Self::List(items) => items.iter().any(Self::says),
+            Self::Table(table) => table.values().any(Self::says),
+            one => one.word().is_some(),
+        }
+    }
+
+    /// Makes something else of each text in it.
+    pub fn each(&mut self, make: &impl Fn(&str) -> String) {
+        match self {
+            Self::Text(text) => *text = make(text),
+            Self::List(items) => items.iter_mut().for_each(|item| item.each(make)),
+            Self::Table(table) => table.values_mut().for_each(|value| value.each(make)),
+            _ => {}
+        }
+    }
+
+    /// Every text in it, and its place.
+    pub fn texts(&self, place: &str, texts: &mut Vec<(String, String)>) {
+        match self {
+            Self::Text(text) => texts.push((place.to_owned(), text.clone())),
+            Self::List(items) => items.iter().for_each(|item| item.texts(place, texts)),
+            Self::Table(table) => table.iter().for_each(|(name, value)| value.texts(&format!("{place}.{name}"), texts)),
+            _ => {}
+        }
+    }
+
+    /// The one of this name, be it in capitals or not.
+    pub fn named<'a>(table: &'a mut Table, name: &str) -> Option<&'a mut Self> {
+        table.iter_mut().find(|(key, _)| key.eq_ignore_ascii_case(name)).map(|(_, value)| value)
+    }
+
+    /// Adds to a table what it does not say yet.
+    pub fn merge(table: &mut Table, other: Table) {
+        for (name, value) in other {
+            match (Self::named(table, &name), value) {
+                (None, value) => drop(table.insert(name, value)),
+                (Some(Self::Table(table)), Self::Table(other)) => Self::merge(table, other),
+                _ => {}
+            }
+        }
+    }
+
     /// It as names, which one text may hold several of with blanks between them, as Jekyll has it.
     pub fn names(&self) -> Vec<String> {
         match self {
@@ -70,11 +166,10 @@ impl Value {
     pub fn flag(&self) -> Option<bool> {
         match self {
             Self::Flag(flag) => Some(*flag),
-            Self::Whole(number) => Some(*number != 0),
-            // Hugo takes these for the same, and a draft is no page for a pair of quotes.
-            Self::Text(text) => match text.trim().to_ascii_lowercase().as_str() {
-                "true" | "t" | "1" | "yes" => Some(true),
-                "false" | "f" | "0" | "no" => Some(false),
+            // Those YAML had before 1.2: https://yaml.org/type/bool.html
+            Self::Text(text) => match text.to_lowercase().as_str() {
+                "yes" | "on" | "true" => Some(true),
+                "no" | "off" | "false" => Some(false),
                 _ => None,
             },
             _ => None,
@@ -84,8 +179,12 @@ impl Value {
     /// The day it says, where it was written.
     pub fn day(&self) -> Option<Date> {
         let text = self.word()?;
-        let timed = || strtime::parse(Self::TIMED, &text).ok()?.to_datetime().ok().map(DateTime::date);
-        text.get(..10).and_then(|day| day.parse().ok()).or_else(timed)
+        let day = |form: &&str| {
+            let day = BrokenDownTime::parse_prefix(form, &text).ok()?.0.to_date().ok()?;
+            // A shorter year is the day or the month of a form that can be read in two ways.
+            (day.year() >= 1000).then_some(day)
+        };
+        Self::DAYS.iter().find_map(day)
     }
 
     /// What is at the end of a path of names.

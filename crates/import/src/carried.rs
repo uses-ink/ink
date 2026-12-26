@@ -1,17 +1,20 @@
+mod moving;
+
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use model::{Address, Key, Path, Special};
-use site::{Class, Cut, Tree};
+use model::{Address, Path, Route, Special};
+use site::{Class, Reserved, Tree};
 
+use crate::anchors::Anchors;
 use crate::body::{Body, Turned};
 use crate::config::Config;
 use crate::engine::{Engine, Folder};
-use crate::field::Field;
-use crate::front::{Front, Own, Written};
-use crate::index::Index;
+use crate::front::Written;
+use crate::index::{Index, Known};
 use crate::stand::Stand;
-use crate::table::Value;
+use moving::Moving;
 
 /// A folder for ink, made of one for another program, and what of that is not in it.
 #[derive(Debug, Default)]
@@ -22,7 +25,9 @@ pub struct Carried {
     pub writings: usize,
     /// The names in front matter that ink has nothing for, and in how many files each was.
     pub keys: BTreeMap<String, usize>,
-    /// The files that are not in it.
+    /// The writings that are not in it, in a kind of markdown ink does not read or where the program shows none.
+    pub lost: Vec<Path>,
+    /// The other files that are not in it.
     pub left: Vec<Path>,
     /// The settings of the program that have a mistake, so nothing of them came along.
     pub broken: Vec<Path>,
@@ -32,77 +37,124 @@ pub struct Carried {
     pub filed: usize,
     /// How many writings showed code with line numbers or the like.
     pub plainer: usize,
+    /// Where the feed was, when that is another address than its own with ink: it is given there too.
+    pub feeds: Vec<Route>,
+    /// Whether some of the settings are in a program of the writer's, which ink does not run.
+    pub coded: bool,
+    /// The files that may have made the feed, or something else: ink cannot tell.
+    pub makers: Vec<Path>,
+    /// Where links led to that is not there: they are words now, and in how many writings.
+    pub loose: BTreeMap<String, usize>,
+    /// The names of days in writings that need one and have none ink could be sure of.
+    pub days: BTreeMap<String, usize>,
+    /// The notes of a diary, which are posts now like any other.
+    pub diary: Vec<Path>,
+    /// The writings that are drafts now, for nobody can tell whether all of them was to be seen, or when: by what the marks call that
+    /// ink does not know, or by what stands for a day.
+    pub doubted: BTreeMap<String, Vec<Path>>,
+    /// The writings that are drafts too, which nobody sees: some programs hide only from lists what ink holds back.
+    pub drafts: Vec<Path>,
     /// The writings that are as they were, for what they say of themselves cannot be read.
     pub unread: Vec<Path>,
-    /// The files and folders, as they were named, that may show what was hidden: ink does not know how it was.
-    pub doubted: BTreeSet<Path>,
-}
-
-/// A file on its way.
-struct Moving<'a> {
-    from: &'a Path,
-    stand: Stand,
-    written: Option<Written<'a>>,
-    bytes: &'a Arc<[u8]>,
 }
 
 impl Carried {
     /// Turns a folder of `engine` into one for ink.
     #[must_use]
     pub fn from(engine: Engine, tree: &Tree) -> Self {
-        let config = Config::of(engine, tree);
+        let program = engine.program();
+        let config = Config::of(program, tree);
         let folder = Folder { tree, config: &config };
-        let mut carried = Self {
-            broken: config.broken().to_vec(),
-            settings: config.untaken(),
-            doubted: config.hides.iter().cloned().collect(),
-            ..Self::default()
-        };
-        carried.files.extend(config.file().map(|(path, bytes)| (path, bytes.into())));
+        let mut carried = Self { broken: config.broken.clone(), settings: config.untaken.clone(), ..Self::default() };
+        (carried.feeds, carried.makers) = config.feeds(program, tree);
+        carried.coded = program.coded();
+        carried.files.extend(config.file(&carried.feeds).map(|(path, bytes)| (path, bytes.into())));
         let mut moving: BTreeMap<Path, Moving<'_>> = BTreeMap::new();
+        // ink writes these itself, `robots.txt` and the feed among them.
+        let own: BTreeSet<Route> = Reserved::routes().chain(carried.feeds.iter().cloned()).collect();
+        let texts = tree.iter().filter(|(path, _)| Stand::markdown(path));
+        let texts: BTreeMap<&Path, Cow<'_, str>> =
+            texts.filter_map(|(path, blob)| Some((path, blob.text().ok()?))).collect();
         for (from, blob) in tree.iter() {
-            let written = Moving::written(engine, from, &blob.bytes);
-            let unread = written.is_none() && Moving::markdown(from);
-            let stand = engine.stand(from, written.as_ref().map(|written| &written.front), folder);
+            let text = texts.get(from);
+            let written = text.and_then(|text| Written::read(text, program));
+            let unread = written.is_none() && Stand::markdown(from);
+            let stand = program.stand(from, written.as_ref().map(|written| &written.front), folder);
+            let held = text.is_some_and(|text| site::Front::held(text));
+            // A page without a word is a place where the program puts a list or a form of its own.
+            let blank = written.as_ref().is_some_and(|written| written.front.given && written.body.trim().is_empty());
             let stand = stand.filter(|stand| {
                 let used = matches!(Class::of(&stand.to), Ok(class) if class != Class::Private);
-                used && !moving.contains_key(&stand.to) && !carried.files.contains_key(&stand.to)
+                used && !own.contains(&Route::kept(&stand.to))
+                    // Of two with one place, the one that was to be seen.
+                    && moving.get(&stand.to).is_none_or(|other| other.draft() && !stand.draft && !held)
+                    && !carried.files.contains_key(&stand.to)
             });
             match stand {
                 Some(stand) => {
                     let to = stand.to.clone();
                     carried.unread.extend(unread.then(|| from.clone()));
-                    moving.insert(to, Moving { from, stand, written, bytes: &blob.bytes });
+                    let file = Moving { from, stand, written, blank, held, bytes: &blob.bytes };
+                    if let Some(other) = moving.insert(to, file) {
+                        carried.leave(other.from);
+                    }
                 }
                 // What its settings say is in the settings of ink.
-                None if config.read(from) || carried.broken.contains(from) => {}
-                None => carried.left.push(from.clone()),
+                None if config.from.contains(from) || carried.broken.contains(from) => {}
+                None => carried.leave(from),
             }
         }
+        // It still says something when it is a post, the home page, or the title of a folder with writings in it.
+        let written = moving.values().filter(|file| !file.blank && file.written.is_some());
+        let folders = written.flat_map(|file| std::iter::successors(file.stand.to.parent(), Path::parent));
+        let folders: BTreeSet<Path> = folders.collect();
+        let says = |file: &Moving<'_>| {
+            let day = file.stand.day().or_else(|| file.written.as_ref()?.front.day);
+            let home = Special::of(&file.stand.to) == Some(Special::Readme);
+            let post = file.stand.dated && (!home || day.is_some());
+            !file.blank || post || home && file.stand.to.parent().is_none_or(|folder| folders.contains(&folder))
+        };
+        let blank: Vec<Path> = moving.iter().filter(|(_, file)| !says(file)).map(|(to, _)| to.clone()).collect();
+        for file in blank.iter().filter_map(|to| moving.remove(to)) {
+            carried.leave(file.from);
+        }
+        let feeds = carried.feeds.clone();
         let Some(address) = config.address().or_else(|| Address::local(80)) else { return carried };
-        let mut index = Index::new(engine, address);
+        let mut index = Index::new(program, &config, address, &feeds);
         for file in moving.values() {
             let front = file.written.as_ref().map(|written| &written.front);
-            let route = front.and_then(|front| config.route(&file.stand, front));
+            let route = front.and_then(|front| file.old(program, front, &config));
             // Another name for a note, where aliases are that.
-            let names = front.map(Front::names).unwrap_or_default();
-            index.add(file.from, &file.stand.to, route, names);
+            let names = front.map(|front| front.names.clone()).unwrap_or_default();
+            let aliases = front.map(|front| file.aliases(front)).unwrap_or_default();
+            let aliases = aliases.iter().filter_map(|alias| alias.parse().ok()).collect();
+            let anchors = file.written.as_ref().map(|written| Anchors::of(written.body));
+            index.add(Known { from: file.from, to: &file.stand.to, route, aliases, names, anchors });
         }
         for (to, file) in &moving {
-            carried.doubted.extend(config.excludes(file.from));
             let bytes = match &file.written {
                 None => Arc::clone(file.bytes),
                 Some(written) => {
                     carried.writings += 1;
-                    carried.filed += usize::from(!written.front.filed().is_empty());
-                    for name in &written.front.left {
-                        *carried.keys.entry(name.clone()).or_default() += 1;
-                    }
-                    let (own, plainer) = file.own(engine, written, &config, &index);
+                    carried.filed += usize::from(!written.front.filed.is_empty());
+                    let front = &written.front;
+                    let dated = !file.stand.dated || front.day.or(file.stand.day()).is_some();
+                    let mut other = front.other(dated, |written| index.picture(file.from, written));
+                    // What an address is made of counts there.
+                    let holes =
+                        |name: &String| config.pattern.as_ref().is_some_and(|all| all.contains(&format!(":{name}")));
+                    let left = std::mem::take(&mut other.left).into_iter().filter(|name| !holes(name));
+                    let left = left.filter(|name| file.odd().is_none_or(|(place, _)| place != name));
+                    Self::count(&mut carried.keys, left);
+                    Self::count(&mut carried.days, std::mem::take(&mut other.days));
+                    let diary = config.diary.as_ref().is_some_and(|diary| file.from.below(diary.as_str()).is_some());
+                    let body = Body { program, path: file.from, front, text: written.body, broken: config.breaks };
+                    let Turned { text: body, plainer, held, loose } = body.own(&index);
+                    Self::count(&mut carried.loose, loose);
+                    let route = file.old(program, &written.front, &config);
+                    let own = file.front(front, &other, route, !held.is_empty()).around(&body);
+                    carried.hold(file, held, diary);
                     carried.plainer += usize::from(plainer);
-                    let hides = written.front.hides || engine.veils(&own);
-                    let shown = hides && !file.draft(&written.front) || written.front.cascades;
-                    carried.doubted.extend(shown.then(|| file.from.clone()));
                     own.into_bytes().into()
                 }
             };
@@ -110,55 +162,29 @@ impl Carried {
         }
         carried
     }
-}
 
-impl<'a> Moving<'a> {
-    fn markdown(path: &Path) -> bool {
-        path.extension().is_some_and(|extension| Class::MARKDOWN.contains(&extension.as_str()))
+    /// Names a writing nobody is to see yet, or a page of a `diary` that everybody can.
+    fn hold(&mut self, file: &Moving<'_>, held: BTreeSet<String>, diary: bool) {
+        let doubts: Vec<String> = held.into_iter().chain(file.odd().map(|(_, text)| text.clone())).collect();
+        if file.draft() && doubts.is_empty() {
+            self.drafts.push(file.from.clone());
+        } else if doubts.is_empty() && diary {
+            self.diary.push(file.from.clone());
+        }
+        for doubt in doubts {
+            self.doubted.entry(doubt).or_default().push(file.from.clone());
+        }
     }
 
-    /// What is written in a file, if it is one of markdown that can be read.
-    fn written(engine: Engine, path: &Path, bytes: &'a [u8]) -> Option<Written<'a>> {
-        std::str::from_utf8(bytes).ok().filter(|_| Self::markdown(path)).and_then(|text| Written::read(text, engine))
+    fn count(all: &mut BTreeMap<String, usize>, names: impl IntoIterator<Item = String>) {
+        for name in names {
+            *all.entry(name).or_default() += 1;
+        }
     }
 
-    /// The file for ink.
-    fn own(&self, engine: Engine, written: &Written<'_>, config: &Config, index: &Index<'_>) -> (String, bool) {
-        let Turned { text: body, plainer } = Body { engine, path: self.from, text: written.body }.own(index);
-        let front = self.front(&written.front, config, index);
-        // It cannot fail: every key is a word, and no value holds a type YAML has not.
-        let text = match serde_saphyr::to_string(&front) {
-            Ok(front_text) if !front.is_empty() => {
-                format!("---\n{}\n---\n\n{}", front_text.trim_end(), body.trim_start_matches(['\r', '\n']))
-            }
-            // A rule that was below the front matter would be the start of one: a line above keeps it a rule.
-            _ if matches!(Cut::of(&body), Some(Ok(_))) => format!("\n{body}"),
-            _ => body,
-        };
-        (text, plainer)
-    }
-
-    fn draft(&self, front: &Front) -> bool {
-        self.stand.draft || front.flag(Field::Draft) == Some(true) || front.flag(Field::Published) == Some(false)
-    }
-
-    fn front(&self, front: &Front, config: &Config, index: &Index<'_>) -> Own {
-        let day = front.day().filter(|day| self.stand.dated && self.stand.day() != Some(*day));
-        let image = front.word(Field::Image).map(|image| index.link(self.from, &image).unwrap_or(image));
-        let mut aliases = front.words(Field::Aliases);
-        let route = config.route(&self.stand, front).filter(|route| Some(route) != self.stand.route().as_ref());
-        aliases.extend(route.map(|route| route.to_string()).filter(|route| !aliases.contains(route)));
-        let mut own = Own::default();
-        own.say(Key::Title, front.word(Field::Title).map(Value::Text));
-        own.say(Key::Date, day.map(|day| Value::Text(day.to_string())));
-        own.say(Key::Description, front.word(Field::Description).map(Value::Text));
-        own.say(Key::Draft, self.draft(front).then_some(Value::Flag(true)));
-        own.say(Key::Image, image.map(Value::Text));
-        own.say(Key::Contents, front.flag(Field::Contents).map(Value::Flag));
-        own.say(Key::Series, front.word(Field::Series).map(Value::Text));
-        own.list(Key::Tags, front.words(Field::Tags));
-        own.list(Key::Aliases, aliases);
-        let readme = Special::of(&self.stand.to) == Some(Special::Readme);
-        own.only(if readme { Key::README } else { Key::WRITING })
+    /// Names a file that does not come along.
+    fn leave(&mut self, from: &Path) {
+        let written = Stand::markdown(from) || from.extension().is_some_and(|end| end == "mdx");
+        if written { &mut self.lost } else { &mut self.left }.push(from.clone());
     }
 }

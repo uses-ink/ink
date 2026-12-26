@@ -1,0 +1,27 @@
+---
+source: crates/cli/tests/replies/import.rs
+info:
+  program: ink
+  args:
+    - import
+    - vault
+    - blog
+---
+success: true
+exit_code: 0
+----- stdout -----
+
+----- stderr -----
+
+  ✓ blog  2 writings and 0 other files, from obsidian
+
+  left behind
+  1 writing    Forms/Walk.md
+  no day       created may hold it: ink cannot tell, so these writings are pages
+  links        Lake: not in it, so links there are words now
+  daily notes  Days/2026-01-02.md: posts now, which readers can see
+
+  next
+    ink serve blog             look at it
+    ink check blog             what needs a hand
+    rsync -r blog/ <server>:/  send it to your ink server

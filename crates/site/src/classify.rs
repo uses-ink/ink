@@ -79,11 +79,23 @@ impl Named {
     /// How a date is written at the start of a name, its digits as `0`.
     const DATE: &'static str = "0000-00-00";
 
+    /// What it starts with that has the form of a date, and the rest.
+    fn cut(stem: &str) -> Option<(&str, &str)> {
+        let (head, rest) = stem.split_at_checked(Self::DATE.len())?;
+        (Self::dated(head) && (rest.is_empty() || rest.starts_with('-'))).then_some((head, rest))
+    }
+
+    /// The name as written, without the date it starts with.
+    #[must_use]
+    pub fn undated(stem: &str) -> &str {
+        let dated = Self::cut(stem).filter(|(head, _)| head.parse::<Date>().is_ok());
+        dated.and_then(|(_, rest)| rest.strip_prefix('-')).filter(|rest| !rest.is_empty()).unwrap_or(stem)
+    }
+
     fn of(stem: &str) -> Result<Self, Problem> {
-        let head = stem.get(..Self::DATE.len()).filter(|head| Self::dated(head));
-        let rest =
-            head.and_then(|head| stem.strip_prefix(head)).filter(|rest| rest.is_empty() || rest.starts_with('-'));
-        let (date, odd) = match head.zip(rest).map(|(head, _)| (head, head.parse::<Date>())) {
+        let cut = Self::cut(stem);
+        let rest = cut.map(|(_, rest)| rest);
+        let (date, odd) = match cut.map(|(head, _)| (head, head.parse::<Date>())) {
             None => {
                 let text = Self::loose(stem).or_else(|| YearLast::opening(stem));
                 (None, text.map(|text| Problem::NameDate(text.to_owned())))

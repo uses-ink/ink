@@ -1,0 +1,25 @@
+---
+source: crates/cli/tests/replies/import.rs
+info:
+  program: ink
+  args:
+    - import
+    - old
+    - none
+---
+success: true
+exit_code: 0
+----- stdout -----
+
+----- stderr -----
+
+  none  0 writings and 0 other files, from jekyll
+
+  left behind
+  2 writings  LICENSE.md and b.mdx
+  settings    theme
+
+  next
+    ink serve none             look at it
+    ink check none             what needs a hand
+    rsync -r none/ <server>:/  send it to your ink server

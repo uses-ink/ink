@@ -1,8 +1,10 @@
 #![no_main]
-//! Any files of a folder of Hugo, Jekyll or Obsidian: they are carried over, no larger than they can be, to names
+//! Any files of a folder of another program: they are carried over, no larger than they can be, to names
 //! inside the folder and with front matter that reads again.
 
 #![expect(clippy::indexing_slicing, reason = "a target: a panic is what it finds")]
+
+use std::time::{Duration, Instant};
 
 use import::{Carried, Engine};
 use libfuzzer_sys::arbitrary::{self, Arbitrary};
@@ -17,10 +19,12 @@ enum Name<'a> {
 }
 
 /// Where files of these programs stand.
-const NAMES: [&str; 16] = [
+const NAMES: [&str; 22] = [
     "hugo.toml",
     "_config.yml",
     ".obsidian/app.json",
+    ".obsidian/templates.json",
+    ".obsidian/daily-notes.json",
     "content/posts/a.md",
     "content/posts/b/index.md",
     "content/_index.md",
@@ -34,25 +38,40 @@ const NAMES: [&str; 16] = [
     "b.md",
     "pic.png",
     "config/_default/languages.toml",
+    "source/_posts/a.md",
+    "source/about/index.md",
+    "src/content/blog/a.md",
+    "config.toml",
 ];
 
-fuzz_target!(|folder: (u8, Vec<(Name<'_>, &str)>)| {
-    let (engine, files) = folder;
+/// How long a text is made that says one thing over and over, in bytes.
+const LONG: usize = 100_000;
+/// How long a folder with such texts may take: one read to its end for each of its marks takes minutes.
+const MOST: Duration = Duration::from_secs(10);
+
+fuzz_target!(|folder: (u8, u8, Vec<(Name<'_>, &str)>)| {
+    let (engine, again, files) = folder;
+    // Few are so long, or nothing else would be tried.
+    let again = again == 0;
     let engine = Engine::VARIANTS[usize::from(engine) % Engine::VARIANTS.len()];
-    let mut scan = Scan::new(Limits::NONE);
+    let mut scan = Scan::new(Limits::NONE).open();
     let mut sent = 0;
     for (name, text) in files.iter().take(12) {
         let name = match name {
             Name::Known(at) => NAMES[usize::from(*at) % NAMES.len()],
             Name::Any(name) => name,
         };
+        let text = if again { text.repeat(LONG / text.len().max(1) / files.len()) } else { (*text).to_owned() };
         sent += name.len() + text.len();
         // One that is taken, or no name at all, is not in the folder.
-        let _ = scan.file(name, text.as_bytes().to_vec());
+        let _ = scan.file(name, text.into_bytes());
     }
     let tree = scan.finish();
+    #[expect(clippy::disallowed_methods, reason = "a target: how long it takes is what it finds")]
+    let begun = Instant::now();
     let _ = Engine::of(&tree);
     let carried = Carried::from(engine, &tree);
+    assert!(begun.elapsed() < MOST, "{sent} bytes took {:?}", begun.elapsed());
     let made: usize = carried.files.values().map(|bytes| bytes.len()).sum();
     // Each link may grow to the longest name there is, and there are few names here.
     assert!(made <= 64 * sent + 4096, "{sent} bytes became {made}");

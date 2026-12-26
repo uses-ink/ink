@@ -49,9 +49,9 @@ fn an_old_address_is_the_one_jekyll_gave() {
     let (_, carried) = carried(&[
         ("_config.yml", "url: https://wren.test\nbaseurl: /blog\n"),
         ("walks/_posts/2024/2024-01-01-lake.md", "---\ndate: 2024-01-02\n---\n[a](https://wren.test/about.html)\n"),
-        ("about.md", "---\nredirect_from: [/me/, /about.html]\n---\n"),
+        ("about.md", "---\nredirect_from: [/me/, /about.html]\n---\nme\n"),
         ("bad.md", "---\ntitle: Hello: World: x\n---\nhi\n"),
-        ("_posts/2024-02-02-may.md", "---\ndate: May 6, 2024\n---\n"),
+        ("_posts/2024-02-02-may.md", "---\ndate: some day in May\n---\n"),
     ]);
     let texts = texts(&carried);
     let lake = texts["walks/2024/2024-01-01-lake.md"];
@@ -80,4 +80,89 @@ fn a_block_of_code_that_began_in_a_line_is_on_lines_of_its_own() {
     let (_, carried) = carried(&[("_config.yml", ""), ("_posts/2024-01-01-a.md", post)]);
     let text = texts(&carried)["2024-01-01-a.md"].to_owned();
     assert!(text.contains("Oil it. \n\n```ruby\nputs 1\n```\n\n Done."), "{text:?}");
+}
+
+#[test]
+fn collections_with_pages_come_along() {
+    let config = concat!(
+        "permalink: pretty\ninclude: [_pages]\ncollections:\n  tabs: {output: true}\n  walks: {output: true}\n",
+        "  recipes: {output: true, permalink: \"/:collection/:name/\"}\n  quotes: {}\n",
+        "defaults:\n- scope: {path: \"\", type: posts}\n  values: {permalink: \"/posts/:title/\"}\n",
+        "- scope: {path: \"\", type: tabs}\n  values: {permalink: \"/:title/\"}\n",
+    );
+    let (_, carried) = carried(&[
+        ("_config.yml", config),
+        ("_tabs/about.md", "---\nicon: x\n---\nme\n"),
+        ("_pages/now.md", "---\npermalink: /doing/\n---\nthis\n"),
+        ("_walks/hills/ridge.md", "---\ndate: 2024-05-06\n---\n[a](/about/)\n"),
+        ("_walks/hills/a.png", "png"),
+        ("_recipes/soup.md", "---\ntitle: Soup\n---\nboil\n"),
+        ("_quotes/one.md", "---\n---\nsaid\n"),
+        ("_posts/2024-01-01-lake.md", "---\ntitle: Lake\n---\nwet\n"),
+    ]);
+    let texts = texts(&carried);
+    assert_eq!(texts["about.md"], "me\n", "its address is the one it had");
+    assert_eq!(texts["now.md"], "---\naliases:\n- /doing/\n---\n\nthis\n");
+    let walk = texts["walks/hills/ridge.md"];
+    assert!(walk.contains("2024-05-06") && walk.contains("- /walks/hills/ridge.html\n"), "{walk}");
+    assert!(walk.ends_with("[a](/about.md)\n") && texts.contains_key("walks/hills/a.png"), "{walk}");
+    assert_eq!(texts["recipes/soup.md"], "---\ntitle: Soup\n---\n\nboil\n");
+    assert!(texts["2024-01-01-lake.md"].contains("- /posts/lake/"), "{texts:?}");
+    assert_eq!(left(&carried), ["_quotes/one.md"], "Jekyll makes no page of it either");
+}
+
+#[test]
+fn a_link_with_or_without_html_at_its_end_finds_the_page() {
+    let ridge = "---\ntitle: Ridge\n---\n[a](/2024/01/01/lake) [b](/2024/01/01/lake.html) [c](../about.html) [d](/gone.html) [e](/old.xml) [f](/atom.xml)\n";
+    let (_, carried) = carried(&[
+        ("_config.yml", "title: Wren\nurl: https://wren.test\nfeed: {path: old.xml}\n"),
+        ("_posts/2024-01-01-lake.md", "---\ntitle: Lake\n---\nlake\n"),
+        ("_posts/2024-01-02-ridge.md", ridge),
+        ("about.md", "---\ntitle: About\npermalink: /me/\n---\nme\n"),
+    ]);
+    let texts = texts(&carried);
+    let ridge = texts.values().find(|text| text.contains("Ridge")).unwrap();
+    assert!(
+        ridge.contains("lake.md) [b](") && ridge.contains("about.md) [d](/gone.html) [e](/feed.xml) [f](/atom.xml)"),
+        "{ridge}"
+    );
+    assert!(!ridge.contains("/lake)") && !ridge.contains("lake.html"), "{ridge}");
+}
+
+#[test]
+fn a_setting_that_is_there_twice_counts_as_it_was_last() {
+    let config = "permalink: pretty\npermalink: /old/:title/\ncollections:\n  poems:\n    output: true\n";
+    let (_, carried) = carried(&[("_config.yml", config), ("_poems/a.md", "oh\n"), ("_posts/2024-01-01-b.md", "x\n")]);
+    let texts = texts(&carried);
+    assert!(texts["poems/a.md"].ends_with("oh\n"), "{texts:?}");
+    assert!(texts["2024-01-01-b.md"].contains("- /old/b/\n"), "{texts:?}");
+}
+
+#[test]
+fn a_link_to_a_post_finds_it_whatever_its_name_ends_in() {
+    let post = "[a]({% post_url 2024-01-01-a %}) [b]({% post_url 2024-01-02-b %}) [c]({% post_url 2024-01-03-c %})\n";
+    let (_, carried) = carried(&[
+        ("_config.yml", ""),
+        ("_posts/2024-01-01-a.md", "a\n"),
+        ("_posts/2024-01-02-b.markdown", "b\n"),
+        ("_posts/2024-02-01-links.markdown", post),
+    ]);
+    let links = texts(&carried)["2024-02-01-links.md"];
+    assert!(links.ends_with("[a](2024-01-01-a.md) [b](2024-01-02-b.md) [c](/_posts/2024-01-03-c)\n"), "{links}");
+}
+
+#[test]
+fn a_page_says_what_its_front_matter_does() {
+    let post = "---\ntitle: Oil *it*\nby: Wren\ntags: [a, b]\n---\n{{ page.title }}\n===\n{{ page.by }} {{page.tags}} {{ page.gone }} {{ page.by | upcase }}\n";
+    let (_, carried) = carried(&[("_config.yml", ""), ("_posts/2024-01-01-a.md", post)]);
+    let text = texts(&carried)["2024-01-01-a.md"].to_owned();
+    assert!(text.ends_with("Oil *it*\n===\nWren {{page.tags}} {{ page.gone }} {{ page.by | upcase }}\n"), "{text}");
+    assert_eq!(carried.doubted.into_keys().collect::<Vec<_>>(), ["page.by", "page.gone", "page.tags"]);
+}
+
+#[test]
+fn what_stands_after_plain_words_in_curly_brackets_is_words() {
+    let post = "{:.wide}\na *b*{:.c} d {:ok, e}\n\n- {:.f} g\n";
+    let (_, carried) = carried(&[("_config.yml", ""), ("_posts/2024-01-01-a.md", post)]);
+    assert!(texts(&carried)["2024-01-01-a.md"].ends_with("\na *b* d {:ok, e}\n\n-  g\n"), "{carried:?}");
 }

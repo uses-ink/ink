@@ -12,6 +12,8 @@ use crate::host::Limits;
 #[derive(Debug)]
 pub struct Scan {
     limits: Limits,
+    /// Whether it takes what is hidden too.
+    open: bool,
     blobs: BTreeMap<Path, Blob>,
     bytes: u64,
     /// Folders walked into; they are in no report, and still work to walk.
@@ -30,7 +32,14 @@ impl Scan {
     /// An empty scan under these limits.
     #[must_use]
     pub fn new(limits: Limits) -> Self {
-        Self { limits, blobs: BTreeMap::new(), bytes: 0, folders: 0, report: Report::within(limits.notes) }
+        let report = Report::within(limits.notes);
+        Self { limits, open: false, blobs: BTreeMap::new(), bytes: 0, folders: 0, report }
+    }
+
+    /// The same, for a host that asks for hidden files by name: it takes them like others.
+    #[must_use]
+    pub fn open(self) -> Self {
+        Self { open: true, ..self }
     }
 
     /// Takes a file. A file past a per-file limit or with a bad name is reported and left out.
@@ -49,7 +58,7 @@ impl Scan {
         let Ok(path) = name.parse::<Path>() else {
             return self.refuse(name, Problem::FileName);
         };
-        if path.is_hidden() {
+        if path.is_hidden() && !self.open {
             return self.hidden(name);
         }
         if path.depth() > self.limits.folders {
@@ -160,6 +169,13 @@ impl Tree {
     #[must_use]
     pub fn get(&self, path: &Path) -> Option<&Blob> {
         self.blobs.get(path)
+    }
+
+    /// The same with the files of another.
+    #[must_use]
+    pub fn with(mut self, other: Self) -> Self {
+        self.blobs.extend(other.blobs);
+        self
     }
 
     /// Every file, by path.

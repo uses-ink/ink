@@ -1,6 +1,6 @@
 ---
 title: moving in
-description: bring a blog from hugo or jekyll, or notes from obsidian.
+description: bring a blog from hugo, jekyll or another program, or notes from obsidian.
 ---
 
 do not send the old folder as it is:
@@ -18,7 +18,7 @@ do not send the old folder as it is:
 ink import ./old ./blog
 ```
 
-it knows hugo, jekyll and obsidian by their files, and says what it left behind. look at the result before you send it:
+it knows hugo, zola, jekyll, hexo, astro, eleventy and obsidian by their files, takes any other folder of markdown as it is, and says what it left behind, writings first. look at the result before you send it:
 
 ```sh
 ink serve ./blog
@@ -39,12 +39,18 @@ these signs. read those, or everyone can once you send the folder:
 
 | from | what it does |
 |---|---|
-| hugo | takes `content` and `static`, makes one file of a post that has a folder, turns `figure`, `ref`, `highlight` and `youtube` into markdown |
+| hugo | takes the folders its settings name, or `content` and `static`, makes one file of a post that has a folder, turns `figure`, `ref`, `highlight` and `youtube` into markdown |
 | jekyll | takes posts, drafts and pages in markdown, turns `post_url`, `link`, `highlight` and `relative_url` into markdown |
-| obsidian | makes links of `[[wikilinks]]`, shows embedded pictures, takes `%%comments%%` out |
+| zola, hexo, astro, eleventy | takes what is written and its pictures, with old addresses and the tags for pictures, links and films |
+| obsidian | makes links of `[[wikilinks]]`, shows embedded pictures, takes `%%comments%%` out, leaves the folder of templates behind |
 
-titles, dates, tags and drafts come along, and so do your name and the title of the site. links lead to where the files went.
+titles, dates, tags and drafts come along, and so do your name and the title of the site. links lead to where the files went. where hexo or obsidian began a new line, a `\` at the end of the line keeps it. html in your texts becomes markdown where markdown has a way to say it; `ink check` shows you the rest.
 
-if your site keeps its domain, old links to it keep working: a post whose address changes gets the old one as an alias.
+import tells you what it did not take. look for these two:
+
+- **no day:** a text without a `date:` is a page and not in your feed. import takes the day from the names the program itself has for it, and tells you the other names it saw one under.
+- **drafts now:** a shortcode of your theme may show what is in it, or lock it away, and ink cannot tell which. a post with one is a draft with everything in it, and so is a post whose `date:` can be read in two ways, like `01/02/2024`. look at each, mend it, and take `draft: true` out.
+
+if your site keeps its domain, old links to it keep working: a post whose address changes gets the old one as an alias, and your feed is also at the address it had, so those who follow it stay.
 
 themes, layouts and scripts stay behind. pick a [look](../site/looks.md) instead.

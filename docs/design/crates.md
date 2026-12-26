@@ -6,7 +6,7 @@
 | `site` | the steps above |
 | `math`, `look`, `card`, `store` | formulas, stylesheets and fonts, link previews, the cache |
 | `disk` | reading folders and writing sites |
-| `import` | folders of hugo, jekyll and obsidian |
+| `import` | folders of hugo, jekyll, obsidian and others |
 | `rsync`, `git` | the server's end of an rsync and of a push |
 | `show`, `tui` | what a terminal shows |
 | `home` | ink's own site and the docs for writers |

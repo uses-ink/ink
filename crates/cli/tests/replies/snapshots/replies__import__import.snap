@@ -1,5 +1,5 @@
 ---
-source: crates/cli/tests/replies.rs
+source: crates/cli/tests/replies/import.rs
 info:
   program: ink
   args:

@@ -83,6 +83,13 @@ impl Path {
         (!parts.is_empty()).then(|| Self(parts.join("/")))
     }
 
+    /// The rest of it inside `folder`; `None` when it is not in there.
+    #[must_use]
+    pub fn below(&self, folder: &str) -> Option<Self> {
+        let rest = self.0.strip_prefix(folder)?.strip_prefix('/')?;
+        (!rest.is_empty()).then(|| Self(rest.to_owned()))
+    }
+
     /// The path as written, with `/` between parts.
     #[must_use]
     pub fn as_str(&self) -> &str {

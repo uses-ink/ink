@@ -1,5 +1,6 @@
 //! Folders made for another program, turned into one for ink: names, front matter, links and templates.
 
+mod anchors;
 mod body;
 mod carried;
 mod config;
@@ -8,6 +9,7 @@ mod field;
 mod front;
 mod index;
 mod pattern;
+mod said;
 mod stand;
 mod table;
 #[cfg(test)]

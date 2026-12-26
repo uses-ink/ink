@@ -11,6 +11,7 @@ mod longhand;
 mod names;
 mod needed;
 mod orphan;
+mod program;
 mod prose;
 mod scale;
 mod sheet;
@@ -72,6 +73,7 @@ pub fn all(repo: &Repo) -> Vec<Breach> {
         .chain(Breach::of::<needed::Needed>(repo))
         .chain(Breach::of::<told::Told>(repo))
         .chain(Breach::of::<names::Names>(repo))
+        .chain(Breach::of::<program::Program>(repo))
         .chain(Breach::of::<prose::Prose>(repo))
         .chain(Breach::of::<scale::Scale>(repo))
         .chain(Breach::of::<tried::Tried>(repo))

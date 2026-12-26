@@ -1,0 +1,27 @@
+---
+source: crates/cli/tests/replies/import.rs
+info:
+  program: ink
+  args:
+    - import
+    - old
+    - blog
+---
+success: true
+exit_code: 0
+----- stdout -----
+
+----- stderr -----
+
+  ✓ blog  3 writings and 1 other file, from hugo
+
+  your feed is given at /index.xml too, so its readers stay
+
+  drafts now: ink cannot tell if everybody may read them, or when they are from
+  01/02/2026  content/posts/soon.md
+  encryptor   content/posts/locked.md
+
+  next
+    ink serve blog             look at it
+    ink check blog             what needs a hand
+    rsync -r blog/ <server>:/  send it to your ink server
