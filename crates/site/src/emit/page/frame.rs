@@ -73,7 +73,6 @@ impl<'a> Frame<'a> {
         let feed = &Feed::route(site);
         let (structure_sheet, look_sheet) = (Styles::structure(), Styles::look(self.look));
         let user_sheet = site.style.as_ref().map(|_| Styles::user());
-        let icon = site.icon().map_or_else(Styles::icon, |icon| icon.route.clone());
         let author = settings.author.as_deref();
         // The home page may list them itself.
         let menu = site.home.menu.iter().filter(|_| site.home.list.is_empty() || *self.route != Route::home());
@@ -140,7 +139,7 @@ impl<'a> Frame<'a> {
                 @if let Some(author) = author { meta name="author" content=(author); }
                 link rel="canonical" href=(&canonical);
                 @if let Some(feed) = feed { link rel="alternate" type="application/atom+xml" title=(name) href=(feed); }
-                link rel="icon" href=(&icon);
+                (Self::icons(site))
                 @for page in me.iter() { link rel="me" href=(page); }
                 @if let Some(mentions) = mentions { link rel="webmention" href=(mentions); }
                 @for font in &fonts { link rel="preload" href=(font) as="font" type="font/woff2" crossorigin="anonymous"; }
@@ -157,6 +156,16 @@ impl<'a> Frame<'a> {
             html lang=[tag] dir=[turned] class=(letters) { (head) (Raw::trusted(&body)) }
         }
         .html()
+    }
+
+    /// The little picture of the site: in a browser's tab, and on a phone's home screen.
+    fn icons(site: &Site) -> impl Render {
+        let tab = site.icon().map_or_else(Styles::icon, |icon| icon.route.clone());
+        let touch = site.touch().map(|icon| icon.route.clone());
+        html! {
+            link rel="icon" href=(&tab);
+            @if let Some(touch) = &touch { link rel="apple-touch-icon" href=(touch); }
+        }
     }
 
     /// The fonts a page with this body needs at once, and the class that has it name no other. The writer's own sheet may

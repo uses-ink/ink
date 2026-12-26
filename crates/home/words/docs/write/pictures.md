@@ -32,4 +32,5 @@ an svg drawing stands on white paper on a dark page. if you have a dark version 
 
 ## the one in the tab
 
-`favicon.png` or `favicon.svg` next to your `{{ readme }}` is the little picture in the browser's tab.
+`favicon.png` or `favicon.svg` next to your `{{ readme }}` is the little picture in the browser's tab. a png is also the icon of your
+site on a phone's home screen.

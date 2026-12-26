@@ -110,6 +110,15 @@ impl Site {
         Self::ICONS.iter().find_map(|name| self.pictures.get(&Route::file(name)))
     }
 
+    /// The icon a phone puts on its home screen, which takes no drawing: the writer's own, when they sent a PNG.
+    #[must_use]
+    pub fn touch(&self) -> Option<&Picture> {
+        Self::ICONS
+            .iter()
+            .filter_map(|name| self.pictures.get(&Route::file(name)))
+            .find(|icon| icon.media == Media::Png)
+    }
+
     /// The picture to show beside a link to a page: the one its writer chose, or the first in its text.
     #[must_use]
     pub fn preview(&self, image: Option<&Route>, doc: Option<&Prose>) -> Option<&Picture> {
