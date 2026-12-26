@@ -11,6 +11,8 @@ use tui::{Did, Hint, Key, Keys, Tui, View};
 #[derive(Debug, Arbitrary)]
 enum Op<'a> {
     Bytes(&'a [u8]),
+    /// Time passes, so that an escape that is kept is a key.
+    Passed,
     Resize(u16, u16),
     Show(u8),
     Beside(u8),
@@ -44,29 +46,52 @@ fuzz_target!(|session: ((u16, u16), Vec<Op<'_>>)| {
     let hints = vec![Hint { key: Key::Char('d'), shown: "d", does: "delete" }];
     tui.go(0, View { page: page(3), side: None, hints: hints.clone() });
     for op in ops.iter().take(64) {
-        match op {
+        let typed = match op {
             Op::Bytes(bytes) => {
                 for line in fuzz::typed(bytes) {
                     assert!(line.len() <= 100 && line.chars().all(|c| c == ' ' || c.is_ascii_graphic()));
                 }
-                for key in keys.read(bytes).into_iter().take(64) {
-                    match tui.press(key) {
-                        Did::Tab(tab) => tui.go(tab, View { page: page(5), side: None, hints: hints.clone() }),
-                        Did::Find(text) | Did::Gave(text) => {
-                            assert!(text.chars().count() <= 400);
-                            tui.say(model::Visible::line(&text));
-                        }
-                        Did::Nothing | Did::Picked | Did::Act(_) | Did::Up | Did::Sure | Did::Dropped | Did::Leave => {}
-                    }
-                }
+                keys.read(bytes)
             }
-            Op::Resize(width, height) => tui.resize((*width, *height)),
-            Op::Show(rows) => tui.show(View { page: page(*rows), side: None, hints: hints.clone() }),
-            Op::Beside(rows) => tui.beside(Some(page(*rows)), hints.clone()),
-            Op::Find => tui.find(),
-            Op::Ask => tui.ask("name it", "a.md"),
-            Op::Sure => tui.sure("delete it?"),
-            Op::Enter => tui.enter(),
+            Op::Passed => keys.passed(),
+            Op::Resize(width, height) => {
+                tui.resize((*width, *height));
+                Vec::new()
+            }
+            Op::Show(rows) => {
+                tui.show(View { page: page(*rows), side: None, hints: hints.clone() });
+                Vec::new()
+            }
+            Op::Beside(rows) => {
+                tui.beside(Some(page(*rows)), hints.clone());
+                Vec::new()
+            }
+            Op::Find => {
+                tui.find();
+                Vec::new()
+            }
+            Op::Ask => {
+                tui.ask("name it", "a.md");
+                Vec::new()
+            }
+            Op::Sure => {
+                tui.sure("delete it?");
+                Vec::new()
+            }
+            Op::Enter => {
+                tui.enter();
+                Vec::new()
+            }
+        };
+        for key in typed.into_iter().take(64) {
+            match tui.press(key) {
+                Did::Tab(tab) => tui.go(tab, View { page: page(5), side: None, hints: hints.clone() }),
+                Did::Find(text) | Did::Gave(text) => {
+                    assert!(text.chars().count() <= 400);
+                    tui.say(model::Visible::line(&text));
+                }
+                Did::Nothing | Did::Picked | Did::Act(_) | Did::Up | Did::Sure | Did::Dropped | Did::Leave => {}
+            }
         }
         let sent = tui.draw();
         // A frame is at most so many letters, each with its place and its tone.

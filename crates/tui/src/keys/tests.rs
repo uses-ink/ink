@@ -5,7 +5,11 @@ fn a_key_is_read_however_a_terminal_sends_it() {
     let read = |bytes: &[u8]| Keys::default().read(bytes);
     assert_eq!(read(b"\x1b[A\x1bOB\x1b[C\x1b[D"), [Key::Up, Key::Down, Key::Right, Key::Left]);
     assert_eq!(read(b"q\r\x7f\t\x1b[Z"), [Key::Char('q'), Key::Enter, Key::Backspace, Key::Next, Key::Before]);
-    assert_eq!(read(b"\x1b"), [Key::Escape]);
+    let mut keys = Keys::default();
+    assert_eq!(keys.read(b"\x1b"), [], "it may be the start of a key");
+    assert!(keys.waits());
+    assert_eq!(keys.passed(), [Key::Escape]);
+    assert!(!keys.waits() && keys.passed().is_empty());
     assert_eq!(read(b"\x03\x04"), [Key::Stop, Key::Stop]);
     assert_eq!(read(b"\x0c"), [Key::Redraw]);
     assert_eq!(read(b"\x15\x17"), [Key::Clear, Key::Word]);

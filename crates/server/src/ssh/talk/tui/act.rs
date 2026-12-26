@@ -4,6 +4,7 @@ use russh::Error;
 use russh::keys::HashAlg;
 use show::{Line, Tone};
 use strum::VariantArray as _;
+use tokio::sync::watch::Receiver;
 use tui::{Did, Key, Tui};
 
 use super::super::say::Say;
@@ -28,8 +29,27 @@ pub enum Pending {
 }
 
 impl Visit<'_> {
+    /// Does what these keys are for, one after the other; `true` when they leave.
+    pub(super) async fn typed(&mut self, keys: Vec<Key>, news: &mut Receiver<u64>) -> Result<bool, Error> {
+        for key in keys {
+            let before = *news.borrow();
+            if key == Key::Escape && self.reread().await {
+                continue;
+            }
+            if self.press(key).await? {
+                return Ok(true);
+            }
+            // Their own is shown already. What came with it from another computer is not.
+            if std::mem::take(&mut self.changed) && *news.borrow() <= before + 1 {
+                news.mark_unchanged();
+            }
+        }
+        self.tell();
+        Ok(false)
+    }
+
     /// Does what a key is for; `true` when they leave.
-    pub(super) async fn press(&mut self, key: Key) -> Result<bool, Error> {
+    async fn press(&mut self, key: Key) -> Result<bool, Error> {
         match self.tui.press(key) {
             Did::Nothing => {}
             Did::Tab(tab) => {

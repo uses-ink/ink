@@ -1,5 +1,7 @@
 mod paste;
 
+use std::time::Duration;
+
 use paste::{Paste, Took};
 use termina::Parser;
 use termina::event::{Event, KeyCode, KeyEvent, KeyEventKind, Modifiers, MouseButton, MouseEvent, MouseEventKind};
@@ -62,42 +64,79 @@ pub struct Keys {
     paste: Paste,
     /// The most bytes it may hold of something that has not ended.
     held: usize,
+    /// Whether the last byte was an escape that nothing has come of yet.
+    escape: bool,
 }
 
 impl Keys {
     /// No key is longer.
     const LONGEST: usize = 256;
-    /// What ctrl-c sends.
+    /// What ctrl-c sends, and what escape does.
     const STOP: u8 = 0x03;
+    const ESCAPE: u8 = 0x1b;
+    /// How long an escape at the end of what came is to be kept for the rest of a key that a slow line has cut.
+    pub const WAIT: Duration = Duration::from_millis(50);
 
-    /// The keys in these bytes. A terminal sends each key whole, so an escape at the end is the key of that name.
+    /// The keys in these bytes. An escape at their end may be the start of a key: it waits for [`Self::passed`].
     pub fn read(&mut self, bytes: &[u8]) -> Vec<Key> {
         // A paste whose closing mark was lost takes every key after it. This one, sent by itself, ends it.
         if bytes == [Self::STOP] && self.paste.abandon() {
-            (self.parser, self.held) = (Parser::default(), 0);
+            self.forget();
             return vec![Key::Stop];
         }
         let mut keys = Vec::new();
+        // What comes next goes on with a kept escape only if it opens a sequence: a letter was pressed after it.
+        if !matches!(bytes.first(), None | Some(b'[' | b'O')) {
+            keys.extend(self.passed());
+        }
         for (nth, &byte) in bytes.iter().enumerate() {
             match self.paste.take(byte) {
                 Took::Pressed => {
-                    self.parser.parse(&[byte], nth + 1 < bytes.len());
+                    let escape = byte == Self::ESCAPE;
+                    // A second escape: the first was the key of that name, and what follows the second begins anew.
+                    if escape && nth > 0 {
+                        keys.extend(self.passed());
+                    }
+                    self.parser.parse(&[byte], escape || nth + 1 < bytes.len());
                     self.held += 1;
+                    let mut came = false;
                     while let Some(event) = self.parser.pop() {
-                        self.held = 0;
+                        (self.held, came) = (0, true);
                         keys.extend(Key::of(&event));
                     }
+                    self.escape = escape && !came;
                     if self.held > Self::LONGEST {
-                        (self.parser, self.held) = (Parser::default(), 0);
+                        self.forget();
                     }
                 }
                 // What it held of the mark is no key.
-                Took::Began => (self.parser, self.held) = (Parser::default(), 0),
+                Took::Began => self.forget(),
                 Took::Kept => {}
                 Took::Pasted(letters) => keys.extend(letters),
             }
         }
         keys
+    }
+
+    /// Whether an escape is kept, which [`Self::passed`] is to be asked for once [`Self::WAIT`] is over.
+    #[must_use]
+    pub fn waits(&self) -> bool {
+        self.escape
+    }
+
+    /// Time has passed with nothing more: an escape that was kept is the key of that name. It reads no clock itself.
+    pub fn passed(&mut self) -> Vec<Key> {
+        if !std::mem::take(&mut self.escape) {
+            return Vec::new();
+        }
+        self.parser.parse(&[], false);
+        self.held = 0;
+        std::iter::from_fn(|| self.parser.pop()).filter_map(|event| Key::of(&event)).collect()
+    }
+
+    /// Drops what has not ended.
+    fn forget(&mut self) {
+        (self.parser, self.held, self.escape) = (Parser::default(), 0, false);
     }
 }
 

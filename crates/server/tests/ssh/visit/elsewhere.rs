@@ -31,7 +31,7 @@ fn what_is_shown_anew_is_at_the_same_line_and_in_the_same_search() {
     assert!(town.ssh("wren", &["hi.md"], long.as_bytes()).ok());
     let mut seat = Seat::new(&town, "wren", "xterm-256color");
     seat.press("2\r").see("row 1.");
-    seat.press("/row 150.\r").see("1 of 1");
+    seat.press("/row 150.\r").see("n next");
     seat.press("\x1b[6~").see("row 162.");
     let anew = long.replace("row 160.", "row 160, anew.");
     assert!(town.ssh("wren", &["hi.md"], anew.as_bytes()).ok());

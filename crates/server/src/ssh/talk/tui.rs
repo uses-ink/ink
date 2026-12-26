@@ -18,7 +18,7 @@ use russh::{ChannelMsg, Error};
 use show::{Guy, Line, Page, Tone};
 use strum::VariantArray as _;
 use tokio::time::{Instant, sleep, sleep_until};
-use tui::{Key, Keys, Tui};
+use tui::{Keys, Tui};
 
 use super::Talk;
 use super::say::End;
@@ -137,6 +137,8 @@ impl Visit<'_> {
         let mut heard = news.clone();
         let idle = self.talk.pace.idle;
         let mut warn = Warn::of(idle);
+        // When an escape that may be the start of a key is one by itself.
+        let mut escape = None;
         self.open(Tab::Site).await;
         loop {
             let drawn = self.tui.draw();
@@ -149,20 +151,10 @@ impl Visit<'_> {
                     Some(ChannelMsg::Data { data }) => {
                         last = Instant::now();
                         self.tui.hush();
-                        for key in warn.answered(keys.read(&data)) {
-                            let before = *news.borrow();
-                            if key == Key::Escape && self.reread().await {
-                                continue;
-                            }
-                            if self.press(key).await? {
-                                return Ok(Bye::Left);
-                            }
-                            // Their own is shown already. What came with it from another computer is not.
-                            if std::mem::take(&mut self.changed) && *news.borrow() <= before + 1 {
-                                news.mark_unchanged();
-                            }
+                        if self.typed(warn.answered(keys.read(&data)), &mut news).await? {
+                            return Ok(Bye::Left);
                         }
-                        self.tell();
+                        escape = keys.waits().then(|| last + Keys::WAIT);
                     }
                     Some(ChannelMsg::WindowChange { col_width, row_height, .. }) => {
                         let letters = |count| u16::try_from(count).unwrap_or(u16::MAX);
@@ -177,6 +169,12 @@ impl Visit<'_> {
                     self.again().await;
                 }
                 Ok(()) = heard.changed() => self.tell(),
+                () = sleep_until(escape.unwrap_or(last)), if escape.is_some() => {
+                    escape = None;
+                    if self.typed(warn.answered(keys.passed()), &mut news).await? {
+                        return Ok(Bye::Left);
+                    }
+                }
                 () = self.talk.stop.cancelled() => return Ok(Bye::Stopped),
                 () = sleep_until(last + idle.saturating_sub(warn.before)), if !warn.given => {
                     warn.given = true;

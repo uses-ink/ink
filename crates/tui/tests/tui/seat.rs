@@ -40,7 +40,10 @@ impl Seat {
     }
 
     pub fn press(&mut self, bytes: &[u8]) -> Vec<Did> {
-        self.keys.read(bytes).into_iter().map(|key| self.tui.press(key)).collect()
+        let mut keys = self.keys.read(bytes);
+        // Time goes by between what one of these presses and the next.
+        keys.extend(self.keys.passed());
+        keys.into_iter().map(|key| self.tui.press(key)).collect()
     }
 
     pub fn see(&mut self) -> String {
