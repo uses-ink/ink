@@ -206,5 +206,6 @@ impl fmt::Display for Gate {
     }
 }
 
+mod bring;
 #[cfg(test)]
 mod tests;
