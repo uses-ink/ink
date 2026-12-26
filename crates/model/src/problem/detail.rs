@@ -1,5 +1,5 @@
 use super::Problem;
-use crate::{Key, YearLast};
+use crate::{Curly, Key, YearLast};
 
 impl Problem {
     /// What to say at the place it is about, beside its text: a parser's words, what was probably meant, what
@@ -20,6 +20,9 @@ impl Problem {
                 Some("write the year first, as yyyy-mm-dd".to_owned())
             }
             Self::MarkdownSpaced(written) => Some(format!("write {written}")),
+            Self::FrontValue(misfit) | Self::SettingsValue(misfit) if Curly::opening(&misfit.text).is_some() => {
+                Curly::opening(&misfit.text).map(|curly| curly.to_string())
+            }
             Self::FrontValue(misfit) | Self::SettingsValue(misfit) => {
                 Some(misfit.meant().question().unwrap_or_else(|| format!("wanted {}", misfit.wanted)))
             }

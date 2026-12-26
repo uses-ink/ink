@@ -1,6 +1,6 @@
 use std::ops::Range;
 
-use model::{Excerpt, Problem, Reason};
+use model::{Curly, Excerpt, Problem, Reason};
 use serde::de::{Deserialize, DeserializeOwned, Deserializer};
 use serde_saphyr::{Location, MessageFormatter, UserMessageFormatter};
 use toml_parser::lexer::TokenKind;
@@ -9,6 +9,9 @@ use crate::markdown::Lines;
 
 /// A way to type a table: how it is parsed, and how its parser says where each part of it is.
 pub trait Syntax {
+    /// What stands between a key and its value.
+    const AFTER: &'static str;
+
     /// Parses `text`.
     ///
     /// # Errors
@@ -48,6 +51,15 @@ pub struct Fault {
 }
 
 impl Fault {
+    /// One found by a parser: where the line it is on has a curly quote for a value, that says more than the parser.
+    fn found<S: Syntax>(text: &str, at: Range<usize>, said: impl FnOnce() -> Reason) -> Self {
+        let above = text.get(..at.start).unwrap_or_default();
+        let start = above.rfind('\n').map_or(0, |end| end + 1);
+        let line = text.get(start..).and_then(|rest| rest.lines().next());
+        let reason = line.and_then(|line| Curly::on(line, S::AFTER)).map_or_else(said, Reason::of);
+        Self { at, reason }
+    }
+
     /// The note on it, in a text whose first line is line `first` of its file.
     pub fn note(self, text: &str, first: usize, problem: fn(Reason) -> Problem) -> model::Diagnostic {
         Lines::new(text, first).spot(self.at).note(problem(self.reason))
@@ -92,6 +104,8 @@ impl Toml {
 }
 
 impl Syntax for Yaml {
+    const AFTER: &'static str = ": ";
+
     fn parse<T: DeserializeOwned>(text: &str) -> Result<T, Fault> {
         serde_saphyr::from_str(text).map_err(|error| {
             // A syntax error says where in characters only.
@@ -99,8 +113,8 @@ impl Syntax for Yaml {
             let span = error.location().map(|at| at.span());
             let start = span.and_then(|span| byte(span.offset())).unwrap_or(text.len());
             let end = span.and_then(|span| byte(span.offset() + span.len())).unwrap_or(text.len());
-            let reason = Reason::of(UserMessageFormatter.format_message(error.without_snippet()));
-            Fault { at: start..end.max(start), reason }
+            let said = || Reason::of(UserMessageFormatter.format_message(error.without_snippet()));
+            Fault::found::<Self>(text, start..end.max(start), said)
         })
     }
 
@@ -120,10 +134,12 @@ impl Syntax for Yaml {
 }
 
 impl Syntax for Toml {
+    const AFTER: &'static str = "=";
+
     fn parse<T: DeserializeOwned>(text: &str) -> Result<T, Fault> {
         toml::from_str(text).map_err(|error| {
             let at = error.span().unwrap_or(text.len()..text.len());
-            Fault { at: Self::written(text, at), reason: Reason::of(error.message()) }
+            Fault::found::<Self>(text, Self::written(text, at), || Reason::of(error.message()))
         })
     }
 

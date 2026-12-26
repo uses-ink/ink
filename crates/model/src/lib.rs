@@ -10,6 +10,7 @@ mod coded;
 mod compose;
 mod confine;
 mod contact;
+mod curly;
 mod doc;
 mod elsewhere;
 mod emit;
@@ -56,6 +57,7 @@ pub use coded::{Blame, Coded};
 pub use compose::composed;
 pub use confine::Confine;
 pub use contact::{Contact, ContactError};
+pub use curly::Curly;
 pub use doc::math;
 pub use doc::{
     Align, Block, Called, Callout, Cite, Definition, Doc, Footnote, Formula, Highlight, Inline, Item, Level, Link,

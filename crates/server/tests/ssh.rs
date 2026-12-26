@@ -69,6 +69,8 @@ mod pasted;
 mod photos;
 #[path = "ssh/push.rs"]
 mod push;
+#[path = "ssh/quotes.rs"]
+mod quotes;
 #[path = "ssh/removed.rs"]
 mod removed;
 #[path = "ssh/rest.rs"]
