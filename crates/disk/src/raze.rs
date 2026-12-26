@@ -11,6 +11,8 @@ use rustix::fs::{
 };
 use rustix::io::Errno;
 
+use crate::Inbox;
+
 /// Deletes a folder and all in it, whatever a build that was taken over made of it: folders nested deeper than a stack or
 /// the open files of a process reach, or folders that nobody may open. Whoever calls it keeps all others away meanwhile, or
 /// one would miss what the other lifted.
@@ -53,9 +55,9 @@ struct Raze<'top> {
 }
 
 impl Raze<'_> {
-    /// How many folders deep it goes. What is in one deeper is lifted to the top first, which needs room for a name there:
-    /// so that is not done to more of them than must be.
-    const DEEP: usize = 32;
+    /// How many folders deep it goes: as deep as ink makes any. What is in one deeper is lifted to the top first, which needs
+    /// room for a name there, so that is only done to what a build that was taken over made.
+    const DEEP: usize = Inbox::DEEPEST;
 
     fn all(&mut self, kept: Option<&str>) -> Result<()> {
         let mut done = self.empty(self.top, 0, kept);

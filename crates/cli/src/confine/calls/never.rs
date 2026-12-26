@@ -105,6 +105,7 @@ impl Calls {
         Self::GETXATTRAT,
         Self::LISTXATTRAT,
         Self::REMOVEXATTRAT,
+        Self::OPEN_TREE_ATTR,
         Self::FILE_GETATTR,
         Self::FILE_SETATTR,
         libc::SYS_inotify_init1,
@@ -123,6 +124,7 @@ impl Calls {
     const GETXATTRAT: i64 = 464;
     const LISTXATTRAT: i64 = 465;
     const REMOVEXATTRAT: i64 = 466;
+    const OPEN_TREE_ATTR: i64 = 467;
     const FILE_GETATTR: i64 = 468;
     const FILE_SETATTR: i64 = 469;
 

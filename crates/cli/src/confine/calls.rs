@@ -29,8 +29,7 @@ impl Calls {
         // These keep what they ask where a filter cannot look; told they are not there, callers use `clone` and `openat`.
         let unseen = Refused::from([(libc::SYS_clone3, Vec::new()), (libc::SYS_openat2, Vec::new())]);
         Self::put(Self::refused().map_err(io::Error::other)?, libc::EPERM)?;
-        #[cfg(target_arch = "x86_64")]
-        Self::twins(libc::ENOSYS)?;
+        Self::later(libc::ENOSYS)?;
         Self::put(unseen, libc::ENOSYS)
     }
 
@@ -53,19 +52,20 @@ impl Calls {
         Ok(closed)
     }
 
-    /// Refuses the second set of numbers some systems have for all calls of this processor (x32), which the other filters
-    /// do not know.
-    #[cfg(target_arch = "x86_64")]
-    fn twins(errno: i32) -> io::Result<()> {
+    /// Says of each call with a number above the last one ink knows that it is not there, as an older system would: what later
+    /// ones add is shut before anyone here has heard of it. So is the second set of numbers some systems have for all
+    /// calls of this processor (x32), which are higher still.
+    fn later(errno: i32) -> io::Result<()> {
         use seccompiler::sock_filter;
 
-        const FIRST: u32 = 0x4000_0000;
         let code = |code: u32| u16::try_from(code).map_err(io::Error::other);
         let answer = code(libc::BPF_RET | libc::BPF_K)?;
+        let last = Self::NEVER.iter().copied().max().unwrap_or_default();
+        let known = u32::try_from(last).map_err(io::Error::other)?;
         let program = [
             // The number of the call is the first thing a filter is shown.
             sock_filter { code: code(libc::BPF_LD | libc::BPF_W | libc::BPF_ABS)?, jt: 0, jf: 0, k: 0 },
-            sock_filter { code: code(libc::BPF_JMP | libc::BPF_JGE | libc::BPF_K)?, jt: 0, jf: 1, k: FIRST },
+            sock_filter { code: code(libc::BPF_JMP | libc::BPF_JGT | libc::BPF_K)?, jt: 0, jf: 1, k: known },
             sock_filter { code: answer, jt: 0, jf: 0, k: libc::SECCOMP_RET_ERRNO | errno.cast_unsigned() },
             sock_filter { code: answer, jt: 0, jf: 0, k: libc::SECCOMP_RET_ALLOW },
         ];

@@ -9,20 +9,16 @@ use tokio::time::Instant;
 use super::{Bench, Seat};
 
 impl Seat {
-    /// Whether it was at work though nobody asked it to be, or is gone.
+    /// Whether all its threads together were at work for as long as a build may take, though nobody asked for one, or it is
+    /// gone. To wait takes nothing.
     fn busy(&self) -> bool {
-        self.hand.spent().is_none_or(|spent| spent.saturating_sub(self.spent) > Bench::IDLE)
+        self.hand.spent().is_none_or(|spent| spent.saturating_sub(self.spent) >= self.hand.time)
     }
 }
 
 impl Bench {
     /// What one that is ready may take beside what it holds, to hear that it is wanted.
     const SLACK: u64 = 4 << 20;
-    /// The most one that is ready may be at work, all its threads together. To wait takes nothing: this is for what it puts
-    /// away after its last answer.
-    const IDLE: Duration = Duration::from_millis(200);
-    /// How often it is looked at for that.
-    const LOOK: Duration = Duration::from_secs(1);
 
     /// Keeps who is done ready for the next build of the same writer, unless someone waits for memory.
     pub async fn keep(self: &Arc<Self>, mut seat: Seat) {
@@ -36,7 +32,7 @@ impl Bench {
             seat.clear().await;
             return;
         };
-        let (handle, since) = (seat.desk.handle.clone(), Instant::now());
+        let (handle, since, time) = (seat.desk.handle.clone(), Instant::now(), seat.hand.time);
         let refused = {
             let mut seats = self.seats();
             if seats.wanted > 0 || !self.lasts() {
@@ -51,13 +47,14 @@ impl Bench {
             return;
         }
         let bench = Arc::clone(self);
-        tokio::spawn(async move { bench.watch(&handle, since).await });
+        tokio::spawn(async move { bench.watch(&handle, since, time).await });
     }
 
-    /// Ends who is ready `since` then, once that was for as long as it may be, or it is at work.
-    async fn watch(&self, handle: &Handle, since: Instant) {
+    /// Ends who is ready `since` then, once that was for as long as it may be, or it is at work. It is looked at each time
+    /// one thread may have been at work for all of the `time` that a build may take.
+    async fn watch(&self, handle: &Handle, since: Instant, time: Duration) {
         loop {
-            tokio::time::sleep(Self::LOOK.min(self.ready)).await;
+            tokio::time::sleep(time.min(self.ready.saturating_sub(since.elapsed()))).await;
             let over = {
                 let mut seats = self.seats();
                 let known = |seat: &Seat| seat.desk.handle == *handle && seat.since == since;

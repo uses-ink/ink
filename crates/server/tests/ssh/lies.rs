@@ -101,6 +101,7 @@ fn one_that_works_on_once_it_is_done_is_ended() {
         std::fs::write(&script, text).unwrap();
         std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o700)).unwrap();
         host.worker.program = script.to_str().unwrap().into();
+        host.worker.time = Duration::from_secs(1);
     });
     let sent = town.ssh("wren", &["hi.md"], b"Hi.\n");
     assert!(sent.ok(), "{}", sent.err);

@@ -29,7 +29,7 @@ pub struct Hand {
     said: JoinHandle<std::io::Result<String>>,
     program: Utf8PathBuf,
     /// The most time it may take for one answer.
-    time: Duration,
+    pub time: Duration,
     /// The most bytes of one answer.
     most: u64,
     /// The most memory it may ever be given.

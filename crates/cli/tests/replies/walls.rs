@@ -67,8 +67,8 @@ fn a_confined_one_reaches_nothing_beside_its_folders() {
 /// The last one is up once all threads are there, and no build is without it.
 #[test]
 fn every_thread_that_reads_what_a_stranger_sent_has_the_last_filter() {
-    // Those that come first, one more where a processor has two numbers for a call, and the last.
-    const EACH: u32 = if cfg!(target_arch = "x86_64") { 4 } else { 3 };
+    // Three that come first, and the last.
+    const EACH: u32 = 4;
     // More than there are processors, so that some still start when the first is at work.
     const CREW: usize = 200;
     let place = Place::new();
