@@ -61,7 +61,7 @@ cd "$(dirname "$0")"
 
 apt-get update
 DEBIAN_FRONTEND=noninteractive apt-get install -y \
-	caddy restic certbot python3-certbot-dns-cloudflare nftables curl unattended-upgrades
+	caddy restic certbot python3-certbot-dns-cloudflare nftables procps curl unattended-upgrades
 
 id ink >/dev/null 2>&1 || useradd --system --home-dir /var/lib/ink --shell /usr/sbin/nologin ink
 id ink-backup >/dev/null 2>&1 ||
@@ -91,7 +91,12 @@ nft --check --file /etc/nftables.conf
 # which on a small machine is less than all the answers ink gives at once, and then uploads stand still too.
 awk '/^MemTotal/ { page = 4; most = $2 / page / 4; printf "net.ipv4.tcp_mem = %d %d %d\n", most / 2, most * 3 / 4, most }' \
 	/proc/meminfo >/etc/sysctl.d/60-ink.conf
-sysctl --quiet --load=/etc/sysctl.d/60-ink.conf
+# In a container the kernel is the host's, and so is this number.
+if [ -w /proc/sys/net/ipv4/tcp_mem ]; then
+	sysctl --quiet --load=/etc/sysctl.d/60-ink.conf
+else
+	echo 'the memory for connections stays as it is: this is a container, and its host has the say'
+fi
 
 install -D -m 644 journal.conf /etc/systemd/journald.conf.d/ink.conf
 # Strangers' folders are read by this kernel: it takes its updates, and starts again when one needs it.
