@@ -1,7 +1,6 @@
 //! What a server and the program that builds for it say to one another.
 
 use std::io::Write as _;
-use std::process::Command;
 
 use disk::{Boot, Pack, Published, Squeeze};
 use model::Answer;
@@ -10,7 +9,7 @@ use crate::Place;
 use crate::hand::{Hand, WORDS};
 
 impl Place {
-    fn page(&self, route: &str) -> Option<String> {
+    pub fn page(&self, route: &str) -> Option<String> {
         let folder = camino::Utf8PathBuf::from_path_buf(self.path().join("site")).unwrap();
         let site = Published::open(&folder, Boot::now().as_ref()).unwrap()?;
         Some(String::from_utf8(site.read(&route.parse().unwrap()).unwrap()).unwrap())
@@ -133,70 +132,4 @@ fn a_site_that_has_no_place_is_named() {
     let hand = Hand::of(place.ink(&[&words[..], &["9B", "--max-memory", "1000000000B"]].concat()));
     let (code, said) = hand.ended();
     assert!(code == Some(3) && said.contains("error[cli.folder]"), "{said}");
-}
-
-#[cfg(target_os = "linux")]
-#[test]
-fn a_limit_the_system_does_not_take_stops_it() {
-    let place = Place::new();
-    let mut ink = Command::new("prlimit");
-    ink.args(["--data=1073741824:1073741824", env!("CARGO_BIN_EXE_ink")]).args(WORDS);
-    ink.args(["9B", "--max-memory", "2147483648B"]).current_dir(place.path());
-    let (code, said) = Hand::of(ink).ended();
-    assert!(code == Some(3) && said.contains("error[cli.memory]"), "{said}");
-}
-
-#[cfg(target_os = "linux")]
-#[test]
-fn a_confined_one_reaches_nothing_beside_its_folders() {
-    let place = Place::new();
-    let (cache, away) = (place.path().join("cache"), place.path().join("away"));
-    std::fs::create_dir(&cache).unwrap();
-    std::fs::create_dir(&away).unwrap();
-    std::os::unix::fs::symlink(&away, cache.join("v1")).unwrap();
-    // None is wider than the widest, so there is no JPEG, which is not held from one build to the next.
-    let mut hand = Hand::new(&place, &["--confine", "--widths", "20,4096"]);
-    let canal = concat!(env!("CARGO_MANIFEST_DIR"), "/../harness/fixtures/wren/pics/canal.png");
-    std::fs::copy(canal, place.path().join("notes/canal.png")).unwrap();
-    // Its copies have no place in the cache, so the first build makes them, and the next still holds them.
-    for (text, odd) in [("One.", true), ("Two.", false)] {
-        place.write("gears.md", &format!("{text} ![A canal](canal.png)\n"));
-        let [live, settled] = hand.build(false).unwrap();
-        assert!(matches!(live, Answer::Live { .. }), "{live:?}");
-        let Answer::Settled { safe: true, trouble, .. } = settled else { panic!("{settled:?}") };
-        assert_eq!(trouble.is_some_and(|trouble| trouble.contains("could not use the cache")), odd);
-        assert!(place.page("/gears/").unwrap().contains(text));
-    }
-    assert_eq!(std::fs::read_dir(&away).unwrap().count(), 0);
-    // Else each build would wait for the disk before its site is live.
-    let boot = std::fs::read_to_string("/proc/sys/kernel/random/boot_id").unwrap();
-    let pack = std::fs::read(place.path().join("site/pack")).unwrap();
-    let knows = pack.windows(boot.trim_end().len()).any(|part| part == boot.trim_end().as_bytes());
-    assert!(knows, "it knows when this system was started");
-    let mut free = Hand::new(&place, &[]);
-    drop(hand);
-    free.live(false);
-}
-
-#[cfg(target_os = "linux")]
-#[test]
-fn how_much_must_be_held_is_said_by_whoever_starts_it() {
-    let filters = |process: &str| -> u32 {
-        let status = std::fs::read_to_string(format!("/proc/{process}/status")).unwrap();
-        status.lines().find_map(|line| line.strip_prefix("Seccomp_filters:")).unwrap().trim().parse().unwrap()
-    };
-    // A container has one for all that runs in it.
-    let here = filters("self");
-    for (how, held) in [("--confine=full", true), ("--confine=most", true), ("--confine=none", false)] {
-        let place = Place::new();
-        place.write("hi.md", "Hi.\n");
-        let mut hand = Hand::new(&place, &[how]);
-        assert!(
-            matches!(hand.build(false).unwrap(), [Answer::Live { .. }, Answer::Settled { safe: true, .. }]),
-            "{how}"
-        );
-        assert_eq!(filters(&hand.child.id().to_string()) > here, held, "{how}");
-    }
-    let (code, said) = Hand::new(&Place::new(), &["--confine=some"]).ended();
-    assert!(code == Some(2) && said.contains("full, most, none"), "{said}");
 }

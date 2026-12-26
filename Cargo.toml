@@ -95,6 +95,7 @@ md4 = "0.11.0"
 mbrotli = { version = "0.5.23", default-features = false, features = ["std", "compression"] }
 memchr = "2.8"
 crc32fast = "1.5"
+memmap2 = "0.9.12"
 minijinja = { version = "3.1.0", default-features = false }
 mp4-atom = "0.17.1"
 notify = "9.0.1"

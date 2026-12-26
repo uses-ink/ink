@@ -71,7 +71,8 @@ begins. the table in `key/tests` has every way that was tried. what ink does not
 a build reads what a stranger wrote, so it runs as if it had been taken over already. it has a process of its own, with a limit on memory and time.
 
 - **landlock** leaves it one writer's folder to read, and their site and cache to change.
-- **seccomp** takes away what a build has no need of: starting programs, opening sockets, signalling others, raising its own limits.
+- **seccomp** takes away what a build has no need of: starting programs, opening sockets, signalling others, raising its own limits, taking memory that
+  its limit does not count.
 - **what it leaves behind** can be anything it may write: folders nested without end, or shut to their owner. `raze` deletes them all the same, so a host can
   always take a site down.
 
@@ -107,6 +108,9 @@ off unless the host turns it on. a bare name (`example.com` alone) has a switch 
 - a writer's css can make their own site look like anything. it cannot run, and all it can fetch from elsewhere is a picture over https.
 - a build that was taken over can fill what it writes to until its time is up. with [a volume for builds](../host/run/machine/volume.md) that is the volume, and nobody's site is built until there is room; without one it is the disk, and nobody can send.
 - it can also write anything to the terminal of its own writer, since the server passes on the report as the build drew it.
+- it can see whether a path exists, how large a file is and which processes run, since linux hides none of that. so it can find out who writes here, but
+  not read what they wrote.
+- after its answer it may go on working for `build.ready.time`, and it can have itself started again by naming a post that is due soon.
 - it also runs on the server's own kernel. a hole in a system call it may use is a way out, so please run nothing on that machine but what `deploy/` puts there. that includes caddy with the certificate's key, and the backup with its password.
 - somebody with thousands of addresses all over the internet can take most seats, one from each. only `http.silence`, `ssh.greeting` and your firewall help then.
 - caddy and the kernel keep a quarter of a megabyte for each reader who takes nothing. the firewall of `deploy/prepare` lets one address have 200 connections; without it (containers), one address can slow down uploads and large files on a small machine.

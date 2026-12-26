@@ -17,6 +17,13 @@ pub struct Hand {
     pub from: BufReader<ChildStdout>,
 }
 
+/// How many filters of its calls a thread has.
+#[cfg(target_os = "linux")]
+pub fn filters(task: &std::path::Path) -> Option<u32> {
+    let status = std::fs::read_to_string(task.join("status")).ok()?;
+    status.lines().find_map(|line| line.strip_prefix("Seccomp_filters:"))?.trim().parse().ok()
+}
+
 impl Hand {
     pub fn of(mut ink: Command) -> Self {
         let ink = ink.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
@@ -65,6 +72,22 @@ impl Hand {
         assert_eq!(settled, Answer::Settled { safe: true, short: false, trouble: None });
         let Answer::Live { report, .. } = live else { panic!("{live:?}") };
         report
+    }
+
+    /// How many threads there are once each has so many filters of its calls. The runner of the tests ends one that waits
+    /// in vain.
+    #[cfg(target_os = "linux")]
+    pub fn filtered(&self, wanted: u32) -> usize {
+        let tasks = format!("/proc/{}/task", self.child.id());
+        loop {
+            // One that ended meanwhile has none.
+            let each = std::fs::read_dir(&tasks).unwrap().filter_map(|task| filters(&task.unwrap().path()));
+            let each: Vec<_> = each.collect();
+            if each.iter().all(|count| *count == wanted) {
+                return each.len();
+            }
+            std::thread::yield_now();
+        }
     }
 
     /// Its exit code and what it says on stderr, once it ends.

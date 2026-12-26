@@ -3,6 +3,8 @@ mod press;
 mod shrink;
 mod unpack;
 
+use std::sync::{Arc, Barrier};
+
 use clap::Subcommand;
 use exn::ResultExt;
 use model::{Blame, Size};
@@ -56,22 +58,35 @@ impl Work {
 }
 
 /// Stops this process when it takes more than `now` memory, which others can raise to `most`; once it is confined, it
-/// cannot itself.
+/// cannot itself. When it stops so, or for another reason, nothing it held is written to the disk.
 fn memory(now: Size, most: Size) -> exn::Result<(), Error> {
-    let limit = Rlimit { current: Some(now.0), maximum: Some(most.0) };
-    setrlimit(Resource::Data, limit).map_err(std::io::Error::from).or_raise(|| Error::Memory { most })
+    // The system keeps eight bytes for each page of 4096 that was looked at, which it does not count as memory of the
+    // process: with addresses for 64 times the limit, that is an eighth of it at most.
+    const ADDRESSES: u64 = 64;
+    let same = |limit| Rlimit { current: Some(limit), maximum: Some(limit) };
+    let limits = [
+        (Resource::Data, Rlimit { current: Some(now.0), maximum: Some(most.0) }),
+        (Resource::As, same(most.0.saturating_mul(ADDRESSES))),
+        (Resource::Core, same(0)),
+    ];
+    let set = limits.into_iter().try_for_each(|(what, limit)| setrlimit(what, limit));
+    set.map_err(std::io::Error::from).or_raise(|| Error::Memory { most })
 }
 
 /// Ends this process with stdin, wherever it is, for whoever asked is gone then: a site is put in place in one step, and so
-/// is each thing in the cache.
+/// is each thing in the cache. The thread that does it is at work when this returns.
 fn tether() {
-    std::thread::spawn(|| {
+    let up = Arc::new(Barrier::new(2));
+    let there = Arc::clone(&up);
+    std::thread::spawn(move || {
+        there.wait();
         let stdin = std::io::stdin();
         // Asked for nothing, it wakes only when the other end is closed.
         let mut end = [PollFd::new(&stdin, PollFlags::empty())];
         while let Ok(0) | Err(Errno::INTR) = poll(&mut end, None) {}
         std::process::exit(Blame::Machine.exit().into());
     });
+    up.wait();
 }
 
 impl Keep {

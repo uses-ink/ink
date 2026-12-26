@@ -27,6 +27,9 @@ mod shrink;
 mod start;
 #[path = "replies/told.rs"]
 mod told;
+#[cfg(target_os = "linux")]
+#[path = "replies/walls.rs"]
+mod walls;
 
 /// A folder with one of each thing a report says.
 struct Place(tempfile::TempDir);

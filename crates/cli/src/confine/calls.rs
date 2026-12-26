@@ -34,14 +34,23 @@ impl Calls {
         Self::put(unseen, libc::ENOSYS)
     }
 
-    /// Refuses to start another thread, to all that are there.
+    /// Refuses to all threads there are to start another, and to take away the right to write to memory: the limit counts
+    /// what may be written to, whatever it holds. Each thread does that as it starts, so all of them must be at work by now.
+    /// And what puts up such walls, with all else that is asked of the process: some of that takes memory of the kernel.
     ///
     /// # Errors
     /// As [`Self::refuse`].
     pub fn close() -> io::Result<()> {
-        let started = Refused::from([(libc::SYS_clone, Vec::new())]);
-        apply_filter_all_threads(&Self::program(started, libc::EPERM).map_err(io::Error::other)?)
+        apply_filter_all_threads(&Self::program(Self::closed()?, libc::EPERM).map_err(io::Error::other)?)
             .map_err(io::Error::other)
+    }
+
+    fn closed() -> io::Result<Refused> {
+        let kept = Self::bits(2, libc::PROT_WRITE, 0).map_err(io::Error::other)?;
+        let mut closed: Refused =
+            [libc::SYS_clone, libc::SYS_prctl, libc::SYS_seccomp].into_iter().map(|call| (call, Vec::new())).collect();
+        closed.insert(libc::SYS_mprotect, vec![kept]);
+        Ok(closed)
     }
 
     /// Refuses the second set of numbers some systems have for all calls of this processor (x32), which the other filters
@@ -79,37 +88,35 @@ impl Calls {
         refused.insert(libc::SYS_prlimit64, vec![SeccompRule::new(vec![other])?, SeccompRule::new(vec![sets])?]);
         refused.extend(Self::uncounted()?);
         refused.extend(Self::signals()?);
+        refused.extend(Self::asked()?);
         refused.extend(Self::files()?);
         Ok(refused)
     }
 
-    /// Signals to any process but itself, sent or asked of the system, and what else a file can be asked that others feel.
+    /// Signals to any process but itself.
     fn signals() -> Result<Refused, BackendError> {
         let own = u64::from(std::process::id());
         let other = || SeccompCondition::new(0, SeccompCmpArgLen::Dword, SeccompCmpOp::Ne, own);
-        let owner = |request: u64| SeccompCondition::new(1, SeccompCmpArgLen::Dword, SeccompCmpOp::Eq, request);
-        let any = |requests: &[u64]| {
-            requests.iter().map(|&request| SeccompRule::new(vec![owner(request)?])).collect::<Result<Vec<_>, _>>()
-        };
         Ok(Refused::from([
             (libc::SYS_kill, vec![SeccompRule::new(vec![other()?])?]),
             (libc::SYS_tgkill, vec![SeccompRule::new(vec![other()?])?]),
-            (libc::SYS_fcntl, any(&[Self::SETOWN, Self::SETOWN_EX, Self::SETLEASE, Self::NOTIFY])?),
-            (libc::SYS_ioctl, any(&[Self::FIOSETOWN, Self::SIOCSPGRP])?),
         ]))
     }
 
-    /// Who is sent a signal when a file is ready, by the four ways to say it; the numbers are the same on every processor
-    /// ink has a filter for.
-    const SETOWN: u64 = 8;
-    const SETOWN_EX: u64 = 15;
-    const FIOSETOWN: u64 = 0x8901;
-    const SIOCSPGRP: u64 = 0x8902;
-
-    /// A lease has everyone who opens the file wait until it is given back, or for 45 seconds: that may be the server.
-    const SETLEASE: u64 = 1024;
-    /// Watches a folder, as the calls that are for it would.
-    const NOTIFY: u64 = 1026;
+    /// All that can be asked of an open file but what the standard library asks. The rest has others signalled, holds a file
+    /// against who opens it, takes memory of the kernel for each lock, or is for one file system alone.
+    fn asked() -> Result<Refused, BackendError> {
+        let but = |kept: &[u64]| {
+            let other = |&kept| SeccompCondition::new(1, SeccompCmpArgLen::Dword, SeccompCmpOp::Ne, kept);
+            Ok::<_, BackendError>(vec![SeccompRule::new(kept.iter().map(other).collect::<Result<_, _>>()?)?])
+        };
+        let of = [libc::F_DUPFD, libc::F_DUPFD_CLOEXEC, libc::F_GETFD, libc::F_SETFD, libc::F_GETFL, libc::F_SETFL];
+        let seen = [libc::TCGETS, libc::TCGETS2, libc::TIOCGWINSZ, libc::FIOCLEX, libc::FIONBIO];
+        Ok(Refused::from([
+            (libc::SYS_fcntl, but(&of.map(|kept| kept.cast_unsigned().into()))?),
+            (libc::SYS_ioctl, but(&seen)?),
+        ]))
+    }
 
     /// Files made empty as they are opened to be read, or in the fourth way, which is for neither reading nor writing, so
     /// landlock lets any file be opened in it. And times changed by name: what is open already may have its times changed,
@@ -128,10 +135,11 @@ impl Calls {
         ]))
     }
 
-    /// Memory that others could share, which the limit does not count. A file's may be: the disk has room of its own.
+    /// Memory that others could share, or that grows as a stack does: the limit counts neither. A file's may be shared, for
+    /// the disk has room of its own.
     fn uncounted() -> Result<Refused, BackendError> {
-        let both = libc::MAP_SHARED | libc::MAP_ANONYMOUS;
-        Ok(Refused::from([(libc::SYS_mmap, vec![Self::bits(3, both, both)?])]))
+        let (both, grows) = (libc::MAP_SHARED | libc::MAP_ANONYMOUS, libc::MAP_GROWSDOWN);
+        Ok(Refused::from([(libc::SYS_mmap, vec![Self::bits(3, both, both)?, Self::bits(3, grows, grows)?])]))
     }
 
     /// Holds when these bits of an argument are as wanted.

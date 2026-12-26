@@ -1,9 +1,8 @@
+mod last;
+
 use std::process::Command;
 
-use model::Confine;
-
 use super::Calls;
-use crate::confine::{Reach, Walls};
 
 /// Whether another program gets such memory: ink's own code has no safe way to ask.
 fn taken(flags: &'static str) -> bool {
@@ -32,8 +31,8 @@ fn answered(calls: &[(i64, u64)]) -> String {
     words.extend(calls.iter().map(|(call, what)| format!("{call}:{what}")));
     let run = move || {
         let mut refused = Calls::refused().unwrap();
-        // What it takes to start the other program; `confine/tests.rs` sees these refused.
-        for call in [libc::SYS_execve, libc::SYS_clone] {
+        // What it takes to start the other program and hear it; `confine/tests.rs` sees these refused.
+        for call in [libc::SYS_execve, libc::SYS_clone, libc::SYS_pipe2] {
             refused.remove(&call).unwrap();
         }
         #[cfg(target_arch = "x86_64")]
@@ -50,6 +49,7 @@ fn answered(calls: &[(i64, u64)]) -> String {
 fn every_call_a_build_has_no_use_for_is_refused() {
     let started = [
         libc::SYS_execve,
+        libc::SYS_pipe2,
         #[cfg(target_arch = "x86_64")]
         libc::SYS_vfork,
     ];
@@ -66,42 +66,56 @@ fn number(of: impl TryInto<u64, Error: std::fmt::Debug>) -> u64 {
     of.try_into().unwrap()
 }
 
+/// Written out, for one taken off the list is missed nowhere else: each of these reaches others, or takes what no limit
+/// counts.
+#[test]
+fn the_calls_that_would_hurt_others_most_are_on_the_list() {
+    let worst = [
+        libc::SYS_ptrace,
+        libc::SYS_process_vm_writev,
+        libc::SYS_pidfd_getfd,
+        libc::SYS_socket,
+        libc::SYS_io_uring_setup,
+        libc::SYS_bpf,
+        libc::SYS_unshare,
+        libc::SYS_memfd_create,
+        libc::SYS_shmget,
+        libc::SYS_landlock_create_ruleset,
+        libc::SYS_sync,
+    ];
+    assert_eq!(answered(&worst.map(|call| (call, 0))), "");
+}
+
 #[test]
 fn no_file_that_is_ready_has_another_process_signalled() {
+    // By the four ways to say who, two of which `libc` has no names for.
+    const SETOWN_EX: u64 = 15;
+    const FIOSETOWN: u64 = 0x8901;
+    const SIOCSPGRP: u64 = 0x8902;
     let (own, ask) = (libc::SYS_fcntl, libc::SYS_ioctl);
-    let owners = [(own, Calls::SETOWN), (own, Calls::SETOWN_EX), (ask, Calls::FIOSETOWN), (ask, Calls::SIOCSPGRP)];
+    let owners = [(own, of(libc::F_SETOWN)), (own, SETOWN_EX), (ask, FIOSETOWN), (ask, SIOCSPGRP)];
     assert_eq!(answered(&owners), "");
-    let (get, size) = (u64::from(libc::F_GETFL.cast_unsigned()), number(libc::TIOCGWINSZ));
+    let (get, size) = (of(libc::F_GETFL), number(libc::TIOCGWINSZ));
     assert_eq!(answered(&[(own, get), (ask, size)]), format!("{own}:{get}\n{ask}:{size}\n"));
 }
 
-#[test]
-fn no_file_is_held_against_who_opens_it_and_no_folder_is_watched() {
-    let asked = [Calls::SETLEASE, Calls::NOTIFY].map(|what| (libc::SYS_fcntl, what));
-    assert_eq!(answered(&asked), "");
+fn of(command: i32) -> u64 {
+    command.cast_unsigned().into()
 }
 
 #[test]
-fn no_thread_starts_once_all_are_there() {
-    let run = || {
-        Calls::refuse().unwrap();
-        let start = || std::thread::Builder::new().spawn(|| ()).map(drop).map_err(|error| error.raw_os_error());
-        let (go, wait) = std::sync::mpsc::channel();
-        let other = std::thread::spawn(move || wait.recv().map(|()| start()));
-        assert_eq!(start(), Ok(()));
-        Calls::close().unwrap();
-        go.send(()).unwrap();
-        [start(), other.join().unwrap().unwrap()]
-    };
-    // Musl says this whatever the kernel answered.
-    let refused = if cfg!(target_env = "musl") { libc::EAGAIN } else { libc::EPERM };
-    assert_eq!(std::thread::spawn(run).join().unwrap(), [Err(Some(refused)); 2]);
+fn a_file_is_asked_nothing_that_others_feel_or_the_kernel_keeps() {
+    // A lease has whoever opens the file wait for up to 45 seconds, and nothing limits how many parts of one are locked.
+    let commands = [libc::F_SETLEASE, libc::F_NOTIFY, libc::F_SETLK, libc::F_OFD_SETLK, libc::F_SETPIPE_SZ];
+    assert_eq!(answered(&commands.map(|command| (libc::SYS_fcntl, of(command)))), "");
+    assert_eq!(answered(&[(libc::SYS_ioctl, number(libc::FS_IOC_SETFLAGS))]), "");
 }
 
 #[test]
 fn memory_the_limit_does_not_count_is_not_given() {
     assert!(taken("mmap.MAP_PRIVATE | mmap.MAP_ANONYMOUS"));
     assert!(!taken("mmap.MAP_SHARED | mmap.MAP_ANONYMOUS"));
+    assert!(!taken("mmap.MAP_PRIVATE | mmap.MAP_ANONYMOUS | 0x100"), "it grows as a stack does");
 }
 
 #[cfg(target_arch = "x86_64")]
@@ -126,8 +140,10 @@ fn a_call_has_no_second_number_that_is_let_through() {
 fn a_process_cannot_even_be_made() {
     let run = || {
         let mut refused = Calls::refused().unwrap();
-        // Else it is this that stops it.
-        refused.remove(&libc::SYS_execve).unwrap();
+        // Else it is one of these that stops it.
+        for call in [libc::SYS_execve, libc::SYS_pipe2] {
+            refused.remove(&call).unwrap();
+        }
         Calls::put(refused, NOBODY).unwrap();
         Calls::put([(libc::SYS_clone3, Vec::new())].into(), libc::ENOSYS).unwrap();
         Command::new("true").status().unwrap_err().raw_os_error()
@@ -143,24 +159,4 @@ fn the_old_way_to_open_a_file_makes_none_empty_either() {
         [read, neither, neither | libc::O_TRUNC].map(|flags| (libc::SYS_open, u64::from(flags.cast_unsigned())));
     assert_eq!(answered(&flags), "");
     assert_eq!(answered(&[(libc::SYS_open, 0)]), format!("{}:0\n", libc::SYS_open));
-}
-
-/// Keeps a thread to nothing on a system that has no landlock, and says whether it went on.
-fn without(confine: Confine) -> bool {
-    let run = move || {
-        Calls::put([(libc::SYS_landlock_create_ruleset, Vec::new())].into(), libc::ENOSYS).unwrap();
-        let entered = Walls { confine }.enter(&Reach { read: Vec::new(), write: Vec::new() }).is_ok();
-        // What can be held is.
-        let called = std::net::UdpSocket::bind("127.0.0.1:0").is_err();
-        assert_eq!(called, confine != Confine::None);
-        entered
-    };
-    std::thread::spawn(run).join().unwrap()
-}
-
-#[test]
-fn a_system_that_cannot_hold_all_is_enough_only_for_who_said_so() {
-    assert!(!without(Confine::Full));
-    assert!(without(Confine::Most));
-    assert!(without(Confine::None));
 }

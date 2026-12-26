@@ -78,6 +78,7 @@ seccompiler.workspace = true
 image.workspace = true
 insta.workspace = true
 insta-cmd.workspace = true
+memmap2.workspace = true
 tempfile.workspace = true
 tokio = { workspace = true, features = ["test-util"] }
 

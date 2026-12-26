@@ -56,6 +56,7 @@ impl Walls {
     /// # Errors
     /// When they do not start, or all must be held and the system cannot.
     pub fn crew(self) -> exn::Result<(), Error> {
+        // It waits until each is at work: one that is still starting could not, and would end the process.
         rayon::ThreadPoolBuilder::new().build_global().or_raise(|| Error::Threads)?;
         self.alone()
     }

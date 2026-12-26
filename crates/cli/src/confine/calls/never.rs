@@ -2,8 +2,8 @@ use super::Calls;
 
 impl Calls {
     /// Calls that are refused whatever they ask: they start, reach into or slow down processes, take memory the limit does not
-    /// count, open sockets, change or tell what a file is like by its name, or are large parts of the kernel that no build
-    /// needs.
+    /// count, open sockets, change what a file is like or tell it by its name, hold up the whole system, or are parts of the
+    /// kernel that no build needs.
     pub(super) const NEVER: &'static [i64] = &[
         libc::SYS_execve,
         libc::SYS_execveat,
@@ -18,6 +18,8 @@ impl Calls {
         libc::SYS_move_pages,
         libc::SYS_migrate_pages,
         libc::SYS_kcmp,
+        libc::SYS_setpgid,
+        libc::SYS_setsid,
         libc::SYS_setpriority,
         libc::SYS_setrlimit,
         libc::SYS_ioprio_set,
@@ -27,11 +29,34 @@ impl Calls {
         libc::SYS_sched_setscheduler,
         libc::SYS_memfd_create,
         libc::SYS_memfd_secret,
+        libc::SYS_pkey_mprotect,
+        libc::SYS_remap_file_pages,
+        Self::MAP_SHADOW_STACK,
         libc::SYS_shmget,
         libc::SYS_shmat,
+        libc::SYS_shmctl,
         libc::SYS_msgget,
+        libc::SYS_msgsnd,
+        libc::SYS_msgrcv,
+        libc::SYS_msgctl,
         libc::SYS_semget,
+        libc::SYS_semop,
+        libc::SYS_semtimedop,
+        libc::SYS_semctl,
         libc::SYS_mq_open,
+        libc::SYS_mq_unlink,
+        libc::SYS_pipe2,
+        libc::SYS_eventfd2,
+        libc::SYS_epoll_create1,
+        libc::SYS_signalfd4,
+        libc::SYS_timerfd_create,
+        libc::SYS_timer_create,
+        libc::SYS_splice,
+        libc::SYS_vmsplice,
+        libc::SYS_tee,
+        libc::SYS_sync,
+        libc::SYS_syncfs,
+        libc::SYS_io_setup,
         libc::SYS_socket,
         libc::SYS_socketpair,
         libc::SYS_io_uring_setup,
@@ -46,22 +71,41 @@ impl Calls {
         libc::SYS_mount,
         libc::SYS_open_tree,
         libc::SYS_fsopen,
+        Self::STATMOUNT,
+        Self::LISTMOUNT,
+        libc::SYS_quotactl,
+        libc::SYS_quotactl_fd,
+        // The walls are up by now, and each more takes memory of the kernel.
+        libc::SYS_landlock_create_ruleset,
+        libc::SYS_landlock_add_rule,
+        libc::SYS_landlock_restrict_self,
+        libc::SYS_syslog,
+        libc::SYS_personality,
+        libc::SYS_name_to_handle_at,
+        libc::SYS_open_by_handle_at,
         libc::SYS_truncate,
+        libc::SYS_fchmod,
         libc::SYS_fchmodat,
         libc::SYS_fchmodat2,
+        libc::SYS_fchown,
         libc::SYS_fchownat,
         libc::SYS_setxattr,
         libc::SYS_lsetxattr,
+        libc::SYS_fsetxattr,
         libc::SYS_removexattr,
         libc::SYS_lremovexattr,
+        libc::SYS_fremovexattr,
         libc::SYS_getxattr,
         libc::SYS_lgetxattr,
+        libc::SYS_fgetxattr,
         libc::SYS_listxattr,
         libc::SYS_llistxattr,
+        libc::SYS_flistxattr,
         Self::SETXATTRAT,
         Self::GETXATTRAT,
         Self::LISTXATTRAT,
         Self::REMOVEXATTRAT,
+        Self::FILE_GETATTR,
         Self::FILE_SETATTR,
         libc::SYS_inotify_init1,
         libc::SYS_fanotify_init,
@@ -72,10 +116,14 @@ impl Calls {
     ];
 
     /// New calls `libc` has no names for yet; they have one number on every processor.
+    const MAP_SHADOW_STACK: i64 = 453;
+    const STATMOUNT: i64 = 457;
+    const LISTMOUNT: i64 = 458;
     const SETXATTRAT: i64 = 463;
     const GETXATTRAT: i64 = 464;
     const LISTXATTRAT: i64 = 465;
     const REMOVEXATTRAT: i64 = 466;
+    const FILE_GETATTR: i64 = 468;
     const FILE_SETATTR: i64 = 469;
 
     /// Calls only some processors have.
@@ -90,6 +138,11 @@ impl Calls {
         libc::SYS_utimes,
         libc::SYS_futimesat,
         libc::SYS_inotify_init,
+        libc::SYS_pipe,
+        libc::SYS_eventfd,
+        libc::SYS_epoll_create,
+        libc::SYS_signalfd,
+        libc::SYS_modify_ldt,
     ];
     #[cfg(not(target_arch = "x86_64"))]
     pub(super) const OLD: &'static [i64] = &[];
