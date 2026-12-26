@@ -96,10 +96,9 @@ impl FromStr for Shown {
     fn from_str(text: &str) -> Result<Self, Self::Err> {
         // A kind of key and a blank open no name of a file: one with a mistake in it is said to be a key all the same.
         match text.trim().split_once(char::is_whitespace) {
-            Some((kind, _)) if kind.parse::<Algorithm>().is_ok() => match text.trim() {
-                lines if lines.contains('\n') => Ok(Self::Lines(lines.to_owned())),
-                line => PublicKey::from_openssh(line).map(Self::Key),
-            },
+            // No file is named so, and a comment may come before the key.
+            _ if text.trim().contains('\n') => Ok(Self::Lines(text.to_owned())),
+            Some((kind, _)) if kind.parse::<Algorithm>().is_ok() => PublicKey::from_openssh(text.trim()).map(Self::Key),
             _ => Ok(Self::File(text.into())),
         }
     }
@@ -116,17 +115,13 @@ impl Shown {
         Self::one(&text)
     }
 
-    /// The key that is all there is in a text. What stands on further lines would pass for its comment, and be left out.
+    /// The one line of a text that is a key; a comment may stand beside it.
     fn one(text: &str) -> exn::Result<PublicKey, Error> {
-        let mut lines = text.trim().lines();
-        let key = lines.next().unwrap_or_default();
-        let more: Vec<_> = lines.collect();
-        if more.iter().any(|line| PublicKey::from_openssh(line.trim()).is_ok()) {
-            exn::bail!(Error::Several);
+        let mut keys = text.lines().filter_map(|line| PublicKey::from_openssh(line.trim()).ok());
+        match (keys.next(), keys.next()) {
+            (Some(key), None) => Ok(key),
+            (Some(_), Some(_)) => Err(Error::Several.into()),
+            (None, _) => Err(Error::Key.into()),
         }
-        if !more.is_empty() {
-            exn::bail!(Error::Key);
-        }
-        PublicKey::from_openssh(key).or_raise(|| Error::Key)
     }
 }

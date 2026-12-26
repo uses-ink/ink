@@ -57,6 +57,14 @@ fn of_two_keys_given_as_one_none_is_taken() {
         assert!(!ended && why.contains("server.several"), "{words:?}: {why}");
     }
     assert!(said(&folder, &["keys"]).0.contains("no keys yet"));
+    // One key, with a comment before it.
+    let noted = format!("# wren's laptop\n{KEY}\n");
+    std::fs::write(folder.path().join("noted.pub"), &noted).unwrap();
+    for words in [["keys", "add", "wren", "noted.pub"], ["keys", "add", "wren", &noted]] {
+        let (why, ended) = said(&folder, &words);
+        assert!(ended || why.contains("server.taken"), "{words:?}: {why}");
+    }
+    assert!(said(&folder, &["keys"]).0.starts_with("wren"));
 }
 
 #[test]
