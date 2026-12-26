@@ -86,6 +86,13 @@ pub enum Found {
     Room(Space),
     Short(Space),
     Tight(Space),
+    /// Builds write to a volume of their own.
+    Volume(Space),
+    Filled(Space),
+    /// They write to the disk of all else.
+    Beside {
+        path: Utf8PathBuf,
+    },
     Clock,
     Drifting,
     NoClock,
@@ -138,6 +145,7 @@ impl Found {
             | Self::Layout(Outlook::Same { .. })
             | Self::Walls
             | Self::Room(_)
+            | Self::Volume(_)
             | Self::Clock
             | Self::Backup { .. }
             | Self::Local { .. }
@@ -150,6 +158,8 @@ impl Found {
             | Self::Unheld { .. }
             | Self::Unconfined
             | Self::Tight(_)
+            | Self::Filled(_)
+            | Self::Beside { .. }
             | Self::Drifting
             | Self::Stale { .. }
             | Self::Never { .. }

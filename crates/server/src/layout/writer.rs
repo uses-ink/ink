@@ -50,14 +50,21 @@ impl Own {
     }
 }
 
-/// What is made for one writer, and can be made again.
+/// What the server makes for one writer, and can make again.
 #[derive(Debug, Clone, Copy, strum::AsRefStr)]
 #[strum(serialize_all = "lowercase")]
 enum Work {
-    Site,
-    Cache,
     Uploads,
     Undo,
+}
+
+/// What the programs that read a writer's files write, in the [folder](Layout::builds) for that.
+#[derive(Debug, Clone, Copy, strum::AsRefStr)]
+#[strum(serialize_all = "lowercase")]
+enum Built {
+    Site,
+    Cache,
+    Incoming,
 }
 
 impl Layout {
@@ -129,22 +136,34 @@ impl Layout {
         self.own(handle, Own::Repo)
     }
 
-    /// All that is made for a writer.
+    /// All that the server makes for a writer.
     #[must_use]
     pub fn made(&self, handle: &Handle) -> Utf8PathBuf {
         self.scratch().join("writers").join(handle.as_str())
     }
 
+    /// All that builds of a writer's folder and their pushes wrote.
+    #[must_use]
+    pub fn built(&self, handle: &Handle) -> Utf8PathBuf {
+        self.builds().join(handle.as_str())
+    }
+
     /// A writer's site, and what its last build held: a folder of its own, all of which that writer's builds may change.
     #[must_use]
     pub fn site(&self, handle: &Handle) -> Utf8PathBuf {
-        self.work(handle, Work::Site)
+        self.output(handle, Built::Site)
     }
 
     /// A writer's pictures.
     #[must_use]
     pub fn cache(&self, handle: &Handle) -> Utf8PathBuf {
-        self.work(handle, Work::Cache)
+        self.output(handle, Built::Cache)
+    }
+
+    /// Where a pack that a writer pushes is put until it is read.
+    #[must_use]
+    pub fn incoming(&self, handle: &Handle) -> Utf8PathBuf {
+        self.output(handle, Built::Incoming)
     }
 
     /// A writer's folder and what goes with it.
@@ -171,5 +190,9 @@ impl Layout {
 
     fn work(&self, handle: &Handle, what: Work) -> Utf8PathBuf {
         self.made(handle).join(what.as_ref())
+    }
+
+    fn output(&self, handle: &Handle, what: Built) -> Utf8PathBuf {
+        self.built(handle).join(what.as_ref())
     }
 }

@@ -24,7 +24,7 @@ impl Coded for Error {
             Self::File { .. } => "check its name, and that you may read it",
             Self::Busy { .. } => "stop the other one, or give this one a root of its own",
             Self::Apart { .. } => {
-                "keep all that is under root on one file system that has hard links, like ext4, xfs or btrfs"
+                "keep all that is under root, but for scratch/builds, on one file system that has hard links, like ext4, xfs or btrfs"
             }
             Self::Key => "give one line of a .pub file: ssh-ed25519 AAAA...",
             Self::Stdin => "give the .pub file by name instead",
@@ -64,6 +64,9 @@ impl Coded for Error {
             Self::Memory { .. } => "set build.memory lower, or machine.memory higher",
             Self::Slow { .. } => "raise build.time if honest sites hit it",
             Self::Crash => "raise build.memory if honest sites hit it",
+            Self::Full => {
+                "ink-server check says how much room there is: give builds a larger volume, or free some of the disk"
+            }
             Self::Build { .. } => {
                 "what it said names the cause; where the system cannot confine builds, build.confine says what to do instead"
             }

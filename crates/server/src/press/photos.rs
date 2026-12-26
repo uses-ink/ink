@@ -51,6 +51,11 @@ impl Photos {
         self.turn.lock().await
     }
 
+    /// The same, when nobody has them shrunk now.
+    pub(super) fn try_turn(&self) -> Option<tokio::sync::MutexGuard<'_, ()>> {
+        self.turn.try_lock().ok()
+    }
+
     /// The writer sent something: what came to nothing is worth another try.
     pub(super) fn anew(&self) {
         let mut state = self.state();

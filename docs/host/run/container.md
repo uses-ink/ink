@@ -22,6 +22,10 @@ ports 22, 80 and 443 need root. without it, set `SSH_PORT`, `HTTP_PORT` and `HTT
 - rootless podman may show ink the same address for every visitor. look at `podman logs ink`, and if so raise
   `INK_SSH_ADDRESS_CONNECTIONS` (20) and `INK_SSH_ADDRESS_ARRIVALS` (120/m).
 - the volume has to be on a disk of the machine. ink renames, links and locks files, and many network disks cannot do that.
+- builds can fill the disk of everything else. if you let in people you do not know, mount
+  [a volume with a size of its own](machine/volume.md) at `/var/lib/ink/scratch/builds`, and give it to user 1000 of the container:
+  `podman unshare chown 1000:1000 <where it is>`, then one more line under `volumes` of `ink` in `compose.yaml`,
+  `- <where it is>:/var/lib/ink/scratch/builds`.
 - on kubernetes set `enableServiceLinks: false`. a service called `ink` adds variables that begin with `INK_`, and ink stops at settings
   it does not know.
 - a container takes the clock of its host: see that something sets that one.

@@ -68,6 +68,7 @@ impl Done {
                 let wants = Wants::default();
                 Ok(Self { report, live: false, sole: None, files, next: None, wants })
             }
+            Answer::Full => Err(Error::Full.into()),
             Answer::Settled { .. } => Err(Error::Crash.into()),
         }
     }
@@ -87,6 +88,8 @@ pub struct Usage {
 pub struct Settled {
     /// Whether the site is safe on the disk.
     pub safe: bool,
+    /// Whether something was left undone for want of room.
+    pub short: bool,
     /// What went wrong.
     pub trouble: Option<String>,
 }
@@ -149,7 +152,8 @@ impl Hand {
     /// When it ended instead. It is of no more use then.
     pub async fn settled(&mut self) -> exn::Result<Settled, Error> {
         match self.hear().await? {
-            Answer::Settled { safe, trouble } => Ok(Settled { safe, trouble }),
+            Answer::Settled { safe, short, trouble } => Ok(Settled { safe, short, trouble }),
+            Answer::Full => Err(Error::Full.into()),
             _ => Err(Error::Crash.into()),
         }
     }

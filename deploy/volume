@@ -1,0 +1,69 @@
+#!/bin/sh
+# deploy/volume: gives what builds write a file system of its own, as root, so that one that was taken over cannot fill the
+# disk of all else. `volume 20G` takes that much of this disk in a file; `volume /dev/sdb` takes an empty disk or partition.
+set -eu
+what=${1:?how much, like 20G, or a disk that is empty}
+at=/var/lib/ink/scratch/builds file=/var/lib/ink-builds old=/var/lib/ink/scratch/builds.before
+
+no() { echo "$1" >&2 && exit 1; }
+command -v mkfs.ext4 >/dev/null || no 'no mkfs.ext4 here: apt-get install e2fsprogs'
+! systemctl is-active --quiet ink.service || no 'ink runs: systemctl stop ink.service first'
+# Two at once would take back what the other made.
+exec 9>/run/ink-volume.lock
+flock -n 9 || no 'another one is at work'
+! mountpoint -q $at && ! findmnt --fstab --mountpoint $at >/dev/null || no "there is a volume at $at already"
+case $what in
+/dev/*)
+	from=$what options=nodev,nosuid,noexec,nofail
+	[ -b "$what" ] || no "$what is no disk"
+	# Partitions, file systems, swap, and what is part of a RAID or of LVM all show in one of these. One that cannot look
+	# ends this.
+	parts=$(lsblk -nro NAME "$what") signs=$(wipefs -n "$what")
+	[ "$(echo "$parts" | wc -l)" = 1 ] && [ -z "$signs" ] || no "$what is not empty:
+$parts
+$signs"
+	# What has no name that tells what it is, like the start of a boot loader or a disk encrypted as a whole, is there all the same.
+	# Some of it is at the end alone.
+	for from_byte in 0 $(($(blockdev --getsize64 "$what") - 1048576)); do
+		cmp -s -i "$from_byte:0" -n 1048576 "$what" /dev/zero ||
+			no "$what is not empty: the MiB at byte $from_byte holds something no program here knows.
+if you need none of it: dd if=/dev/zero of=$what bs=1M count=1 oflag=seek_bytes seek=$from_byte"
+	done
+	for named in $(findmnt --fstab --evaluate -rno SOURCE); do
+		[ "$(readlink -f "$named")" != "$(readlink -f "$what")" ] || no "$what is in /etc/fstab"
+	done
+	;;
+*)
+	from=$file options=loop,nodev,nosuid,noexec,nofail
+	[ ! -e $file ] || no "$file is there already"
+	;;
+esac
+
+# One that fails leaves all as it was.
+undo() {
+	! mountpoint -q $at || umount $at
+	[ ! -d $old ] || { rmdir $at 2>/dev/null; mv $old $at; }
+	[ "$from" != $file ] || rm -f $file
+}
+trap '[ $? -eq 0 ] || undo' EXIT
+
+# All of it now: one that grew with use would find the disk full as late as builds do.
+[ "$from" != $file ] || (umask 077 && fallocate --length "$what" $file)
+# No share is kept for root, who writes nothing here.
+mkfs.ext4 -q -m 0 "$from"
+install -d -m 700 -o ink -g ink /var/lib/ink /var/lib/ink/scratch
+[ ! -d $at ] || mv $at $old
+install -d -m 700 -o ink -g ink $at
+mount -t ext4 -o "$options" "$from" $at
+chown ink:ink $at
+chmod 700 $at
+# By its number, for a disk may have another name after a restart.
+[ "$from" = $file ] || from=UUID=$(blkid -s UUID -o value "$from")
+# `nofail`: without its volume the machine starts and ink does not.
+[ -z "$(tail -c 1 /etc/fstab)" ] || echo >>/etc/fstab
+echo "$from $at ext4 $options 0 2" >>/etc/fstab
+trap - EXIT
+systemctl daemon-reload
+# The sites that were there are built again when ink starts.
+rm -rf $old
+df -h $at

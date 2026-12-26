@@ -16,7 +16,7 @@ fn a_build_is_given_the_folder_the_site_and_the_pictures_of_one_writer() {
     for (run, who) in runs.iter().zip(["wren", "robin"]) {
         let mut paths: Vec<_> = run.split(' ').filter(|word| word.contains('/') && !word.contains("://")).collect();
         paths.sort_unstable();
-        let made = |what| format!("scratch/writers/{who}/{what}");
+        let made = |what| format!("scratch/builds/{who}/{what}");
         assert_eq!(paths, [made("cache"), made("site"), format!("writers/{who}/folder")], "{run}");
     }
 }

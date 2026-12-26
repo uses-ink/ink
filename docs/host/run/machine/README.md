@@ -6,7 +6,8 @@ root (`sudo -i`), unless it says otherwise.
 1. [install](install.md): build `ink-server`, and let a script set up the rest.
 2. [free port 22](ssh.md): writers get it, so your own ssh moves to another port.
 3. [a certificate](certificate.md) for your domain and every name under it.
-4. [start](start.md), and make the first invite.
+4. [a volume for builds](volume.md), if you let in people you do not know.
+5. [start](start.md), and make the first invite.
 
 then set up [the backup](../../care/backup/README.md), before anyone else signs up.
 

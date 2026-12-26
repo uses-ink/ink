@@ -5,7 +5,7 @@ mod tests;
 use std::io::ErrorKind;
 
 use camino::{Utf8Path, Utf8PathBuf};
-use disk::Still;
+use disk::{Still, whole};
 use exn::ResultExt;
 use gix_hash::ObjectId;
 use gix_lock::acquire::Fail;
@@ -29,21 +29,24 @@ pub const FOLDER: &str = "refs/ink/folder";
 #[derive(Debug)]
 pub struct Repo {
     at: Utf8PathBuf,
+    incoming: Utf8PathBuf,
 }
 
 impl Repo {
-    /// The repository at `at`, made when missing. What an earlier push left unfinished is deleted.
+    /// The repository at `at`, made when missing. A pack comes into `incoming`, which may be on another disk; what an
+    /// earlier push left there is deleted.
     ///
     /// # Errors
     /// When it cannot be made or written.
-    pub fn open(at: &Utf8Path) -> Result<Self> {
-        let repo = Self { at: at.to_owned() };
+    pub fn open(at: &Utf8Path, incoming: &Utf8Path) -> Result<Self> {
+        let repo = Self { at: at.to_owned(), incoming: incoming.to_owned() };
         let made = || {
             for folder in [&repo.packs(), &at.join("refs/heads")] {
                 std::fs::create_dir_all(folder)?;
             }
-            Self::emptied(&repo.incoming())?;
-            std::fs::create_dir_all(repo.incoming().join("pack"))?;
+            whole::sweep(&repo.packs())?;
+            Self::emptied(&repo.incoming)?;
+            std::fs::create_dir_all(repo.incoming.join("pack"))?;
             // The names of the folders too: a ref in one that is not on the disk is not.
             [repo.packs(), at.join("refs/heads")].iter().try_for_each(|folder| repo.named(folder))
         };
@@ -65,8 +68,8 @@ impl Repo {
 
     /// Where a pack is put until it is settled.
     #[must_use]
-    pub fn incoming(&self) -> Utf8PathBuf {
-        self.at.join("incoming")
+    pub fn incoming(&self) -> &Utf8Path {
+        &self.incoming
     }
 
     /// Where a ref points.
@@ -123,7 +126,7 @@ impl Repo {
     fn named(&self, path: &Utf8Path) -> std::io::Result<()> {
         let inside = path.ancestors().take_while(|path| path.starts_with(&self.at));
         for path in inside {
-            match disk::whole::settle(path) {
+            match whole::settle(path) {
                 Err(error) if error.kind() != ErrorKind::NotFound => return Err(error),
                 _ => {}
             }

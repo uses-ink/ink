@@ -3,16 +3,34 @@ use std::sync::Arc;
 use disk::Tally;
 use exn::ResultExt;
 use git::{Intake, Limits, Note, Repo};
+use model::{Handle, Why};
 use tokio::io::{AsyncRead, AsyncWrite};
 
 use super::lane::{Heard, Pass};
 use super::{Desk, Press, Share};
 use crate::error::Error;
+use crate::layout::Layout;
 
 /// A push on its way. The writer's next one waits until it is answered, or takes over if this one's client falls silent.
 pub struct Pushing<'a, R, W> {
     intake: Intake<Heard<R>, Heard<W>>,
+    // Before the pass, or the next one would be at work there already.
+    _left: Left,
     pass: Pass<'a>,
+}
+
+/// What a push leaves where packs come in, which goes with it: one that was refused may leave more than a writer has room for.
+struct Left {
+    layout: Layout,
+    handle: Handle,
+}
+
+impl Drop for Left {
+    fn drop(&mut self) {
+        if let Err(error) = tokio::task::block_in_place(|| self.layout.refuse(&self.handle)) {
+            tracing::error!(handle = %self.handle, error = %Why::of(&error), "what a push left could not be deleted");
+        }
+    }
 }
 
 impl<R: AsyncRead + Unpin, W: AsyncWrite + Unpin> Pushing<'_, R, W> {
@@ -37,6 +55,11 @@ impl<R: AsyncRead + Unpin, W: AsyncWrite + Unpin> Pushing<'_, R, W> {
         self.pass.taken()
     }
 
+    /// Whether it was refused for want of room.
+    pub fn short(&self) -> bool {
+        self.intake.short()
+    }
+
     /// Tells git whether the site is `live`, and says whether all that was pushed is.
     ///
     /// # Errors
@@ -57,11 +80,12 @@ impl Press {
         W: AsyncWrite + Unpin,
     {
         tokio::task::block_in_place(|| self.here(&desk.handle))?;
-        let path = self.layout.repo(&desk.handle);
-        let opened = tokio::task::block_in_place(|| Repo::open(&path)).or_raise(|| Error::Keep { path })?;
+        let (path, incoming) = (self.layout.repo(&desk.handle), self.layout.incoming(&desk.handle));
+        let opened = tokio::task::block_in_place(|| Repo::open(&path, &incoming)).or_raise(|| Error::Keep { path })?;
         let Share { repo, push, said, notes, .. } = self.share;
         let limits = Limits { bytes: repo, said, notes, wait: self.worker.time, whole: push };
         let intake = Intake::new(opened, Arc::clone(&desk.inbox), limits, pass.heard(from), pass.heard(to));
-        Ok(Pushing { intake, pass })
+        let left = Left { layout: self.layout.clone(), handle: desk.handle.clone() };
+        Ok(Pushing { intake, _left: left, pass })
     }
 }

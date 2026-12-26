@@ -41,6 +41,8 @@ pub struct Intake<R, W> {
     next: Option<ObjectId>,
     /// Whether files are missing from the folder that ink would have kept.
     lost: bool,
+    /// Whether there was no room where packs come in.
+    short: bool,
     /// When the client must be done.
     until: Instant,
 }
@@ -61,6 +63,7 @@ impl<R: AsyncRead + Unpin, W: AsyncWrite + Unpin> Intake<R, W> {
             each: Vec::new(),
             next: None,
             lost: false,
+            short: false,
             until,
         }
     }
@@ -124,6 +127,12 @@ impl<R: AsyncRead + Unpin, W: AsyncWrite + Unpin> Intake<R, W> {
             }
             taken => taken,
         }
+    }
+
+    /// Whether it was refused for want of room where packs come in, which need not be the disk of what writers sent.
+    #[must_use]
+    pub const fn short(&self) -> bool {
+        self.short
     }
 
     /// Answers the client, once it is known whether the site is `live`; if not, or if

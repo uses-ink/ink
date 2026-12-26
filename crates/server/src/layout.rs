@@ -112,6 +112,13 @@ impl Layout {
         self.root.join("scratch")
     }
 
+    /// The folder of all that builds and pushes write, where a program that was taken over could write without end. A host
+    /// can give it a volume of its own: a full one takes no room from anything else.
+    #[must_use]
+    pub fn builds(&self) -> Utf8PathBuf {
+        self.scratch().join("builds")
+    }
+
     /// ink's own site.
     #[must_use]
     pub fn home(&self) -> Utf8PathBuf {
@@ -190,7 +197,9 @@ mod tests {
         let layout = Layout::new("/var/lib/ink");
         let wren = "wren".parse().unwrap();
         let places = layout.places(&wren);
-        let made = [layout.site(&wren), layout.cache(&wren), places.drafts, places.before, places.due, layout.home()];
+        let written = [layout.site(&wren), layout.cache(&wren), layout.incoming(&wren)];
+        assert!(written.iter().all(|path| path.starts_with(layout.builds())), "{written:?}");
+        let made = [layout.builds(), places.drafts, places.before, places.due, layout.home()];
         assert!(made.iter().all(|path| path.starts_with(layout.scratch())), "{made:?}");
         let own = [layout.about(&wren), layout.reads(&wren), layout.repo(&wren)];
         let kept = own.into_iter().chain([places.files, places.aside, layout.secret()]);

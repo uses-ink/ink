@@ -4,6 +4,8 @@ Description=ink: folders sent over ssh, served as sites
 # an end, which is in clock.conf for the first.
 After=network-online.target time-sync.target
 Wants=network-online.target time-sync.target systemd-time-wait-sync.service chrony-wait.service
+# When it has a volume of its own and that is not there, builds would write on the disk of all else.
+RequiresMountsFor=/var/lib/ink/scratch/builds
 
 [Service]
 User=ink

@@ -7,6 +7,7 @@ use rand::distr::Alphanumeric;
 use rand::{RngExt as _, SeedableRng as _};
 
 use crate::blog::{SITE, blog, commit, made, push, refused, taken, within};
+use crate::soon::soon;
 use crate::town::Town;
 
 #[test]
@@ -121,6 +122,8 @@ fn what_does_not_fit_is_refused_whole() {
     let town = blog(&many.iter().map(|name| (name.as_str(), "x")).collect::<Vec<_>>());
     refused(&push(&town, &["main"]), "more than the 50 files and folders");
     assert_eq!(town.sent("wren"), [""; 0]);
+    let left = town.temp.path().join("ink/scratch/builds/wren/incoming");
+    soon("what was refused is on the disk still", || !left.exists());
 }
 
 #[test]

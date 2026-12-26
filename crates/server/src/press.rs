@@ -4,6 +4,7 @@ mod build;
 mod dark;
 mod desk;
 mod front;
+mod full;
 #[cfg(feature = "fuzz")]
 pub(crate) mod fuzz;
 mod hand;
@@ -44,6 +45,7 @@ use crate::reads::Count;
 use crate::web::Web;
 use crate::writers::Writers;
 use bench::Bench;
+use build::Came;
 use dark::Dark;
 pub use desk::Desk;
 use desk::Setup;
@@ -220,7 +222,11 @@ impl Press {
         let (press, desk) = (Arc::clone(self), Arc::clone(desk));
         let (teller, telling) = Telling::new();
         self.spawn(async move {
-            if press.first(&desk, tell, &teller).await {
+            let mut came = press.first(&desk, tell, &teller).await;
+            if came == Came::Short && press.room_again(&desk).await {
+                came = press.first(&desk, tell, &teller).await;
+            }
+            if came == Came::Live && !desk.photos.done() {
                 press.shrink(&desk, tell, &teller).await;
             }
         });

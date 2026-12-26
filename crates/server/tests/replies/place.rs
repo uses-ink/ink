@@ -59,7 +59,7 @@ impl Place {
     }
 
     pub fn page(&self) -> String {
-        let folder = camino::Utf8PathBuf::from_path_buf(self.at("ink/scratch/writers/wren/site")).unwrap();
+        let folder = camino::Utf8PathBuf::from_path_buf(self.at("ink/scratch/builds/wren/site")).unwrap();
         let site = disk::Published::open(&folder, disk::Boot::now().as_ref()).unwrap().unwrap();
         String::from_utf8(site.read(&"/hi/".parse().unwrap()).unwrap()).unwrap()
     }

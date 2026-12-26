@@ -17,7 +17,7 @@ fn a_site_a_reader_finds_broken_is_built_again() {
     first.stdin.take().unwrap().write_all(b"Hi.\n").unwrap();
     assert!(first.wait().unwrap().success());
     place.settled();
-    let pack = File::options().write(true).open(place.at("ink/scratch/writers/wren/site/pack")).unwrap();
+    let pack = File::options().write(true).open(place.at("ink/scratch/builds/wren/site/pack")).unwrap();
     pack.write_all_at(&[0xff; 96], 0).unwrap();
     let answer = running.read("/hi/");
     assert!(answer.starts_with("HTTP/1.1 503"), "{answer}");
@@ -37,7 +37,7 @@ fn sent(place: &Place, running: &Running, name: &str, text: &str) {
 /// is said. Its builds wait at the gate.
 fn cut(place: &Place, mark: &str) -> Running {
     // The site is the same after a build of the same folder, so only the name of the start in it is another.
-    let path = place.at("ink/scratch/writers/wren/site/pack");
+    let path = place.at("ink/scratch/builds/wren/site/pack");
     let boot = std::fs::read_to_string("/proc/sys/kernel/random/boot_id").unwrap();
     let mut pack = std::fs::read(&path).unwrap();
     let (at, len) = (number(&pack, 0), number(&pack, 8));

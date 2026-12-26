@@ -110,3 +110,19 @@ fn what_steers_a_terminal_is_shown_as_its_code() {
     let error = Exn::new(Inner::Read("\u{1b}[2J")).raise(Outer::Build);
     assert!(draw(&error).contains("\\u{1b}[2J"), "{}", draw(&error));
 }
+
+#[test]
+fn a_full_disk_is_known_however_deep_it_lies() {
+    use exn::ResultExt as _;
+
+    let of = |kind: std::io::ErrorKind| {
+        Err::<(), _>(std::io::Error::from(kind)).or_raise(|| Inner::Read("a.md")).or_raise(|| Outer::Build).unwrap_err()
+    };
+    for (kind, full) in [
+        (std::io::ErrorKind::StorageFull, true),
+        (std::io::ErrorKind::QuotaExceeded, true),
+        (std::io::ErrorKind::NotFound, false),
+    ] {
+        assert_eq!(Failure::<(Outer, Inner)>::of(&of(kind)).full(), full, "{kind}");
+    }
+}

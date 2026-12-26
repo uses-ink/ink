@@ -2,18 +2,13 @@ mod coded;
 mod mistake;
 
 use std::net::SocketAddr;
-use std::time::Duration;
 
 use camino::Utf8PathBuf;
 use model::{Handle, Size};
 
 pub use mistake::{Mistake, SORRY};
 
-use crate::writers::Invite;
-
-/// Why the server could not do something; the cause, under exn, says what underneath failed.
-///
-/// Each variant names its stable code, documented in `docs/reference/codes.md`.
+/// Why the server could not do something, by its code in `docs/reference/codes.md`; the cause, under exn, says what failed.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error, strum::IntoStaticStr, strum::VariantNames)]
 #[non_exhaustive]
 pub enum Error {
@@ -142,7 +137,7 @@ pub enum Error {
     #[strum(serialize = "server.uninvited")]
     Uninvited {
         /// The invite.
-        invite: Invite,
+        invite: crate::writers::Invite,
     },
     /// GitHub did not say whose a name is.
     #[error("github did not say whose name {handle} is")]
@@ -260,12 +255,16 @@ pub enum Error {
     #[strum(serialize = "server.slow")]
     Slow {
         /// The most time a build may take.
-        limit: Duration,
+        limit: std::time::Duration,
     },
     /// A build stopped without a word: it crashed, or took too much memory.
     #[error("a build crashed or took too much memory")]
     #[strum(serialize = "server.crash")]
     Crash,
+    /// There was no more room where sites are written.
+    #[error("there is no more room for builds")]
+    #[strum(serialize = "server.full")]
+    Full,
     /// A build failed for a reason that is not the writer's.
     #[error("a build failed: {says}")]
     #[strum(serialize = "server.build")]

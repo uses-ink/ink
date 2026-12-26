@@ -39,6 +39,11 @@ impl Check {
             Owner::of(folder).become_from_root(layout.root())?;
         }
         found.push(Found::folder(layout.root()));
+        // A volume that was only just made belongs to root.
+        let builds = Found::folder(&layout.builds());
+        if builds.verdict() == Verdict::Wrong {
+            found.push(builds);
+        }
         let laid = Found::layout(&layout);
         let known = folder.is_some() && matches!(laid, Found::Layout(Outlook::Same { .. }));
         found.push(laid);
@@ -46,7 +51,7 @@ impl Check {
             found.extend(Found::bad(&layout));
         }
         found.push(Found::walls(&self.run));
-        found.push(Found::space(layout.root(), &self.run.writer, &self.run.disk)?);
+        found.extend(Found::space(&layout, &self.run.writer, &self.run.disk)?);
         found.push(Found::clock());
         found.push(Found::backup(&self.run.backup));
         if self.offline {

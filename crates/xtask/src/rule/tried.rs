@@ -32,6 +32,7 @@ impl Tried {
         ("server.worker", "a writer reads that something broke"),
         ("server.resolver", "the system must have no DNS to ask"),
         ("server.slow", "a writer reads its words, which `ssh.rs` tests"),
+        ("server.full", "the host's log says its words, which `replies/full.rs` tests"),
         ("server.crash", "a writer reads its words, which `ssh.rs` tests"),
     ];
 

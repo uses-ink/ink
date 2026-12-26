@@ -74,11 +74,12 @@ fn one_closed_as_the_machine_went_down_is_taken_down_at_the_start() {
     running.child.kill().unwrap();
     running.child.wait().unwrap();
     // What a close leaves that got no further than its mark.
-    std::fs::rename(place.at("ink/scratch/writers/wren/site"), place.at("kept")).unwrap();
+    std::fs::rename(place.at("ink/scratch/builds/wren/site"), place.at("kept")).unwrap();
     assert!(server(&place.0, &["writers", "close", "wren"]).status().unwrap().success());
-    std::fs::rename(place.at("kept"), place.at("ink/scratch/writers/wren/site")).unwrap();
+    std::fs::create_dir_all(place.at("ink/scratch/builds/wren")).unwrap();
+    std::fs::rename(place.at("kept"), place.at("ink/scratch/builds/wren/site")).unwrap();
     let running = place.start();
-    soon("it is served still", || !place.at("ink/scratch/writers/wren/site").exists());
+    soon("it is served still", || !place.at("ink/scratch/builds/wren/site").exists());
     drop(running);
 }
 
@@ -107,7 +108,7 @@ fn a_site_nobody_can_read_is_built_again() {
     assert!(first.wait().unwrap().success());
     place.settled();
     drop(running);
-    std::fs::write(place.at("ink/scratch/writers/wren/site/pack"), "of another ink").unwrap();
+    std::fs::write(place.at("ink/scratch/builds/wren/site/pack"), "of another ink").unwrap();
     let mut running = place.start();
     assert!(running.hear("built handle=").contains("live=true"));
     assert!(place.page().contains("Hi."));

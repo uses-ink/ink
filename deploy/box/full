@@ -1,0 +1,75 @@
+#!/bin/sh
+# Builds with a volume of their own, and that one full: a writer's build may have been taken over and filled it.
+# `deploy/box/full <ink-server>`; needs podman and leaves nothing running.
+set -eu
+server=$(realpath "$1") here=$(realpath "$(dirname "$0")")
+work=$(mktemp -d) box=ink-full-$$
+trap 'podman rm -f -t 1 $box >/dev/null 2>&1; rm -rf "$work"' EXIT
+image=$(podman build -q --target writer "$here")
+mkdir "$work/w"
+for who in wren robin; do ssh-keygen -q -t ed25519 -N '' -C '' -f "$work/w/$who"; done
+podman run -d --name $box --network none --tmpfs /ink/scratch/builds:size=64m,mode=0700 \
+    -v "$server:/usr/local/bin/ink-server:ro" -v "$work/w:/keys:ro" -e INK_ROOT=/ink "$image" sleep infinity >/dev/null
+on() { podman exec -i $box sh -c "$*" 2>&1; }
+fail() { podman exec $box cat /log >&2 || true; echo "FAIL  $1"; exit 1; }
+as() {
+    who=$1 && shift
+    on "cp -n /keys/$who /tmp/$who; chmod 600 /tmp/$who; ssh -T -F none -i /tmp/$who -p 2222 -o StrictHostKeyChecking=no \
+        -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectionAttempts=20 ink@127.0.0.1 $*"
+}
+# Whether a page of a writer has a text, now or soon.
+has() { on "for try in $3; do curl -s -H 'Host: $1.localhost' http://127.0.0.1:8080/$2/ | grep -q '$4' && exit; sleep 1; done; exit 1"; }
+
+on 'ink-server keys add wren /keys/wren.pub && ink-server keys add robin /keys/robin.pub' >/dev/null || fail 'the keys'
+podman exec -d $box sh -c 'exec ink-server run --domain http://localhost --ssh.listen 127.0.0.1:2222 --http.listen 127.0.0.1:8080 \
+    --github.ask false --build.time 10s --ssh.address.arrivals 9000/m >/log 2>&1'
+on 'ink-server check --offline --domain http://localhost' | grep -q 'on a volume of their own: ' || fail 'check does not see the volume'
+echo 'ok    check says that builds have a volume of their own'
+
+for who in wren robin; do echo '# one' | as $who hi.md >/dev/null || fail "$who could not send"; done
+has wren hi '1 2 3 4 5' one || fail 'the first post is not up'
+echo 'ok    a post is up'
+
+on "rm -rf /tmp/g && git init -q -b main /tmp/g && cd /tmp/g && echo '# pushed' >git.md && git add . && \
+    git -c user.name=a -c user.email=a@b.test commit -qm a && cp -n /keys/robin /tmp/robin; chmod 600 /tmp/robin; \
+    GIT_SSH_COMMAND='ssh -q -F none -i /tmp/robin -p 2222 -o StrictHostKeyChecking=no' git push -q ink@127.0.0.1:/ main >/dev/null 2>&1" || fail 'a push'
+has robin git '1 2 3 4 5' pushed || fail 'what was pushed is not up'
+[ "$(on 'ls /ink/writers/robin/repo/objects/pack | grep -c "pack$"')" = 1 ] || fail 'the pack is not on the disk of all else'
+echo 'ok    a push goes from one disk to the other'
+
+# Of a size that does not fit in the last block of anything.
+large() { echo "# $1" && head -c 200000 /dev/urandom | base64; }
+on 'cat /dev/zero >/ink/scratch/builds/robin/cache/much; true' >/dev/null
+[ "$(on 'df --output=avail /ink/scratch/builds | tail -n 1 | tr -d " "')" = 0 ] || fail 'it is not full'
+large two | as wren hi.md >/dev/null || fail 'what robin filled keeps wren from sending'
+has wren hi '1 2 3 4 5' two || fail 'the second post is not up'
+has robin hi 1 one || fail 'the site of robin is gone'
+on 'test ! -e /ink/scratch/builds/robin/cache/much' || fail 'what robin filled is there still'
+on 'grep -q "all that they left beside sites is deleted" /log' || fail 'the log does not say what was deleted'
+echo 'ok    a build finds room in what others left, and their sites stay'
+
+on 'mkdir /ink/scratch/builds/lost+found; cat /dev/zero >/ink/scratch/builds/much; true' >/dev/null
+large three >"$work/three"
+said=$(as wren hi.md <"$work/three") && fail 'a post passed for built'
+case $said in *'out of disk space'*'is kept'*) ;; *) fail "it does not say why: $said" ;; esac
+has wren hi 1 two || fail 'the site is not as it was'
+echo 'ok    with no room at all the site stays, and the writer is told'
+on 'cat /ink/writers/wren/folder/hi.md' | cmp -s - "$work/three" || fail 'the post is not kept'
+echo 'later' | as wren more.txt >/dev/null || true
+[ "$(on 'cat /ink/writers/wren/folder/more.txt')" = later ] || fail 'uploads do not go on'
+as wren rm more.txt >/dev/null || true
+on 'test ! -e /ink/writers/wren/folder/more.txt' || fail 'a delete does not go on'
+on 'ink-server writers close robin' >/dev/null || fail 'the host cannot close a writer'
+echo 'ok    uploads, deletes and the host go on'
+on 'grep -q "there is no room for builds" /log' || fail 'the log does not say it'
+! on 'grep "lost+found" /log' || fail 'the log minds what the file system keeps there'
+echo 'ok    and the log says it'
+sed 's/three/four/' "$work/three" | as wren hi.md >/dev/null || true
+said=$(on "cd /tmp/g && head -c 9000000 /dev/urandom | base64 >large.md && git add . && git -c user.name=a -c user.email=a@b.test commit -qm b; \
+    GIT_SSH_COMMAND='ssh -q -F none -i /tmp/wren -p 2222 -o StrictHostKeyChecking=no' git push -q --force ink@127.0.0.1:/ main") && fail 'a push passed'
+case $said in *'out of disk space'*) ;; *) fail "a push does not say why: $said" ;; esac
+echo 'ok    a push is told why too'
+on 'rm /ink/scratch/builds/much'
+has wren hi "$(seq -s ' ' 30)" four || fail 'it was not tried again'
+echo 'ok    with room again, the post comes up by itself'
+echo 'nothing but builds and pushes stopped'

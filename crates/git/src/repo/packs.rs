@@ -1,8 +1,11 @@
 use std::collections::BTreeSet;
-use std::io::ErrorKind;
+use std::fs::File;
+use std::io::{ErrorKind, Read as _};
 
 use camino::Utf8PathBuf;
+use disk::whole;
 use exn::ResultExt;
+use rustix::fs::{Mode, OFlags};
 
 use super::Repo;
 use crate::error::{Error, Result};
@@ -48,34 +51,70 @@ impl Repo {
         Ok(fresh)
     }
 
-    /// Takes the pack that came in, and says which are here that `main` never came to need.
-    pub(crate) fn settle(&self) -> Result<Fresh> {
-        let moved = || {
-            let (mut before, mut came) = (self.fresh()?, BTreeSet::new());
-            let mut files: Vec<Utf8PathBuf> = Vec::new();
-            for entry in self.incoming().join("pack").read_dir_utf8()? {
-                files.push(entry?.into_path());
-            }
-            // A ref will need them, and must not outlast them in a power cut.
-            for file in &files {
-                std::fs::File::open(file)?.sync_all()?;
-            }
-            // An index says that its pack is there, so the pack goes first.
-            files.sort_by_key(|file| file.extension() == Some("idx"));
-            for file in files {
-                let settled = self.packs().join(file.file_name().ok_or(ErrorKind::InvalidInput)?);
-                // The same push again brings the same pack, which may be one that is published.
-                if settled.extension() == Some("pack") && !settled.exists() {
-                    std::fs::write(settled.with_extension(Self::FRESH), "")?;
-                    came.insert(settled.with_extension(""));
-                }
-                before.remove(&settled.with_extension(""));
-                std::fs::rename(file, settled)?;
-            }
-            std::fs::File::open(self.packs())?.sync_all()?;
-            Ok::<_, std::io::Error>(Fresh { before, came })
+    /// How many bytes came in, the index with them.
+    pub(crate) fn brought(&self) -> Result<u64> {
+        let count = || {
+            let came = self.incoming.join("pack").read_dir_utf8()?;
+            came.map(|entry| Ok(entry?.metadata()?.len())).sum::<std::io::Result<u64>>()
         };
-        moved().or_raise(|| Error::Repo)
+        count().or_raise(|| Error::Repo)
+    }
+
+    /// Takes the pack that came in, of so many bytes at `most` with its index, and says which are here that `main` never came to need.
+    ///
+    /// # Errors
+    /// When it cannot, or something else came: whoever wrote it may have been taken over by what it read.
+    pub(crate) fn settle(&self, most: u64) -> Result<Fresh> {
+        let settled = || {
+            let pack = self.came("pack", most)?;
+            let left = pack.as_ref().map_or(0, |(_, _, len)| most.saturating_sub(*len));
+            // An index says that its pack is there, so the pack goes first.
+            let files = [pack, self.came("idx", left)?];
+            self.keep(files.into_iter().flatten())
+        };
+        settled().or_raise(|| Error::Repo)
+    }
+
+    /// The one file with this ending that came, if any, and how long it is. It is opened as what it is: a link would lead this
+    /// side, which may read more than who wrote it, to what is not theirs.
+    fn came(&self, ending: &str, most: u64) -> std::io::Result<Option<(String, File, u64)>> {
+        let mut found = None;
+        for entry in self.incoming.join("pack").read_dir_utf8()? {
+            let entry = entry?;
+            if entry.path().extension() == Some(ending) && found.replace(entry).is_some() {
+                return Err(ErrorKind::InvalidData.into());
+            }
+        }
+        let Some(entry) = found else { return Ok(None) };
+        let flags = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC;
+        let file = File::from(rustix::fs::open(entry.path().as_std_path(), flags, Mode::empty())?);
+        let there = file.metadata()?;
+        if !there.is_file() || there.len() > most {
+            return Err(ErrorKind::InvalidData.into());
+        }
+        Ok(Some((entry.file_name().to_owned(), file, there.len())))
+    }
+
+    /// Copies what came, for the packs may be on another disk.
+    fn keep(&self, files: impl Iterator<Item = (String, File, u64)>) -> std::io::Result<Fresh> {
+        let (mut before, mut came) = (self.fresh()?, BTreeSet::new());
+        for (name, file, len) in files {
+            let settled = self.packs().join(name);
+            // The same push again brings the same pack, which may be one that is published.
+            if settled.extension() == Some("pack") && !settled.exists() {
+                std::fs::write(settled.with_extension(Self::FRESH), "")?;
+                came.insert(settled.with_extension(""));
+            }
+            before.remove(&settled.with_extension(""));
+            let mut copy = whole::written(&settled, b"")?;
+            std::io::copy(&mut file.take(len), copy.as_file_mut())?;
+            // A ref will need it, and must not outlast it in a power cut.
+            copy.as_file().sync_all()?;
+            copy.persist(settled)?;
+        }
+        File::open(self.packs())?.sync_all()?;
+        Self::emptied(&self.incoming)?;
+        Ok(Fresh { before, came })
     }
 
     /// Deletes packs that nothing here needs any more.

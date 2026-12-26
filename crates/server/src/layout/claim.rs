@@ -48,7 +48,8 @@ impl Claim {
         let layout = &self.layout;
         layout.upgrade()?;
         layout.peopled()?;
-        for path in [layout.keys(), layout.labels(), layout.writers(), layout.dues(), layout.aheads()] {
+        let (writers, builds) = (layout.writers(), layout.builds());
+        for path in [layout.keys(), layout.labels(), writers, layout.dues(), layout.aheads(), builds] {
             Layout::make(&path)?;
         }
         layout.joined()
@@ -148,7 +149,7 @@ mod tests {
         let temp = tempfile::tempdir().unwrap();
         let layout = Layout::new(camino::Utf8PathBuf::from_path_buf(temp.path().join("ink")).unwrap());
         layout.claim().unwrap().bring().unwrap();
-        for folder in [layout.writers(), layout.scratch()] {
+        for folder in [layout.writers(), layout.scratch(), layout.builds()] {
             let files = std::fs::read_dir(folder).unwrap().filter(|entry| entry.as_ref().unwrap().path().is_file());
             assert_eq!(files.count(), 0);
         }

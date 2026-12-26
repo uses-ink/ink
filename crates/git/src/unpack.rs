@@ -3,11 +3,11 @@ mod tree;
 
 use std::collections::BTreeSet;
 use std::fs::File;
-use std::io::{BufRead, BufReader, Seek as _, Write};
+use std::io::{BufRead, BufReader, ErrorKind, Seek as _, Write};
 use std::sync::atomic::AtomicBool;
 
 use camino::Utf8PathBuf;
-use exn::ResultExt;
+use exn::{Frame, ResultExt};
 use gix_hash::ObjectId;
 use gix_pack::Bundle;
 use gix_pack::bundle::write::Options;
@@ -52,7 +52,11 @@ impl Unpack {
     /// When the disk or the server fails. What is wrong with the push is not an error, but said.
     pub fn run(&self, from: &mut dyn BufRead, to: &mut impl Write) -> Result<()> {
         if let Err(error) = self.steps(from, to) {
-            let Error::Refused(why) = &*error else { return Err(error) };
+            let why = match &*error {
+                Error::Refused(why) => why,
+                _ if Self::short(error.frame()) => &Refusal::Short,
+                _ => return Err(error),
+            };
             let from = error.frame().children().first().map(ToString::to_string);
             Step::Refused { why: why.clone(), from }.write(to, b"").or_raise(|| Error::Gone)?;
         }
@@ -107,8 +111,21 @@ impl Unpack {
         Ok((Step::File { name, bytes: file.len() as u64 }, file))
     }
 
-    fn wrong(error: impl std::error::Error + Send + Sync + 'static) -> exn::Exn<Error> {
-        exn::Exn::new(error).raise(Error::Refused(Refusal::Pack))
+    /// Whether the system said that there is no more room.
+    fn full(kind: ErrorKind) -> bool {
+        matches!(kind, ErrorKind::StorageFull | ErrorKind::QuotaExceeded)
+    }
+
+    /// Whether it did so of this, or of what it came from.
+    fn short(frame: &Frame) -> bool {
+        let kind = frame.error().downcast_ref::<std::io::Error>().map(std::io::Error::kind);
+        kind.is_some_and(Self::full) || frame.children().iter().any(Self::short)
+    }
+
+    fn wrong(error: gix_error::Error) -> exn::Exn<Error> {
+        let kind = |error: &(dyn std::error::Error + 'static)| Some(error.downcast_ref::<std::io::Error>()?.kind());
+        let short = error.iter_errors().filter_map(kind).any(Self::full);
+        exn::Exn::new(error).raise(Error::Refused(if short { Refusal::Short } else { Refusal::Pack }))
     }
 
     /// Takes in the pack, object by object as each comes, into a file that has no name and goes with this process.

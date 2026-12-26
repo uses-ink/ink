@@ -73,7 +73,7 @@ fn a_folder_that_does_not_build_leaves_the_site_and_the_next_build_be() {
     place.write("_ink.toml", "title = \n");
     let [refused, settled] = hand.build(false).unwrap();
     assert!(matches!(&refused, Answer::Refused { report, .. } if report.contains("site.settings")), "{refused:?}");
-    assert_eq!(settled, Answer::Settled { safe: true, trouble: None });
+    assert_eq!(settled, Answer::Settled { safe: true, short: false, trouble: None });
     assert!(place.page("/gears/").unwrap().contains("Teeth."));
     place.write("_ink.toml", "title = \"wren\"\n");
     place.write("gears.md", "Cogs.\n");
@@ -160,7 +160,7 @@ fn a_confined_one_reaches_nothing_beside_its_folders() {
         place.write("gears.md", &format!("{text} ![A canal](canal.png)\n"));
         let [live, settled] = hand.build(false).unwrap();
         assert!(matches!(live, Answer::Live { .. }), "{live:?}");
-        let Answer::Settled { safe: true, trouble } = settled else { panic!("{settled:?}") };
+        let Answer::Settled { safe: true, trouble, .. } = settled else { panic!("{settled:?}") };
         assert_eq!(trouble.is_some_and(|trouble| trouble.contains("could not use the cache")), odd);
         assert!(place.page("/gears/").unwrap().contains(text));
     }

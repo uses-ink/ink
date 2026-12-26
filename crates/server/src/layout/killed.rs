@@ -84,7 +84,7 @@ fn backed(town: &Town) {
 fn gone(town: &Town, at: &str) {
     let (layout, wren) = (&town.0, handle("wren"));
     assert_eq!(tree(&layout.writer(&wren)).into_keys().collect::<Vec<_>>(), ["about"], "{at}");
-    for path in [layout.made(&wren), layout.due(&wren), layout.ahead(&wren), town.name(&wren)] {
+    for path in [layout.made(&wren), layout.built(&wren), layout.due(&wren), layout.ahead(&wren), town.name(&wren)] {
         assert!(!path.exists(), "{at}: {path} is left");
     }
     let keys = town.writers().keys().list().unwrap().there;

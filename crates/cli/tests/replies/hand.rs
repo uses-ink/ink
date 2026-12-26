@@ -61,7 +61,7 @@ impl Hand {
     /// The report of a build that went live and is safe.
     pub fn live(&mut self, whole: bool) -> String {
         let [live, settled] = self.build(whole).unwrap();
-        assert_eq!(settled, Answer::Settled { safe: true, trouble: None });
+        assert_eq!(settled, Answer::Settled { safe: true, short: false, trouble: None });
         let Answer::Live { report, .. } = live else { panic!("{live:?}") };
         report
     }

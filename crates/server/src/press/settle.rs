@@ -8,6 +8,7 @@ use show::glyph;
 use show::{Line, Tone};
 
 use super::bench::Seat;
+use super::full::Look;
 use super::hand::{Done, Settled};
 use super::{Desk, Press, Told};
 use crate::error::Error;
@@ -98,10 +99,10 @@ impl Press {
     /// Waits until a site that is `live` is safe on the disk, and notes what a folder that `held` so much took. Until then the
     /// folder stays due, so a power cut has it built again. So does one that failed, for the site is not what the folder says,
     /// and one with pictures to shrink. A builder that dies before that is done has the folder built once more, as one
-    /// that dies sooner does.
-    pub(super) async fn settle(&self, desk: &Arc<Desk>, order: &Order, mut seat: Seat, live: bool, held: Held) {
+    /// that dies sooner does. Whether it is left undone for want of room, of which there is more then.
+    pub(super) async fn settle(&self, desk: &Arc<Desk>, order: &Order, mut seat: Seat, live: bool, held: Held) -> bool {
         let handle = &desk.handle;
-        let (safe, seat) = match seat.hand.settled().await {
+        let ((safe, short), seat) = match seat.hand.settled().await {
             Ok(settled) => (Self::safe(desk, settled), Some(seat)),
             Err(error) => {
                 let again = self.worth(desk, &seat, held, &error);
@@ -115,59 +116,49 @@ impl Press {
                         if let Ok((_, seat)) = anew {
                             seat.clear().await;
                         }
-                        return;
+                        return false;
                     }
                     match anew {
                         Ok((settled, seat)) => (Self::safe(desk, settled), Some(seat)),
                         Err(error) => {
                             tracing::error!(%handle, error = %Why::of(&error), "{lost}");
-                            (false, None)
+                            ((false, false), None)
                         }
                     }
                 } else {
                     tracing::error!(%handle, error = %Why::of(&error), "{lost}");
-                    (false, None)
+                    ((false, false), None)
                 }
             }
         };
         if live && safe && desk.photos.done() {
             Self::built(desk);
         }
-        let Some(seat) = seat else { return };
+        let Some(seat) = seat else { return false };
         if let Some(usage) = seat.hand.usage() {
             tracing::debug!(%handle, peak = usage.peak, lease = seat.bytes(), "what a build took");
             desk.need.learn(usage.peak, held);
         }
-        if safe && seat.hand.lasting && self.worker.remembers(&desk.inbox) {
+        // One that had no room holds on to what is deleted next.
+        if safe && !short && seat.hand.lasting && self.worker.remembers(&desk.inbox) {
             self.bench.keep(seat).await;
         } else {
             seat.clear().await;
         }
-    }
-
-    /// Builds once more, with a builder that knows nothing and has all it may, and waits until it is done with all of it.
-    async fn anew(&self, desk: &Arc<Desk>, order: &Order) -> exn::Result<(Settled, Seat), Error> {
-        let mut seat = self.seat(desk, self.worker.memory, false).await?;
-        let done = match seat.hand.build(order).await {
-            // One that is refused now is not the folder that went live.
-            Ok(done) => seat.hand.settled().await.map(|settled| Settled { safe: settled.safe && done.live, ..settled }),
-            Err(error) => Err(error),
-        };
-        match done {
-            Ok(settled) => Ok((settled, seat)),
-            Err(error) => {
-                seat.clear().await;
-                Err(error)
+        if short {
+            for look in [Look::Own, Look::Idle] {
+                self.clear_room(look, handle).await;
             }
         }
+        short
     }
 
-    /// Whether the site is safe on the disk, once what was left undone is in the log.
-    fn safe(desk: &Desk, Settled { safe, trouble }: Settled) -> bool {
+    /// Whether the site is safe on the disk, and whether there was too little room, once what was left undone is in the log.
+    fn safe(desk: &Desk, Settled { safe, short, trouble }: Settled) -> (bool, bool) {
         if let Some(trouble) = trouble {
             tracing::error!(handle = %desk.handle, safe, trouble, "a build left something undone");
         }
-        safe
+        (safe, short)
     }
 
     fn built(desk: &Desk) {

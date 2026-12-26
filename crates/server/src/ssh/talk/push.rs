@@ -49,7 +49,12 @@ impl Talk {
                 };
             }
         };
-        match pushing.end(live).await {
+        let short = pushing.short();
+        let ended = pushing.end(live).await;
+        if short {
+            press.make_room(desk).await;
+        }
+        match ended {
             Ok(true) => Ok(End::Done),
             Ok(false) => Ok(End::Failed),
             Err(error) => {

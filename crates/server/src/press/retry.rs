@@ -6,7 +6,8 @@ use disk::Held;
 use model::{Order, Why};
 
 use super::bench::Seat;
-use super::hand::Done;
+use super::full::Look;
+use super::hand::{Done, Settled};
 use super::{Desk, Press};
 use crate::error::Error;
 
@@ -34,7 +35,7 @@ impl Press {
         mut seat: Seat,
         held: Held,
     ) -> exn::Result<Option<(Done, Seat)>, Error> {
-        let (mut replaced, mut all) = (0, false);
+        let (mut replaced, mut all, mut look) = (0, false, Look::Own);
         loop {
             let error = match seat.hand.build(order).await {
                 Ok(done) => return Ok(Some((done, seat))),
@@ -45,7 +46,8 @@ impl Press {
             // It waits for an undo that is under way, which may itself wait for the host.
             let folder = tokio::task::block_in_place(|| desk.inbox.id());
             let undone = seat.given.folder != folder && !matches!(*error, Error::Slow { .. });
-            let again = !undone && !all && self.worth(desk, &seat, held, &error);
+            let short = !undone && matches!(*error, Error::Full);
+            let again = !undone && !short && !all && self.worth(desk, &seat, held, &error);
             let lasting = seat.hand.lasting;
             seat.clear().await;
             if undone {
@@ -55,6 +57,9 @@ impl Press {
                     return Ok(None);
                 }
                 tracing::info!(handle = %desk.handle, "a folder was undone while it was read, and is built anew");
+            } else if short {
+                let Some(next) = self.clear_room(look, &desk.handle).await else { return Err(error) };
+                look = next;
             } else if again {
                 tracing::warn!(handle = %desk.handle, error = %Why::of(&error), "a build failed, and starts anew with more memory");
                 all = true;
@@ -63,6 +68,23 @@ impl Press {
             }
             let bytes = if all { self.worker.memory } else { desk.need.of(held) };
             seat = self.seat(desk, bytes, lasting && !all).await?;
+        }
+    }
+
+    /// Builds once more, with a builder that knows nothing and has all it may, and waits until it is done with all of it.
+    pub(super) async fn anew(&self, desk: &Arc<Desk>, order: &Order) -> exn::Result<(Settled, Seat), Error> {
+        let mut seat = self.seat(desk, self.worker.memory, false).await?;
+        let done = match seat.hand.build(order).await {
+            // One that is refused now is not the folder that went live.
+            Ok(done) => seat.hand.settled().await.map(|settled| Settled { safe: settled.safe && done.live, ..settled }),
+            Err(error) => Err(error),
+        };
+        match done {
+            Ok(settled) => Ok((settled, seat)),
+            Err(error) => {
+                seat.clear().await;
+                Err(error)
+            }
         }
     }
 }

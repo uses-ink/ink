@@ -99,3 +99,23 @@ fn a_site_is_taken_down_though_their_domain_cannot_be_freed_yet() {
     layout.unpublish(&wren).unwrap();
     assert_eq!(fronts.book(&wren).unwrap(), Book::default());
 }
+
+/// Builds may have a disk of their own, which takes no change while it is broken.
+#[test]
+fn who_leaves_takes_what_they_sent_though_the_disk_of_their_site_takes_no_change() {
+    let temp = tempfile::tempdir().unwrap();
+    let layout = Layout::new(Utf8PathBuf::from_path_buf(temp.path().join("ink")).unwrap());
+    let wren: Handle = "wren".parse().unwrap();
+    let theirs = [layout.folder(&wren), layout.repo(&wren), layout.made(&wren), layout.built(&wren)];
+    for folder in &theirs {
+        std::fs::create_dir_all(folder).unwrap();
+    }
+    let may = |mode| std::fs::set_permissions(layout.builds(), PermissionsExt::from_mode(mode)).unwrap();
+    may(0o500);
+    let failed = layout.erase(&layout.hold(&wren).unwrap().unwrap(), &wren);
+    may(0o700);
+    assert!(failed.is_err() && layout.built(&wren).exists());
+    assert!(theirs[..3].iter().all(|folder| !folder.exists()));
+    assert!(layout.erase(&layout.hold(&wren).unwrap().unwrap(), &wren).unwrap());
+    assert!(!layout.built(&wren).exists());
+}

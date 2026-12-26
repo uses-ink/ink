@@ -32,7 +32,7 @@ fn a_leave_that_was_cut_off_is_finished_by_the_next_start() {
     drop(client.stdin.take());
     let about = || std::fs::read_to_string(place.at("ink/writers/wren/about")).unwrap();
     soon("nobody left", || about().contains("left"));
-    soon("the site is up still", || !place.at("ink/scratch/writers/wren/site").exists());
+    soon("the site is up still", || !place.at("ink/scratch/builds/wren/site").exists());
     running.child.kill().unwrap();
     running.child.wait().unwrap();
     assert!(!client.wait().unwrap().success());
@@ -50,7 +50,7 @@ fn a_leave_that_was_cut_off_is_finished_by_the_next_start() {
     soon("they are here still", || keys() == 0);
     let left = std::fs::read_dir(place.at("ink/writers/wren")).unwrap().map(|one| one.unwrap().file_name());
     assert_eq!(left.collect::<Vec<_>>(), ["about"]);
-    assert!(!place.at("ink/scratch/writers/wren").exists());
+    assert!(!place.at("ink/scratch/writers/wren").exists() && !place.at("ink/scratch/builds/wren").exists());
 }
 
 /// A server that cannot swap two folders, with `then` at the second rename of each thread: of an undo's three, the one
@@ -85,7 +85,8 @@ fn an_undo_is_over_before_the_host_deletes_its_writer() {
     client.wait().unwrap();
     soon("something of them came back", || {
         let left = std::fs::read_dir(place.at("ink/writers/wren")).unwrap().map(|one| one.unwrap().file_name());
-        left.collect::<Vec<_>>() == ["about"] && !place.at("ink/scratch/writers/wren").exists()
+        let made = ["writers", "builds"].map(|of| place.at("ink/scratch").join(of).join("wren").exists());
+        left.collect::<Vec<_>>() == ["about"] && made == [false; 2]
     });
 }
 

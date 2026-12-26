@@ -191,4 +191,5 @@ that does not, from `crates/model/codes/`, which the harness builds. An error br
 | `server.measure` | the system did not say how much memory there is |
 | `server.memory` | one build is promised more memory than one may have |
 | `server.crash` | a build crashed or took too much memory |
+| `server.full` | there is no more room where sites are written |
 | `server.build` | a build failed for a reason that is not the writer's |

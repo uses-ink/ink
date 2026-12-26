@@ -1,4 +1,5 @@
 mod boot;
+mod bound;
 mod head;
 mod list;
 mod open;
@@ -13,7 +14,7 @@ mod write;
 use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::Write as _;
-use std::os::unix::fs::{FileExt as _, MetadataExt as _};
+use std::os::unix::fs::FileExt as _;
 
 use camino::Utf8PathBuf;
 use exn::ResultExt;
@@ -92,6 +93,7 @@ impl Pack {
     /// When it cannot be written, or has more files than a server reads the list of.
     pub fn take(&mut self, artifacts: Artifacts) -> exn::Result<(), Error> {
         self.stands()?;
+        self.lighten()?;
         let path = self.path();
         let failed = || Error::Write { path: path.clone() };
         let mut out = Self::end(&self.file).or_raise(failed)?;
@@ -169,17 +171,6 @@ impl Pack {
         let mut bytes = vec![0; usize::try_from(span.len).or_raise(failed)?];
         self.file.read_exact_at(&mut bytes, span.at).or_raise(failed)?;
         Ok(bytes)
-    }
-
-    /// Makes sure that the file at its path is this one still: what is written to one that was deleted, nobody sees.
-    fn stands(&self) -> exn::Result<(), Error> {
-        let path = self.path();
-        let read = || Error::Read { path: path.clone() };
-        let (own, there) = (self.file.metadata().or_raise(read)?, std::fs::metadata(&path).or_raise(read)?);
-        if (own.dev(), own.ino()) != (there.dev(), there.ino()) {
-            exn::bail!(Error::Garbled { path });
-        }
-        Ok(())
     }
 
     fn path(&self) -> Utf8PathBuf {

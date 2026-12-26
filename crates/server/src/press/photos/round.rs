@@ -11,6 +11,7 @@ use tokio::time::Instant;
 use super::Left;
 use super::batch::Ended;
 use crate::error::Error;
+use crate::press::build::Came;
 use crate::press::told::Teller;
 use crate::press::{Desk, Press, Tell, Told};
 use crate::took::Took;
@@ -69,7 +70,7 @@ impl Press {
             }
             let order = self.worker.order(Tell { whole: false, ..tell }, Some(desk.secret));
             let order = Order { again: true, after: desk.photos.after(), ..order };
-            if !self.build(desk, order, asked, teller).await {
+            if self.build(desk, order, asked, teller).await != Came::Live {
                 return Ok(Rest::Left);
             }
         }

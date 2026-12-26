@@ -64,3 +64,43 @@ fn who_opens_a_site_while_it_changes_finds_one_or_the_other() {
         assert_eq!(reader.join().unwrap(), 300);
     });
 }
+
+#[test]
+fn what_builds_that_stopped_halfway_left_does_not_add_up() {
+    let place = Place::new();
+    let page = |letter: &str| site(&[("/", &letter.repeat(700_000))]);
+    let mut pack = place.pack("a");
+    pack.take(page("a")).unwrap();
+    pack.settle(None).unwrap();
+    let (mut before, mut lighter) = (0, 0);
+    for turn in 0..30 {
+        // Each is live, and is never settled.
+        pack.take(page(["b", "c"][turn % 2])).unwrap();
+        let len = std::fs::metadata(place.file()).unwrap().len();
+        assert!(len <= Pack::most(700_000) - 5 * List::MOST, "{len} bytes after {turn}");
+        // Whenever the power goes there is one that is safe, though the first went with the file it was in.
+        let safe = place.site("b").expect("no site outlasts a power cut");
+        if len < before {
+            lighter += 1;
+            assert_eq!(text(&safe, "/"), ["c", "b"][turn % 2].repeat(700_000), "the one before was written anew");
+        }
+        before = len;
+    }
+    assert!(lighter > 0);
+    assert_eq!(text(&place.site("a").unwrap(), "/"), "c".repeat(700_000));
+}
+
+#[test]
+fn nothing_but_the_site_is_left_of_a_folder_that_is_trimmed() {
+    let place = Place::new();
+    Pack::trim(&place.folder).unwrap();
+    let mut pack = place.pack("a");
+    pack.take(site(&[("/", "one")])).unwrap();
+    drop(pack);
+    std::fs::write(place.folder.join("pack.next"), "").unwrap();
+    std::fs::create_dir_all(place.folder.join("more/of/it")).unwrap();
+    std::os::unix::fs::symlink("/etc", place.folder.join("link")).unwrap();
+    Pack::trim(&place.folder).unwrap();
+    assert_eq!(place.names(), ["pack"]);
+    assert_eq!(text(&place.site("a").unwrap(), "/"), "one");
+}

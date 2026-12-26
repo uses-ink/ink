@@ -58,10 +58,14 @@ pub enum Answer {
         /// The file in the way and where, when it is one, for a visit to open it there.
         files: Filing,
     },
+    /// The site is as it was, for there is no more room where sites are written.
+    Full,
     /// What was left to do is done.
     Settled {
         /// Whether the site is safe on the disk, so that a power cut leaves it.
         safe: bool,
+        /// Whether something of it is not done for want of room.
+        short: bool,
         /// What went wrong meanwhile, for who runs the server.
         trouble: Option<String>,
     },

@@ -28,6 +28,7 @@ impl Found {
             Self::Stray { .. } | Self::Illegible { .. } | Self::Unpeopled { .. } => "writers",
             Self::Walls | Self::Unheld { .. } | Self::Unconfined | Self::NoBuild { .. } => "walls",
             Self::Room(_) | Self::Short(_) | Self::Tight(_) => "disk",
+            Self::Volume(_) | Self::Filled(_) | Self::Beside { .. } => "builds",
             Self::Clock | Self::Drifting | Self::NoClock => "clock",
             Self::Backup { .. } | Self::Stale { .. } | Self::Never { .. } => "backup",
             Self::Local { .. }
@@ -75,6 +76,8 @@ impl Found {
                 format!("free {} or lower disk.spare", Size(space.spare - space.free.min(space.spare)))
             }
             Self::Tight(_) => "a larger disk, or lower writer.folder, writer.site, writer.repo".to_owned(),
+            Self::Filled(_) => "a larger volume, or lower writer.site, writer.cache".to_owned(),
+            Self::Beside { path } => format!("if you let in people you do not know, mount a volume at {path}"),
             Self::Drifting => "timedatectl set-ntp true".to_owned(),
             Self::NoClock => "see that something sets the clock of this machine".to_owned(),
             Self::Stale { .. } => "see journalctl -u ink-backup".to_owned(),
@@ -137,6 +140,17 @@ impl fmt::Display for Found {
                 Size(space.total),
                 space.writers,
                 Size(space.each)
+            ),
+            Self::Volume(space) | Self::Filled(space) => write!(
+                f,
+                "on a volume of their own: {} free of {}; {} more writers can each fill {}",
+                Size(space.free),
+                Size(space.total),
+                space.writers,
+                Size(space.each)
+            ),
+            Self::Beside { .. } => f.write_str(
+                "they write to the disk of all else: one that was taken over can fill it, and nobody can send then",
             ),
             Self::Short(space) => {
                 write!(f, "{} free, less than disk.spare: nothing is taken from anyone", Size(space.free))

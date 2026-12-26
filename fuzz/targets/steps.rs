@@ -90,7 +90,7 @@ fuzz_target!(|steps: Vec<Step<'_>>| {
             }
         }
     }
-    let repo = Repo::open(&within.path("repo")).unwrap();
+    let repo = Repo::open(&within.path("repo"), &within.path("incoming")).unwrap();
     let file = within.path("steps");
     std::fs::write(&file, told).unwrap();
     let inbox = within.inbox();

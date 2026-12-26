@@ -11,26 +11,37 @@ use super::worker::Job;
 use super::{Desk, Press, Tell};
 use crate::error::Error;
 
+/// What came of a build.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Came {
+    /// The site is the folder as sent.
+    Live,
+    /// There was no room for it, or to make it safe.
+    Short,
+    /// The site is as it was, for another reason.
+    Not,
+}
+
 impl Press {
-    /// Builds what a writer has at their desk, once it is their turn. Whether there are pictures to shrink then.
-    pub(super) async fn first(&self, desk: &Arc<Desk>, tell: Tell, teller: &Teller) -> bool {
+    /// Builds what a writer has at their desk, once it is their turn.
+    pub(super) async fn first(&self, desk: &Arc<Desk>, tell: Tell, teller: &Teller) -> Came {
         let asked = Instant::now();
         let _turn = desk.turn.lock().await;
         // Before anything is taken, or one writer would keep it from all others while they wait.
         self.pace.until_key_ready(&desk.handle).await;
         self.pace.retain_recent();
         desk.photos.anew();
-        self.build(desk, self.worker.order(tell, Some(desk.secret)), asked, teller).await && !desk.photos.done()
+        self.build(desk, self.worker.order(tell, Some(desk.secret)), asked, teller).await
     }
 
     /// Builds a folder for whoever has its turn, and says so as soon as the site is live. It is done once that is safe on the
-    /// disk. Whether it is live.
-    pub(super) async fn build(&self, desk: &Arc<Desk>, mut order: Order, asked: Instant, teller: &Teller) -> bool {
+    /// disk.
+    pub(super) async fn build(&self, desk: &Arc<Desk>, mut order: Order, asked: Instant, teller: &Teller) -> Came {
         let _turn = self.bench.turn().await;
         // One may have been closed since they came in.
         if let Some(shut) = self.shut(desk).await {
             teller.say(shut);
-            return false;
+            return Came::Not;
         }
         order.front = tokio::task::block_in_place(|| self.front(&desk.handle));
         let held = tokio::task::block_in_place(|| desk.inbox.held());
@@ -52,7 +63,7 @@ impl Press {
             if let Ok(Some((_, seat))) = done {
                 seat.clear().await;
             }
-            return false;
+            return Came::Not;
         }
         match done {
             Ok(None) => {
@@ -60,7 +71,7 @@ impl Press {
                 teller.say(super::Told::no(
                     "your folder was undone over and over while this was built, so the build of the last undo takes over",
                 ));
-                false
+                Came::Not
             }
             Ok(Some((mut done, seat))) => {
                 let live = done.live;
@@ -81,21 +92,26 @@ impl Press {
                 if let Some(told) = told {
                     teller.say(told);
                 }
-                self.settle(desk, &order, seat, live, held).await;
+                let short = self.settle(desk, &order, seat, live, held).await;
                 // Their domain may have come or gone while this was built, and the build's own note of what waits would
                 // have taken that of a change.
                 if order.front != tokio::task::block_in_place(|| self.front(&desk.handle)) {
                     self.rebuild(&desk.handle);
                 }
-                live
+                match live {
+                    _ if short => Came::Short,
+                    true => Came::Live,
+                    false => Came::Not,
+                }
             }
             Err(error) => {
                 self.unbuilt(desk, lost);
                 tracing::error!(handle = %desk.handle, error = %Why::of(&error), "a build failed");
                 // Little works on a disk that has no byte left, and deleting does not wait for it.
-                let full = desk.inbox.left().is_ok_and(|left| left == 0);
+                let short = matches!(*error, Error::Full);
+                let full = short || desk.inbox.left().is_ok_and(|left| left == 0);
                 teller.say(if full { super::Told::full() } else { super::Told::of(&error) });
-                false
+                if short { Came::Short } else { Came::Not }
             }
         }
     }

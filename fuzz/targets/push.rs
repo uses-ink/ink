@@ -48,7 +48,7 @@ impl Push<'_> {
 
 fuzz_target!(|push: Push<'_>| {
     let within = Within::new();
-    let repo = Repo::open(&within.path("repo")).unwrap();
+    let repo = Repo::open(&within.path("repo"), &within.path("incoming")).unwrap();
     let steps = within.path("steps");
     std::fs::write(&steps, push.steps).unwrap();
     let limits =
@@ -75,5 +75,5 @@ fuzz_target!(|push: Push<'_>| {
         let length = usize::from_str_radix(str::from_utf8(&left[..4]).unwrap(), 16).unwrap();
         left = &left[length.max(4)..];
     }
-    within.check("files", &["files", "drafts", "before", "due", "repo", "steps"]);
+    within.check("files", &["files", "drafts", "before", "due", "repo", "incoming", "steps"]);
 });

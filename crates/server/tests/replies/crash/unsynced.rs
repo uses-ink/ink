@@ -116,7 +116,7 @@ fn what_could_not_be_synced_is_said_without_a_path_and_is_built_all_the_same() {
     }
     let said = String::from_utf8_lossy(&sent.stderr);
     assert!(sent.status.code() == Some(23) && said.contains("could not write your folder"), "{said}");
-    let site = camino::Utf8PathBuf::from_path_buf(place.at("ink/scratch/writers/wren/site")).unwrap();
+    let site = camino::Utf8PathBuf::from_path_buf(place.at("ink/scratch/builds/wren/site")).unwrap();
     soon("what was sent is not on the site", || {
         let site = disk::Published::open(&site, disk::Boot::now().as_ref()).unwrap().unwrap();
         site.get(&"/rsynced/".parse().unwrap()).is_some()

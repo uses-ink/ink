@@ -10,9 +10,6 @@ use crate::error::Error;
 
 /// What a site can be live without, and what is said of it.
 impl Pack {
-    /// How much more than twice the site it may hold before it is written anew: small sites are not worth the work.
-    pub(super) const SLACK: u64 = 1 << 20;
-
     /// The same, which says of the sites it takes what made them, beside their folder: a site made by something else is to
     /// be built again.
     #[must_use]
@@ -42,7 +39,7 @@ impl Pack {
         }
         next.safe = true;
         out.flush().or_raise(failed)?;
-        if out.stream_position().or_raise(failed)? > next.live().saturating_mul(2).saturating_add(Self::SLACK) {
+        if out.stream_position().or_raise(failed)? > Self::room(&next) {
             drop(out);
             self.anew(next)
         } else {
@@ -56,7 +53,7 @@ impl Pack {
     }
 
     /// Puts the site `next` lists in a pack of its own, without all that is no longer in it.
-    fn anew(&mut self, mut next: List) -> exn::Result<(), Error> {
+    pub(super) fn anew(&mut self, mut next: List) -> exn::Result<(), Error> {
         let file = Self::beside(&self.folder)?;
         let failed = || Error::Write { path: self.folder.join(Self::NEXT) };
         let mut out = Self::end(&file).or_raise(failed)?;

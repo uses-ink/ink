@@ -24,7 +24,8 @@ spare = "1GiB"
 
 when less than this is free, ink takes nothing from anyone until there is room again. sites stay up.
 
-what a build may write has no limit of its own. so keep an eye on the disk, [as here](../care/watching.md).
+what a build writes can fill the disk, unless builds have [a volume of their own](../run/machine/volume.md). either way keep an eye on it,
+[as here](../care/watching.md).
 
 ## builds in a cage
 

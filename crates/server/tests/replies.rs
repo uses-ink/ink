@@ -15,6 +15,8 @@ mod config;
 mod crash;
 #[path = "replies/domain.rs"]
 mod domain;
+#[path = "replies/full.rs"]
+mod full;
 #[path = "ssh/held.rs"]
 mod held;
 #[path = "replies/home.rs"]

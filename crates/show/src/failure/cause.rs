@@ -42,6 +42,12 @@ impl<'a> Cause<'a> {
     }
 }
 
+/// Whether the system said, of this or of what it came from, that there is no more room.
+pub fn full(frame: &Frame) -> bool {
+    let kind = frame.error().downcast_ref::<std::io::Error>().map(std::io::Error::kind);
+    matches!(kind, Some(ErrorKind::StorageFull | ErrorKind::QuotaExceeded)) || frame.children().iter().any(full)
+}
+
 /// What an error of another crate says, in ink's words when it is one the system gives.
 pub fn words(error: &(dyn Error + 'static)) -> String {
     let said = match error.downcast_ref::<std::io::Error>().map(std::io::Error::kind) {

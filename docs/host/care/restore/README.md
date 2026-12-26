@@ -24,6 +24,8 @@ the restore only works where `ink` has nothing yet, and you can run it again if 
 it is from. when the last backup did not go
 well to its end, it stops and names the last one that did.
 
+if builds had [a volume of their own](../../run/machine/volume.md), stop ink and make it again now.
+
 look at a site before you change dns. `ink-server writers` lists everyone, and this shows one page of `wren`:
 
 ```sh

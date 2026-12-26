@@ -3,7 +3,7 @@
 use std::io::ErrorKind;
 
 use camino::{Utf8Path, Utf8PathBuf};
-use disk::{Hold, Unheld, whole};
+use disk::{Hold, Pack, Unheld, whole};
 use exn::{ErrorExt as _, ResultExt};
 use model::Handle;
 use strum::VariantArray as _;
@@ -15,19 +15,51 @@ use crate::front::Fronts;
 use crate::kept::{All, Kept};
 
 impl Layout {
-    /// Deletes a writer's site, that a build of it is due, and their domain. `false` when not all of the site is off the
-    /// disk yet: it is in no one's way, and goes with [`Self::clear`].
+    /// Deletes a writer's site and all else that builds left, that a build of it is due, and their domain. `false` when not
+    /// all of it is off the disk yet: it is in no one's way, and goes with [`Self::clear`].
     ///
     /// # Errors
     /// When it cannot be deleted.
     pub fn unpublish(&self, handle: &Handle) -> exn::Result<bool, Error> {
         Kept::<()>::at(self.ahead(handle)).delete()?;
         Kept::<()>::at(self.due(handle)).delete()?;
-        let site = Self::discard(&self.site(handle), &self.scratch())?;
-        let gone = site.is_none_or(|site| Self::wipe(&site));
-        // Their domain is free again. Last, for it waits for who else changes domains, and may give up.
-        Fronts::new(self.clone()).release(handle)?;
-        Ok(gone)
+        let built = Self::discard(&self.built(handle), &self.builds());
+        // Their domain is free again, also when the disk of the site takes no change. Last, for it waits for who else changes
+        // domains, and may give up.
+        let released = Fronts::new(self.clone()).release(handle);
+        let gone = match built? {
+            Some(built) => {
+                // Or a power cut brings it back, on a disk that nothing else is written to.
+                let path = self.built(handle);
+                whole::settle(&path).or_raise(|| Error::Keep { path })?;
+                Self::wipe(&built)
+            }
+            None => true,
+        };
+        released.map(|_| gone)
+    }
+
+    /// Deletes what builds of a writer's folder left beside their site, all of which is made again. For whoever has the turn to
+    /// build it.
+    ///
+    /// # Errors
+    /// When something cannot be taken from its place.
+    pub(crate) fn trim(&self, handle: &Handle) -> exn::Result<(), Error> {
+        let site = self.site(handle);
+        Pack::trim(&site).or_raise(|| Error::Keep { path: site })?;
+        let cache = Self::discard(&self.cache(handle), &self.builds())?;
+        cache.map(|cache| Self::wipe(&cache));
+        Ok(())
+    }
+
+    /// Deletes what a push left that is over.
+    ///
+    /// # Errors
+    /// As [`Self::trim`].
+    pub(crate) fn refuse(&self, handle: &Handle) -> exn::Result<(), Error> {
+        let left = Self::discard(&self.incoming(handle), &self.builds())?;
+        left.map(|left| Self::wipe(&left));
+        Ok(())
     }
 
     /// The right to move or delete what a writer sent, which an undo takes too; `None` when there is nothing of theirs.
@@ -47,9 +79,9 @@ impl Layout {
     /// `false` as for [`Self::unpublish`].
     ///
     /// # Errors
-    /// When something cannot be taken from its place.
+    /// When something cannot be taken from its place. All else is deleted then too.
     pub fn erase(&self, _hold: &Hold, handle: &Handle) -> exn::Result<bool, Error> {
-        let mut all = self.unpublish(handle)?;
+        let unpublished = self.unpublish(handle);
         let mut theirs = vec![self.made(handle)];
         theirs.extend(Own::VARIANTS.iter().filter(|what| !what.stays()).map(|what| self.own(handle, *what)));
         for path in self.others(handle)? {
@@ -62,14 +94,13 @@ impl Layout {
         }
         // All out of their places first, which is soon done; then off the disk.
         let into = self.scratch();
-        let mut moved = Vec::new();
-        for path in theirs {
-            moved.extend(Self::discard(&path, &into)?);
+        let moved: Vec<_> = theirs.iter().map(|path| Self::discard(path, &into)).collect();
+        let mut all = true;
+        for path in moved.iter().filter_map(|moved| moved.as_ref().ok()?.as_deref()) {
+            all &= Self::wipe(path);
         }
-        for path in moved {
-            all &= Self::wipe(&path);
-        }
-        Ok(all)
+        moved.into_iter().try_for_each(|moved| moved.map(drop))?;
+        Ok(unpublished? && all)
     }
 
     /// What is in a writer's folder and no kind of thing that ink keeps there. Each kind says whether it goes with them.
@@ -96,7 +127,8 @@ impl Layout {
     /// Deletes what stops left half written, of the server and of each of these. For a start.
     pub fn sweep(&self, all: &[Handle]) -> All<()> {
         let own = [self.root().to_owned(), self.keys(), self.labels(), self.invites(), self.names(), self.blocked()];
-        let folders = own.into_iter().chain([self.writers(), self.scratch(), self.dues(), self.aheads()]);
+        let folders =
+            own.into_iter().chain([self.writers(), self.scratch(), self.builds(), self.dues(), self.aheads()]);
         let mut swept = All::default();
         for path in folders.chain(all.iter().map(|handle| self.writer(handle))) {
             swept.take(whole::sweep(&path).map(Some).or_raise(|| Error::Keep { path }));
@@ -152,8 +184,9 @@ impl Layout {
     /// # Errors
     /// When some of it cannot be deleted.
     pub fn clear(&self) -> exn::Result<(), Error> {
-        let path = self.scratch();
-        whole::sweep(&path).or_raise(|| Error::Keep { path })
+        [self.scratch(), self.builds()]
+            .into_iter()
+            .try_for_each(|path| whole::sweep(&path).or_raise(|| Error::Keep { path }))
     }
 }
 

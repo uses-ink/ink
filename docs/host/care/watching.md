@@ -18,7 +18,8 @@ is fine.
   systemctl start ink-room.service
   ```
 
-  it says that something is wrong once the disk is 80% full.
+  it says that something is wrong once the disk is 80% full. it does not look at a [volume for builds](../run/machine/volume.md):
+  `ink-server check` does.
 
 ## see each of them fail
 
@@ -53,4 +54,5 @@ readers from elsewhere notice nothing. a school behind one address does: it keep
 ## when the disk is full
 
 ink takes nothing more from anyone while less than `spare` is free, and sites stay up. `ink-server writers` says who holds how much. give
-somebody [less room](../people/writers.md), or make the disk larger.
+somebody [less room](../people/writers.md), or make the disk larger. when only the [volume for builds](../run/machine/volume.md) is full, it
+is just new builds that wait.

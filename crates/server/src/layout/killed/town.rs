@@ -145,8 +145,8 @@ impl Town {
     }
 
     /// All there is of one writer, but what was never whole.
-    pub fn of(&self, who: &Handle) -> [BTreeMap<String, Vec<u8>>; 2] {
-        [self.0.writer(who), self.0.made(who)].map(|path| {
+    pub fn of(&self, who: &Handle) -> [BTreeMap<String, Vec<u8>>; 3] {
+        [self.0.writer(who), self.0.made(who), self.0.built(who)].map(|path| {
             let mut all = if path.exists() { tree(&path) } else { BTreeMap::new() };
             all.retain(|path, _| !half(path));
             all

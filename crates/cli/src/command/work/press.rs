@@ -63,7 +63,16 @@ pub struct Press {
 }
 
 impl Press {
-    pub fn run(mut self) -> exn::Result<(), Error> {
+    pub fn run(self) -> exn::Result<(), Error> {
+        self.builds().or_else(|error| {
+            if Failure::of(&error).full() {
+                Self::say(&Answer::Full)?;
+            }
+            Err(error)
+        })
+    }
+
+    fn builds(mut self) -> exn::Result<(), Error> {
         self.allowed.hold(&mut self.source);
         super::memory(self.memory.unwrap_or(self.max_memory), self.max_memory)?;
         let write = vec![self.source.keep.root()?, self.site.clone()];
@@ -183,8 +192,14 @@ impl Press {
         let swept = self.source.keep.swept(kept, made);
         let safe = settled.is_ok();
         let troubles = settled.err().into_iter().chain(swept);
-        let troubles: Vec<_> = troubles.map(|trouble| Failure::of(&trouble).drawn(&plain)).collect();
-        Answer::Settled { safe, trouble: (!troubles.is_empty()).then(|| self.cut(troubles.concat())) }
+        let mut short = false;
+        let troubles = troubles.map(|trouble| {
+            let failure = Failure::of(&trouble);
+            short |= failure.full();
+            failure.drawn(&plain)
+        });
+        let troubles: Vec<_> = troubles.collect();
+        Answer::Settled { safe, short, trouble: (!troubles.is_empty()).then(|| self.cut(troubles.concat())) }
     }
 
     /// The first of a report, as much as is asked for.

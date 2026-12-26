@@ -23,18 +23,19 @@ fn a_builder_reaches_one_writers_folder_site_and_pictures_and_nothing_else_there
         "writers/robin/folder/a",
         "scratch/writers/wren/uploads/a",
         "scratch/writers/wren/undo/kept/a",
-        "scratch/writers/robin/site/pack",
-        "scratch/writers/robin/cache/a",
+        "scratch/builds/wren/incoming/a",
+        "scratch/builds/robin/site/pack",
+        "scratch/builds/robin/cache/a",
         "scratch/home/pack",
         "scratch/due/robin",
     ];
-    let own = ["writers/wren/folder/a", "scratch/writers/wren/site/pack", "scratch/writers/wren/cache/a"];
+    let own = ["writers/wren/folder/a", "scratch/builds/wren/site/pack", "scratch/builds/wren/cache/a"];
     for file in others.iter().chain(&own) {
         std::fs::create_dir_all(root.join(file).parent().unwrap()).unwrap();
         std::fs::write(root.join(file), "x").unwrap();
     }
     let thread = std::thread::spawn(move || {
-        let made = root.join("scratch/writers/wren");
+        let made = root.join("scratch/builds/wren");
         let reach =
             Reach { read: vec![root.join("writers/wren/folder")], write: vec![made.join("cache"), made.join("site")] };
         assert!(reach.within(Confine::Full, ABI::V10).unwrap().is_empty());

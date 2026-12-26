@@ -79,13 +79,20 @@ impl Found {
         }
     }
 
-    pub fn space(root: &Utf8Path, writer: &Writer, disk: &Disk) -> exn::Result<Self, Error> {
-        let space = Space::of(root, writer, disk)?;
-        Ok(match space {
+    /// The disk, and what builds write to.
+    pub fn space(layout: &Layout, writer: &Writer, disk: &Disk) -> exn::Result<[Self; 2], Error> {
+        let (space, own) = Space::of(layout, writer, disk)?;
+        let disk = match space {
             Space { free, spare, .. } if free < spare => Self::Short(space),
             Space { writers: 0, .. } => Self::Tight(space),
             _ => Self::Room(space),
-        })
+        };
+        let builds = match own {
+            Some(own) if own.writers == 0 => Self::Filled(own),
+            Some(own) => Self::Volume(own),
+            None => Self::Beside { path: layout.builds() },
+        };
+        Ok([disk, builds])
     }
 
     pub fn clock() -> Self {

@@ -55,6 +55,8 @@ struct Builds {
     /// Folders that changed since their site was built.
     waiting: usize,
     last: Option<Timestamp>,
+    /// That of the volume they write to, when they have one of their own.
+    room: Option<Space>,
 }
 
 impl Status {
@@ -74,12 +76,13 @@ impl Status {
         let count = Count { here: seen.len() - gone, gone, invites: writers.invites()?.there.len(), unread: bad.len() };
         let held = seen.iter().filter_map(|(_, seen)| Some(seen.held?.bytes)).sum();
         let last = seen.iter().filter_map(|(_, seen)| seen.built).max();
+        let (room, own) = Space::of(layout, &self.writer, &self.disk)?;
         Ok(Report {
             running: layout.served()?,
             writers: count,
             held,
-            room: Space::of(layout.root(), &self.writer, &self.disk)?,
-            builds: Builds { waiting: Self::entries(&layout.dues())?, last },
+            room,
+            builds: Builds { waiting: Self::entries(&layout.dues())?, last, room: own },
             backup: Last::of(&self.backup),
             full: layout.full()?,
         })
@@ -101,6 +104,8 @@ impl Report {
         let server = if *running { "running" } else { "not running" };
         let last = when(builds.last).map_or_else(|| "none yet".to_owned(), |at| format!("last {at}"));
         let kept = when(backup.at).map_or_else(|| "none yet".to_owned(), |at| format!("last {at}"));
+        let own =
+            builds.room.map_or_else(String::new, |own| format!(", {} free of {}", Size(own.free), Size(own.total)));
         let unread = if *unread > 0 { format!(", {unread} cannot be read: ink-server check") } else { String::new() };
         let full = full.and_then(|Full { at, all, one }| Some((when(Some(at))?, all, one)));
         let readers = full.map_or_else(
@@ -122,7 +127,7 @@ impl Report {
                 ),
             ],
             ["readers".to_owned(), readers],
-            ["builds".to_owned(), format!("{} waiting, {last}", builds.waiting)],
+            ["builds".to_owned(), format!("{} waiting, {last}{own}", builds.waiting)],
             ["backup".to_owned(), format!("{kept}{old}")],
         ]
     }

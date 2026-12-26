@@ -55,6 +55,12 @@ impl<'a, K: Known> Failure<'a, K> {
         self.cause.head.help()
     }
 
+    /// Whether somewhere underneath, the disk had no more room.
+    #[must_use]
+    pub fn full(&self) -> bool {
+        cause::full(self.frame)
+    }
+
     /// The text it is about, if it is about one.
     #[must_use]
     pub fn excerpt(&self) -> Option<&Excerpt> {
