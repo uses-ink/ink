@@ -91,7 +91,10 @@ impl Talk {
         };
         let folder = match block_in_place(|| Folder::of(desk)) {
             Ok(folder) => folder,
-            Err(error) => return self.refused(&error).await,
+            Err(error) => {
+                drop(go);
+                return self.refused(&error).await;
+            }
         };
         let found = block_in_place(|| query.find(&folder, |step| go.more(step)));
         drop(go);
