@@ -5,8 +5,9 @@ small fixes: just send them. anything bigger: open an issue first, so nobody wri
 ## build and check
 
 you need [rust](https://rustup.rs), which fetches the version in `rust-toolchain.toml` by itself, a C compiler, [cargo-nextest](https://nexte.st),
-and for the server's tests `ssh`, `scp`, `sftp`, `rsync`, `git`, `python3` and `strace`. the server and its tests need linux, where a program may
-make user namespaces of its own (on ubuntu: `sudo sysctl kernel.apparmor_restrict_unprivileged_userns=0`).
+and for the tests `ssh`, `scp`, `sftp`, `rsync`, `git`, `python3`, `strace`, `bash`, `prlimit` and GNU `sed` (the last three on alpine:
+`apk add bash util-linux-misc sed`). the server and its tests need linux, where a program may make user namespaces of its own
+(on ubuntu: `sudo sysctl kernel.apparmor_restrict_unprivileged_userns=0`).
 
 ```sh
 git clone https://github.com/uses-ink/ink

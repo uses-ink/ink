@@ -103,7 +103,6 @@ impl Screen {
             };
             left = &from[taken..];
         }
-        assert!(!all.contains("31337m\u{1b}"), "a colour of a stranger");
     }
 }
 

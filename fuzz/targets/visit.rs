@@ -87,9 +87,11 @@ async fn look(within: &Within, input: &Input<'_>) {
     town.close().await;
 }
 
-/// Leaves, as one does from anywhere.
+/// Leaves, as one does from anywhere, and hangs up: what was typed before may have left half a key, which takes the
+/// next one with it.
 async fn end(channel: &mut russh::Channel<Msg>) {
     let _ = channel.data_bytes(vec![0x03]).await;
+    let _ = channel.eof().await;
 }
 
 /// A file sent from another computer meanwhile.
