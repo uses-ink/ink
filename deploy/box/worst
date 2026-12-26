@@ -39,8 +39,11 @@ works() { if "$@" >"$work/said" 2>&1; then echo yes; else echo no; fi; }
 random() { openssl rand -hex 20; }
 
 mkdir "$work/tls" "$work/env" "$work/writer"
-openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 2 -subj /CN=uses.ink \
-    -addext 'subjectAltName=DNS:uses.ink,DNS:*.uses.ink' -keyout "$work/tls/privkey.pem" -out "$work/tls/fullchain.pem" 2>/dev/null
+# An authority of this run's own, which signs the server's certificate: a machine takes it once told to.
+ec() { openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 2 "$@" 2>/dev/null; }
+ec -subj '/CN=ink worst' -keyout "$work/authority.key" -out "$work/tls/authority.pem"
+ec -subj /CN=uses.ink -CA "$work/tls/authority.pem" -CAkey "$work/authority.key" -addext basicConstraints=CA:FALSE \
+    -addext 'subjectAltName=DNS:uses.ink,DNS:*.uses.ink' -keyout "$work/tls/privkey.pem" -out "$work/tls/fullchain.pem"
 for who in wren robin crow mira; do ssh-keygen -q -t ed25519 -N '' -f "$work/writer/$who"; done
 
 # The bucket, with a key that writes for the server and one that only reads for the machine at home.
@@ -124,7 +127,7 @@ SETUP
 }
 # Gives it the names of the server, as DNS would, and starts its firewall.
 names() {
-    podman network connect --alias uses.ink --alias wren.uses.ink --alias robin.uses.ink --alias crow.uses.ink --alias mira.uses.ink $net "$net-$1"
+    podman network connect --alias uses.ink --alias ink-check.uses.ink --alias wren.uses.ink --alias robin.uses.ink --alias crow.uses.ink --alias mira.uses.ink $net "$net-$1"
     podman network disconnect $out "$net-$1"
     on "$1" systemctl restart nftables.service
 }
@@ -239,6 +242,34 @@ HIDDEN
 expect "a backup into the bucket works" "$(works on one systemctl start ink-backup.service)" yes
 held=$(restic one ls latest)
 expect "it holds the settings, and nothing else of /etc/ink" "$(echo "$held" | grep '^/etc/ink/')" /etc/ink/ink.toml
+
+echo "== what the one who watches hears"
+# The store answers at its health address and nowhere beside it, so the word that all is well ends the unit well, and
+# the one at `/fail` does not.
+on one sh -eu <<'WATCH'
+echo 'PING_CHECK=http://store:3903/health' >/etc/ink/watch.env
+WATCH
+# The certificate is from an authority the machine does not know yet.
+expect "a certificate it cannot vouch for is said" "$(works on one systemctl start ink-check.service)" no
+expect "by name" "$(on one journalctl -u ink-check.service -o cat | grep -c '^wrong *https')" 1
+on one sh -c 'cp /tls/authority.pem /usr/local/share/ca-certificates/ink-worst.crt && update-ca-certificates >/dev/null'
+expect "a machine that is well says so" "$(works on one systemctl start ink-check.service)" yes
+expect "with the day its certificate ends" "$(on one journalctl -u ink-check.service -o cat | grep -c '^ok *certificate .* ends ')" 1
+on one sh -c 'mkdir -p /etc/systemd/system/ink-check.service.d && printf "[Service]\nEnvironment=INK_DISK_SPARE=1000000GiB\n" >/etc/systemd/system/ink-check.service.d/full.conf && systemctl daemon-reload'
+expect "one with too little room says that" "$(works on one systemctl start ink-check.service)" no
+# The unit's own line, with a check that never ends and no time to wait for it.
+on one sh -eu <<'WATCH'
+rm /etc/systemd/system/ink-check.service.d/full.conf
+sed -n 's/timeout 5m ink-server check --strict/timeout 2 tail -f \/dev\/null/; /^ExecStart=/p' /etc/systemd/system/ink-check.service |
+    sed '1i [Service]\nExecStart=' >/etc/systemd/system/ink-check.service.d/hung.conf
+grep -q 'timeout 2 tail' /etc/systemd/system/ink-check.service.d/hung.conf
+systemctl daemon-reload
+WATCH
+expect "a check that hangs is told of" "$(works on one systemctl start ink-check.service)" no
+on one sh -c 'rm /etc/systemd/system/ink-check.service.d/hung.conf && systemctl daemon-reload'
+on one systemctl stop ink.service
+expect "a server that answers nobody is told of" "$(works on one systemctl start ink-check.service)" no
+on one systemctl start ink.service
 
 boot home --network $net -v "$deploy:/ship:ro" -v "$work/env:/env:ro"
 on home sh -eu <<'HOME'

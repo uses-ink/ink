@@ -116,7 +116,7 @@ put() {
 cmp -s ink-server /usr/local/bin/ink-server || install -b --suffix=.before -m 755 ink-server /usr/local/bin/
 put 755 restore /usr/local/sbin/ink-restore
 for unit in ink.service ink-backup.service ink-backup.timer ink-expire.service ink-expire.timer \
-	ink-parted.service ink-parted.timer ink-restore.service ink-room.service ink-room.timer; do
+	ink-parted.service ink-parted.timer ink-restore.service ink-check.service ink-check.timer; do
 	put 644 $unit /etc/systemd/system/$unit
 done
 put 644 clock.conf /etc/systemd/system/systemd-time-wait-sync.service.d/ink.conf

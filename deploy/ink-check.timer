@@ -1,5 +1,5 @@
 [Unit]
-Description=ink: the disk is looked at each hour
+Description=ink: the server is looked over each hour
 
 [Timer]
 OnCalendar=hourly

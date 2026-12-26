@@ -10,16 +10,28 @@ is fine.
 - **the backup.** [healthchecks.io](https://healthchecks.io) sends a mail when nobody calls an address in time. make a check that expects
   one a day, with a day of grace, and put its address as `PING_BACKUP` in `/etc/ink/backup.env`. each backup that went well calls it, and one
   that failed says so at once.
-- **the disk.** a second check there, for once an hour with an hour of grace:
+- **all else.** a second check there, for once an hour with an hour of grace:
 
   ```sh
-  (umask 077; echo 'PING_ROOM=<its address>' > /etc/ink/watch.env)
-  systemctl enable --now ink-room.timer
-  systemctl start ink-room.service
+  (umask 077; echo 'PING_CHECK=<its address>' > /etc/ink/watch.env)
+  systemctl enable --now ink-check.timer
+  systemctl start ink-check.service
   ```
 
-  it says that something is wrong once the disk is 80% full. it does not look at a [volume for builds](../run/machine/volume.md):
-  `ink-server check` does.
+  each hour it runs `ink-server health` and `ink-server check --strict`. when both are fine it calls the address, and when one is not, or
+  has hung for five minutes, it says so at once. `journalctl -u ink-check` has what was found. a machine that is down calls nothing, and
+  you hear of that too.
+
+[in containers](../run/container.md) there is no timer for this: run `podman exec ink ink-server check --strict` from one of your own.
+
+a `hint` in what `check` says raises no alarm: something you chose, like `build.confine`, or that needs nothing done. a backup that has
+never worked is one, since `check` cannot know whether you want one. from the first that works, an old one is a warning.
+
+## the certificate
+
+`check` says whose certificate is shown and when it ends, whoever holds it: your machine, or a proxy before it. caddy renews with a third
+of its life left, and certbot when the authority says, else then too. `check` warns once a third of that time has gone as well and the old
+one is still shown: with 90 days, 20 days before the end. it trusts what browsers do and the authorities of this machine.
 
 ## see each of them fail
 
@@ -29,9 +41,9 @@ a mail that never came looks the same as a quiet day.
 |---|---|
 | `systemctl stop ink.service` for ten minutes, then start it | the site and port 22 |
 | `curl -fsS <PING_BACKUP>/fail`, then `systemctl start ink-backup.service` | the backup, and that it is well again |
-| `systemctl edit --runtime ink-room.service`, add `[Service]` and `Environment=FULL=0`, start it | the disk |
+| `systemctl edit --runtime ink-check.service`, add `[Service]` and `Environment=INK_DISK_SPARE=1000000GiB`, start it | the check |
 
-after the last one, type `systemctl revert ink-room.service` and start it again.
+after the last one, type `systemctl revert ink-check.service` and start it again.
 
 ## when too many read at once
 
@@ -53,6 +65,8 @@ readers from elsewhere notice nothing. a school behind one address does: it keep
 
 ## when the disk is full
 
-ink takes nothing more from anyone while less than `spare` is free, and sites stay up. `ink-server writers` says who holds how much. give
-somebody [less room](../people/writers.md), or make the disk larger. when only the [volume for builds](../run/machine/volume.md) is full, it
-is just new builds that wait.
+ink takes nothing more from anyone while less than `spare` is free, and sites stay up. `check` warns before that: once what is free above
+`spare` would not hold all that your writers may still send, or all that one of them may still fill. with the usual limits that is at
+least 1.5 GiB before anything is refused. `ink-server writers` says who holds how much. give somebody
+[less room](../people/writers.md), or make the disk larger.
+when only the [volume for builds](../run/machine/volume.md) is full, it is just new builds that wait.

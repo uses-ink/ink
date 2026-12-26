@@ -1,0 +1,25 @@
+[Unit]
+Description=ink: what is wrong is looked for, and said outside
+After=network-online.target ink.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# PING_CHECK: the address that waits for the word, and sends a mail at /fail or when none comes.
+EnvironmentFile=/etc/ink/watch.env
+# `health` finds a server that answers nobody, and `check --strict` all else there is to act on. What they say is in the
+# log of this unit. As root, so that the ports can be tried: check then goes on as the user whose the folder is. Before
+# there is a folder it stays root, and builds nothing but an empty one of its own to try the walls.
+# A check that has hung for five minutes, where all it waits for has a limit of seconds, is told of like one that failed.
+# The address is a secret, so curl reads it from its input. It tries four times, 1, 2 and 4 seconds apart, so that a
+# network that is gone for a moment raises no alarm.
+ExecStart=/bin/sh -c 'end=; ink-server health || end=/fail; timeout 5m ink-server check --strict || end=/fail; echo "url = $$PING_CHECK$$end" | exec curl --fail --silent --show-error --retry 3 --config -'
+# Twice what a check is given: a ping that hangs ends too, and whoever waits for it hears nothing.
+TimeoutStartSec=10min
+ProtectSystem=strict
+# check writes a file there and takes it away again, to see that it can.
+ReadWritePaths=-/var/lib/ink
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes

@@ -6,6 +6,9 @@ what changed, newest first.
 
 a size says its unit, like `50MiB`: a settings file that says `folder = 250` is refused.
 
+`ink-server check` has `--json` and `--strict`, and says when the certificate ends. a timer in `deploy/`, `ink-check`, takes the place
+of `ink-room`, and `PING_CHECK` that of `PING_ROOM`.
+
 the first release will have:
 
 - `ink`: build, check, preview and explain a folder of markdown, and import a blog that another program made.
