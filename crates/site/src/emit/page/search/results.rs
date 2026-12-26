@@ -49,9 +49,9 @@ impl Renderable for Quote<'_> {
     fn render_to(&self, out: &mut Out<'_>) -> Result<(), Halt> {
         let Passage { parts, cut: (before, after), .. } = self.0;
         html! {
-            @if *before { "\u{2026} " }
+            @if *before { "\u{2026}\u{a0}" }
             @for (found, text) in parts { @if *found { strong { (text.as_str()) } } @else { (text.as_str()) } }
-            @if *after { " \u{2026}" }
+            @if *after { "\u{a0}\u{2026}" }
         }
         .render_to(out)
     }

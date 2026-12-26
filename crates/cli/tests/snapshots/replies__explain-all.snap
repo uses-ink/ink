@@ -156,10 +156,10 @@ exit_code: 0
       entries of me, and what each does
     ink.list.taken
       files where a list would go on
-    ink.tag.list
-      a file where all tags would be listed, so they are not
     ink.search.taken
       files where the search would be
+    ink.tag.list
+      a file where all tags would be listed, so they are not
 
   ink explain <code>  shows it and its fix
 
