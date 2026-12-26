@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use model::{Fate, Kind, Path, Problem, Report, Special};
+use model::{Fate, Kind, Over, Path, Problem, Report, Special};
 
 use super::{Found, Specials};
 use crate::assemble::known::Known;
@@ -75,7 +75,7 @@ impl Found<'_> {
     ) -> exn::Result<bool, Error> {
         let Given { path, text, .. } = given(Role::Readme);
         let big = (special == Special::Settings && text.len() > reader.front)
-            .then_some(Problem::FrontBig { size: text.len().into(), limit: reader.front.into() });
+            .then_some(Problem::FrontBig(Over { size: text.len().into(), limit: reader.front.into() }));
         match (special, path.parent()) {
             (Special::Settings, folder) if let Some(problem) = big => {
                 if folder.is_none() {

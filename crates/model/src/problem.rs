@@ -4,7 +4,7 @@ mod fact;
 mod text;
 use crate::{Key, Level, Off, Path, Route, Size, Special};
 pub use code::Severity;
-pub use fact::{Barred, Credential, Flaw, Foreign, Guess, Holder, Maker, Misfit, Reason, Unfed};
+pub use fact::{Barred, Credential, Flaw, Foreign, Guess, Holder, Maker, Misfit, Over, Reason, Unfed};
 use jiff::civil::Date;
 use strum::{Display, EnumDiscriminants, EnumMessage, EnumString, VariantArray};
 
@@ -17,12 +17,7 @@ use strum::{Display, EnumDiscriminants, EnumMessage, EnumString, VariantArray};
 pub enum Problem {
     /// A file larger than the host allows; skipped.
     #[strum_discriminants(strum(serialize = "ink.file.big"))]
-    FileBig {
-        /// Its size.
-        size: Size,
-        /// The host's limit.
-        limit: Size,
-    },
+    FileBig(Over),
     /// A symbolic link; not followed.
     #[strum_discriminants(strum(serialize = "ink.file.link"))]
     FileLink,
@@ -82,12 +77,7 @@ pub enum Problem {
     FrontOpen(Option<&'static str>),
     /// More front matter or settings than the host reads; the file is left out, since it may be a draft.
     #[strum_discriminants(strum(serialize = "ink.front.big"))]
-    FrontBig {
-        /// How much it is.
-        size: Size,
-        /// The host's limit.
-        limit: Size,
-    },
+    FrontBig(Over),
     /// A front matter key ink does not know.
     #[strum_discriminants(strum(serialize = "ink.front.unknown"))]
     FrontUnknown(Guess),

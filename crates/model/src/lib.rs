@@ -71,7 +71,7 @@ pub use near::Near;
 pub use path::{Path, PathError, Place};
 pub use press::{Answer, Batch, Order, Want, Wants};
 pub use problem::{
-    Barred, Code, Credential, Flaw, Foreign, Guess, Holder, Maker, Misfit, Problem, Reason, Severity, Unfed,
+    Barred, Code, Credential, Flaw, Foreign, Guess, Holder, Maker, Misfit, Over, Problem, Reason, Severity, Unfed,
 };
 pub use quoted::Quoted;
 pub use recall::Recall;

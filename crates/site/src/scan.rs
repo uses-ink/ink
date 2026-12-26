@@ -3,7 +3,7 @@ mod blob;
 use std::collections::BTreeMap;
 
 pub use blob::Blob;
-use model::{Fate, Path, Problem, Report, Size};
+use model::{Fate, Over, Path, Problem, Report, Size};
 
 use crate::error::Error;
 use crate::host::Limits;
@@ -101,7 +101,7 @@ impl Scan {
     /// # Errors
     /// When the folder passes the host's count limit.
     pub fn big(&mut self, name: &str, size: u64) -> exn::Result<(), Error> {
-        self.refuse(name, Problem::FileBig { size: Size(size), limit: Size(self.limits.file_bytes) })
+        self.refuse(name, Problem::FileBig(Over { size: Size(size), limit: Size(self.limits.file_bytes) }))
     }
 
     /// Counts a folder the host walks into, so a folder of folders has an end too.

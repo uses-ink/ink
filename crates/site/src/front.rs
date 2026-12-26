@@ -7,7 +7,7 @@ use jiff::civil::{Date, DateTime};
 use jiff::fmt::strtime::BrokenDownTime;
 use jiff::tz::TimeZone;
 use model::math::Notation;
-use model::{Diagnostic, Key, Lang, Look, Misfit, Problem, Value};
+use model::{Diagnostic, Key, Lang, Look, Misfit, Over, Problem, Value};
 
 pub use cut::{Cut, Fence, Open};
 
@@ -149,7 +149,10 @@ impl Front {
     /// Reads what is between the fences, the first of which is on line `opens`.
     fn parse<S: Syntax>(raw: &str, opens: usize, rules: Rules<'_>) -> Result<Self, Diagnostic> {
         if raw.len() > rules.limit {
-            return Err(Diagnostic::on(opens, Problem::FrontBig { size: raw.len().into(), limit: rules.limit.into() }));
+            return Err(Diagnostic::on(
+                opens,
+                Problem::FrontBig(Over { size: raw.len().into(), limit: rules.limit.into() }),
+            ));
         }
         let mut table = Table::<S>::read(raw, opens + 1, rules.used, &Self::WORDS)
             .map_err(|fault| fault.note(raw, opens + 1, Problem::FrontSyntax))?;
