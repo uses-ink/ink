@@ -31,6 +31,12 @@ impl Paste {
     /// No answer has more letters, each of which is four bytes at most. What comes after is dropped.
     const MOST: usize = 4 * crate::tui::Mode::LONGEST;
 
+    /// Ends a paste that is under way, with nothing of it; `false` when there is none.
+    pub fn abandon(&mut self) -> bool {
+        self.matched = 0;
+        self.held.take().is_some()
+    }
+
     pub fn take(&mut self, byte: u8) -> Took {
         let mark = if self.held.is_some() { Self::CLOSE } else { Self::OPEN };
         self.matched = if mark.get(self.matched) == Some(&byte) {

@@ -8,6 +8,8 @@ mod keys;
 mod looks;
 #[path = "tui/panes.rs"]
 mod panes;
+#[path = "tui/paste.rs"]
+mod paste;
 #[path = "tui/seat.rs"]
 mod seat;
 #[path = "tui/seek.rs"]
