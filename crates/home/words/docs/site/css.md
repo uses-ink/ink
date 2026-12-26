@@ -17,6 +17,9 @@ variables:
 
 the first colour of `light-dark()` is for the light mode, and the second for the dark one.
 
+crayon draws the line under its links in its own blue. to have it in your link colour, add
+`a { text-decoration-color: var(--link); }`.
+
 in `content`, write a letter as it is, `é` and not `\00e9`: a page loads fonts for the letters it can find.
 
 ink sites have no scripts.
