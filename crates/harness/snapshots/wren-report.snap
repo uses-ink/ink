@@ -7,7 +7,7 @@ source: crates/harness/src/outcome/snapshot.rs
 2026-12-18-gear-ratios.md    post at /gear-ratios/
                                line 14: pics/broken.jpg is skipped, so this link is kept as text [ink.link.skipped]
                                line 16: gone.md is not in the folder [ink.link.missing]
-                               line 18: raw html left out, ink writes no html of yours [ink.md.html]
+                               line 18: html left out: <script> [ink.md.html]
 2026-13-45-oops.md           page at /2026-13-45-oops/
                                2026-13-45 is not a date, so this is not a post [ink.name.date]
 About.md                     skipped

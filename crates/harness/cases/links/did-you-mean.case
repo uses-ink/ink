@@ -7,9 +7,15 @@ titel: A
 
 [one](geers.md) [two](2026-12-18-rides.md) [three](rides.md) [four](notes/shelf.md) [five](#counting-teh)
 [six](notes/shelves.md#wood) [seven](nothing-like-it.md)
+[eight](www.wren.test) [nine](wren.test/gears) [ten](v1.2/gears.md)
 
 ![pic](pics/cannal.png)
 -- gears.md --
+---
+image: red-bikes.png
+---
+x
+-- red-bikes.md --
 x
 -- 2026-12-18-ride.md --
 x
@@ -18,6 +24,7 @@ x
 -- notes/shelves.md --
 ## Woods
 -- @picture pics/canal.png 8x8 --
+-- @picture red-bike2.png 8x8 --
 -- @check --
 file a.md: ink.front.unknown "did you mean title?"
 file a.md: ink.link.missing "geers.md is not in the folder; did you mean gears.md?"
@@ -27,4 +34,8 @@ file a.md: ink.link.missing "did you mean /notes/shelves.md?"
 file a.md: ink.link.anchor "did you mean #counting-teeth?"
 file a.md: ink.link.anchor "did you mean #woods?"
 file a.md: ink.picture.missing "did you mean /pics/canal.png?"
+file a.md: ink.link.missing "www.wren.test is not in the folder; did you mean https://www.wren.test?"
+file a.md: ink.link.missing "did you mean https://wren.test/gears?"
+file a.md: ink.link.missing "v1.2/gears.md is not in the folder; did you mean gears.md?"
+file gears.md: ink.picture.missing line 2 "did you mean red-bike2.png?"
 report: holds "nothing-like-it.md is not in the folder ["

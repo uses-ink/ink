@@ -65,6 +65,9 @@ fn languages_go_by_the_names_writers_give_them() {
     ] {
         assert!(Code::grammar(lang).is_some(), "{lang}");
     }
+    for (also, name) in ALSO {
+        assert!(Code::grammar(name).is_some(), "{also} is {name}");
+    }
     assert_eq!(Code::read("rsut", "").unwrap_err(), Near::of("rsut", ["rust"]));
     assert_eq!(Code::read("mermaid", "").unwrap_err(), Near::default());
 }

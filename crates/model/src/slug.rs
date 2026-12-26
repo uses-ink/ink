@@ -60,7 +60,8 @@ impl Slug {
 impl Slug {
     /// Whether it belongs to the letter before it, as the vowels and tones of many scripts do. Those that make an
     /// emoji of a digit do not.
-    fn marks(c: char) -> bool {
+    #[must_use]
+    pub fn marks(c: char) -> bool {
         is_combining_mark(c) && !matches!(c, '\u{20d0}'..='\u{20ff}' | '\u{fe00}'..='\u{fe0f}')
     }
 

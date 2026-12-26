@@ -1,4 +1,5 @@
-A writer's own page wins over that of a tag, two tags of one address do not share it, and one of signs alone has none.
+A writer's own page wins over that of a tag, two tags of one address do not share it and say so once, and
+one of signs alone has none.
 -- tags/bikes.md --
 # My bikes
 -- 2026-12-18-gears.md --
@@ -6,11 +7,23 @@ A writer's own page wins over that of a tag, two tags of one address do not shar
 tags: [bikes, "tin toys", "tin-toys", "!?"]
 ---
 # Gears
+-- 2026-12-19-chain.md --
+---
+tags: [NodeJS, nodejs]
+---
+# Chain
+-- 2026-12-20-cog.md --
+---
+tags: [NodeJS]
+---
+# Cog
 -- @check --
 file tags/bikes.md: page /tags/bikes/
 file 2026-12-18-gears.md: ink.tag.taken line 2
 file 2026-12-18-gears.md: ink.name.empty line 2
 page /tags/bikes/: has `h1` "My bikes"
 page /tags/tin-toys/: has `h1` "tin toys"
+page /tags/nodejs/: has `h1` "NodeJS"
+report: codes ink.name.empty, ink.tag.taken, ink.tag.taken
 page /tags/: has `h1` "tags"
 page /gears/: count `.tags a` 1

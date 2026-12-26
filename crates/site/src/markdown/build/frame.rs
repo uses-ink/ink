@@ -35,7 +35,8 @@ pub enum Frame {
     Span(Mark, Vec<Inline>),
     Link(Ref, Option<String>, Vec<Inline>),
     Picture(Ref, Option<String>, String, Spot),
-    Html,
+    /// A block of HTML, which is only looked at.
+    Html(String, Spot),
 }
 
 /// A table still open.

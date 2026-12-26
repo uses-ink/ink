@@ -25,6 +25,16 @@ fn only_schemes_a_page_may_use_are_links() {
 }
 
 #[test]
+fn a_picture_written_out_in_a_link_does_not_fill_the_note() {
+    let read = read(MARKDOWN, &format!("[x](data:image/png;base64,{})\n", "a".repeat(9000)), 1);
+    let said = read.notes[0].problem.to_string();
+    assert!(
+        said.starts_with("link data:image/png") && said.ends_with("a… refused, kept as text") && said.len() < 200,
+        "{said}"
+    );
+}
+
+#[test]
 fn an_address_that_marks_cut_in_two_is_no_link() {
     let links = |text: &str| {
         let blocks = read(MARKDOWN, text, 1).doc.blocks;

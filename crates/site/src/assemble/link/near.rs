@@ -11,11 +11,25 @@ impl Links {
         if let Some(&off) = self.off.get(path) {
             return Problem::LinkSkipped { link: written, off };
         }
-        let guess = Guess { written, near: self.file(from, path) };
+        let near = if Self::host(&written) {
+            Near::nearest(std::iter::once((0, format!("https://{written}"))))
+        } else {
+            self.file(from, path)
+        };
+        let guess = Guess { written, near };
         match path.extension().and_then(|end| Media::picture(&end)) {
             Some(_) => Problem::PictureMissing(guess),
             None => Problem::LinkMissing(guess),
         }
+    }
+
+    /// Whether a link is that of another site without its start: `www.wren.test`, or `wren.test/gears`.
+    fn host(written: &str) -> bool {
+        let first = written.split_once('/').map_or(written, |(first, _)| first);
+        // A folder may be called `v1.2`, and no host ends in digits.
+        let ends = |last: &str| last.len() > 1 && last.chars().all(char::is_alphabetic);
+        let dotted = first.split('.').count() > 1 && first.split('.').next_back().is_some_and(ends);
+        first.starts_with("www.") || written.contains('/') && !first.contains(' ') && !first.starts_with('.') && dotted
     }
 
     /// Whether another guess may be made.
@@ -26,7 +40,8 @@ impl Links {
     }
 
     /// The link, as written in `from`, to the file or folder on the site `typed` was probably meant to be: one
-    /// with nearly its name, or with a date the writer left out. One in the folder it names goes first.
+    /// with nearly its name, or with a date the writer left out. One in the folder it names goes first; only a picture stands for
+    /// one.
     fn file(&self, from: &Path, typed: &Path) -> Near {
         if !self.guess() {
             return Near::default();

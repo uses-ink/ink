@@ -45,6 +45,7 @@ impl Code {
             Self::FrontUnknown | Self::SettingsUnknown => "keys that mean nothing to ink",
             Self::FrontValue | Self::SettingsValue => "values their keys do not take",
             Self::MarkdownSpaced => "names with spaces between brackets",
+            Self::MarkdownHtml => "html left out",
             Self::MarkdownDeep => "text nested too deep",
             Self::MarkdownForeign => "marks of other programs",
             Self::MarkdownOpen => "code that is never closed",
@@ -95,7 +96,6 @@ impl Code {
             | Self::FrontSyntax
             | Self::SettingsUnused
             | Self::SettingsSyntax
-            | Self::MarkdownHtml
             | Self::PictureMetadata
             | Self::PictureBroken => self.meaning(),
         }

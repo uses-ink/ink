@@ -41,4 +41,4 @@ crumb
 
 ## what is left out
 
-html in markdown is left out, scripts too. ink tells you where.
+a few tags only mark words, and those ink reads: `H<sub>2</sub>O`, `15<sup>th</sup>`, and `<b>`, `<i>` and `<s>`. other html is left out, scripts too. ink tells you where.

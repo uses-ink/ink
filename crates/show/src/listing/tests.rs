@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use model::{Code, Diagnostic, Ending, Fate, Guess, Kind, Near, Path, Problem, Report, Route, Still};
+use model::{Code, Diagnostic, Dropped, Ending, Fate, Guess, Kind, Near, Path, Problem, Report, Route, Still};
 
 use super::{Listing, Shown};
 use crate::screen::Screen;
@@ -55,7 +55,7 @@ fn long(count: usize) -> Report {
     for folder in ["a", "b", "日本"] {
         for page in 0..count {
             let name = format!("{folder}/{page}");
-            let notes = vec![Problem::MarkdownHtml.into()];
+            let notes = vec![Problem::MarkdownHtml(Dropped { tag: Some("div".to_owned()), more: 0 }).into()];
             report.add(path(&name), published(&name), notes);
         }
     }

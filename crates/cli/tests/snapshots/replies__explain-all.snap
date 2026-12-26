@@ -69,7 +69,7 @@ exit_code: 0
     ink.settings.syntax
       a section's settings file that does not parse; it counts as empty
     ink.md.html
-      raw HTML in markdown; left out
+      html left out
     ink.md.foreign
       marks of other programs
     ink.md.spaced

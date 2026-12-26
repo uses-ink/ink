@@ -77,10 +77,7 @@ impl Builder<'_> {
             Tag::Image { dest_url, title, .. } => {
                 Frame::Picture(self.picture(&dest_url, spot), Frame::title(&title), String::new(), spot)
             }
-            Tag::HtmlBlock => {
-                self.html(spot);
-                Frame::Html
-            }
+            Tag::HtmlBlock => Frame::Html(String::new(), spot),
             Tag::DefinitionList => Frame::Definitions(Vec::new()),
             Tag::DefinitionListTitle => Frame::Term(Vec::new()),
             Tag::DefinitionListDefinition => Frame::Meaning(Vec::new(), Vec::new()),
@@ -91,15 +88,11 @@ impl Builder<'_> {
     }
 
     /// Notes, once, that the file nests past the depth limit.
-    fn deep(&mut self, spot: Spot) {
+    pub(super) fn deep(&mut self, spot: Spot) {
         if !self.flattened {
             self.flattened = true;
             self.notes.push(Diagnostic::on(spot.line, Problem::MarkdownDeep(self.depth)));
         }
-    }
-
-    pub(super) fn html(&mut self, spot: Spot) {
-        self.notes.push(spot.note(Problem::MarkdownHtml));
     }
 
     fn picture(&mut self, dest: &str, spot: Spot) -> Ref {

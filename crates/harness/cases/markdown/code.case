@@ -1,6 +1,6 @@
 Code is coloured by class, with no script and no style of its own; an unknown language is shown plain.
 -- @host --
-code = 150
+code = 270
 -- a.md --
 ```rust,ignore
 // teeth
@@ -9,6 +9,14 @@ let a = "<b>";
 
 ```rsut
 let b = 1;
+```
+
+```rsut
+let b = 2;
+```
+
+```golang
+func main() {}
 ```
 
 ```
@@ -23,6 +31,7 @@ page /a/: text `pre:first-of-type .comment` "// teeth"
 page /a/: has `pre:first-of-type .string` "<b>"
 page /a/: has `code[data-lang=rust] .keyword` "let"
 page /a/: lacks `code[data-lang=rsut] span`
+page /a/: has `code[data-lang=golang] .keyword` "func"
 page /a/: lacks `code[data-lang=js] span`
 page /a/: holds "let c = 1;"
 file a.md: codes ink.code.lang, ink.code.big

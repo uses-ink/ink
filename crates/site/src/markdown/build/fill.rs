@@ -9,32 +9,38 @@ impl Builder<'_> {
         }
     }
 
+    /// The line that is open, if words can go in what is.
+    pub(super) fn line(&mut self) -> Option<&mut Vec<Inline>> {
+        match self.frames.last_mut()? {
+            Frame::Paragraph(inlines)
+            | Frame::Heading(_, inlines, _)
+            | Frame::Cell(inlines)
+            | Frame::Span(_, inlines)
+            | Frame::Link(.., inlines)
+            | Frame::Item(_, _, inlines)
+            | Frame::Term(inlines)
+            | Frame::Meaning(_, inlines)
+            | Frame::Flat(inlines) => Some(inlines),
+            _ => None,
+        }
+    }
+
     pub(super) fn inline(&mut self, inline: Inline) {
-        let target = match self.frames.last_mut() {
-            Some(
-                Frame::Paragraph(inlines)
-                | Frame::Heading(_, inlines, _)
-                | Frame::Cell(inlines)
-                | Frame::Span(_, inlines)
-                | Frame::Link(.., inlines)
-                | Frame::Item(_, _, inlines)
-                | Frame::Term(inlines)
-                | Frame::Meaning(_, inlines)
-                | Frame::Flat(inlines),
-            ) => inlines,
+        if let Some(said) = self.line().map(|line| line.len()) {
+            let apart = self.escaped || self.begins(said);
+            let Some(line) = self.line() else { return };
+            match (line.last_mut(), inline) {
+                (Some(Inline::Text(before)), Inline::Text(more)) if !apart => before.push_str(&more),
+                (_, inline) => line.push(inline),
+            }
+            return;
+        }
+        match self.frames.last_mut() {
             Some(Frame::Picture(.., alt, _)) => {
                 alt.push_str(&Inline::plain(std::slice::from_ref(&inline)));
-                return;
             }
-            Some(Frame::Html | Frame::Code(..)) => return,
-            _ => {
-                self.block(Block::Paragraph(vec![inline]));
-                return;
-            }
-        };
-        match (target.last_mut(), inline) {
-            (Some(Inline::Text(before)), Inline::Text(more)) if !self.escaped => before.push_str(&more),
-            (_, inline) => target.push(inline),
+            Some(Frame::Html(..) | Frame::Code(..)) => {}
+            _ => self.block(Block::Paragraph(vec![inline])),
         }
     }
 

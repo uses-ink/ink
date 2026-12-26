@@ -1,10 +1,11 @@
 mod address;
+mod html;
 mod kept;
 mod math;
 mod text;
 
 use model::math::Notation;
-use model::{Block, Cite, Code, Foreign, Inline, Level, Problem};
+use model::{Block, Cite, Code, Dropped, Foreign, Inline, Level, Problem};
 
 use super::{Markdown, Read, Ref, Spot, Title, Written};
 
@@ -16,6 +17,18 @@ fn read(markdown: Markdown, text: &str, first: usize) -> Read {
 }
 
 #[test]
+fn a_line_ends_in_a_space_only_where_words_have_one() {
+    let of = |text: &str| read(MARKDOWN, text, 1).doc.blocks;
+    let words = |text: &str| Inline::Text(text.to_owned());
+    assert_eq!(
+        of("齿轮\n转动，\nand 山\nかわ\n기어\n바퀴\n"),
+        [Block::Paragraph(vec![words("齿轮转动， and 山かわ 기어 바퀴")])]
+    );
+    let Block::Quote { blocks, .. } = &of("> 齿轮\n> 转动\n")[0] else { panic!() };
+    assert_eq!(*blocks, [Block::Paragraph(vec![words("齿轮转动")])]);
+}
+
+#[test]
 fn a_first_level_heading_becomes_the_title_and_leaves_the_body() {
     let read = read(MARKDOWN, "# gear ratios\n\ncounting teeth.\n", 1);
     assert_eq!(read.title.as_deref(), Some("gear ratios"));
@@ -24,12 +37,13 @@ fn a_first_level_heading_becomes_the_title_and_leaves_the_body() {
 
 #[test]
 fn raw_html_never_reaches_the_document_and_is_noted_by_line() {
-    let read = read(MARKDOWN, "hi\n\n<script>alert(1)</script>\n\ntext <b>bold</b>\n", 4);
-    let lines: Vec<_> = read.notes.iter().map(|n| (n.code(), n.line)).collect();
-    assert_eq!(lines, [(Code::MarkdownHtml, Some(6)), (Code::MarkdownHtml, Some(8)), (Code::MarkdownHtml, Some(8))]);
+    let read = read(MARKDOWN, "hi\n\n<script>alert(1)</script>\n\ntext <u>bold</u> <U>x</U>\n", 4);
+    let html = |tag: &str, more| Problem::MarkdownHtml(Dropped { tag: Some(tag.to_owned()), more });
+    let lines: Vec<_> = read.notes.iter().map(|n| (n.problem.clone(), n.line)).collect();
+    assert_eq!(lines, [(html("script", 0), Some(6)), (html("u", 1), Some(8))]);
     let text = format!("{:?}", read.doc);
     assert!(!text.contains("script"));
-    assert!(!text.contains("<b>"));
+    assert!(!text.contains("<u>"));
 }
 
 #[test]

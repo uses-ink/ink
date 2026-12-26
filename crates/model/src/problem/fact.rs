@@ -2,6 +2,7 @@
 
 mod barred;
 mod credential;
+mod dropped;
 mod effect;
 mod ending;
 mod flaw;
@@ -16,6 +17,7 @@ mod unopened;
 
 pub use barred::Barred;
 pub use credential::{Credential, Maker};
+pub use dropped::Dropped;
 pub use effect::Effect;
 pub use ending::Ending;
 pub use flaw::Flaw;

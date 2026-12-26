@@ -104,8 +104,9 @@ impl Tag {
         let name = most.map_or_else(String::new, |(word, _)| word.to_owned());
         let route = Self::route(&name, outputs)
             .map_err(|problem| {
-                for one in uses {
-                    report.note(one.line, [one.spot.note(problem.clone())]);
+                // Where it is first is enough to find it, and all of them are to change alike.
+                if let Some(one) = uses.first() {
+                    report.note(one.line, [one.spot.note(problem)]);
                 }
             })
             .ok();

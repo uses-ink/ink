@@ -38,6 +38,7 @@ impl Builder<'_> {
             _ => {}
         }
         let Some(frame) = self.frames.pop() else { return };
+        self.ended();
         self.open -= usize::from(frame.nests());
         match frame {
             Frame::Paragraph(inlines) => {
@@ -105,7 +106,7 @@ impl Builder<'_> {
                 }
                 self.inline(Inline::Picture { target, alt, title });
             }
-            Frame::Html => {}
+            Frame::Html(block, spot) => self.lost.block(&block, spot),
         }
     }
 

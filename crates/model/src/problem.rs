@@ -5,8 +5,8 @@ mod text;
 use crate::{Key, Level, Off, Path, Route, Size, Special};
 pub use code::Severity;
 pub use fact::{
-    Barred, Credential, Effect, Ending, Flaw, Foreign, Gone, Guess, Holder, Maker, Misfit, Over, Reason, Still, Unfed,
-    Unlinked, Unopened,
+    Barred, Credential, Dropped, Effect, Ending, Flaw, Foreign, Gone, Guess, Holder, Maker, Misfit, Over, Reason,
+    Still, Unfed, Unlinked, Unopened,
 };
 use jiff::civil::Date;
 use strum::{Display, EnumDiscriminants, EnumMessage, EnumString, VariantArray};
@@ -114,9 +114,9 @@ pub enum Problem {
     /// A section's settings file that does not parse; it counts as empty.
     #[strum_discriminants(strum(serialize = "ink.settings.syntax"))]
     SettingsSyntax(Reason),
-    /// Raw HTML in markdown; left out.
+    /// Raw HTML in markdown; left out. A file has one note for each tag.
     #[strum_discriminants(strum(serialize = "ink.md.html"))]
-    MarkdownHtml,
+    MarkdownHtml(Dropped),
     /// Something of another program that markdown takes for text; shown as written.
     #[strum_discriminants(strum(serialize = "ink.md.foreign"))]
     MarkdownForeign(Foreign),

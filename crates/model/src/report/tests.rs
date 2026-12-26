@@ -4,7 +4,7 @@ mod sent;
 use std::collections::BTreeMap;
 
 use super::{Change, Diagnostic, Fate, Filed, Kind, Record, Report, Sole};
-use crate::{Code, Hash, Path, Problem, Route};
+use crate::{Code, Dropped, Hash, Path, Problem, Route};
 
 /// A build of files, each its name, its text and how many notes it has, after the build that left `before`.
 fn build(files: &[(&str, &str, usize)], before: Option<&Record>) -> (Report, Record) {
@@ -169,7 +169,7 @@ fn one_file_alone_that_was_sent_is_named_by_where_it_went() {
 #[test]
 fn what_is_only_counted_is_counted_whole() {
     let mut report = Report::within(1);
-    let (warning, note) = (Problem::FileName, Problem::MarkdownHtml);
+    let (warning, note) = (Problem::FileName, Problem::MarkdownHtml(Dropped { tag: None, more: 0 }));
     let notes = [(1, warning.clone()), (2, warning), (3, note.clone()), (4, note)];
     let notes = notes.map(|(line, problem)| Diagnostic::on(line, problem)).to_vec();
     report.add("a.md", Fate::Used(Kind::Page), notes);

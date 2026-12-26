@@ -17,9 +17,10 @@ struct Example {
     markdown: String,
 }
 
-/// The examples ink takes another way. 603 has a backslash in an address: browsers read it as a slash, and ink leaves an
-/// address as it is written. The others say that an address without brackets is text; ink links it, as GitHub does.
-const APART: [usize; 6] = [602, 603, 606, 608, 611, 612];
+/// The examples ink takes another way. 168 has a tag that marks words, which ink reads as that mark. 603 has a
+/// backslash in an address: browsers read it as a slash, and ink leaves an address as it is written. The others say
+/// that an address without brackets is text; ink links it, as GitHub does.
+const APART: [usize; 7] = [168, 602, 603, 606, 608, 611, 612];
 
 /// Elements whose edges make space around them mean nothing.
 const BLOCKS: [&str; 16] =

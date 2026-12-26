@@ -40,7 +40,7 @@ that does not, from `crates/model/codes/`, which the harness builds. An error br
 | `ink.settings.value` | warning | a setting of the wrong kind; it counts as not given |
 | `ink.settings.unlinked` | warning | a name under `unlinked` that finds nothing to put on the site |
 | `ink.settings.syntax` | warning | a section's settings file that does not parse; it counts as empty |
-| `ink.md.html` | note | raw HTML in markdown; left out |
+| `ink.md.html` | note | HTML in markdown that is no mark of words, as `<sub>` and `<b>` are; left out, with one note for each tag of a file |
 | `ink.md.foreign` | warning | a mark of Obsidian, Hugo or Jekyll, `**` that markdown takes for no bold, a heading's `{#name}`, or a callout with a title; shown as written |
 | `ink.md.spaced` | warning | a link or picture to a name with spaces and no `<` and `>` around it; shown as written |
 | `ink.md.open` | warning | a block of code that is never closed; the rest of the file is code |
@@ -57,7 +57,7 @@ that does not, from `crates/model/codes/`, which the harness builds. An error br
 | `ink.link.skipped` | warning | a link to a file of the folder that is not on the site (a draft, private, skipped); kept as text |
 | `ink.link.anchor` | warning | a link to an anchor no heading of its page has; same page: text, other page: the page itself |
 | `ink.picture.alt` | warning | a picture with no description, so those who cannot see it miss it; a link that holds nothing else is read out as the title of the picture, or else as the title or address it leads to |
-| `ink.code.lang` | note | code in a language ink has no colours for; shown plain |
+| `ink.code.lang` | note | code in a language ink has no colours for; shown plain, and noted once a file |
 | `ink.code.big` | note | more code than the host colours in one file; what is past that is shown plain |
 | `ink.card.letters` | note | titles with letters no card can be drawn with, told once with how many; links to those pages show no picture |
 | `ink.card.name` | note | such letters in the site's name, so no page has a card |
@@ -68,7 +68,7 @@ that does not, from `crates/model/codes/`, which the harness builds. An error br
 | `ink.math.name` | warning | a name in the math of Typst that means nothing; the formula is shown as written |
 | `ink.math.syntax` | warning | a formula that is not whole or not well formed; shown as written |
 | `ink.math.big` | warning | a formula nested too deep, or past the math the host draws in one file; shown as written |
-| `ink.heading.skip` | warning | a heading more than one level below the one before it |
+| `ink.heading.skip` | warning | a heading more than one level below the one before it; noted once a file for each level it should have |
 | `ink.picture.broken` | warning | a picture ink could not read, so its size is unknown; left out |
 | `ink.picture.metadata` | warning | an AVIF that carries camera data ink cannot remove; left out |
 | `ink.picture.part` | warning | a drawing with an element that ink does not serve, or that shows a file from elsewhere; it is left out of it |
@@ -81,7 +81,7 @@ that does not, from `crates/model/codes/`, which the harness builds. An error br
 | `ink.style.barred` | warning | CSS that asks for a style or a font from elsewhere, which no site loads |
 | `ink.style.brace` | warning | a brace in CSS that is never closed, or closes nothing; browsers drop what is around it |
 | `ink.alias.taken` | warning | an alias whose address something else has; left out |
-| `ink.tag.taken` | warning | a tag whose address something else has; it has no page |
+| `ink.tag.taken` | warning | a tag whose address something else has; it has no page, and the first text with it is noted |
 | `ink.tag.list` | warning | a file where all tags would be listed, so they are not |
 | `ink.list.taken` | warning | a file where a long list would go on; the list stays on one page |
 

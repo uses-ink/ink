@@ -10,7 +10,7 @@ expression: draw(&long(9))
   a/plan.md  draft
   b/plan.md  draft
 
-note[ink.md.html]: raw html left out, ink writes no html of yours
+note[ink.md.html]: html left out: <div>
  ╭▸ a/0
  ⸬  a/1
  ⸬  a/2

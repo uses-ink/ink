@@ -15,6 +15,10 @@ What a page would keep from those who cannot see it is said.
 # B
 
 ### Too deep
+
+# Another
+
+### Too deep again
 -- c.md --
 > # Quoted
 
@@ -30,5 +34,6 @@ What a page would keep from those who cannot see it is said.
 file a.md: codes ink.picture.alt, ink.heading.skip
 file a.md: ink.picture.alt line 3
 file a.md: ink.heading.skip line 7 "### is the next one down"
+file b.md: codes ink.heading.skip
 file b.md: ink.heading.skip line 3 "## is the next one down"
 file c.md: clean

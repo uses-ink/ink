@@ -3,6 +3,22 @@ use std::fmt;
 use super::{Guess, Problem};
 use crate::{Gone, Key};
 
+/// The start of an address that may hold a whole picture.
+struct Brief<'a>(&'a str);
+
+impl Brief<'_> {
+    const LONGEST: usize = 80;
+}
+
+impl fmt::Display for Brief<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self.0.char_indices().nth(Self::LONGEST) {
+            Some((end, _)) => write!(f, "{}…", self.0.get(..end).unwrap_or_default()),
+            None => f.write_str(self.0),
+        }
+    }
+}
+
 /// What is wrong, in one sentence that needs no other.
 impl fmt::Display for Problem {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -44,7 +60,7 @@ impl fmt::Display for Problem {
             Self::FrontValue(misfit) | Self::SettingsValue(misfit) => misfit.fmt(f),
             Self::SettingsUnused => f.write_str("no writing or readme in this folder, so there is nothing to set"),
             Self::SettingsSyntax(_) => f.write_str("settings do not parse, so they count as empty"),
-            Self::MarkdownHtml => f.write_str("raw html left out, ink writes no html of yours"),
+            Self::MarkdownHtml(dropped) => dropped.fmt(f),
             Self::MarkdownForeign(what) => what.fmt(f),
             Self::MarkdownSpaced(_) => f.write_str("spaces in a name need < and > around it, so this shows as written"),
             Self::MarkdownOpen => f.write_str("this code is never closed, so all after it is code too"),
@@ -54,7 +70,7 @@ impl fmt::Display for Problem {
             Self::FootnoteMissing(label) => {
                 write!(f, "footnote [^{label}] is cited but never written, so it stays as text")
             }
-            Self::LinkRefused { link } => write!(f, "link {link} refused, kept as text"),
+            Self::LinkRefused { link } => write!(f, "link {} refused, kept as text", Brief(link)),
             Self::LinkEmpty => f.write_str("no address between the ( ), so only the words are kept"),
             Self::TitleMore => f.write_str("a title is only words, so the link, picture or footnote in it is left out"),
             Self::LinkMissing(Guess { written: link, .. }) => write!(f, "{link} is not in the folder"),

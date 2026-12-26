@@ -3,6 +3,7 @@ mod build;
 mod code;
 mod fence;
 mod lines;
+mod markup;
 mod slip;
 mod target;
 #[cfg(test)]
