@@ -33,7 +33,7 @@ impl Front {
                 (ways::section(&self.here))
                 (looks::section(&self.sample))
                 section.class::PROMISE.class::SPLIT {
-                    h2 { (drawing::HEART.shown(class::HEART)) "pinky promise" }
+                    h2 { (drawing::LOVE.shown(class::HEART)) "pinky promise" }
                     ul {
                         @for no in ["free, and nothing is sold", "no ads, no tracking", "no scripts on your pages"] { li { (drawing::CHECK.shown(class::TICK)) (no) } }
                         li { (drawing::CHECK.shown(class::TICK)) a href=(Docs::yours()) { "leave any time" } }

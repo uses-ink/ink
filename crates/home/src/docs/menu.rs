@@ -41,7 +41,7 @@ impl Menu<'_> {
                 @for group in self.groups {
                     li {
                         details open=(group.holds(self.route)) {
-                            summary { (group.title()) }
+                            summary { (drawing::FOLD.shown(class::FOLD)) (group.title()) }
                             ul {
                                 li { (Self::link(&group.section.route, "overview", here(&group.section.route))) }
                                 @for page in &group.pages { li { (Self::link(&page.route, page.title.as_str(), here(&page.route))) } }
@@ -70,7 +70,7 @@ impl Menu<'_> {
                 nav.class::SIDE aria-label="docs" { (self.list()) }
                 // The same where there is no room beside the text. One of the two is ever shown.
                 details.class::FOLDED {
-                    summary { "docs" @if let Some(group) = group { " / " (group.title()) } }
+                    summary { (drawing::FOLD.shown(class::FOLD)) "docs" @if let Some(group) = group { " / " (group.title()) } }
                     nav aria-label="all docs" { (self.list()) }
                 }
                 // Past the menu, which is as long as there are pages.

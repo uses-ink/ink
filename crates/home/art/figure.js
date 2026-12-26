@@ -93,16 +93,7 @@ export const figures = {
       stroke(what, [[40, 42], [48, 45], [55, 48], [56, 40], [58, 31]], 3.6),
     ],
   },
-  heart: {
-    view: [48, 44],
-    draw: ({ rc, pen, fill }) => [
-      rc.path("M24 40 C8 28 2 18 8 10 C14 2 22 6 24 14 C26 6 34 2 40 10 C46 18 40 28 24 40 Z", {
-        ...pen,
-        ...fill("tomato"),
-      }),
-    ],
-  },
-  /** A heart as small as a word: once around with the marker, and coloured in a little beside the line. */
+  /** A heart: once around with the marker, and coloured in a little beside the line. */
   love: {
     tool: "pen",
     view: [32, 30],
@@ -214,6 +205,12 @@ export const figures = {
         water([[124, 294], [128, 287], [134, 282]]),
       ];
     },
+  },
+  /** What stands before a list that folds away, and turns when it is open. */
+  fold: {
+    tool: "pen",
+    view: [24, 24],
+    draw: (what) => [stroke(what, [[8.4, 4.2], [12.4, 8], [16.8, 12.2], [12.2, 15.8], [7.8, 20.2]], 3.2)],
   },
   check: {
     tool: "pen",

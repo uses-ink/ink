@@ -12,6 +12,7 @@ const wanted = {
   words: { figure: "underline", seed: 5, size: [230, 26], stroke: "tomato" },
   send: { figure: "filled", seed: 11, size: [340, 64] },
   copy: { figure: "copy", seed: 2 },
+  fold: { figure: "fold", seed: 3 },
   check: { figure: "check", seed: 4, stroke: "good" },
   arrow: { figure: "arrow", seed: 8 },
   glass: { figure: "glass", seed: 6 },
@@ -35,7 +36,6 @@ const wanted = {
   ways: { figure: "filled", seed: 31, size: [520, 300] },
   rule: { figure: "rule", seed: 43, size: [480, 6], stroke: "soft" },
   tab: { figure: "swipe", seed: 41, size: [60, 8], stroke: "sky" },
-  heart: { figure: "heart", seed: 71, stroke: "tomato" },
   love: { figure: "love", seed: 72 },
   heron: { figure: "heron", seed: 61 },
 };

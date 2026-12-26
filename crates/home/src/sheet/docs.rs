@@ -12,9 +12,11 @@ unspliced::css! {
     .side ul, .folded ul { margin: 0; padding: 0; list-style: none; }
     .side ul ul, .folded ul ul { padding-inline-start: (gap::EVEN); }
     .side a, .folded a { position: relative; display: inline-block; padding-block: (gap::HAIR); color: var(--soft); text-decoration: none; }
-    .side summary, .folded summary { width: fit-content; padding-block: (gap::HAIR); align-content: center; color: var(--soft); cursor: pointer; }
+    .side summary, .folded summary { display: flex; align-items: center; gap: (gap::HAIR); width: fit-content; padding-block: (gap::HAIR); list-style: none; color: var(--soft); cursor: pointer; }
     .side :is(a, summary):hover, .side [aria-current], .side [open] > summary, .folded [aria-current], .folded li > [open] > summary { color: var(--ink); }
     .here { position: absolute; left: calc(-1 * (gap::HAIR)); bottom: 0; width: calc(100% + 2 * (gap::HAIR)); height: 8px; }
+    .fold { flex: none; width: 0.75 em; height: 0.75 em; transition: rotate (pace::QUICK); }
+    [open] > summary > .fold { rotate: 90deg; }
     .folded { display: none; }
     .folded > summary { min-height: (icon::TOUCH); }
     @media (pointer: coarse) {
@@ -32,7 +34,7 @@ unspliced::css! {
     /* What is typed, and beside it what becomes of it. */
     .text article > blockquote:has(> pre) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: (gap::EVEN); margin: (gap::EVEN) 0 (gap::WIDE); padding: 0; border: 0; color: inherit; }
     .text blockquote > pre { margin: 0; }
-    .text blockquote > blockquote { min-width: 0; margin: 0; padding: (gap::EVEN); border: (line::HAIR) solid var(--edge); border-radius: (line::CORNER); color: inherit; }
+    .text blockquote > blockquote { min-width: 0; margin: 0; padding: (gap::EVEN); border: 0; color: inherit; }
 
     .docs .text blockquote h2 { margin-top: 0; }
 
