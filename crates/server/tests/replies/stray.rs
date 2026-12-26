@@ -93,6 +93,24 @@ fn whatever_lies_among_the_writers_the_others_are_served_and_built() {
 }
 
 #[test]
+fn a_name_of_a_file_cannot_steer_the_terminal_of_who_asks_about_it() {
+    let folder = tempfile::tempdir().unwrap();
+    let ink = folder.path().join("ink");
+    for folders in ["writers/\u{1b}[2J\nfine", "blocked"] {
+        std::fs::create_dir_all(ink.join(folders)).unwrap();
+    }
+    std::fs::write(ink.join("blocked/\u{1b}]0;mine\u{7}\nfine"), "").unwrap();
+    let check = ["check", "--offline", "--domain=http://localhost", "--ssh.listen=127.0.0.1:0", "--disk.spare=0"];
+    let check = [&check[..], &["--http.listen=127.0.0.1:0"]].concat();
+    for words in [&check[..], &["domains"], &["writers"], &["status"]] {
+        let done = server(&folder, words).output().unwrap();
+        let said = String::from_utf8([done.stdout, done.stderr].concat()).unwrap();
+        assert!(!said.contains(['\u{1b}', '\u{7}']), "{words:?}: {said:?}");
+        assert!(!said.lines().any(|line| line.starts_with("fine")), "{words:?}: {said:?}");
+    }
+}
+
+#[test]
 fn a_server_does_not_start_as_an_empty_one_where_nobody_can_be_read() {
     let folder = tempfile::tempdir().unwrap();
     std::fs::create_dir_all(folder.path().join("ink/writers/wren/folder")).unwrap();

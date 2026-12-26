@@ -7,6 +7,7 @@ use std::process::ExitCode;
 use camino::Utf8Path;
 use clap::Args;
 use ink_server::{Error, Outlook};
+use model::Visible;
 use show::{Columns, Line, Screen};
 
 use self::found::{Found, Verdict, Way};
@@ -68,8 +69,10 @@ impl Check {
     fn rows(found: &[Found]) -> Vec<[Line; 3]> {
         let rows = found.iter().flat_map(|found| {
             let verdict = found.verdict();
-            let row = [verdict.word().into(), Line::from(found.subject()), Line::from(found.to_string())];
-            let fix = found.fix().map(|fix| [Line::default(), Line::default(), Line::from(format!("do: {fix}"))]);
+            // What is found names files in the folder, which anyone who wrote one there has named.
+            let says = |text: &str| Line::from(Visible::line(text));
+            let row = [verdict.word().into(), Line::from(found.subject()), says(&found.to_string())];
+            let fix = found.fix().map(|fix| [Line::default(), Line::default(), says(&format!("do: {fix}"))]);
             [Some(row), fix].into_iter().flatten()
         });
         rows.collect()

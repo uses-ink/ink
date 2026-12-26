@@ -1,7 +1,7 @@
 use clap::{Args, Subcommand};
 use ink_server::{Error, Found, Fronts};
 use jiff::tz::TimeZone;
-use model::{Front, FrontError, Handle};
+use model::{Front, FrontError, Handle, Visible};
 use show::Columns;
 
 use super::{Command, Root};
@@ -46,7 +46,8 @@ impl Change {
                 [tie.name.shown(), handle.to_string(), tie.state.to_string(), day(tie.since), why]
             });
             let blocked = fronts.blocks()?.into_iter();
-            let blocked = blocked.map(|name| [name, String::new(), "blocked".to_owned(), String::new(), String::new()]);
+            let blocked = blocked
+                .map(|name| [Visible::line(&name), String::new(), "blocked".to_owned(), String::new(), String::new()]);
             let none = "no domains yet. writers get them where domains.listen is set";
             return Command::all(&Columns::plain(rows.chain(blocked)), ties.bad, none);
         };
