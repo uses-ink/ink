@@ -1,0 +1,9 @@
+A tag named as the file of the list of all tags does not take its place, and is told.
+-- a.md --
+---
+tags: [bikes, index.html]
+---
+# A
+-- @check --
+file a.md: ink.tag.taken
+page /tags/: has `a[href="/tags/bikes/"]`

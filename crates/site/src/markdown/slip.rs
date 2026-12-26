@@ -97,6 +97,8 @@ impl<'a> Slips<'a> {
                 Foreign::Spaced => named(),
                 Foreign::Comment => starts(),
                 Foreign::Wikilink | Foreign::Template => true,
+                // The builder sees these, in the heading or the quote; they have no marks to be found by.
+                Foreign::Anchor | Foreign::Callout => false,
             };
             if meant {
                 return Some(start - open.len()..end + close.len());

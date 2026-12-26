@@ -1,4 +1,5 @@
 mod bare;
+mod brought;
 mod end;
 mod fill;
 mod footnotes;
@@ -12,7 +13,7 @@ use std::ops::Range;
 
 use model::math::Notation;
 use model::{Diagnostic, Guess, Level, Piece, Problem};
-use pulldown_cmark::Event;
+use pulldown_cmark::{Event, Tag};
 
 use super::budget::Budget;
 use super::code::{Code, Codes};
@@ -97,7 +98,12 @@ impl<'a> Builder<'a> {
         let spot = self.source.lines.spot(range.clone());
         let bracket = escaped && matches!(&event, Event::Text(text) if &**text == "[");
         match event {
-            Event::Start(tag) => self.start(tag, spot),
+            Event::Start(tag) => {
+                if matches!(tag, Tag::BlockQuote(None)) {
+                    self.called(range, spot);
+                }
+                self.start(tag, spot);
+            }
             Event::End(end) => self.end(end),
             Event::Text(text) => {
                 self.footnotes.look(&text, spot);

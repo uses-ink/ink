@@ -21,7 +21,7 @@ exit_code: 0
 
 warning[ink.file.kind]: ink has no use for this kind of file
  ╭▸ deck.docx
- ╰ help: leave it out, or start its name with _ to keep it private
+ ╰ help: leave it out, or start its name with _ to keep it private; save a picture as jpeg, png, gif, webp, avif or svg
 
 warning[ink.front.unknown]: titel means nothing to ink
   ╭▸ gears.md:2:1

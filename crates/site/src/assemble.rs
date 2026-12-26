@@ -121,9 +121,10 @@ impl<'a, S: Store> Assembly<'a, S> {
         let pages = placed.iter().map(|writing| (&writing.route, &writing.text));
         let pages = pages.chain(found.home.as_ref().map(|home| (&front, home)));
         let pages = pages.chain(sections.iter().filter_map(|s| Some((&s.route, s.readme.as_ref()?))));
-        let aliases = Aliases::take(&settings.address, pages, &mut outputs, report);
+        let mut aliases = Aliases::take(&settings.address, pages, &mut outputs, report);
 
         let tags = Tags::take(&placed, &mut outputs, report);
+        aliases.0.extend(tags.lead_on(&mut outputs));
 
         let maker = Maker { writings: &placed, most: self.host.limits.list, outputs: &mut outputs };
         let lists = Lists::make(&placed, &sections, &tags, maker, report);

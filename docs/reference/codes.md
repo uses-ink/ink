@@ -35,7 +35,7 @@ that does not, from `crates/model/codes/`, which the harness builds. An error br
 | `ink.settings.value` | warning | a setting of the wrong kind; it counts as not given |
 | `ink.settings.syntax` | warning | a section's settings file that does not parse; it counts as empty |
 | `ink.md.html` | note | raw HTML in markdown; left out |
-| `ink.md.foreign` | warning | a mark of Obsidian, Hugo or Jekyll, a link to a bare name with spaces, or `**` that markdown takes for no bold; shown as written |
+| `ink.md.foreign` | warning | a mark of Obsidian, Hugo or Jekyll, a link to a bare name with spaces, `**` that markdown takes for no bold, a heading's `{#name}`, or a callout with a title; shown as written |
 | `ink.md.open` | warning | a block of code that is never closed; the rest of the file is code |
 | `ink.md.deep` | warning | markdown nested deeper than the host allows; the deeper levels are flattened |
 | `ink.footnote.unused` | warning | a footnote defined but never cited; left out |

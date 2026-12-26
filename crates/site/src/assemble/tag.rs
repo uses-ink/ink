@@ -43,15 +43,33 @@ impl Tags {
                 found.entry(Self::folded(one.word)).or_default().push(one);
             }
         }
-        let list: Vec<Tag> = found.into_values().map(|uses| Tag::of(&uses, outputs, report)).collect();
-        let index = list.iter().any(|tag| tag.route.is_some()).then(Route::tags);
+        // The list comes before the tags, for one named `index.html` would have its file.
+        let index = (!found.is_empty()).then(Route::tags);
         let index = index.filter(|route| outputs.take(route, Media::Html, Holder::Ink(route.clone())).is_ok());
+        let list: Vec<Tag> = found.into_values().map(|uses| Tag::of(&uses, outputs, report)).collect();
+        let index = index.filter(|_| list.iter().any(|tag| tag.route.is_some()));
         Self { list, index }
     }
 
     /// A word without its capitals and with its accents composed, letter by letter as in an address: `str` spells a last sigma its own way.
     pub fn folded(word: &str) -> String {
         composed(word).chars().flat_map(char::to_lowercase).map(|c| if c == 'ς' { 'σ' } else { c }).collect()
+    }
+
+    /// Where a tag's address without its signs leads: to it, when nothing else has that address and no other tag
+    /// could be meant by it.
+    pub fn lead_on(&self, outputs: &mut Outputs) -> Vec<(Route, Route)> {
+        let mut plain: BTreeMap<Route, Vec<&Route>> = BTreeMap::new();
+        for tag in &self.list {
+            let (Some(route), Ok(slug)) = (&tag.route, tag.name.parse::<Slug>()) else { continue };
+            plain.entry(Route::tag(&slug)).or_default().push(route);
+        }
+        let alone = plain.into_iter().filter_map(|(from, to)| match to.as_slice() {
+            [to] if **to != from => Some((from, (*to).clone())),
+            _ => None,
+        });
+        let free = |(from, to): &(Route, Route)| outputs.take(from, Media::Html, Holder::Ink(to.clone())).is_ok();
+        alone.filter(free).collect()
     }
 
     /// The tags of each writing that has any, by name.
@@ -85,7 +103,7 @@ impl Tag {
     }
 
     fn route(name: &str, outputs: &mut Outputs) -> Result<Route, Problem> {
-        let slug: Slug = name.parse().map_err(|_| Problem::NameEmpty { name: name.to_owned() })?;
+        let slug = Slug::tag(name).map_err(|_| Problem::NameEmpty { name: name.to_owned() })?;
         let route = Route::tag(&slug);
         outputs.take(&route, Media::Html, Holder::Tag(name.to_owned())).map_err(|refused| match refused {
             Refused::Taken(by) => Problem::TagTaken(name.to_owned(), by),

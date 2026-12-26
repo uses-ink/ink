@@ -13,8 +13,8 @@ source: crates/harness/src/outcome/snapshot.rs
 <link rel="alternate" type="application/atom+xml" title="wren’s notes" href="/feed.xml">
 <link rel="icon" href="/favicon.ico">
 <link rel="preload" href="/ink/literata-english.e2ee7811751d.woff2" as="font" type="font/woff2" crossorigin="anonymous">
-<link rel="stylesheet" href="/ink/structure.ca94d6dd92dc.css">
-<link rel="stylesheet" href="/ink/quiet.53e73a5268f1.css">
+<link rel="stylesheet" href="/ink/structure.951d12e374cf.css">
+<link rel="stylesheet" href="/ink/quiet.983e9ba91f6a.css">
 <link rel="stylesheet" href="/style.css">
 <meta property="og:title" content="wren’s notes">
 <meta property="og:site_name" content="wren’s notes">
@@ -52,7 +52,7 @@ source: crates/harness/src/outcome/snapshot.rs
 <div>
 <p>Written in a shed. <a href="/about/">About me</a>.</p>
 </div>
-<p>
+<p class="below">
 <a href="/feed.xml">rss</a>
 </p>
 </footer>

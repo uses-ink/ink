@@ -87,4 +87,6 @@ fn inks_own_pages_share_these_classes_with_a_writers_text_and_no_others() {
     let both: Vec<_> = classes(&own).intersection(&classes(Sheets::structure())).copied().collect();
     // The docs have both sheets. `end`, `top` and `wide` are drawn anew there, the other two are in no text of theirs.
     assert_eq!(both, ["end", "line", "name", "top", "wide"]);
+    // What the foot of a writer's page holds is drawn by its class, for theirs has a paragraph too.
+    assert!(!Sheets::structure().contains(".end>p"));
 }

@@ -30,3 +30,29 @@ fn stars_that_make_nothing_bold_are_noted() {
         assert_eq!(noted(fine), [], "{fine}");
     }
 }
+
+#[test]
+fn what_other_programs_write_above_a_heading_or_a_quote_is_noted() {
+    let noted = |text| read(MARKDOWN, text, 1).notes.iter().map(model::Diagnostic::code).collect::<Vec<_>>();
+    for brought in [
+        "## Gears {#teeth}",
+        "# Gears {#teeth}",
+        "> > [!note] a title",
+        "> [!note] a title\n> x",
+        "> [!info]-\n> x",
+        "- > [!todo]",
+    ] {
+        assert_eq!(noted(brought), [model::Code::MarkdownForeign], "{brought}");
+    }
+    for fine in [
+        "## the set {a, b}",
+        "> [!NOTE]\n> x",
+        "> a [!] sign",
+        "> \\[!note] a title",
+        "`{#if}` in prose {#x}",
+        "## Use `{#x}`",
+        "> > [!NOTE]\n> > x",
+    ] {
+        assert_eq!(noted(fine), [], "{fine}");
+    }
+}

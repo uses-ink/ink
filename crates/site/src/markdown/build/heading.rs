@@ -8,6 +8,7 @@ impl Builder<'_> {
     /// Closes a heading, which is the title or a part of the text.
     pub(super) fn heading(&mut self, level: Level, text: Vec<Inline>, spot: Spot) {
         let plain = Inline::plain(&text);
+        self.named(&text, spot);
         let title = match self.title {
             Title::Opening => true,
             Title::Given(title) => Self::typed(title).eq(Self::typed(&plain)),

@@ -1,0 +1,26 @@
+Tags that differ only in their signs are each their own, and the address without them leads on where one alone can be meant.
+-- 2026-12-02-a.md --
+---
+tags: [c, "c++", "F#", ".NET", "net", "100%", "a?b", "tcp/ip"]
+---
+# A
+-- 2026-12-01-b.md --
+---
+tags: ["c#"]
+---
+# B
+-- @check --
+file 2026-12-02-a.md: clean
+file 2026-12-01-b.md: clean
+page /tags/c/: count `.posts a` 1
+page /tags/c++/: count `.posts a` 1
+page /tags/c#/: count `.posts a` 1
+page /tags/f#/: has `.posts a`
+page /tags/.net/: has `.posts a`
+page /tags/net/: has `.posts a`
+# `/tags/f/` can only mean `F#`.
+alias /tags/f/: /tags/f%23/
+page /tags/: has `a[href="/tags/c%2B%2B/"]`
+page /tags/tcpip/: has `.posts a`
+page /tags/100%/: has `.posts a`
+page /tags/a?b/: has `.posts a`

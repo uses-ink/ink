@@ -3,7 +3,7 @@ A writer's own page wins over that of a tag, two tags of one address do not shar
 # My bikes
 -- 2026-12-18-gears.md --
 ---
-tags: [bikes, C, C++, "!?"]
+tags: [bikes, "tin toys", "tin-toys", "!?"]
 ---
 # Gears
 -- @check --
@@ -11,6 +11,6 @@ file tags/bikes.md: page /tags/bikes/
 file 2026-12-18-gears.md: ink.tag.taken line 2
 file 2026-12-18-gears.md: ink.name.empty line 2
 page /tags/bikes/: has `h1` "My bikes"
-page /tags/c/: has `h1` "C"
+page /tags/tin-toys/: has `h1` "tin toys"
 page /tags/: has `h1` "tags"
 page /gears/: count `.tags a` 1

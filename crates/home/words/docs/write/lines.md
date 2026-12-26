@@ -25,7 +25,7 @@ put quotes round a value with a colon in it.
 | `look` | another [look](../site/looks.md) for this page alone |
 | `math` | `typst` or `latex`, for the [formulas](code.md#math) of this page |
 | `image` | the picture shown beside a link to it; without one, the first in the text, or a card with the title |
-| `tags` | words like `[bikes, bread]`; each gets a page that lists what has it |
+| `tags` | words like `[bikes, bread, c++]`; each gets a page that lists what has it |
 | `contents` | `true` or `false`, for a [list of the headings](#a-long-one) on top |
 | `series` | the name of a [series](#a-series) this is a part of |
 | `aliases` | [old addresses](../site/folder.md#a-new-name) that should lead here, like `[/old/]` |

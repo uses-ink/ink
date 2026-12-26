@@ -26,6 +26,14 @@ pub enum Foreign {
         to_string = "** makes nothing bold here, with punctuation just inside it and a letter just outside: put a space outside"
     )]
     Stars,
+    /// `## Gears {#teeth}`, a name Hugo and Jekyll give a heading.
+    #[strum(to_string = "{{#…}} names no heading here, a link goes by the heading's words")]
+    Anchor,
+    /// `> [!note] a title`, a callout of Obsidian.
+    #[strum(
+        to_string = "a callout here is NOTE, TIP, IMPORTANT, WARNING or CAUTION alone on its line, so this is a quote"
+    )]
+    Callout,
 }
 
 impl Foreign {
@@ -40,6 +48,7 @@ impl Foreign {
             Self::Spaced => &[("](", ")")],
             Self::Braces => &[("$", "$")],
             Self::Stars => &[("**", "**")],
+            Self::Anchor | Self::Callout => &[],
         }
     }
 }
