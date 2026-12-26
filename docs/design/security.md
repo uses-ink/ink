@@ -73,6 +73,8 @@ a build reads what a stranger wrote, so it runs as if it had been taken over alr
 - **landlock** leaves it one writer's folder to read, and their site and cache to change.
 - **seccomp** takes away what a build has no need of: starting programs, opening sockets, signalling others, raising its own limits, taking memory that
   its limit does not count.
+- **what it does once it is done**: one that waits for the next change of its folder is ended when it uses more than 0.2 s of processor time.
+- **what it says** has limits too: a post is due at a quarter of an hour.
 - **what it leaves behind** can be anything it may write: folders nested without end, or shut to their owner. `raze` deletes them all the same, so a host can
   always take a site down.
 
@@ -110,7 +112,8 @@ off unless the host turns it on. a bare name (`example.com` alone) has a switch 
 - it can also write anything to the terminal of its own writer, since the server passes on the report as the build drew it.
 - it can see whether a path exists, how large a file is and which processes run, since linux hides none of that. so it can find out who writes here, but
   not read what they wrote.
-- after its answer it may go on working for `build.ready.time`, and it can have itself started again by naming a post that is due soon.
+- it can have itself built again by naming a post that is due soon, at most once each quarter of an hour. all builds of a site together stay within
+  `writer.builds`.
 - it also runs on the server's own kernel. a hole in a system call it may use is a way out, so please run nothing on that machine but what `deploy/` puts there. that includes caddy with the certificate's key, and the backup with its password.
 - somebody with thousands of addresses all over the internet can take most seats, one from each. only `http.silence`, `ssh.greeting` and your firewall help then.
 - caddy and the kernel keep a quarter of a megabyte for each reader who takes nothing. the firewall of `deploy/prepare` lets one address have 200 connections; without it (containers), one address can slow down uploads and large files on a small machine.

@@ -71,6 +71,8 @@ impl Press {
                 return Ok(if self.stop.is_cancelled() { Rest::Stopped } else { Rest::Gone });
             }
             desk.photos.tried(last, sent);
+            // As any other build: how often a site is built is not up to what its builds say.
+            self.pace.until_key_ready(&desk.handle).await;
             let asked = Instant::now();
             let _turn = desk.turn.lock().await;
             // What came since may not be whole, and whoever sends it has it built.

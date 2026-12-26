@@ -1,16 +1,19 @@
+mod done;
+
 use std::process::ExitStatus;
 use std::time::Duration;
 
 use camino::Utf8PathBuf;
 use exn::{OptionExt, ResultExt};
-use jiff::Timestamp;
-use model::{Answer, Blame, Filed, Filing, Order, Sole, Visible, Wants};
+use model::{Answer, Blame, Filed, Order, Visible};
 use procfs::process::Process;
 use rustix::process::{Pid, Resource, Rlimit, prlimit};
 use tokio::io::{AsyncBufReadExt as _, AsyncReadExt as _, AsyncWriteExt as _, BufReader};
 use tokio::process::{Child, ChildStdin, ChildStdout};
 use tokio::task::JoinHandle;
 use tokio::time::timeout;
+
+pub use done::Done;
 
 use super::worker::Worker;
 use crate::error::Error;
@@ -33,45 +36,6 @@ pub struct Hand {
     memory: u64,
     /// Whether it can do another build after one.
     pub lasting: bool,
-}
-
-/// How a build went.
-#[derive(Debug)]
-pub struct Done {
-    /// Its report.
-    pub report: String,
-    /// Whether the site was built; if not, the report says what in the folder prevented it.
-    pub live: bool,
-    /// The one file it was about, if it was one.
-    pub sole: Option<Sole>,
-    /// What became of each file, when that was asked for.
-    pub files: Filing,
-    /// When the next post that waits is due.
-    pub next: Option<Timestamp>,
-    /// The pictures that wait for their smaller copies.
-    pub wants: Wants,
-}
-
-impl Done {
-    /// What an answer to an order of `now` says of its build.
-    ///
-    /// # Errors
-    /// When it is not the answer of a build.
-    pub(super) fn of(answer: Answer, now: Timestamp) -> exn::Result<Self, Error> {
-        match answer {
-            Answer::Live { report, sole, files, next, wants } => {
-                // One that names a day that is past would be built again at once, and before all others.
-                let next = next.filter(|next| *next > now);
-                Ok(Self { report, live: true, sole, files, next, wants })
-            }
-            Answer::Refused { report, files } => {
-                let wants = Wants::default();
-                Ok(Self { report, live: false, sole: None, files, next: None, wants })
-            }
-            Answer::Full => Err(Error::Full.into()),
-            Answer::Settled { .. } => Err(Error::Crash.into()),
-        }
-    }
 }
 
 /// How much memory a hand takes, in bytes.
@@ -156,6 +120,13 @@ impl Hand {
             Answer::Full => Err(Error::Full.into()),
             _ => Err(Error::Crash.into()),
         }
+    }
+
+    /// How long all its threads have been at work so far; `None` when it ended, or the system does not say.
+    pub fn spent(&self) -> Option<Duration> {
+        let stat = Process::new(i32::try_from(self.child.id()?).ok()?).and_then(|process| process.stat());
+        let stat = stat.map_err(|error| tracing::warn!(%error, "how long a build was at work is not known")).ok()?;
+        Some(Duration::from_secs(stat.utime + stat.stime) / u32::try_from(procfs::ticks_per_second()).ok()?)
     }
 
     /// How much memory it takes; `None` when it ended, or the system does not say.

@@ -53,6 +53,8 @@ mod invites;
 mod join;
 #[path = "ssh/leave.rs"]
 mod leave;
+#[path = "ssh/lies.rs"]
+mod lies;
 #[path = "ssh/limits.rs"]
 mod limits;
 #[path = "ssh/lost.rs"]

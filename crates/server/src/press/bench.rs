@@ -1,3 +1,5 @@
+mod ready;
+
 use std::collections::VecDeque;
 use std::num::NonZeroUsize;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -39,6 +41,8 @@ pub struct Seat {
     desk: Arc<Desk>,
     pub given: Given,
     since: Instant,
+    /// How long the hand had been at work by then.
+    spent: Duration,
     /// Given back last, when all the hand took is.
     lease: Lease,
 }
@@ -72,7 +76,7 @@ impl Drop for Want<'_> {
 
 impl Seat {
     pub fn new(hand: Hand, desk: &Arc<Desk>, given: Given, lease: Lease) -> Self {
-        Self { hand, desk: Arc::clone(desk), given, since: Instant::now(), lease }
+        Self { hand, desk: Arc::clone(desk), given, since: Instant::now(), spent: Duration::ZERO, lease }
     }
 
     /// How much memory it has.
@@ -88,9 +92,6 @@ impl Seat {
 }
 
 impl Bench {
-    /// What one that is ready may take beside what it holds, to hear that it is wanted.
-    const SLACK: u64 = 4 << 20;
-
     /// One with so much memory for so many at once, that keeps whoever is done ready for so long.
     pub fn new(memory: u64, turns: NonZeroUsize, ready: Duration) -> Self {
         Self {
@@ -167,40 +168,5 @@ impl Bench {
                 None => return self.ledger.lend(bytes).await,
             }
         }
-    }
-
-    /// Keeps who is done ready for the next build of the same writer, unless someone waits for memory.
-    pub async fn keep(self: &Arc<Self>, mut seat: Seat) {
-        if let Some(usage) = seat.hand.usage() {
-            let bytes = usage.now.saturating_add(Self::SLACK);
-            if bytes < seat.lease.bytes() && seat.hand.limit(bytes) {
-                self.ledger.resize(&mut seat.lease, bytes);
-            }
-        }
-        let refused = {
-            let mut seats = self.seats();
-            if seats.wanted > 0 || !self.lasts() {
-                Some(seat)
-            } else {
-                seats.ready.push_back(Seat { since: Instant::now(), ..seat });
-                None
-            }
-        };
-        if let Some(seat) = refused {
-            seat.clear().await;
-            return;
-        }
-        let bench = Arc::clone(self);
-        tokio::spawn(async move {
-            tokio::time::sleep(bench.ready).await;
-            while let Some(seat) = bench.stale() {
-                seat.clear().await;
-            }
-        });
-    }
-
-    /// One that was ready for as long as it may.
-    fn stale(&self) -> Option<Seat> {
-        self.seats().ready.pop_front_if(|seat| seat.since.elapsed() >= self.ready)
     }
 }
