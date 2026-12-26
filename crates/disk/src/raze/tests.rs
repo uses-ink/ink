@@ -76,3 +76,34 @@ fn a_folder_that_is_cleared_stays_with_the_one_file_to_keep() {
     clear(&top, Some("pack")).unwrap();
     assert_eq!(left().len(), 0);
 }
+
+/// Where a test that runs itself again finds what it is to delete.
+#[cfg(target_os = "linux")]
+const FULL: &str = "INK_TEST_FULL";
+
+/// A folder that lies deep needs room for a name at the top, which there may be only once what is beside it is gone.
+#[cfg(target_os = "linux")]
+#[expect(clippy::disallowed_methods, reason = "this is how one process tells the next, in a test")]
+#[test]
+fn what_finds_no_room_at_first_goes_once_the_rest_has() {
+    if let Some(top) = std::env::var_os(FULL) {
+        return raze(top.to_str().unwrap().into()).unwrap();
+    }
+    let temp = tempfile::tempdir().unwrap();
+    let (top, seen) = (temp.path().join("top"), temp.path().join("seen"));
+    std::fs::create_dir_all(top.join(vec!["d"; Raze::DEEP + 1].join("/"))).unwrap();
+    let mut strace = std::process::Command::new("strace");
+    strace.args([
+        "-f",
+        "-qq",
+        "-e",
+        "trace=renameat,?renameat2",
+        "-e",
+        "inject=renameat,?renameat2:error=ENOSPC:when=1",
+    ]);
+    strace.arg("-o").arg(&seen).arg(std::env::current_exe().unwrap());
+    strace.args(["--exact", "raze::tests::what_finds_no_room_at_first_goes_once_the_rest_has", "--test-threads=1"]);
+    let done = strace.env(FULL, &top).output().expect("this test needs strace");
+    assert!(std::fs::read_to_string(seen).unwrap().contains("ENOSPC"), "nothing was moved: {done:?}");
+    assert!(done.status.success() && !top.exists(), "{done:?}");
+}

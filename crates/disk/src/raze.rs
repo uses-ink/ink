@@ -38,7 +38,7 @@ pub(crate) fn clear(folder: &Utf8Path, kept: Option<&str>) -> Result<()> {
     let top = open(CWD, &CString::new(folder.as_str())?)?;
     let mut raze = Raze { top: top.as_fd(), name: 0, lifted: Vec::new() };
     let cleared = raze.all(kept);
-    // By now there may be room for the names of the folders that lay deep.
+    // By now there is room for the names of the folders that lay deep: what was beside them is gone.
     match &cleared {
         Err(error) if matches!(error.kind(), ErrorKind::StorageFull | ErrorKind::QuotaExceeded) => raze.all(kept),
         _ => cleared,
@@ -138,11 +138,7 @@ fn open(at: BorrowedFd<'_>, name: &CStr) -> Result<OwnedFd> {
         folder => folder?,
     };
     if !Mode::from_raw_mode(fstat(&folder)?.st_mode).contains(all) {
-        match fchmod(&folder, all) {
-            // It is somebody else's: the delete says whether that matters.
-            Err(Errno::PERM) => {}
-            changed => changed?,
-        }
+        fchmod(&folder, all)?;
     }
     Ok(folder)
 }
