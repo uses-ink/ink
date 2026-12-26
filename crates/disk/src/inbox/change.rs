@@ -120,6 +120,9 @@ impl Inbox {
             exn::bail!(Error::Exists { path: to.as_str().into() });
         }
         self.above(to)?;
+        if moved.folder && std::iter::successors(to.parent(), Path::parent).any(|above| above == *from) {
+            exn::bail!(Error::Write { path: to.as_str().into() });
+        }
         Self::shallow(to, if moved.folder { self.height(from)? } else { 0 })?;
         self.change(to)?;
         self.names.change(from);

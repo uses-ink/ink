@@ -65,3 +65,15 @@ fn a_change_that_a_stop_kept_from_coming_is_no_step() {
     desk.inbox = Arc::new(Inbox::open(Places::under(&desk.root), ROOM).unwrap());
     assert_eq!(says(&desk), ["two", "two", "one", ""]);
 }
+
+#[test]
+fn what_fails_takes_no_step() {
+    let desk = Desk::new();
+    desk.send("a.md", "one").unwrap();
+    desk.send("d/b.md", "two").unwrap();
+    built(&desk);
+    let steps = desk.inbox.history().unwrap().len();
+    desk.send("a.md/z", "under a file").unwrap_err();
+    desk.inbox.rename(&path("d"), &path("d/e"), false).unwrap_err();
+    assert_eq!(desk.inbox.history().unwrap().len(), steps);
+}

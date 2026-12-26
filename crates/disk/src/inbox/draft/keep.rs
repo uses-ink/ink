@@ -61,8 +61,8 @@ impl Draft {
             let bytes = held.bytes.saturating_sub(sent.bytes + old.unwrap_or_default());
             Held { files, bytes }.admit(inbox.room(), usize::from(old.is_none()), self.bytes)?;
         }
-        inbox.change(&self.path)?;
         inbox.chain(&mut held, self.path.parent())?;
+        inbox.change(&self.path)?;
         if let Some(name) = &self.name {
             let moved = inbox.drafts.rename(name, &inbox.files(), self.path.as_str());
             moved.map_err(|error| Inbox::unwritten(&self.path, error))?;
