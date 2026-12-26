@@ -1,10 +1,11 @@
 # settings
 
 `/etc/ink/ink.toml` has every setting in it, with what it does and what it is when you say nothing. take the `#` away from a line and
-change it. one that no page here names is for the odd case, and can stay as it is. then:
+change it. one that no page here names is for the odd case, and can stay as it is. every command of `ink-server` reads that file by
+itself. then:
 
 ```sh
-ink-server check --config /etc/ink/ink.toml
+ink-server check
 systemctl restart ink
 ```
 

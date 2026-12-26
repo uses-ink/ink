@@ -17,7 +17,7 @@ ask = false
 ```sh
 systemctl enable --now ink.service
 systemctl restart caddy.service
-ink-server check --config /etc/ink/ink.toml
+ink-server check
 ```
 
 `check` looks at the settings, the disk, dns and the certificate, and says what to do about each thing that is wrong. until you have

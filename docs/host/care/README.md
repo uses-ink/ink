@@ -9,7 +9,7 @@
 
 | command | what it tells you |
 |---|---|
-| `ink-server check --config /etc/ink/ink.toml` | what is wrong, and what to do. with `--offline` it asks nothing over the network |
+| `ink-server check` | what is wrong, and what to do. with `--offline` it asks nothing over the network |
 | `ink-server status` | writers, room, builds, the last backup. `--json` for programs |
 | `ink-server health` | whether the server answers. from outside: `https://example.com/.well-known/health` |
 | `journalctl -u ink -p warning` | what may need you |
