@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use disk::{Boot, Sight};
 use exn::OptionExt;
-use model::{Order, Why};
+use model::{Order, Tells, Why};
 use tokio::time::Instant;
 
 use super::bench::{Given, Seat};
@@ -50,7 +50,7 @@ impl Press {
         let seat = self.seat(desk, desk.need.of(held), lasting).await;
         let start = Instant::now();
         let lost = tokio::task::block_in_place(|| desk.inbox.begin());
-        if !order.whole && !order.again {
+        if order.tells == Tells::News && !order.again {
             order.sent = desk.inbox.untold();
         }
         let done = match seat {
@@ -84,7 +84,7 @@ impl Press {
                 }
                 // Refused too, for that is news of their folder. Before the one who asked is told, so that they can tell it from
                 // what others send. How the site stands is asked by those who hear this, so that is none.
-                if !order.whole && !order.again {
+                if order.tells != Tells::All && !order.again {
                     desk.news.send_modify(|times| *times += 1);
                 }
                 let (took, waited) = (start.elapsed(), start.duration_since(asked));

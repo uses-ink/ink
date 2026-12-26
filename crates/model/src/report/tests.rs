@@ -94,7 +94,7 @@ fn what_is_filed_takes_no_more_bytes_than_it_may() {
     for nth in 0..40 {
         // Such a name is left out, and is told of all the same.
         let name = format!("{nth} \"\u{e9}\u{4e16}\u{1}\t\\.md");
-        let problem = Problem::NameDate { text: "\"\u{1}\u{2}\t\u{4e16}\"".repeat(4) };
+        let problem = Problem::NameDate("\"\u{1}\u{2}\t\u{4e16}\"".repeat(4));
         escaped.leave(name.as_str(), problem, Vec::new());
     }
     for report in [short, escaped] {
@@ -109,7 +109,7 @@ fn what_is_filed_takes_no_more_bytes_than_it_may() {
 #[test]
 fn one_that_takes_too_much_room_leaves_the_others_their_places_and_a_key_comes_first() {
     let mut report = Report::default();
-    let long = Problem::NameDate { text: "\"".repeat(1 << 20) };
+    let long = Problem::NameDate("\"".repeat(1 << 20));
     report.add("a.md", Fate::Used(Kind::Page), vec![long.into()]);
     report.add("gears.md", Fate::Used(Kind::Page), vec![Problem::PictureAlt(None).into()]);
     report.leave("id_x", Problem::FileKey, Vec::new());

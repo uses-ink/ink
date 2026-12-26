@@ -103,10 +103,8 @@ impl Pack {
                 Ok(item) => item,
                 Err(hash) => {
                     let whole = Self::add(&mut out, &artifact.bytes).or_raise(failed)?;
-                    {
-                        let Artifact { media, keep, page, .. } = *artifact;
-                        Item { media, keep, page, hash, whole, copies: BTreeMap::new() }
-                    }
+                    let Artifact { media, keep, page, shut, .. } = *artifact;
+                    Item { media, keep, page, shut, hash, whole, copies: BTreeMap::new() }
                 }
             };
             files.insert(route.clone(), item);
@@ -157,7 +155,8 @@ impl Pack {
     /// What the list says of a file when it is the same as in the site there, or its hash.
     fn same(&self, route: &Route, artifact: &Artifact) -> Result<Item, Hash> {
         let there = self.list.files.get(route).filter(|item| item.media == artifact.media);
-        let known = |item: &Item| Item { keep: artifact.keep, page: artifact.page, ..item.clone() };
+        let known =
+            |item: &Item| Item { keep: artifact.keep, page: artifact.page, shut: artifact.shut, ..item.clone() };
         let last = self.last.as_ref().and_then(|last| last.get(route)).filter(|last| last.bytes == artifact.bytes);
         if let Some(item) = there.filter(|_| last.is_some()) {
             return Ok(known(item));

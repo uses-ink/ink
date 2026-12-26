@@ -2,7 +2,7 @@ Text has a limit of its own, far under that of a picture.
 -- @host --
 text = 30
 -- a.md --
-short enough
+![c](c.png)
 -- b.md --
 one two three four five six seven
 -- @picture c.png 64x64 --

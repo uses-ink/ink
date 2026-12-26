@@ -27,7 +27,7 @@ impl FromStr for Elsewhere {
 
 /// The page where readers sign up to get a site's posts by mail.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Signup(Elsewhere);
+pub struct Signup(pub Elsewhere);
 
 impl FromStr for Signup {
     type Err = ElsewhereError;
@@ -40,6 +40,14 @@ impl FromStr for Signup {
 impl AsUrl for Signup {
     fn url(&self) -> unspliced::Url<'_> {
         self.0.url()
+    }
+}
+
+impl Elsewhere {
+    /// The address, spelled whole.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        self.0.as_str()
     }
 }
 

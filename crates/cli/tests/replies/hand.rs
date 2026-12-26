@@ -3,7 +3,7 @@
 use std::io::{BufRead as _, BufReader, Read as _, Write as _};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
-use model::{Answer, Letters, Order};
+use model::{Answer, Letters, Order, Tells};
 
 use crate::Place;
 
@@ -44,7 +44,7 @@ impl Hand {
         Order {
             front: None,
             now: "2026-12-23T00:00Z".parse().unwrap(),
-            whole,
+            tells: if whole { Tells::All } else { Tells::News },
             again: false,
             sent: std::collections::BTreeMap::new(),
             after: None,

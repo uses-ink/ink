@@ -1,0 +1,25 @@
+A file that several drafts show is under each of them, counts that often, and says so. One draft alone says nothing.
+-- @host --
+secret = 7
+-- one.md --
+---
+draft: true
+---
+[cv](cv.pdf) ![boat](boat.png)
+-- two.md --
+---
+draft: true
+---
+[cv](cv.pdf) ![boat](boat.png)
+-- cv.pdf --
+cv
+-- @picture boat.png 4x4 --
+-- @check --
+file cv.pdf: ink.file.drafts "2 drafts show it"
+file boat.png: ink.file.drafts "2 drafts show it"
+-- @then --
+-- two.md --
+gone
+-- @check --
+file cv.pdf: clean
+file boat.png: clean

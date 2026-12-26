@@ -1,0 +1,27 @@
+What a draft shows is under its address, goes to the usual one when it is published, and back when it is taken back.
+-- @host --
+secret = 7
+-- a.md --
+---
+draft: true
+---
+![p](p.png)
+-- @picture p.png 4x4 --
+-- @check --
+file p.png: shut /drafts/3ebff3ee78ce88fc8ddb48579b00b181/p.png
+route /p.png: none
+-- @then --
+-- a.md --
+![p](p.png)
+-- @check --
+file a.md: page /a/
+file p.png: picture /p.png
+-- @then --
+-- a.md --
+---
+draft: true
+---
+no picture now
+-- @check --
+file p.png: unlinked
+route /p.png: none

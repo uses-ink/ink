@@ -1,14 +1,15 @@
 mod anchors;
+mod held;
 mod names;
 mod near;
 
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use model::{
-    Diagnostic, Either, FileId, Guess, Href, Key, Link, Local, Media, Misfit, Name, Off, Path, Picture, Place, Problem,
-    Report, Route, Special,
+    Address, Diagnostic, Either, FileId, Guess, Href, Key, Link, Local, Media, Misfit, Name, Off, Path, Picture, Place,
+    Problem, Report, Route, Special,
 };
 
 use super::alias::Aliases;
@@ -19,6 +20,7 @@ use super::writing::Placed;
 use crate::markdown::Ref;
 use crate::table::Typed;
 use anchors::Anchors;
+use held::Held;
 pub use names::Names;
 
 /// Everything a link may point at: files and folders by path, and every address of the site.
@@ -33,9 +35,9 @@ pub struct Links {
     off: BTreeMap<Path, Off>,
     /// Drafts, which nothing but themselves may lead to.
     drafts: BTreeMap<Path, Route>,
+    /// The pictures and files under the addresses of drafts.
+    held: Held,
     names: Names,
-    /// What a link led to.
-    led: RefCell<BTreeSet<Route>>,
     /// How many broken links still get a guess at what was meant: each looks at every name of the site.
     guesses: Cell<usize>,
 }
@@ -54,7 +56,8 @@ impl Links {
     ) -> Self {
         let mut routes: BTreeMap<Path, Route> = BTreeMap::new();
         routes.extend(placed.iter().map(|w| (w.text.path.clone(), w.route.clone())));
-        routes.extend(pictures.iter().map(|p| (p.source.clone(), p.route.clone())));
+        routes.extend(pictures.iter().filter(|p| !p.shut).map(|p| (p.source.clone(), p.route.clone())));
+        let held = Held::of(pictures.iter().filter(|p| p.shut).map(|p| &p.route));
         routes.extend(sections.routes().map(|(folder, route)| (folder.clone(), route.clone())));
         let mut pages: BTreeMap<Route, Anchors> =
             placed.iter().map(|w| (w.route.clone(), Anchors::of(Some(&w.title), &w.text))).collect();
@@ -71,14 +74,13 @@ impl Links {
             Name::Path(path) => Some((path.clone(), file.fate.off()?)),
             Name::Other(_) => None,
         });
-        let off = off.collect();
-        let (drafts, guesses) = (BTreeMap::new(), Cell::new(0));
-        let led = RefCell::default();
-        Self { routes, addresses, pages, pictures, previews, off, drafts, names, led, guesses }
+        let (off, drafts, guesses) = (off.collect(), BTreeMap::new(), Cell::new(0));
+        Self { routes, addresses, pages, pictures, previews, off, drafts, held, names, guesses }
     }
 
-    /// These drafts may lead to their own top.
-    pub fn hiding(mut self, drafts: &[Placed]) -> Self {
+    /// These drafts may lead to their own top, and to the files under their addresses, on the site at `site`.
+    pub fn hiding(mut self, drafts: &[Placed], site: [&Address; 2]) -> Self {
+        self.held.at(site);
         self.drafts.extend(drafts.iter().map(|draft| (draft.text.path.clone(), draft.route.clone())));
         let anchors = |draft: &Placed| (draft.route.clone(), Anchors::of(Some(&draft.title), &draft.text));
         self.pages.extend(drafts.iter().map(anchors));
@@ -87,8 +89,10 @@ impl Links {
 
     /// These files may be linked to as well.
     pub fn carrying(mut self, files: &[model::File]) -> Self {
-        self.addresses.extend(files.iter().map(|file| file.route.clone()));
-        self.routes.extend(files.iter().map(|file| (file.source.clone(), file.route.clone())));
+        let (shut, open): (Vec<_>, Vec<_>) = files.iter().partition(|file| file.shut);
+        self.held.extend(shut.into_iter().map(|file| &file.route));
+        self.addresses.extend(open.iter().map(|file| file.route.clone()));
+        self.routes.extend(open.into_iter().map(|file| (file.source.clone(), file.route.clone())));
         self
     }
 
@@ -123,7 +127,10 @@ impl Links {
     fn link(&self, target: &Ref, from: &Path, own: &Anchors, notes: &mut Vec<Diagnostic>) -> Link {
         match target {
             Ref::Silent(target, _) => self.link(target, from, own, notes),
-            Ref::Web(url) => Link::Web(url.clone()),
+            Ref::Web(url) => {
+                let under = self.drafts.get(from).and_then(|draft| self.held.named(draft, url.as_str()));
+                under.map_or_else(|| Link::Web(url.clone()), |held| Link::Route(held, None))
+            }
             Ref::Gone => Link::Gone,
             Ref::Here(anchor, spot) => {
                 if own.inside.contains(anchor) {
@@ -140,15 +147,19 @@ impl Links {
                 Link::Gone
             }
             Ref::Local { to, shown, written, spot } => {
-                let Some(route) = self.find(to) else {
-                    notes.push(spot.note(self.missing(from, to, written.clone())));
+                let Some(route) = self.find(from, to) else {
+                    // Only what is shown and is no picture can be linked from here and have no address.
+                    notes.push(spot.note(if *shown && self.unlinked(to) {
+                        Problem::PicturePage { link: written.clone() }
+                    } else {
+                        self.missing(from, to, written.clone())
+                    }));
                     return Link::Gone;
                 };
                 if *shown && !self.pictures.contains(&route) {
                     notes.push(spot.note(Problem::PicturePage { link: written.clone() }));
                     return Link::Gone;
                 }
-                self.led.borrow_mut().insert(route.clone());
                 let Some(anchor) = &to.anchor else { return Link::Route(route, None) };
                 let page = self.pages.get(&route);
                 page.and_then(|page| page.link(&route, anchor)).unwrap_or_else(|| {
@@ -158,11 +169,6 @@ impl Links {
                 })
             }
         }
-    }
-
-    /// Whether a link that was resolved leads there.
-    pub fn leads(&self, route: &Route) -> bool {
-        self.led.borrow().contains(route)
     }
 
     /// The route of the picture the front matter of `from` names.
@@ -180,15 +186,20 @@ impl Links {
             Problem::FrontValue(Misfit { key: Key::Image, text: written.clone(), wanted })
         };
         let Some(to) = to else { return Err(misfit()) };
-        match self.find(to) {
+        match self.find(from, to) {
             Some(route) if self.previews.contains(&route) => Ok(route),
             Some(_) => Err(misfit()),
+            None if self.unlinked(to) => Err(misfit()),
             None => Err(self.missing(from, to, written.clone())),
         }
     }
 
-    /// The route of what a link leads to: an address of the site first, then a file or folder.
-    fn find(&self, to: &Local) -> Option<Route> {
+    /// The route of what a link in the file at `from` leads to: what a draft holds, then an address of the site, then
+    /// a file or folder.
+    fn find(&self, from: &Path, to: &Local) -> Option<Route> {
+        if let Some(held) = self.drafts.get(from).and_then(|draft| self.held.under(draft, to)) {
+            return Some(held);
+        }
         if let Some(route) = to.route().filter(|route| self.addresses.contains(route)) {
             return Some(route);
         }
@@ -196,6 +207,11 @@ impl Links {
             Place::Root => Some(Route::home()),
             Place::At(path) => self.routes.get(path).cloned().or_else(|| self.readme(path)),
         }
+    }
+
+    /// Whether it names a file that nothing was taken to show or link to.
+    fn unlinked(&self, to: &Local) -> bool {
+        matches!(&to.place, Some(Place::At(path)) if self.off.get(path) == Some(&Off::Unlinked))
     }
 
     /// The page a readme that is not on the site would have opened.

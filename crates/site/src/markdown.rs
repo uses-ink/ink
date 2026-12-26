@@ -67,8 +67,6 @@ pub struct Reader<'a> {
     pub markdown: Markdown,
     /// The site.
     pub address: &'a Address,
-    /// Whether drafts are read too, not only known to be some.
-    pub drafts: bool,
     /// The most bytes of front matter it reads in one file.
     pub front: usize,
     /// The most bytes of one file it reads.

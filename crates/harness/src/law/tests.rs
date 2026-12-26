@@ -1,6 +1,9 @@
 use model::{Artifacts, Fate, Kind, Media, Report, Route};
 
-use super::{Law, Laws, View};
+mod linked;
+mod shut;
+
+use super::{Folder, Law, Laws, Linked, View};
 
 const HEAD: &str = r#"<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="x"><title>t</title><link rel="canonical" href="https://x.test/"></head><body>"#;
 

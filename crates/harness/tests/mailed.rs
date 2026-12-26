@@ -6,6 +6,7 @@ use std::num::NonZeroU32;
 
 use disk::{Boot, Folder, Pack, Squeeze};
 use ink_harness::{Case, Law, Outcome};
+use model::Tells;
 use site::{Build, Built, Cache, Scan};
 
 const JPEG: &str = "/canal.png-16w.jpg";
@@ -99,13 +100,31 @@ fn what_was_published_is_still_known_after_a_save_and_a_load() {
 
     drop(pack);
     let loaded = open().record().unwrap();
-    let mut cache = Cache::default().after(loaded).afresh();
+    let mut cache = Cache::default().after(loaded).telling(Tells::All);
     // With no room for it, a JPEG that was forgotten would be left out, and one that is known stops the build.
     let mut host = case.plan().host();
     host.limits.output = room;
     let tree = Folder::new(case.root()).read(Scan::new(host.limits)).unwrap();
     assert!(Build::new(host).run(&tree, &mut cache).is_err());
     assert!(build(&case, &mut cache, u64::MAX).artifacts.get(&JPEG.parse().unwrap()).is_some());
+}
+
+#[test]
+fn a_build_nobody_hears_promises_its_jpegs_and_leaves_its_news() {
+    let case = ride("unheard").remove("2026-10-01-ride.md").file("2026-10-02-more.md", "More.\n");
+    let mut cache = Cache::default();
+    build(&case, &mut cache, u64::MAX);
+    let case = case.file("2026-10-01-ride.md", "![the canal](canal.png)\n");
+    for tells in [Tells::Nobody, Tells::All] {
+        cache = cache.telling(tells);
+        build(&case, &mut cache, u64::MAX);
+    }
+    let record = cache.last().unwrap();
+    assert!(record.promised(&"canal.png".parse().unwrap(), &JPEG.parse().unwrap()));
+    let mut cache = cache.telling(Tells::News);
+    let told = |built: &Built| built.report.news().0.next().is_some();
+    assert!(told(&build(&case, &mut cache, u64::MAX)));
+    assert!(!told(&build(&case, &mut cache, u64::MAX)));
 }
 
 #[test]

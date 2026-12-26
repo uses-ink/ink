@@ -1,4 +1,4 @@
-use model::{Anchor, Guess, Href, Local, Media, Near, Path, Place, Problem};
+use model::{Anchor, Guess, Href, Local, Media, Near, Off, Path, Place, Problem, Route};
 
 use super::{Anchors, Links};
 
@@ -32,8 +32,14 @@ impl Links {
             return Near::default();
         }
         let folder = typed.parent();
-        let names = self.routes.iter().filter_map(|(path, route)| {
-            let address = route.name().and_then(|name| Near::far(typed.stem(), name));
+        // A slip in the link may be why nothing links to a file, so those without an address are guessed too.
+        let unlinked = self.off.iter().filter(|(_, off)| **off == Off::Unlinked).map(|(path, _)| (path, None));
+        let routed = self.routes.iter().map(|(path, route)| (path, Some(route)));
+        // A picture is guessed among pictures.
+        let picture = |path: &Path| path.extension().is_some_and(|end| Media::picture(&end).is_some());
+        let like = routed.chain(unlinked).filter(|(path, _)| !picture(typed) || picture(path));
+        let names = like.filter_map(|(path, route)| {
+            let address = route.and_then(Route::name).and_then(|name| Near::far(typed.stem(), name));
             let far = Near::far(typed.name(), path.name()).into_iter().chain(address).min()?;
             let moved = usize::from(path.parent() != folder);
             Some((far + moved, Href::between(from, path).typed()))

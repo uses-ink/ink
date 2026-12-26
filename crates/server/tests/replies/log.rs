@@ -1,6 +1,6 @@
 //! What the log of a server says, and how.
 
-use std::io::{BufRead as _, Write as _};
+use std::io::{BufRead as _, Read as _, Write as _};
 use std::process::Stdio;
 
 use serde_json::Value;
@@ -160,4 +160,26 @@ fn a_builder_that_waits_is_not_given_the_folder_an_undo_put_in_place_of_its_own(
     assert!(undone.wait().unwrap().success());
     let said = running.rest();
     assert!(!said.iter().any(|line| line.contains("a build failed")), "{said:?}");
+}
+
+#[test]
+fn the_address_of_a_draft_that_is_read_is_in_no_line_of_the_log() {
+    let place = Place::new();
+    let words = [&Running::WORDS[..], &["--log.form", "plain"]].concat();
+    let mut serving = server(&place.0, &words);
+    serving.env("INK_LOG", "ink_server=debug");
+    let mut running = Running::of(serving);
+    let said = place.sent(&running, "plan.md", "---\ndraft: true\n---\n# Plan\n");
+    let draft = said.split_whitespace().find_map(|word| word.split_once("/drafts/")).unwrap().1;
+    // Its name alone, without what colours or ends a line.
+    let key = &draft[..32];
+    let mut web = std::net::TcpStream::connect(running.at("http")).unwrap();
+    let asked = format!("GET /drafts/{key}/ HTTP/1.1\r\nHost: wren.localhost\r\nConnection: close\r\n\r\n");
+    web.write_all(asked.as_bytes()).unwrap();
+    let mut answer = String::new();
+    web.read_to_string(&mut answer).unwrap();
+    assert!(answer.starts_with("HTTP/1.1 200"), "{answer}");
+    let all = running.rest();
+    assert!(all.iter().any(|line| line.contains("status=200")), "{all:?}");
+    assert!(!all.iter().any(|line| line.contains(key)), "{all:?}");
 }

@@ -100,7 +100,7 @@ pub struct Listed {
 
 impl Site {
     /// The names of the writer's own icon, of which the first there is, is used.
-    const ICONS: [&'static str; 2] = ["favicon.svg", "favicon.png"];
+    pub const ICONS: [&'static str; 2] = ["favicon.svg", "favicon.png"];
 
     /// The posts, newest first, those of one day by title.
     #[must_use]
@@ -125,10 +125,9 @@ impl Site {
             .find(|icon| icon.media == Media::Png)
     }
 
-    /// The picture beside a link to each page that has one of its own.
+    /// The picture beside a link to each page that has one of its own; a draft shows none.
     pub fn previews(&self) -> impl Iterator<Item = &Picture> {
-        let writings = self.writings.iter().chain(&self.drafts);
-        let writings = writings.map(|writing| (writing.image.as_ref(), Some(&*writing.doc)));
+        let writings = self.writings.iter().map(|writing| (writing.image.as_ref(), Some(&*writing.doc)));
         let sections = self.sections.iter().map(|section| (section.image.as_ref(), section.intro.as_deref()));
         let home = (self.home.image.as_ref(), self.home.intro.as_deref());
         writings.chain(sections).chain([home]).filter_map(|(image, doc)| self.preview(image, doc))
@@ -271,4 +270,6 @@ pub struct File {
     pub bytes: Arc<[u8]>,
     /// The file it came from.
     pub source: Path,
+    /// Whether it is under the address of a draft, only for who has that.
+    pub shut: bool,
 }

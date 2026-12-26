@@ -6,8 +6,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use disk::Tally;
-use model::Sole;
-use model::{Gate, Letters};
+use model::{Gate, Letters, Sole, Tells};
 use russh::server::Msg;
 use russh::{ChannelWriteHalf, Error};
 use show::glyph;
@@ -66,9 +65,9 @@ impl Say {
         if self.terminal.is_some_and(|terminal| terminal.few) { Letters::Few } else { Letters::All }
     }
 
-    /// How a build is to be told of here: with all there is to say when `whole`.
-    pub(super) fn telling(&self, whole: bool) -> Tell {
-        Tell { colour: self.colour, letters: self.letters(), whole }
+    /// How a build is to be told of here, and what of it.
+    pub(super) fn telling(&self, tells: Tells) -> Tell {
+        Tell { colour: self.colour, letters: self.letters(), tells }
     }
 
     /// What words for people are drawn on.
@@ -119,7 +118,7 @@ impl Say {
 
     /// [`publish`](Self::publish), and what became of the one file that was sent.
     pub(super) async fn published(&self, press: &Arc<Press>, desk: &Arc<Desk>) -> Result<(End, Option<Sole>), Error> {
-        let mut telling = press.publish(desk, self.telling(false));
+        let mut telling = press.publish(desk, self.telling(Tells::News));
         let first = telling.first().await;
         let sole = first.sole.clone();
         let end = self.outcome(first).await?;

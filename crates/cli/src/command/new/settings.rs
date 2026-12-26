@@ -37,6 +37,10 @@ impl Commented {
                 ("where readers sign up to get posts by mail", r#"newsletter = "https://example.com/join""#)
             }
             Key::Server => ("the server you send this folder to, to be told how", r#"server = "example.com""#),
+            // An example that named a file would name one the new site does not have.
+            Key::Unlinked => {
+                ("files that go up though no page links to them, like [\"cv.pdf\", \"press/\"]", "unlinked = []")
+            }
             Key::Address
             | Key::Aliases
             | Key::Contents

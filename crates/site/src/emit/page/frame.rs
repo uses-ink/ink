@@ -55,14 +55,15 @@ impl<'a> Frame<'a> {
         let settings = &site.settings;
         let name = settings.title.as_str();
         let full = self.title.map_or_else(|| name.to_owned(), |title| format!("{title} | {name}"));
-        let description = self.description.or(settings.description.as_deref());
+        let description = self.description.or(settings.description.as_deref()).filter(|_| !self.hidden);
         let canonical = settings.address.at(self.route);
         let public = !self.hidden && *self.route != Missing::route();
         let printed = public.then(|| canonical.to_string());
         let card = || {
             site.cards.get(self.route).map(|card| (&card.route, Some(Card::SIZE).map(|(w, h)| (w.into(), h.into()))))
         };
-        let image = self.image.map(Picture::linked).or_else(card);
+        // Whoever shows a link to a page that is not for everyone says no more than whose it is.
+        let image = self.image.filter(|_| !self.hidden).map(Picture::linked).or_else(card);
         // A card shows the title, so that is what it says.
         let said = match self.image {
             Some(picture) => self.doc.and_then(|doc| doc.alt(&picture.route)),
@@ -92,14 +93,15 @@ impl<'a> Frame<'a> {
         let ours = apart.then(|| tag_of(site_lang).unwrap_or(unspliced::Lang::new("en")));
         let turn = (here.flow != page).then(|| here.flow.dir());
         let words = Words::of(site_lang);
+        let quiet = self.hidden.then(|| (Words::of(self.lang).draft_from)(name));
         let graph = Graph {
-            title: self.title.unwrap_or(name),
+            title: quiet.as_deref().or(self.title).unwrap_or(name),
             site: name,
-            article: self.article,
+            article: self.article && !self.hidden,
             url: canonical.to_string(),
             description,
-            published: self.published,
-            updated: self.updated,
+            published: self.published.filter(|_| !self.hidden),
+            updated: self.updated.filter(|_| !self.hidden),
             picture,
         };
         let (menu_lang, listed) = here.labelled(words);

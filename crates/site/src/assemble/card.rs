@@ -34,8 +34,8 @@ impl Bare {
         let home = &site.home;
         let (title, all) = (home.title.as_ref().unwrap_or(name), Special::Settings.path());
         let front = bare(&Route::home(), &all, title, home.look, home.image.as_ref(), home.intro.as_deref());
-        let writings = site.writings.iter().chain(&site.drafts);
-        let writings = writings.filter_map(|page| {
+        // A draft has none: whoever guesses its title could look for its card.
+        let writings = site.writings.iter().filter_map(|page| {
             bare(&page.route, &page.source, &page.title, page.look, page.image.as_ref(), Some(&page.doc))
         });
         let sections = site.sections.iter().filter_map(|page| {

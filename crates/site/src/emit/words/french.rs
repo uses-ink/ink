@@ -45,6 +45,7 @@ pub const WORDS: Words = Words {
     anchor: "lien vers cette partie",
     back: "retour",
     draft: "Un brouillon, pour qui en a l’adresse.",
+    draft_from: |name| format!("un brouillon de {name}"),
     updated: "mis à jour le",
     note: "Note",
     tip: "Astuce",

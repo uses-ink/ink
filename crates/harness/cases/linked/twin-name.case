@@ -1,0 +1,19 @@
+A whole address at the name beside the site's, with `www.` or without, is one of the site: a server sends on from there.
+-- @host --
+secret = 7
+-- a.md --
+![](https://www.wren.uses.ink/a.png) [other](https://www.example.com/b.png)
+-- plan.md --
+---
+draft: true
+---
+[cv](https://www.wren.uses.ink/cv.pdf)
+-- cv.pdf --
+c
+-- @picture a.png 4x4 --
+-- @picture b.png 4x4 --
+-- @check --
+file a.png: picture /a.png
+file b.png: unlinked
+file cv.pdf: shut /drafts/3242dfe0ecac43d01b5a59ff24e20bdd/cv.pdf
+page /drafts/3242dfe0ecac43d01b5a59ff24e20bdd/: has `a[href="/drafts/3242dfe0ecac43d01b5a59ff24e20bdd/cv.pdf"]`

@@ -1,0 +1,12 @@
+Where no address can be made for a draft, its pictures are nowhere, and ink says that a draft shows them.
+-- plan.md --
+---
+draft: true
+---
+![boat](boat.png)
+-- @picture boat.png 4x4 --
+-- @check --
+file boat.png: shut
+file boat.png: clean
+report: holds "a draft shows it"
+route /boat.png: none

@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use model::{Size, Why};
+use model::{Size, Tells, Why};
 use russh::Error;
 use show::{Columns, Guy, Line, Page, Tone};
 use tokio::task::block_in_place;
@@ -59,7 +59,7 @@ impl Talk {
 
     /// What there is to tell of the whole site as the folder is now; none when the folder is empty.
     pub(super) async fn built(&self, desk: &Arc<Desk>) -> Option<Told> {
-        let tell = self.say.telling(true);
+        let tell = self.say.telling(Tells::All);
         if block_in_place(|| desk.inbox.held()).files == 0 {
             None
         } else {

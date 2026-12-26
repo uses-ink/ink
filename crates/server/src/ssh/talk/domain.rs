@@ -2,7 +2,7 @@ mod page;
 
 use std::sync::Arc;
 
-use model::{Handle, Route, Why};
+use model::{Handle, Route, Tells, Why};
 use russh::Error;
 use show::{Line, Page, Tone};
 use tokio::task::block_in_place;
@@ -98,7 +98,7 @@ impl Talk {
 
     /// Has the site built where it now is, and says only that it could not be: the screens of a domain are about that.
     async fn rebuilt(&self, desk: &Arc<Desk>) -> Result<(), Error> {
-        let tell = self.say.telling(false);
+        let tell = self.say.telling(Tells::Nobody);
         if !self.press.publish(desk, tell).first().await.live {
             self.say.note(Say::cross("your site could not be built. status says why")).await?;
         }

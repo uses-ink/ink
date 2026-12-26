@@ -1,0 +1,8 @@
+-- bad/about.md --
+My CV is one page.
+-- bad/cv.pdf --
+a pdf
+-- good/about.md --
+My [CV](cv.pdf) is one page.
+-- good/cv.pdf --
+a pdf

@@ -68,7 +68,7 @@ impl Emit for Styles {
     fn emit(&self, site: &Site, out: &mut Artifacts, _report: &mut Report) -> exn::Result<(), Failed> {
         let looks: BTreeSet<Look> = [site.settings.look, site.home.look]
             .into_iter()
-            .chain(site.writings.iter().map(|w| w.look))
+            .chain(site.writings.iter().chain(&site.drafts).map(|w| w.look))
             .chain(site.sections.iter().map(|s| s.look))
             .collect();
         out.keep(Self::structure(), Media::Css, Sheets::structure().as_bytes())?;

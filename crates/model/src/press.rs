@@ -17,6 +17,32 @@ pub enum Letters {
     Few,
 }
 
+/// What the report of a build is to tell.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Tells {
+    /// What is new since the last one somebody could hear.
+    #[default]
+    News,
+    /// How the whole site stands.
+    All,
+    /// Nothing that anyone hears, as when the server builds of its own accord: the next is told against the last that
+    /// somebody could.
+    Nobody,
+}
+
+impl Tells {
+    /// What the builds that follow, for the pictures, are to tell. After one that told no news nobody listens for any, and
+    /// it stays for the next that does.
+    #[must_use]
+    pub const fn later(self) -> Self {
+        match self {
+            Self::News => Self::News,
+            Self::All | Self::Nobody => Self::Nobody,
+        }
+    }
+}
+
 /// What a server asks of the program that builds one writer's site: one build of the folder as it is now. It gets two
 /// [`Answer`]s, each a line of JSON like this.
 #[serde_as]
@@ -25,8 +51,8 @@ pub enum Letters {
 pub struct Order {
     /// The time it is built at.
     pub now: Timestamp,
-    /// Whether the report tells how the whole site stands, not what is new since the last build.
-    pub whole: bool,
+    /// What the report is to tell.
+    pub tells: Tells,
     /// Whether the folder is as it was, and only its pictures were shrunk since: then there is no report without news.
     pub again: bool,
     /// The files and folders that whoever hears the answer sent, and whether each was there before. They are news to them,
@@ -121,4 +147,17 @@ pub enum Batch {
     Make(Vec<Want>),
     /// Note that this one cannot be made, for it ended whoever tried: the next build goes without.
     Refuse(Want),
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Tells;
+
+    #[test]
+    fn after_a_build_that_told_no_news_the_rounds_for_the_pictures_tell_none() {
+        assert_eq!(
+            [Tells::News, Tells::All, Tells::Nobody].map(Tells::later),
+            [Tells::News, Tells::Nobody, Tells::Nobody]
+        );
+    }
 }

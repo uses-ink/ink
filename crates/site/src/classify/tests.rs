@@ -37,8 +37,8 @@ fn a_date_that_is_not_one_is_a_page_with_a_note() {
     let page = named("2026-13-45-oops.md");
     assert_eq!((page.date, page.slug.as_str()), (None, "2026-13-45-oops"));
     assert_eq!(page.odd.as_ref().map(Code::from), Some(Code::NameDate));
-    assert_eq!(named("2026-1-5-a.md").odd, Some(Problem::NameDate { text: "2026-1-5".to_owned() }));
-    assert_eq!(named("2026-1-5.md").odd, Some(Problem::NameDate { text: "2026-1-5".to_owned() }));
+    assert_eq!(named("2026-1-5-a.md").odd, Some(Problem::NameDate("2026-1-5".to_owned())));
+    assert_eq!(named("2026-1-5.md").odd, Some(Problem::NameDate("2026-1-5".to_owned())));
     assert_eq!(named("2026-1-ideas.md").odd, None);
 }
 

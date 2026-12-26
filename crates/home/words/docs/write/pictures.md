@@ -10,7 +10,7 @@ put the picture in your folder, next to the post, and name it in the post:
 ```
 
 the words in brackets are for those who can't see it, and a picture that is a link has no name without them. write the file's
-name as `ls blog` shows it, then [send the folder](../send/scp.md), so that both go.
+name as `ls blog` shows it, then [send the folder](../send/scp.md), so that both go. a photo you send alone is not on your site yet: it is once a page shows it.
 
 ink takes jpeg, png, gif, webp, avif and svg. a phone that saves heic can save jpeg instead, see its camera settings.
 

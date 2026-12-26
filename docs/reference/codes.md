@@ -18,6 +18,9 @@ that does not, from `crates/model/codes/`, which the harness builds. An error br
 | `ink.file.page` | warning | a `.txt` file that no page links to, named as a page before `.txt` or on a site with no page: it is no page |
 | `ink.file.kind` | warning | a file ink has no use for; skipped |
 | `ink.file.near` | warning | a file at the top whose name is one slip from that of a file ink reads, which is not there |
+| `ink.file.unlinked` | note | a picture or file that no page shows or links to, so it is not on the site |
+| `ink.file.drafts` | note | a picture or file that several drafts show, so it is on the site once under each |
+| `ink.file.gone` | warning | a picture or file that was on the site until now; no page shows or links to it any more, or only a draft does |
 | `ink.file.key` | warning | a file or a post that holds a private key (PEM, also in base64, SSH2, PuTTY, age, WireGuard), whatever its name: both its lines with nothing but base64 between, or else the mark and a start that a key of that kind has; skipped, and said again at the end of the report |
 | `ink.text.token` | warning | what looks like an access token (GitHub, GitLab, npm, AWS, Slack, Stripe) in a text, told by its fixed mark and length, and more strongly where its checksum is right; it stays on the site, as a made-up one in an example may |
 | `ink.file.deep` | warning | a file nested deeper than the host allows; skipped |
@@ -35,6 +38,7 @@ that does not, from `crates/model/codes/`, which the harness builds. An error br
 | `ink.settings.unused` | warning | settings in a folder that is no section |
 | `ink.settings.idle` | warning | a key that does nothing in this settings file: it is for the root one, or for front matter |
 | `ink.settings.value` | warning | a setting of the wrong kind; it counts as not given |
+| `ink.settings.unlinked` | warning | a name under `unlinked` that finds nothing to put on the site |
 | `ink.settings.syntax` | warning | a section's settings file that does not parse; it counts as empty |
 | `ink.md.html` | note | raw HTML in markdown; left out |
 | `ink.md.foreign` | warning | a mark of Obsidian, Hugo or Jekyll, `**` that markdown takes for no bold, a heading's `{#name}`, or a callout with a title; shown as written |

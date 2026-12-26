@@ -22,6 +22,8 @@ pub struct Artifact {
     pub keep: Keep,
     /// Whether it is a page of the site to be read, not one that only leads on or says that nothing is there.
     pub page: bool,
+    /// Whether it is only for who has its address: a browser is told to say nothing of it, and no one counts it.
+    pub shut: bool,
     /// Its bytes.
     pub bytes: std::sync::Arc<[u8]>,
 }
@@ -51,7 +53,7 @@ impl Artifacts {
         media: Media,
         bytes: impl Into<std::sync::Arc<[u8]>>,
     ) -> exn::Result<(), Failed> {
-        self.add(route, Artifact { media, keep: Keep::Ask, page: false, bytes: bytes.into() })
+        self.add(route, Artifact { media, keep: Keep::Ask, page: false, shut: false, bytes: bytes.into() })
     }
 
     /// Adds a page to be read.
@@ -60,7 +62,20 @@ impl Artifacts {
     /// As [`put`](Self::put).
     pub fn page(&mut self, route: Route, html: String) -> exn::Result<(), Failed> {
         let bytes = html.into_bytes().into();
-        self.add(route, Artifact { media: Media::Html, keep: Keep::Ask, page: true, bytes })
+        self.add(route, Artifact { media: Media::Html, keep: Keep::Ask, page: true, shut: false, bytes })
+    }
+
+    /// Adds a file of a page that is only for who has its address.
+    ///
+    /// # Errors
+    /// As [`put`](Self::put).
+    pub fn shut(
+        &mut self,
+        route: Route,
+        media: Media,
+        bytes: impl Into<std::sync::Arc<[u8]>>,
+    ) -> exn::Result<(), Failed> {
+        self.add(route, Artifact { media, keep: Keep::Ask, page: false, shut: true, bytes: bytes.into() })
     }
 
     /// Adds a file whose route says what it holds, as [`Route::stamped`] does. The same file twice is there once.
@@ -73,7 +88,7 @@ impl Artifacts {
         media: Media,
         bytes: impl Into<std::sync::Arc<[u8]>>,
     ) -> exn::Result<(), Failed> {
-        self.add(route, Artifact { media, keep: Keep::Forever, page: false, bytes: bytes.into() })
+        self.add(route, Artifact { media, keep: Keep::Forever, page: false, shut: false, bytes: bytes.into() })
     }
 
     fn add(&mut self, route: Route, artifact: Artifact) -> exn::Result<(), Failed> {

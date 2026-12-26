@@ -11,6 +11,7 @@ mod picture;
 mod said;
 mod section;
 mod series;
+mod shown;
 mod tag;
 mod text;
 mod writing;
@@ -19,7 +20,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use jiff::Timestamp;
 use model::math::Notation;
-use model::{Effect, Origins, Path, Problem, Report, Route, Site, Unfed, Want};
+use model::{Effect, Kind, Origins, Path, Problem, Report, Route, Site, Unfed, Want};
 use store::{Shelf, Store};
 
 use crate::emit::Reserved;
@@ -38,6 +39,7 @@ use link::{Links, Names};
 use list::{Lists, Maker};
 use outputs::Outputs;
 use section::Sections;
+use shown::{Shown, Texts};
 use tag::Tags;
 use writing::{Pending, Placed};
 
@@ -86,46 +88,51 @@ impl<'a, S: Store> Assembly<'a, S> {
         let limits = &self.host.limits;
         let markdown =
             Markdown { depth: limits.depth, code: limits.code, math: limits.math, notation: Notation::default() };
-        let reader = Reader {
-            markdown,
-            address: &self.host.address,
-            drafts: self.host.secret.is_some(),
-            front: limits.front,
-            text: limits.text,
-            cuts: self.shelf,
-        };
+        let reader =
+            Reader { markdown, address: &self.host.address, front: limits.front, text: limits.text, cuts: self.shelf };
         let found = Found::read(self.tree, reader, self.known.as_deref_mut(), report)?;
 
         let title = found.home.as_ref().and_then(|home| Some((home.path.clone(), home.title.clone()?)));
         let (root, line) = found.root.map_or((None, None), |(path, line, file)| (Some((path, file)), Some(line)));
         let resolved = Resolved::of(self.host, root.as_ref().map(|(path, file)| (path, file.clone())), title);
+        let Resolved { settings, origins, notes, unlinked, newsletter, account: typed } = resolved;
         if let Some(line) = line {
-            report.note(line, resolved.notes);
+            report.note(line, notes);
         }
-        let settings = resolved.settings;
-        let server = settings.server.clone();
+        let (server, today) = (settings.server.clone(), settings.timezone.day(self.host.now));
         // The site itself has no accounts: a search that came back to it would go round.
         let account = settings.account().filter(|account| account.host() != settings.address.name()).cloned();
-        if let (Some(line), Some(spot), Some(found)) = (line, resolved.account, &account) {
+        if let (Some(line), Some(spot), Some(found)) = (line, typed, &account) {
             let asked = format!("@{}@{}", found.name(), settings.address.name());
             report.note(line, [spot.note(Problem::MeEffect(Effect::Find(asked, found.clone())))]);
         }
 
         let mut outputs = Outputs::new();
-        let today = settings.timezone.day(self.host.now);
-        let (writings, next) = Pending::due(found.writings, today, report);
+        let (writings, ahead, next) = Pending::due(found.writings, today, report);
         let next = next.and_then(|day| settings.timezone.start(day));
         let (sections, writings) = Sections::collect(found.opening, writings, &mut outputs, report);
         let placed = Placed::place(writings, &sections, settings.look, &mut outputs, report);
-        let hide = |secret| Placed::hide(found.drafts, secret, &sections, settings.look, &mut outputs, report);
-        let drafts = self.host.secret.map(hide).unwrap_or_default();
         let sent: BTreeSet<Path> = self.tree.iter().map(|(path, _)| path.clone()).collect();
+        let pages =
+            placed.iter().map(|writing| &writing.text).chain(&found.home).chain(&found.footer).chain(&found.lost);
+        let pages = pages.chain(sections.iter().filter_map(|s| s.readme.as_ref()));
+        let secret = self.host.secret;
+        let (drafts, ahead, unread, style) = (&found.drafts, &ahead, &found.unread, found.style.as_ref());
+        let files: Vec<&Path> = found.pictures.iter().chain(&found.files).map(|sent| sent.path).collect();
+        let texts = Texts { pages, drafts, ahead, unread, style };
+        let (shown, opened) = Shown::of(texts, &files, &settings, secret, &unlinked, &sent);
+        if let Some(line) = line {
+            report.note(line, opened);
+        }
+        let pictures = shown.split(Kind::Picture, found.pictures, report);
+        let files = shown.split(Kind::File, found.files, report);
+        let drafts = Placed::hide(found.drafts, secret, &sections, settings.look, &mut outputs, report);
         let shrinking = picture::Shrinking { shrink: &self.host.shrink, sent: &sent };
         let known = self.known.as_deref_mut().map(|known| &mut known.pictures);
         let picture::Gallery { pictures, mut wants } =
-            shrinking.place(found.pictures, &mut outputs, (self.shelf, known), report);
-        let (files, plain) = file::place(found.files, &mut outputs, report);
-        Found::slips(self.tree, report);
+            shrinking.place(pictures, &mut outputs, (self.shelf, known), report);
+        let files = file::place(files, &mut outputs, report);
+        Found::slips(self.tree, |path| shown.named(path), report);
         let front = Route::home();
         let pages = placed.iter().map(|writing| (&writing.route, &writing.text));
         let pages = pages.chain(found.home.as_ref().map(|home| (&front, home)));
@@ -140,18 +147,18 @@ impl<'a, S: Store> Assembly<'a, S> {
 
         let feed = settings.feed && placed.iter().any(|writing| matches!(writing.form, model::Form::Post(_)));
         // Only the whole site says whether there is a feed for whoever mails it to read.
-        if let (Some(line), Some(spot), false) = (line, resolved.newsletter, feed) {
+        if let (Some(line), Some(spot), false) = (line, newsletter, feed) {
             let unfed = if settings.feed { Unfed::Early } else { Unfed::Off };
             report.note(line, [spot.note(Problem::NewsletterUnfed(unfed))]);
         }
         let names = Names::new(&settings, &placed, &sections, found.home.as_ref());
         let links = Links::new(&placed, &sections, &pictures, found.home.as_ref(), &aliases, names, report)
-            .hiding(&drafts)
+            .hiding(&drafts, [&settings.address, &settings.given])
             .carrying(&files)
             .and(tags.index.iter().chain(lists.routes()).cloned())
             .and(Reserved::linkable(feed))
             .guessing(self.host.limits.notes);
-        let (home, footer, lost, style) = (found.home, found.footer, found.lost, found.style);
+        let (home, footer, lost, style) = (found.home, found.footer, found.lost, found.style.map(|(_, css)| css));
         let parts = order::Parts {
             settings,
             feed,
@@ -170,7 +177,7 @@ impl<'a, S: Store> Assembly<'a, S> {
             lists,
         };
         let mut site = parts.order(&links, report);
-        file::stray(plain, &links, report);
+        file::stray(report);
         let mail = picture::Mail { shrinking: &shrinking, tree: self.tree };
         for (file, cost) in mail.place(&mut site, &mut outputs, self.shelf, report) {
             // One picture may wait for both.
@@ -183,6 +190,6 @@ impl<'a, S: Store> Assembly<'a, S> {
             let cards = Cards::place(&mut site, self.host.shrink.later, &mut outputs, self.shelf, known, report);
             wants.extend(cards.into_iter().map(|want| (want.file.clone(), want)));
         }
-        Ok(Assembled { site, report: std::mem::take(report), origins: resolved.origins, server, account, next, wants })
+        Ok(Assembled { site, report: std::mem::take(report), origins, server, account, next, wants })
     }
 }

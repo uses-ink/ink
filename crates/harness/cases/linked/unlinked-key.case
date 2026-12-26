@@ -1,0 +1,43 @@
+`unlinked` puts a file, or all in a folder, on the site though nothing links to it, and says which of its names give
+nothing. It opens no name with `_`.
+-- _ink.toml --
+unlinked = ["cv.pdf", "press/", "cv2.pdf", "_x.jpg", "a.md"]
+-- a.md --
+a
+-- cv.pdf --
+c
+-- press/one.pdf --
+1
+-- press/deep/two.txt --
+2
+-- pressed.pdf --
+3
+-- @picture _x.jpg 4x4 --
+-- @check --
+file cv.pdf: file /cv.pdf
+file press/one.pdf: file /press/one.pdf
+file press/deep/two.txt: file /press/deep/two.txt
+file pressed.pdf: unlinked
+file _x.jpg: private
+file _ink.toml: codes ink.settings.unlinked, ink.settings.unlinked, ink.settings.unlinked
+report: holds "cv2.pdf is under unlinked, and not in your folder. did you mean cv.pdf?"
+report: holds "_x.jpg is under unlinked, and stays off your site for the _ in its path"
+report: holds "a.md is under unlinked, and is a page, which has its address anyway"
+-- @then --
+-- _ink.toml --
+unlinked = "/"
+-- @check --
+file pressed.pdf: unlinked
+file _ink.toml: ink.settings.value
+-- @then --
+-- _ink.toml --
+unlinked = ["/"]
+-- @check --
+file pressed.pdf: file /pressed.pdf
+file _ink.toml: clean
+-- @then --
+-- _ink.toml --
+unlinked = ["", "press/.."]
+-- @check --
+file pressed.pdf: unlinked
+file _ink.toml: codes ink.settings.value, ink.settings.unlinked

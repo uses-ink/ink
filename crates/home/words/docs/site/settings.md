@@ -30,6 +30,7 @@ timezone = "Europe/Berlin"
 | `newsletter` | a page where people sign up to get your posts by mail, shown as "posts by mail" beside "rss"; [how](../readers/follow.md#by-mail) |
 | `mentions` | the address of a service that takes in webmentions for you, like webmention.io |
 | `server` | where you send this folder, like `example.com`: `ink check` and `ink serve` then end with the command that publishes it. a git remote named `ink` says it too |
+| `unlinked` | [pictures and files](folder.md#pictures-and-files) that go up though no page links to them, like `["cv.pdf", "press/"]` |
 
 a section can have its own `{{ settings }}`, with a `title`, a `look`, a `math` and a `lang`.
 

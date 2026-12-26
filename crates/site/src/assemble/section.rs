@@ -104,7 +104,7 @@ impl Sections {
         routes: &mut BTreeMap<Route, SectionId>,
         outputs: &mut Outputs,
     ) -> Result<SectionId, Problem> {
-        let slugs = Slug::all(folder).map_err(|_| Problem::NameEmpty { name: folder.to_string() })?;
+        let slugs = Slug::all(folder).map_err(|_| Problem::NameEmpty(folder.to_string()))?;
         let route = Route::page(&slugs);
         let free = match routes.entry(route.clone()) {
             Entry::Occupied(same) => return Ok(*same.get()),
@@ -131,7 +131,7 @@ impl Sections {
     /// # Errors
     /// Why it has none.
     pub fn find(&self, folder: &Path) -> Result<&Section, Problem> {
-        let missing = || Problem::NameEmpty { name: folder.to_string() };
+        let missing = || Problem::NameEmpty(folder.to_string());
         let id = self.folders.get(folder).cloned().unwrap_or_else(|| Err(missing()))?;
         self.list.get(id.0).ok_or_else(missing)
     }

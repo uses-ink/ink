@@ -34,6 +34,11 @@ pub enum Fate {
     Ahead(Date),
     /// Kept off the site: its name, or a folder above it, starts with `_`.
     Private,
+    /// A picture or file that only drafts show: it is at an address under one of theirs, or at none where no draft
+    /// has one.
+    Shut(#[serde_as(as = "DisplayFromStr")] Kind, #[serde_as(as = "Option<DisplayFromStr>")] Option<Route>),
+    /// A picture or file that no page shows or links to: it has no address.
+    Unlinked,
     /// Not used, with the code that says why.
     Skipped(#[serde_as(as = "DisplayFromStr")] Code),
     /// Hidden on purpose (dotfiles), not worth a warning.
@@ -54,6 +59,9 @@ pub enum Off {
     /// Its name, or a folder above it, starts with `_`.
     #[strum(serialize = "private, for the _ in its path")]
     Private,
+    /// Nothing shows or links to it.
+    #[strum(serialize = "not linked from any page")]
+    Unlinked,
     /// ink left it out, and noted why on it.
     #[strum(serialize = "skipped")]
     Skipped,
@@ -67,8 +75,14 @@ impl Fate {
     #[must_use]
     pub fn kind(&self) -> Option<Kind> {
         match self {
-            Self::Published(kind, _) | Self::Used(kind) => Some(*kind),
-            Self::Draft(_) | Self::Ahead(_) | Self::Private | Self::Skipped(_) | Self::Hidden | Self::Removed => None,
+            Self::Published(kind, _) | Self::Used(kind) | Self::Shut(kind, _) => Some(*kind),
+            Self::Draft(_)
+            | Self::Ahead(_)
+            | Self::Private
+            | Self::Unlinked
+            | Self::Skipped(_)
+            | Self::Hidden
+            | Self::Removed => None,
         }
     }
 
@@ -83,9 +97,9 @@ impl Fate {
     #[must_use]
     pub fn word(&self) -> String {
         match self {
-            Self::Published(kind, _) | Self::Used(kind) => kind.to_string(),
+            Self::Published(kind, _) | Self::Used(kind) | Self::Shut(kind, Some(_)) => kind.to_string(),
             Self::Skipped(_) => "skipped".to_owned(),
-            Self::Ahead(_) => self.to_string(),
+            Self::Ahead(_) | Self::Unlinked | Self::Shut(_, None) => self.to_string(),
             Self::Draft(_) | Self::Private | Self::Hidden | Self::Removed => <&str>::from(self).to_owned(),
         }
     }
@@ -96,9 +110,10 @@ impl Fate {
         match self {
             Self::Published(..) | Self::Hidden | Self::Removed => None,
             Self::Used(_) => Some(Off::Used),
-            Self::Draft(_) => Some(Off::Draft),
+            Self::Draft(_) | Self::Shut(..) => Some(Off::Draft),
             Self::Ahead(_) => Some(Off::Ahead),
             Self::Private => Some(Off::Private),
+            Self::Unlinked => Some(Off::Unlinked),
             Self::Skipped(_) => Some(Off::Skipped),
         }
     }

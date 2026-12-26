@@ -28,6 +28,8 @@ impl Code {
     pub fn many(self) -> &'static str {
         match self {
             Self::FileBig => "files that are too large",
+            Self::FileGone => "files that were on your site until now",
+            Self::Unlinked => "names under unlinked that put nothing on the site",
             Self::FileTwice | Self::RouteTaken => "files that want one address",
             Self::RouteDated => "posts with a date in their address",
             Self::StyleBarred => "styles and fonts from elsewhere",
@@ -81,6 +83,8 @@ impl Code {
             Self::ListTaken => "files where a list would go on",
             Self::Token
             | Self::FileKey
+            | Self::FileUnlinked
+            | Self::FileDrafts
             | Self::FileLink
             | Self::FileName
             | Self::FileText
@@ -104,6 +108,8 @@ impl Code {
             self,
             Self::MarkdownHtml
                 | Self::FileLink
+                | Self::FileUnlinked
+                | Self::FileDrafts
                 | Self::PictureCopy
                 | Self::CodeLang
                 | Self::CodeBig

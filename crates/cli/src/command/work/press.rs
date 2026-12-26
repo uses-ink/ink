@@ -6,7 +6,7 @@ use camino::Utf8PathBuf;
 use clap::Args;
 use disk::{Boot, Folder, Pack, Squeeze};
 use exn::ResultExt;
-use model::{Address, Answer, Blame, Filed, Filing, Hash, Letters, Order, Path, Size, Want, Wants};
+use model::{Address, Answer, Blame, Filed, Filing, Hash, Letters, Order, Path, Size, Tells, Want, Wants};
 use show::{Screen, Shown, grid};
 use site::Cache;
 use store::Disk;
@@ -98,9 +98,7 @@ impl Press {
         for line in std::io::stdin().lock().lines() {
             let line = line.or_raise(|| Error::Order)?;
             let order: Order = serde_json::from_str(&line).or_raise(|| Error::Order)?;
-            if order.whole {
-                cache = cache.afresh();
-            }
+            cache = cache.telling(order.tells);
             let made = kept.made();
             let answer = self.build(order, &mut folder, &mut cache, &mut pack)?;
             Self::say(&answer)?;
@@ -123,7 +121,8 @@ impl Press {
         // It goes into a page, whose lines are a little in from the edge.
         let screen = Screen::new(order.colour, Screen::WIDTH - usize::from(grid::EDGE));
         let screen = if order.letters == Letters::Few { screen.with_few() } else { screen };
-        let rows = if order.whole { Shown::Off } else { Shown::Glance };
+        let all = order.tells == Tells::All;
+        let rows = if all { Shown::Off } else { Shown::Glance };
         let asked = Asked {
             name: self.name.as_deref(),
             address: order.front.as_ref().unwrap_or(&self.address),
@@ -142,12 +141,12 @@ impl Press {
                 String::new()
             } else {
                 let listed = made.listing(rows, Some(order.front.as_ref().unwrap_or(&self.address))).draw(&screen);
-                let unsaid = made.unsaid(order.whole).filter(|_| !order.again);
+                let unsaid = made.unsaid(all).filter(|_| !order.again);
                 self.cut(listed + &unsaid.map(|page| format!("\n{}", page.draw(&screen))).unwrap_or_default())
             };
-            let sole = made.built.report.sole().filter(|_| !order.whole);
+            let sole = made.built.report.sole().filter(|_| !all);
             let wants = self.wants(&made.built.wants, order.after);
-            let files = if order.whole { Filed::all(&made.built.report, self.filing()) } else { Filing::default() };
+            let files = if all { Filed::all(&made.built.report, self.filing()) } else { Filing::default() };
             let answer = Answer::Live { report, sole, files, next: made.built.next, wants };
             pack.answer(made.built.account);
             pack.take(made.built.artifacts).or_raise(|| Error::Write)?;
@@ -157,7 +156,7 @@ impl Press {
             let failure = Failure::of(&error);
             if failure.blame() == Blame::Folder {
                 let barred = failure.bars().map(|code| Filed::barred(code, failure.excerpt()));
-                let files = if order.whole {
+                let files = if all {
                     let last = pack.record().or_raise(|| Error::Write)?;
                     Filing::kept(barred, last.as_ref(), self.filing())
                 } else {

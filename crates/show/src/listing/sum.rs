@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use model::{Change, Fate, FileReport, Kind, Severity};
+use model::{Change, Code, Diagnostic, Fate, FileReport, Kind, Severity};
 
 use crate::screen::Screen;
 use crate::style::Tone;
@@ -16,6 +16,8 @@ pub struct Sum {
     ahead: usize,
     skipped: usize,
     private: usize,
+    unlinked: usize,
+    shut: usize,
     hidden: usize,
     removed: usize,
     warnings: usize,
@@ -26,7 +28,7 @@ pub struct Sum {
 impl Sum {
     /// Counts the files with news; `same` have none.
     pub fn of<'a>(news: impl IntoIterator<Item = &'a FileReport>, same: usize) -> Self {
-        let mut sum = Self { same, ..Self::default() };
+        let (mut sum, mut gone, mut moved) = (Self { same, ..Self::default() }, false, false);
         for file in news {
             if matches!(file.fate, Fate::Published(..) | Fate::Used(_)) {
                 match file.change {
@@ -36,16 +38,23 @@ impl Sum {
                 }
             }
             match &file.fate {
-                Fate::Published(kind, _) => *sum.published.entry(*kind).or_default() += 1,
+                Fate::Published(kind, _) | Fate::Shut(kind, Some(_)) => *sum.published.entry(*kind).or_default() += 1,
+                Fate::Shut(_, None) => sum.shut += 1,
                 Fate::Draft(_) => sum.draft += 1,
                 Fate::Ahead(_) => sum.ahead += 1,
                 Fate::Skipped(_) => sum.skipped += 1,
                 Fate::Private => sum.private += 1,
+                Fate::Unlinked => sum.unlinked += 1,
                 Fate::Hidden => sum.hidden += 1,
                 Fate::Removed => sum.removed += 1,
                 Fate::Used(_) => sum.used += 1,
             }
-            for note in &file.diagnostics {
+            // That a file is not linked is counted as that, once, and those that are since this build are one warning.
+            let lost = file.diagnostics.iter().any(|note| note.code() == Code::FileGone);
+            gone |= lost && file.fate == Fate::Unlinked;
+            moved |= lost && file.fate != Fate::Unlinked;
+            let counted = |note: &&Diagnostic| !matches!(note.code(), Code::FileUnlinked | Code::FileGone);
+            for note in file.diagnostics.iter().filter(counted) {
                 match note.code().severity() {
                     Severity::Warning => sum.warnings += 1,
                     Severity::Note => sum.notes += 1,
@@ -54,6 +63,7 @@ impl Sum {
             sum.warnings += file.more.warnings;
             sum.notes += file.more.notes;
         }
+        sum.warnings += usize::from(gone) + usize::from(moved);
         sum
     }
 
@@ -68,11 +78,13 @@ impl Sum {
         };
         let rest = [
             (Tone::Quiet, self.draft, Self::many(self.draft, "draft")),
+            (Tone::Quiet, self.shut, format!("{} in drafts", self.shut)),
             (Tone::Quiet, self.ahead, format!("{} waiting", self.ahead)),
             (Tone::Quiet, self.private, format!("{} private", self.private)),
             (Tone::Quiet, self.hidden, format!("{} hidden", self.hidden)),
             (Tone::Bad, self.removed, format!("{} removed", self.removed)),
             (Tone::Odd, self.skipped, format!("{} skipped", self.skipped)),
+            (Tone::Note, self.unlinked, format!("{} not linked", self.unlinked)),
             (Tone::Odd, self.warnings, Self::many(self.warnings, "warning")),
             (Tone::Note, self.notes, Self::many(self.notes, "note")),
             (Tone::Quiet, self.same, format!("{} as before", self.same)),

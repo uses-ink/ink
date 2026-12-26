@@ -89,6 +89,8 @@ pub struct Words {
     pub anchor: &'static str,
     pub back: &'static str,
     pub draft: &'static str,
+    /// What a link to a draft is shown as, in place of what is in it: `a draft, from wren`.
+    pub draft_from: fn(&str) -> String,
     /// What stands before the day a writing was last changed.
     pub updated: &'static str,
     pub note: &'static str,

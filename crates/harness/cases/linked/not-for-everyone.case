@@ -1,0 +1,34 @@
+A draft, a post of a later day, a private text and one that is left out show nothing to everyone.
+-- @host --
+now = 2026-06-01T00:00:00Z
+-- a.md --
+a
+-- draft.md --
+---
+draft: true
+---
+![d](draft.png)
+-- 2027-01-01-later.md --
+![l](later.png)
+-- _mine.md --
+![m](mine.png)
+-- broken.md --
+---
+title: [
+---
+![b](broken.png)
+-- @picture draft.png 4x4 --
+-- @picture later.png 4x4 --
+-- @picture mine.png 4x4 --
+-- @picture broken.png 4x4 --
+-- @check --
+file draft.png: shut
+file later.png: unlinked
+file mine.png: unlinked
+file broken.png: unlinked
+-- @then --
+-- @host --
+now = 2027-01-02T00:00:00Z
+-- @check --
+file later.png: picture /later.png
+file later.png: clean

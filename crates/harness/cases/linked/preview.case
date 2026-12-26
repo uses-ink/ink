@@ -1,0 +1,11 @@
+A wide picture that a page only shows beside a link to it is on the site, though what is shown is its JPEG.
+-- @host --
+widths = 16
+-- a.md --
+---
+image: wide.png
+---
+Words.
+-- @picture wide.png 32x16 --
+-- @check --
+file wide.png: picture /wide.png

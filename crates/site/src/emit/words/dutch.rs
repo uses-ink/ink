@@ -39,6 +39,7 @@ pub const WORDS: Words = Words {
     anchor: "link naar dit deel",
     back: "terug",
     draft: "Een concept, voor wie het adres heeft.",
+    draft_from: |name| format!("een concept van {name}"),
     updated: "bijgewerkt op",
     note: "Opmerking",
     tip: "Tip",

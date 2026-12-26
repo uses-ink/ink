@@ -56,7 +56,7 @@ impl Visit<'_> {
     /// The address a file has, if it has one.
     pub(super) fn route(file: &Filed) -> Option<&Route> {
         match &file.fate {
-            Fate::Published(_, route) | Fate::Draft(Some(route)) => Some(route),
+            Fate::Published(_, route) | Fate::Draft(Some(route)) | Fate::Shut(_, Some(route)) => Some(route),
             _ => None,
         }
     }

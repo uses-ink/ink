@@ -54,6 +54,11 @@ impl fmt::Display for Misfit {
             0 => write!(f, "{} cannot be empty", self.key),
             1..=Self::TOLD => write!(f, "{} cannot be {}", self.key, self.text),
             letters => write!(f, "{} cannot be a text of {letters} letters", self.key),
+        }?;
+        // A draft is never published for a slip in the word that keeps it back.
+        match self.key {
+            Key::Draft => f.write_str(", so the file is left out, in case it is one"),
+            _ => Ok(()),
         }
     }
 }

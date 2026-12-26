@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use model::{Code, Diagnostic, Ending, Fate, Guess, Kind, Near, Path, Problem, Report, Route};
+use model::{Code, Diagnostic, Ending, Fate, Guess, Kind, Near, Path, Problem, Report, Route, Still};
 
 use super::{Listing, Shown};
 use crate::screen::Screen;
@@ -113,4 +113,65 @@ fn why_a_page_is_in_no_feed_is_said_when_the_first_one_comes() {
     page(&mut next, "about.md");
     let (next, _) = next.since(Some(&record), &now);
     assert!(!draw(&next).contains("has no date"), "once is enough");
+}
+
+/// A report of these files with no address, the first `gone` of them on the site until now.
+fn strays(names: &[String], gone: usize) -> Report {
+    let mut report = Report::default();
+    for (n, name) in names.iter().enumerate() {
+        let note = if n < gone { Problem::FileGone(path(name), Still::Unlinked) } else { Problem::FileUnlinked };
+        report.add(path(name), Fate::Unlinked, vec![note.into()]);
+    }
+    report.since(None, &BTreeMap::new()).0
+}
+
+#[test]
+fn one_file_that_is_not_linked_is_told_the_line_that_would_link_it_and_the_key() {
+    let drawn = draw(&strays(&["cv.pdf".to_owned()], 0));
+    for said in [
+        "cv.pdf is in your folder. it is on your site once a page links to it.",
+        "to link to it, in a page",
+        "[my cv](cv.pdf)",
+        "to give out its address, in _ink.toml",
+        "unlinked = [\"cv.pdf\"]",
+        "1 not linked",
+    ] {
+        assert!(drawn.contains(said), "{said}: {drawn}");
+    }
+    assert!(!drawn.contains("ink.file.unlinked") && !drawn.contains("1 note"), "{drawn}");
+    assert!(draw(&strays(&["my boat.jpg".to_owned()], 0)).contains("![what it shows](<my boat.jpg>)"));
+}
+
+#[test]
+fn two_hundred_files_that_are_not_linked_are_one_block() {
+    let names: Vec<String> = (0..200).map(|n| format!("pics/{n:03}.jpg")).collect();
+    let drawn = draw(&strays(&names, 0));
+    let block = "note: no page shows or links to these, so they are not on your site\n  pics/000.jpg, pics/001.jpg, \
+                 pics/002.jpg, and 197 more\n  help: link to one, ![what it shows](pics/000.jpg), or name it in _ink.toml: \
+                 unlinked = [\"pics/000.jpg\"]\n";
+    assert!(drawn.starts_with(block), "{drawn}");
+    assert!(drawn.ends_with("200 not linked\n") && drawn.lines().count() < 6, "{drawn}");
+}
+
+#[test]
+fn files_that_leave_the_site_together_are_said_once_after_what_was_noted() {
+    let mut report = Report::default();
+    report.add(path("a.md"), Fate::Skipped(Code::FrontOpen), vec![Problem::FrontOpen(None).into()]);
+    for name in ["a.png", "b.png", "c.png", "d.png", "e.png", "f.png"] {
+        report.add(path(name), Fate::Unlinked, vec![Problem::FileGone(path(name), Still::Unlinked).into()]);
+    }
+    let drawn = draw(&report.since(None, &BTreeMap::new()).0);
+    let said = "warning: 6 files are off your site, for no page links to them now: a.png, b.png, c.png, and 3 more\n";
+    assert!(drawn.contains(said), "{drawn}");
+    assert!(drawn.find("front matter").unwrap() < drawn.find(said).unwrap(), "{drawn}");
+    assert!(!drawn.contains("unlinked =") && !drawn.contains("was on your site until now"), "{drawn}");
+    assert!(drawn.contains("2 warnings"), "{drawn}");
+}
+
+#[test]
+fn a_file_that_leaves_the_site_alone_is_named_and_only_one_that_is_no_picture_is_told_of_the_key() {
+    let (picture, pdf) = (strays(&["boat.png".to_owned()], 1), strays(&["cv.pdf".to_owned()], 1));
+    assert!(draw(&picture).contains("warning: boat.png was on your site until now. no page links to it any more.\n"));
+    assert!(!draw(&picture).contains("unlinked ="), "{}", draw(&picture));
+    assert!(draw(&pdf).contains("any more. to keep its address: unlinked = [\"cv.pdf\"]"), "{}", draw(&pdf));
 }

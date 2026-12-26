@@ -152,13 +152,52 @@ impl Address {
         })
     }
 
+    /// A whole address as written, read: `//host/x` takes the scheme of the page it is on.
+    #[must_use]
+    pub fn parsed(&self, written: &str) -> Option<Url> {
+        if written.starts_with("//") { self.0.join(written) } else { Url::parse(written) }.ok()
+    }
+
     /// What a whole address names on this site: `None` when it is one of another.
     #[must_use]
-    pub fn inside(&self, written: &str) -> Option<Local> {
-        let url = Url::parse(written).ok().filter(|url| url.host() == self.0.host())?;
+    pub fn within(&self, url: &Url) -> Option<Local> {
+        (url.host() == self.0.host()).then(|| Self::here(url))
+    }
+
+    /// The same, also of one at the name beside this, with `www.` or without: a server may send from there to here.
+    #[must_use]
+    pub fn beside(&self, url: &Url) -> Option<Local> {
+        fn bare(url: &Url) -> Option<&str> {
+            url.host_str().map(|host| host.strip_prefix("www.").unwrap_or(host))
+        }
+        (bare(url) == bare(&self.0)).then(|| Self::here(url))
+    }
+
+    fn here(url: &Url) -> Local {
         let fragment = url.fragment().filter(|fragment| !fragment.is_empty());
         let anchor = fragment.map(|fragment| Anchor::from_text(&percent_decode_str(fragment).decode_utf8_lossy()));
-        Some(Local::of(&url, anchor))
+        Local::of(url, anchor)
+    }
+
+    /// [`Self::within`] what [`Self::parsed`] reads.
+    #[must_use]
+    pub fn inside(&self, written: &str) -> Option<Local> {
+        self.within(&self.parsed(written)?)
+    }
+
+    /// What a link `written` in the file at `from` leads to among these addresses of one site, whether it is written as a
+    /// file or as a whole address; `None` when it leads elsewhere, or nowhere but down the page.
+    #[must_use]
+    pub fn leads(addresses: [&Self; 2], from: &Path, written: &str) -> Option<Local> {
+        let [address, given] = addresses;
+        match address.read(from, written) {
+            Ok(Reference::Local(to)) => Some(to),
+            Ok(Reference::Web | Reference::Plain) => {
+                let url = address.parsed(written)?;
+                address.beside(&url).or_else(|| given.beside(&url))
+            }
+            Ok(Reference::Here(_)) | Err(_) => None,
+        }
     }
 
     /// The route a writer types as an address of this site (an alias): `None` unless it starts with `/` and is
@@ -171,35 +210,13 @@ impl Address {
     }
 }
 
-impl Local {
-    fn of(url: &Url, anchor: Option<Anchor>) -> Self {
-        let decoded = Path::unescaped(url.path());
-        let folder = url.path().ends_with('/');
-        let place = decoded.and_then(|path| match path.trim_matches('/') {
-            "" => Some(Place::Root),
-            path => path.parse::<Path>().ok().map(Place::At),
-        });
-        let page = folder || matches!(&place, Some(Place::At(path)) if path.extension().is_none());
-        Self { place, page, anchor }
-    }
-
-    /// The route with this address: a page needs no final `/`, so `/old` is `/old/`.
-    #[must_use]
-    pub fn route(&self) -> Option<Route> {
-        Some(match self.place.as_ref()? {
-            Place::Root => Route::home(),
-            Place::At(path) if self.page => Route::under(path),
-            Place::At(path) => Route::kept(path),
-        })
-    }
-}
-
 impl fmt::Display for Address {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(&self.0.origin().ascii_serialization())
     }
 }
 
+mod local;
 mod own;
 #[cfg(test)]
 mod tests;

@@ -45,6 +45,7 @@ pub const WORDS: Words = Words {
     anchor: "collegamento a questa parte",
     back: "torna",
     draft: "Una bozza, per chi ne ha l’indirizzo.",
+    draft_from: |name| format!("una bozza di {name}"),
     updated: "aggiornato il",
     note: "Nota",
     tip: "Suggerimento",

@@ -24,6 +24,8 @@ pub struct Picture {
     pub mailed: Option<Variant>,
     /// The one that stands in for it when the reader prefers dark, by where that is served.
     pub dark: Option<Route>,
+    /// Whether it is under the address of a draft, only for who has that.
+    pub shut: bool,
 }
 
 impl Picture {

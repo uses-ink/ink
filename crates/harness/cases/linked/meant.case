@@ -1,0 +1,9 @@
+A picture that was mistyped is guessed among pictures, also one that no page shows yet, and no post of that name.
+-- 2026-12-01-boat.md --
+a boat
+-- a.md --
+![my boat](baot.png)
+-- @picture boat.png 4x4 --
+-- @check --
+report: holds "did you mean boat.png?"
+file boat.png: unlinked

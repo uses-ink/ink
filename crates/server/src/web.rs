@@ -111,6 +111,7 @@ impl Web {
                 };
                 let mut response = Self::plain(StatusCode::TEMPORARY_REDIRECT, "");
                 response.headers_mut().insert(header::LOCATION, to);
+                asked.leads(&mut response, &page);
                 response
             }
             _ => asked.file(StatusCode::NOT_FOUND, &site::Missing::route())?,

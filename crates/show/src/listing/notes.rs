@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use annotate_snippets::{Group, Level, Origin};
 use model::{Code, Fate, FileReport, Name, Path, Severity, Visible};
 
-use super::Noted;
+use super::{Noted, PLACES};
 use crate::excerpt::{self, Mark};
 use crate::screen::Screen;
 use crate::style::Tone;
@@ -17,14 +17,14 @@ pub struct Notes<'a, 'l, F> {
 }
 
 impl<'a, F: Fn(&Path) -> Option<Cow<'a, str>>> Notes<'a, '_, F> {
-    /// The most places drawn of one kind: past that one sees what it is, and the rest are counted.
-    const PLACES: usize = 5;
-
     /// The blocks, those to act on first.
     pub fn draw(&self, screen: &Screen) -> Vec<String> {
         let mut kinds: BTreeMap<Code, Vec<Noted<'a>>> = BTreeMap::new();
         for file in self.files {
-            for note in &file.diagnostics {
+            // Those are told of in a block of their own.
+            for note in
+                file.diagnostics.iter().filter(|note| !matches!(note.code(), Code::FileUnlinked | Code::FileGone))
+            {
                 kinds.entry(note.code()).or_default().push((file, note));
             }
         }
@@ -52,11 +52,11 @@ impl<'a, F: Fn(&Path) -> Option<Cow<'a, str>>> Notes<'a, '_, F> {
         let alike = says.all(|other| other == first);
         let title = if alike { Visible::of(&first) } else { code.many().to_owned() };
         let mut group = Group::with_title(level.primary_title(title).id(code.to_string()));
-        let shown = noted.get(..Self::PLACES).unwrap_or(noted);
+        let shown = noted.get(..PLACES).unwrap_or(noted);
         for beside in shown.chunk_by(|(one, _), (next, _)| one.name == next.name) {
             group = self.file(group, beside, alike);
         }
-        let more = noted.len().saturating_sub(Self::PLACES);
+        let more = noted.len().saturating_sub(PLACES);
         let more = (more > 0).then(|| Level::NOTE.message(format!("and in {more} more places")));
         group.elements(more).element(Level::HELP.message(code.help()))
     }

@@ -4,6 +4,7 @@ use std::sync::Arc;
 use jiff::civil::Date;
 use model::{Anchor, Called, Doc, Lang, Link, Local, Look, Path, Prose, Recall, Turn};
 
+use super::shown::Mention;
 use crate::markdown::Ref;
 use crate::table::Typed;
 
@@ -41,6 +42,8 @@ pub struct Said {
     pub doc: Doc<()>,
     /// What each link of it points at, in reading order.
     pub refs: Vec<Ref>,
+    /// What of that may be a file of the folder.
+    pub mentions: Vec<Mention>,
     /// The anchors of its headings.
     pub anchors: Arc<BTreeSet<Anchor>>,
     /// The body with its links as they were last resolved, when another build may ask.

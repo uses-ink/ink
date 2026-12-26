@@ -24,7 +24,7 @@ fn copies_left_for_later_are_named_and_found_once_they_are_made() {
     let mut known = Pictures::default();
     let mut placed = |place: &Place| {
         let shrinking = Shrinking { shrink: &place.shrink, sent: &place.sent };
-        let sent = vec![Sent { path: &path, media: Media::Png, blob: &blob }];
+        let sent = vec![(Sent { path: &path, media: Media::Png, blob: &blob }, vec![None])];
         let mut report = Report::default();
         let shelf = (&place.shelf, Some(&mut known));
         (shrinking.place(sent, &mut Outputs::new(), shelf, &mut report), report)
@@ -57,7 +57,7 @@ fn a_picture_of_the_last_build_is_not_cleaned_again() {
     let (place, mut known) = (Place::default(), Pictures::default());
     let mut placed = || {
         let shrinking = Shrinking { shrink: &place.shrink, sent: &place.sent };
-        let sent = vec![Sent { path: &path, media: Media::Jpeg, blob: &blob }];
+        let sent = vec![(Sent { path: &path, media: Media::Jpeg, blob: &blob }, vec![None])];
         let shelf = (&place.shelf, Some(&mut known));
         shrinking.place(sent, &mut Outputs::new(), shelf, &mut Report::default()).pictures.remove(0).bytes
     };
@@ -95,8 +95,14 @@ fn pictures_that_do_not_fit_in_memory_together_are_made_one_after_the_other() {
     let opened = sent().iter().map(|sent| shrinking.open(sent.blob, &Shelf::default())).collect();
     let batches: Vec<_> = shrinking.batches(opened, Work::read).iter().map(Vec::len).collect();
     assert_eq!(batches.iter().filter(|&&held| held > 0).copied().collect::<Vec<_>>(), [1; 5]);
-    let placed =
-        shrinking.place(sent(), &mut Outputs::new(), (&Shelf::default(), None), &mut Report::default()).pictures;
+    let placed = shrinking
+        .place(
+            sent().into_iter().map(|sent| (sent, vec![None])).collect(),
+            &mut Outputs::new(),
+            (&Shelf::default(), None),
+            &mut Report::default(),
+        )
+        .pictures;
     assert_eq!(placed.iter().map(|picture| &picture.source).collect::<Vec<_>>(), paths.iter().collect::<Vec<_>>());
     assert!(placed.iter().all(|picture| picture.variants.len() == 1));
 }

@@ -25,7 +25,9 @@ fn a_post_dated_ahead_comes_by_itself_on_its_day() {
     DAY.store(true, Ordering::Relaxed);
     soon("it did not come", || town.has("wren", "/day/"));
     // The next one is told of too, and none is kept once it is gone.
-    assert!(town.ssh("wren", &["2027-02-01-plan.md"], b"# Plan\n").ok());
+    let said = town.ssh("wren", &["2027-02-01-plan.md"], b"# Plan\n");
+    // Nobody heard the build that put the day up, so this one tells of it.
+    assert!(said.ok() && said.err.contains("2026-12-25-day.md"), "{}", said.err);
     assert_eq!(town.ahead("wren").as_deref(), Some("\"2027-02-01T00:00:00Z\""));
     town.sftp("wren", "rm 2027-02-01-plan.md\n");
     assert_eq!(town.ahead("wren"), None);

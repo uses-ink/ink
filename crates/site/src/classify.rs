@@ -86,13 +86,13 @@ impl Named {
         let (date, odd) = match head.zip(rest).map(|(head, _)| (head, head.parse::<Date>())) {
             None => {
                 let text = Self::loose(stem).or_else(|| YearLast::opening(stem));
-                (None, text.map(|text| Problem::NameDate { text: text.to_owned() }))
+                (None, text.map(|text| Problem::NameDate(text.to_owned())))
             }
             Some((_, Ok(date))) => (Some(date), None),
-            Some((head, Err(_))) => (None, Some(Problem::NameDate { text: head.to_owned() })),
+            Some((head, Err(_))) => (None, Some(Problem::NameDate(head.to_owned()))),
         };
         let words = rest.filter(|rest| date.is_some() && !rest.is_empty()).unwrap_or(stem);
-        let slug = words.parse::<Slug>().map_err(|_| Problem::NameEmpty { name: stem.to_owned() })?;
+        let slug = words.parse::<Slug>().map_err(|_| Problem::NameEmpty(stem.to_owned()))?;
         Ok(Self { slug, date, odd })
     }
 

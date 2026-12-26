@@ -1,0 +1,11 @@
+The sheet of a look that only a draft wears is there for it.
+-- @host --
+secret = 7
+-- plan.md --
+---
+draft: true
+look: mono
+---
+A thought.
+-- @check --
+file plan.md: draft /drafts/3242dfe0ecac43d01b5a59ff24e20bdd/

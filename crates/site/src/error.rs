@@ -64,7 +64,8 @@ impl Coded for Error {
             Self::SettingsUnread(_) => "send it as a file of text in UTF-8".to_owned(),
             Self::Wordy { .. } => "leave out what ink does not use".to_owned(),
             Self::Output { .. } => {
-                "leave some pictures out or send them smaller, or shorten the menu or footer, which is on every page"
+                "leave some pictures out or send them smaller, or shorten the menu or footer, which is on every page; a file \
+                 that several drafts show counts once for each"
                     .to_owned()
             }
             Self::Emit => "this is a bug in ink; nothing was replaced".to_owned(),

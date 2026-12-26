@@ -99,10 +99,18 @@ impl Visit<'_> {
             Fate::Published(Kind::Page, _) => "it has no date, so it is not in your feed",
             Fate::Draft(Some(_)) => "nothing leads to it: whoever has this address can read it",
             Fate::Draft(None) => "a draft, so it is not on your site",
+            Fate::Shut(_, Some(_)) => "only a draft shows it: whoever has this address can see it",
+            Fate::Shut(_, None) => "a draft shows it, so it goes where that draft does",
             Fate::Ahead(_) => "it comes to your site on that day",
             Fate::Private => "private, for the _ in its path: it is not on your site",
             // A key's own note says where it is not.
-            Fate::Published(..) | Fate::Used(_) | Fate::Hidden | Fate::Removed | Fate::Skipped(Code::FileKey) => {
+            // Its note says why.
+            Fate::Published(..)
+            | Fate::Used(_)
+            | Fate::Unlinked
+            | Fate::Hidden
+            | Fate::Removed
+            | Fate::Skipped(Code::FileKey) => {
                 return page;
             }
             Fate::Skipped(_) => "it is not on your site",

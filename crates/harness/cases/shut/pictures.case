@@ -1,0 +1,45 @@
+A picture or file only a draft shows is under that draft's address and nowhere else, with its copies and its twin for
+the dark. Once a page for everyone shows it, it is at its usual address, and the draft uses that one.
+-- @host --
+secret = 7
+-- plan.md --
+---
+draft: true
+---
+![boat](pics/boat.png) and [cv](cv.pdf) and [whole](https://wren.uses.ink/notes.txt)
+-- @picture pics/boat.png 800x400 --
+-- @picture pics/boat.dark.png 800x400 --
+-- cv.pdf --
+cv
+-- notes.txt --
+notes
+-- @check --
+file pics/boat.png: shut /drafts/3242dfe0ecac43d01b5a59ff24e20bdd/pics/boat.png
+file pics/boat.dark.png: shut /drafts/3242dfe0ecac43d01b5a59ff24e20bdd/pics/boat.dark.png
+file cv.pdf: shut /drafts/3242dfe0ecac43d01b5a59ff24e20bdd/cv.pdf
+file notes.txt: shut /drafts/3242dfe0ecac43d01b5a59ff24e20bdd/notes.txt
+route /pics/boat.png: none
+route /cv.pdf: none
+route /drafts/3242dfe0ecac43d01b5a59ff24e20bdd/cv.pdf: header referrer-policy "no-referrer"
+route /drafts/3242dfe0ecac43d01b5a59ff24e20bdd/pics/boat.png: header x-robots-tag "noindex, noarchive"
+page /drafts/3242dfe0ecac43d01b5a59ff24e20bdd/: has `a[href="/drafts/3242dfe0ecac43d01b5a59ff24e20bdd/notes.txt"]`
+snapshot: routes
+-- @then --
+-- post.md --
+![boat](pics/boat.png) [cv](cv.pdf)
+-- @check --
+file pics/boat.png: picture /pics/boat.png
+file pics/boat.dark.png: picture /pics/boat.dark.png
+file cv.pdf: file /cv.pdf
+route /drafts/3242dfe0ecac43d01b5a59ff24e20bdd/pics/boat.png: none
+route /drafts/3242dfe0ecac43d01b5a59ff24e20bdd/cv.pdf: none
+page /drafts/3242dfe0ecac43d01b5a59ff24e20bdd/: has `img[src="/pics/boat.png"]`
+-- @then --
+-- post.md --
+gone
+-- @check --
+file pics/boat.png: shut /drafts/3242dfe0ecac43d01b5a59ff24e20bdd/pics/boat.png
+file pics/boat.png: ink.file.gone "pics/boat.png"
+file cv.pdf: ink.file.gone "cv.pdf"
+route /pics/boat.png: none
+route /cv.pdf: none

@@ -1,3 +1,5 @@
+mod folder;
+
 use std::borrow::Cow;
 use std::collections::BTreeSet;
 
@@ -6,6 +8,8 @@ use quick_xml::events::Event;
 use scraper::{ElementRef, Html};
 
 use crate::outcome::Item;
+
+pub use folder::Folder;
 
 /// One build as the laws read it: its files, its report, and its pages parsed once.
 pub struct View<'a> {
@@ -18,6 +22,7 @@ pub struct View<'a> {
     lists: Vec<(String, quick_xml::Result<Vec<String>>)>,
     feeds: Vec<(String, Vec<Item>)>,
     hrefs: BTreeSet<String>,
+    folder: Option<Folder>,
 }
 
 impl<'a> View<'a> {
@@ -35,7 +40,20 @@ impl<'a> View<'a> {
         let feeds = artifacts.iter().filter(|(_, a)| a.media == Media::Atom);
         let feeds = feeds.map(|(route, a)| (route.href().to_owned(), Item::all(&String::from_utf8_lossy(&a.bytes))));
         let (pages, drawings, feeds) = (read(Media::Html), read(Media::Svg), feeds.collect());
-        Self { artifacts, report, pages, drawings, lists, feeds, hrefs }
+        Self { artifacts, report, pages, drawings, lists, feeds, hrefs, folder: None }
+    }
+
+    /// The same view, of a build of this folder.
+    #[must_use]
+    pub fn of(mut self, folder: Option<Folder>) -> Self {
+        self.folder = folder;
+        self
+    }
+
+    /// The folder that was built, when the view was told of it.
+    #[must_use]
+    pub fn folder(&self) -> Option<&Folder> {
+        self.folder.as_ref()
     }
 
     /// Every page, by href.

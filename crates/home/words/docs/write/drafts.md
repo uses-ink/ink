@@ -14,9 +14,11 @@ draft: true
 ```
 
 it has a page all the same, at an address nobody can guess. ink tells you when you send it, and `{{ ssh }}` says it
-again. give it to whoever should read it first. it stays the same until you rename the file.
+again. give it to whoever should read it first. it stays the same until you rename the file. a chat shows a link to it as
+"a draft, from" your site, and search engines are told to leave it.
 
-its pictures are at their usual address, so somebody who guesses the name of one can see it.
+its pictures and files are at addresses under that one, for who has it. one that a page for everyone shows as well is at its
+usual address.
 
 to publish, take the lines out and send the file again.
 

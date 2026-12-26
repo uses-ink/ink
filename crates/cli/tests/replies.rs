@@ -23,6 +23,8 @@ mod preview;
 mod shrink;
 #[path = "replies/start.rs"]
 mod start;
+#[path = "replies/told.rs"]
+mod told;
 
 /// A folder with one of each thing a report says.
 struct Place(tempfile::TempDir);

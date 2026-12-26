@@ -51,6 +51,8 @@ pub enum Key {
     Tags,
     /// Where the days of posts begin.
     Timezone,
+    /// Pictures and files that go up though no page links to them.
+    Unlinked,
     /// The day it was last changed, as its writer says.
     Updated,
     /// Its title.
@@ -96,6 +98,7 @@ impl Key {
         Self::Mentions,
         Self::Newsletter,
         Self::Server,
+        Self::Unlinked,
     ];
     /// Those of the settings of a section.
     pub const SECTION: &[Self] = &[Self::Title, Self::Look, Self::Math, Self::Lang];

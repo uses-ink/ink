@@ -1,3 +1,4 @@
+use model::Tells;
 use std::pin::pin;
 use std::sync::Arc;
 
@@ -64,7 +65,7 @@ impl Talk {
             }
         };
         let (say, press, settle) = (&self.say, &self.press, self.pace.settle);
-        let tell = say.telling(false);
+        let tell = say.telling(Tells::News);
         let built = async {
             let (mut built, mut end) = (0, End::Done);
             loop {

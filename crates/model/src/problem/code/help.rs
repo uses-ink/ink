@@ -21,6 +21,10 @@ impl Code {
             Self::FileKey => {
                 "take it out, or delete the file with rm, and make a new key: whoever saw this one has it. to show one in a post, put words in place of its middle lines"
             }
+            Self::FileUnlinked => return Self::unlinked().into(),
+            Self::FileDrafts => "nothing to do, unless your site gets too large",
+            Self::Unlinked => "name a picture, a file like a pdf, or a folder of them",
+            Self::FileGone => "a page that links to it again brings it back, at the same address",
             Self::FileName => "rename it without a backslash or anything invisible",
             Self::FileText => "save it as UTF-8",
             Self::FileNear => "rename it, or leave it if you meant this name",
@@ -37,24 +41,14 @@ impl Code {
                 let (readme, lost, footer) = (Every(Key::README), Every(Key::LOST), Every(Key::FOOTER));
                 return format!("a readme takes {readme}; {} {lost}; a footer only {footer}", Special::Lost).into();
             }
-            Self::SettingsIdle => {
-                return format!(
-                    "a section takes {}; the rest is for the {} of the whole site, or for front matter",
-                    Every(Key::SECTION),
-                    Special::Settings
-                )
-                .into();
-            }
+            Self::SettingsIdle => return Self::idle().into(),
             Self::FrontBig => "move the text below the closing --- or +++, and leave out what ink does not use",
             Self::FrontSyntax => {
                 "fix it there, or on the line above; a value with a colon or a bracket in it needs quotes, like title: \"Gears: a story\""
             }
             Self::FrontOpen => "put a line of only --- above the first key and one below the last; for toml, +++",
             Self::FrontUnknown => return format!("front matter takes {}", Every(Key::WRITING)).into(),
-            Self::SettingsUnknown => {
-                let (file, site, section) = (Special::Settings, Every(Key::SITE), Every(Key::SECTION));
-                return format!("{file} takes {site}; in a section only {section}").into();
-            }
+            Self::SettingsUnknown => return Self::unknown().into(),
             Self::FrontValue | Self::SettingsValue => "write it as the key takes it, or leave the key out",
             Self::SettingsUnused => "move it beside the writing it is for, or remove it",
             Self::SettingsSyntax => "fix it there",
@@ -107,5 +101,21 @@ impl Code {
             Self::TagsTaken => "rename this file to have the tags listed",
         };
         help.into()
+    }
+
+    /// What the settings of a folder may say.
+    fn idle() -> String {
+        let (section, file) = (Every(Key::SECTION), Special::Settings);
+        format!("a section takes {section}; the rest is for the {file} of the whole site, or for front matter")
+    }
+
+    /// What the settings may say, at the top and in a folder.
+    fn unknown() -> String {
+        format!("{} takes {}; in a section only {}", Special::Settings, Every(Key::SITE), Every(Key::SECTION))
+    }
+
+    /// The two ways a file that nothing links to gets on the site.
+    fn unlinked() -> String {
+        format!("link to it in a page, or name it under {} in {}", Key::Unlinked, Special::Settings)
     }
 }

@@ -7,7 +7,7 @@ use axum::response::Response;
 use disk::{Error, Item, Published, Stretch};
 use exn::ResultExt;
 use headers::{CacheControl, ContentLength, ETag, HeaderMapExt, IfNoneMatch};
-use model::{Codec, Hash, Keep, Route};
+use model::{Codec, Hash, Keep, Media, Route};
 
 use super::Web;
 use super::accept::Accept;
@@ -40,8 +40,12 @@ impl Asked<'_> {
     /// How many bytes of a file are held at once.
     const PIECE: usize = 64 << 10;
 
-    /// A file that may be another after the next upload is asked for every time, which costs one empty answer.
-    fn keep(keep: Keep) -> CacheControl {
+    /// A file that may be another after the next upload is asked for every time, which costs one empty answer. A shut
+    /// one is kept by its reader alone, if at all.
+    fn keep(keep: Keep, shut: bool) -> CacheControl {
+        if shut {
+            return CacheControl::new().with_private().with_no_cache();
+        }
         let public = CacheControl::new().with_public();
         match keep {
             Keep::Ask => public.with_no_cache(),
@@ -75,11 +79,23 @@ impl Asked<'_> {
         Ok(Body::from_stream(pieces))
     }
 
+    /// What a redirect to the page at `to` says beside where it is: one to a shut page is as shut as that page.
+    pub(super) fn leads(&self, response: &mut Response, to: &Route) {
+        if !self.site.get(to).is_some_and(|item| item.shut) {
+            return;
+        }
+        let headers = response.headers_mut();
+        for (name, value) in self.whose.headers(Media::Text, true) {
+            headers.insert(HeaderName::from_static(name), HeaderValue::from_static(value));
+        }
+        headers.typed_insert(Self::keep(Keep::Ask, true));
+    }
+
     pub(super) fn file(&self, status: StatusCode, route: &Route) -> exn::Result<Response, Error> {
         let Some(item) = self.site.get(route) else {
             return Ok(Web::plain(StatusCode::NOT_FOUND, "nothing here"));
         };
-        let Item { media, keep, hash, .. } = *item;
+        let Item { media, keep, shut, hash, .. } = *item;
         let offered: Vec<_> = item.copies.keys().copied().collect();
         let codec = Accept::of(self.headers).best(&offered);
         let tag = Tag { hash, codec }.to_string().parse::<ETag>().ok();
@@ -99,10 +115,10 @@ impl Asked<'_> {
         if let Some(length) = length {
             headers.typed_insert(length);
         }
-        for (name, value) in self.whose.headers(media) {
+        for (name, value) in self.whose.headers(media, shut) {
             headers.insert(HeaderName::from_static(name), HeaderValue::from_static(value));
         }
-        headers.typed_insert(Self::keep(keep));
+        headers.typed_insert(Self::keep(keep, shut));
         if let Some(tag) = tag {
             headers.typed_insert(tag);
         }

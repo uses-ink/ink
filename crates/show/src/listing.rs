@@ -4,6 +4,7 @@ mod rows;
 mod sum;
 #[cfg(test)]
 mod tests;
+mod unlinked;
 
 use std::borrow::Cow;
 
@@ -15,6 +16,7 @@ use crate::style::Tone;
 use notes::Notes;
 use rows::Rows;
 use sum::Sum;
+use unlinked::Strays;
 
 /// A build's report: what became of the files, what was noticed in them, one block for each kind of thing, and a
 /// sum at the end, where the eye lands. It says nothing of files as they were at the last build.
@@ -40,6 +42,9 @@ pub enum Shown {
     Off,
 }
 
+/// The most places drawn of one kind: past that one sees what it is, and the rest are counted.
+const PLACES: usize = 5;
+
 /// A note and the file it is about.
 type Noted<'a> = (&'a FileReport, &'a Diagnostic);
 
@@ -57,6 +62,8 @@ impl<'a, F: Fn(&Path) -> Option<Cow<'a, str>>> Listing<'a, F> {
         // On a first build everything is new, so saying it on every row says nothing.
         let first = self.report.files().iter().all(|file| file.change == Change::New);
         let rows = Rows { files: &news, first, site: self.site, shown: self.rows }.draw(screen);
+        let strays = Strays(&news);
+        let (unlinked, gone) = (strays.draw(screen), strays.gone(screen));
         let notes = Notes { files: &news, text: &self.text }.draw(screen);
         let sum = Sum::of(news.iter().copied(), same);
         let sum = sum.line(screen, first).unwrap_or_else(|| self.nothing(&sum));
@@ -68,7 +75,8 @@ impl<'a, F: Fn(&Path) -> Option<Cow<'a, str>>> Listing<'a, F> {
             Self::keys(&news, screen.sign(glyph::WRONG)).map(|line| screen.tint(Tone::Bad, &line) + "\n").collect();
         let keys = (!keys.is_empty()).then_some(keys);
         let last = [Some(format!("{sum}\n")), keys];
-        [rows, notes, told, last.into_iter().flatten().collect()].concat().join("\n")
+        let after = gone.into_iter().chain(told).collect();
+        [rows, unlinked.into_iter().collect(), notes, after, last.into_iter().flatten().collect()].concat().join("\n")
     }
 
     /// Why the first writing without a date is in no feed: said when it comes, and not again.
@@ -79,7 +87,7 @@ impl<'a, F: Fn(&Path) -> Option<Cow<'a, str>>> Listing<'a, F> {
         let file = news.iter().copied().find(page).filter(|_| first && self.rows != Shown::Off)?;
         // One whose date was typed the wrong way round has been told of that.
         let turned = |note: &Diagnostic| match &note.problem {
-            Problem::NameDate { text } => YearLast::is(text),
+            Problem::NameDate(text) => YearLast::is(text),
             Problem::FrontValue(misfit) => misfit.key == Key::Date && YearLast::is(&misfit.text),
             _ => false,
         };

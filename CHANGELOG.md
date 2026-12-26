@@ -6,6 +6,10 @@ what changed, newest first.
 
 a size says its unit, like `50MiB`: a settings file that says `folder = 250` is refused.
 
+a picture or file is on the site once a page shows or links to it. at the first build after the update, a file that no page links to
+is gone from its old address, and one that only a draft shows is under that draft's. the next report says how many. to keep one where
+it was, name it in `_ink.toml`: `unlinked = ["cv.pdf"]`.
+
 `ink-server check` has `--json` and `--strict`, and says when the certificate ends. a timer in `deploy/`, `ink-check`, takes the place
 of `ink-room`, and `PING_CHECK` that of `PING_ROOM`.
 

@@ -7,7 +7,8 @@ pub struct Files;
 impl Emit for Files {
     fn emit(&self, site: &Site, out: &mut Artifacts, _report: &mut Report) -> exn::Result<(), Failed> {
         for file in &site.files {
-            out.put(file.route.clone(), file.media, file.bytes.clone())?;
+            let add = if file.shut { Artifacts::shut } else { Artifacts::put };
+            add(out, file.route.clone(), file.media, file.bytes.clone())?;
         }
         Ok(())
     }

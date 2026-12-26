@@ -1,7 +1,7 @@
 use std::fmt;
 
 use super::{Guess, Problem};
-use crate::Key;
+use crate::{Gone, Key};
 
 /// What is wrong, in one sentence that needs no other.
 impl fmt::Display for Problem {
@@ -15,6 +15,10 @@ impl fmt::Display for Problem {
                 write!(f, "this is {}: its checksum is right, and whoever reads this has it", token.maker)
             }
             Self::Token(token) => write!(f, "this looks like {}, and whoever reads this has it", token.maker),
+            Self::FileUnlinked => f.write_str("no page shows or links to it, so it is not on your site"),
+            Self::FileDrafts(drafts) => Self::each(*drafts, f),
+            Self::FileGone(path, still) => Gone(path, *still).fmt(f),
+            Self::Unlinked(name, why) => write!(f, "{name} is under {}, {why}", Key::Unlinked),
             Self::FileKey => f.write_str("there is a private key in this, so it is not on your site"),
             Self::FileName => f.write_str("the name is not UTF-8, or holds a backslash or something invisible"),
             Self::FileText => f.write_str("the text is not UTF-8"),
@@ -24,11 +28,11 @@ impl fmt::Display for Problem {
             Self::FilePage(_) => f.write_str("this is a file to link to, not a page, and nothing links to it"),
             Self::FileKind(ending) => ending.fmt(f),
             Self::FileDeep(limit) => write!(f, "more than {limit} folders deep, so it is skipped"),
-            Self::NameEmpty { name } => write!(f, "{name} has no letters or digits, so it makes no address"),
+            Self::NameEmpty(name) => write!(f, "{name} has no letters or digits, so it makes no address"),
             Self::Updated(day) => {
                 write!(f, "updated says {day}, which is before the post came out or still to come, so it is not shown")
             }
-            Self::NameDate { text } => write!(f, "{text} is not a date, so this is not a post"),
+            Self::NameDate(text) => write!(f, "{text} is not a date, so this is not a post"),
             Self::NameLong(route) => write!(f, "{route} is too long for an address"),
             Self::FrontUnused { key } | Self::SettingsIdle { key } => write!(f, "{key} does nothing in this file"),
             Self::FrontSyntax(_) => f.write_str("front matter does not parse, so the file is left out"),
@@ -36,10 +40,6 @@ impl fmt::Display for Problem {
             Self::FrontBig(over) => over.of_settings(f),
             Self::FrontUnknown(Guess { written: key, .. }) | Self::SettingsUnknown(Guess { written: key, .. }) => {
                 write!(f, "{key} means nothing to ink")
-            }
-            // A draft is never published for a slip in the word that keeps it back.
-            Self::FrontValue(misfit) if misfit.key == Key::Draft => {
-                write!(f, "{misfit}, so the file is left out, in case it is one")
             }
             Self::FrontValue(misfit) | Self::SettingsValue(misfit) => misfit.fmt(f),
             Self::SettingsUnused => f.write_str("no writing or readme in this folder, so there is nothing to set"),
@@ -49,9 +49,9 @@ impl fmt::Display for Problem {
             Self::MarkdownSpaced(_) => f.write_str("spaces in a name need < and > around it, so this shows as written"),
             Self::MarkdownOpen => f.write_str("this code is never closed, so all after it is code too"),
             Self::MarkdownDeep(limit) => write!(f, "nested more than {limit} deep; deeper levels are flattened"),
-            Self::FootnoteUnused { label } => write!(f, "footnote [^{label}] is never cited, so it is left out"),
-            Self::FootnoteTwice { label } => write!(f, "footnote [^{label}] is written twice, the first is kept"),
-            Self::FootnoteMissing { label } => {
+            Self::FootnoteUnused(label) => write!(f, "footnote [^{label}] is never cited, so it is left out"),
+            Self::FootnoteTwice(label) => write!(f, "footnote [^{label}] is written twice, the first is kept"),
+            Self::FootnoteMissing(label) => {
                 write!(f, "footnote [^{label}] is cited but never written, so it stays as text")
             }
             Self::LinkRefused { link } => write!(f, "link {link} refused, kept as text"),
@@ -131,6 +131,11 @@ impl Problem {
             Some(fence) => write!(f, "no {fence} closes this front matter, so the file is left out"),
             None => f.write_str("front matter goes between two lines of only ---, so the file is left out"),
         }
+    }
+
+    /// A file that has one of its own under each draft that shows it.
+    fn each(drafts: usize, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{drafts} drafts show it, so it is there once for each, and counts that often")
     }
 
     /// A picture without a description, maybe the only thing in a link of this name.

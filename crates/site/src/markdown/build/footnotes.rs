@@ -69,7 +69,7 @@ impl Footnotes {
             Entry::Vacant(free) => {
                 free.insert(Written { label, spot, blocks });
             }
-            Entry::Occupied(_) => self.twice.push(Diagnostic::on(spot.line, Problem::FootnoteTwice { label })),
+            Entry::Occupied(_) => self.twice.push(Diagnostic::on(spot.line, Problem::FootnoteTwice(label))),
         }
     }
 
@@ -85,11 +85,11 @@ impl Footnotes {
             .written
             .into_iter()
             .filter(|(label, _)| !self.lost.contains(label))
-            .map(|(_, note)| Diagnostic::on(note.spot.line, Problem::FootnoteUnused { label: note.label }));
+            .map(|(_, note)| Diagnostic::on(note.spot.line, Problem::FootnoteUnused(note.label)));
         let mut maybe = self.maybe;
         let missing = Self::missing(&doc).map(|label| {
             let spot = maybe.get_mut(&label).and_then(VecDeque::pop_front);
-            let problem = Problem::FootnoteMissing { label };
+            let problem = Problem::FootnoteMissing(label);
             match spot {
                 Some(spot) => spot.note(problem),
                 None => problem.into(),

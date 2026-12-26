@@ -1,3 +1,4 @@
+use std::io::Write as _;
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 
@@ -43,6 +44,21 @@ impl Place {
 
     /// Starts to send a file, which ends once its stdin does.
     pub fn send(&self, running: &Running, name: &str) -> Child {
+        let mut ssh = self.ssh(running, name);
+        ssh.stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap()
+    }
+
+    /// Sends `text` as the file `name`, and gives all that is said of it.
+    pub fn sent(&self, running: &Running, name: &str, text: &str) -> String {
+        let mut ssh = self.ssh(running, name);
+        let mut child = ssh.stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+        child.stdin.take().unwrap().write_all(text.as_bytes()).unwrap();
+        let said = child.wait_with_output().unwrap();
+        assert!(said.status.success(), "{said:?}");
+        [said.stdout, said.stderr].map(|bytes| String::from_utf8_lossy(&bytes).into_owned()).concat()
+    }
+
+    fn ssh(&self, running: &Running, name: &str) -> Command {
         let at = running.at("ssh");
         let (host, port) = at.split_once(':').unwrap();
         let mut ssh = Command::new("ssh");
@@ -50,7 +66,8 @@ impl Place {
         for option in ["IdentitiesOnly=yes", "StrictHostKeyChecking=no", "UserKnownHostsFile=/dev/null"] {
             ssh.args(["-o", option]);
         }
-        ssh.args([host, name]).stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap()
+        ssh.args([host, name]).stdin(Stdio::piped());
+        ssh
     }
 
     /// Waits until all that was sent is safe on the disk, not only live.

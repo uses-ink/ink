@@ -46,10 +46,11 @@ impl Own {
 }
 
 impl Whose {
-    /// What is sent with a file of theirs.
-    pub(super) fn headers(&self, media: Media) -> Vec<(&'static str, &'static str)> {
+    /// What is sent with a file of theirs, `shut` when it is only for who has its address.
+    pub(super) fn headers(&self, media: Media, shut: bool) -> Vec<(&'static str, &'static str)> {
         match self {
             Self::Ink => site::Headers::home(media),
+            Self::Writer(_) if shut => site::Headers::shut(media),
             Self::Writer(_) => site::Headers::of(media),
         }
     }

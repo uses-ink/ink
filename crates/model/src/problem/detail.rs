@@ -11,7 +11,7 @@ impl Problem {
                 Some(reason.to_string())
             }
             Self::MathSyntax(flaw) => Some(flaw.to_string()),
-            Self::NameDate { text } if YearLast::is(text) => {
+            Self::NameDate(text) if YearLast::is(text) => {
                 Some("write the year first to make it a post, as yyyy-mm-dd".to_owned())
             }
             Self::FrontValue(misfit)

@@ -1,5 +1,7 @@
 //! What a writer shows to a few before it is on their site.
 
+use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, header};
+
 use crate::town::{Done, Town};
 
 fn address(done: &Done) -> String {
@@ -40,4 +42,40 @@ fn a_draft_behind_two_byte_order_marks_is_a_draft() {
     let sent = town.ssh("wren", &["plan.md"], "\u{feff}\u{feff}---\ndraft: true\n---\nNot yet.\n".as_bytes());
     assert!(sent.ok() && sent.err.contains("draft"), "{}", sent.err);
     assert!(town.has("wren", "/hi/") && !town.has("wren", "/plan/"));
+}
+
+/// The status and headers of an answer at the writer's site.
+fn asked(town: &Town, method: &Method, path: &str, known: Option<&HeaderValue>) -> (StatusCode, HeaderMap) {
+    let mut headers = HeaderMap::from_iter([(header::HOST, HeaderValue::from_static("wren.localhost"))]);
+    headers.extend(known.map(|tag| (header::IF_NONE_MATCH, tag.clone())));
+    let answer = town.web.answer(method, headers, path.parse().unwrap());
+    let answer = town.runtime.block_on(answer);
+    (answer.status(), answer.headers().clone())
+}
+
+#[test]
+fn a_draft_is_answered_shut_however_it_is_asked_for_and_is_not_counted() {
+    let town = Town::new();
+    assert!(town.ssh("wren", &["hi.md"], b"Hi.\n").ok());
+    let draft = address(&town.ssh("wren", &["plan.md"], b"---\ndraft: true\n---\n# Plan\n"));
+    let (_, first) = asked(&town, &Method::GET, &draft, None);
+    let tag = first.get(header::ETAG).cloned();
+    let shut = |method: &Method, path: &str, known: Option<&HeaderValue>, status: StatusCode| {
+        let (answered, headers) = asked(&town, method, path, known);
+        assert_eq!(answered, status, "{method} {path}");
+        let said = |name: &str| headers.get(name).map(|value| value.to_str().unwrap().to_owned());
+        assert_eq!(said("referrer-policy").as_deref(), Some("no-referrer"), "{method} {path}");
+        assert_eq!(said("x-robots-tag").as_deref(), Some("noindex, noarchive"), "{method} {path}");
+        assert_eq!(said("cache-control").as_deref(), Some("no-cache, private"), "{method} {path}");
+        assert_eq!(said("speculation-rules"), None, "{method} {path}");
+    };
+    shut(&Method::GET, &draft, None, StatusCode::OK);
+    shut(&Method::HEAD, &draft, None, StatusCode::OK);
+    shut(&Method::GET, &draft, tag.as_ref(), StatusCode::NOT_MODIFIED);
+    shut(&Method::GET, draft.trim_end_matches('/'), None, StatusCode::TEMPORARY_REDIRECT);
+    let (_, public) = asked(&town, &Method::GET, "/hi/", None);
+    assert!(public.get("x-robots-tag").is_none() && public.get("speculation-rules").is_some(), "{public:?}");
+    assert_eq!(public.get("referrer-policy").unwrap(), "strict-origin-when-cross-origin");
+    let stats = town.ssh("wren", &["stats"], b"").out;
+    assert!(!stats.contains("/drafts/"), "{stats}");
 }

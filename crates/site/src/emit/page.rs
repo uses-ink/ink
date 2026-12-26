@@ -103,7 +103,7 @@ impl Emit for Pages {
         }
         for draft in &site.drafts {
             let html = Self::writing(site, draft, Near::default(), true);
-            out.put(draft.route.clone(), Media::Html, html.into_bytes())?;
+            out.shut(draft.route.clone(), Media::Html, html.into_bytes())?;
         }
         for section in &site.sections {
             for page in Page::all(site, &section.writings, section.look, section.lang.as_ref()) {

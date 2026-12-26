@@ -39,12 +39,14 @@ pub struct Found<'a> {
     pub footer: Option<Text<FileId>>,
     /// What the page for lost addresses says.
     pub lost: Option<Text<FileId>>,
-    /// The writer's CSS.
-    pub style: Option<Arc<str>>,
+    /// The writer's CSS, and the file it is.
+    pub style: Option<(Path, Arc<str>)>,
     /// Pictures.
     pub pictures: Vec<Sent<'a>>,
     /// Files to take home.
     pub files: Vec<Sent<'a>>,
+    /// What is in the texts that were left out unread.
+    pub unread: Vec<&'a [u8]>,
     /// The root `_ink.toml`, with its line of the report.
     pub root: Option<(Path, FileId, File)>,
 }
@@ -54,12 +56,13 @@ type Specials<'a> = BTreeMap<(Special, Option<Path>), BTreeMap<(Rank, &'a Path),
 
 impl<'a> Found<'a> {
     /// Says of a file at the top whose name is a slip from a special one, which is not there, what it may have meant. Every
-    /// file has its line by then: a page gets one with its address.
-    pub fn slips(tree: &Tree, report: &mut Report) {
+    /// file has its line by then: a page gets one with its address. A stylesheet that is `named` is meant as it is called.
+    pub fn slips(tree: &Tree, named: impl Fn(&Path) -> bool, report: &mut Report) {
         let top = tree.iter().filter(|(path, _)| path.depth() == 0);
         let held: BTreeSet<Special> = top.filter_map(|(path, _)| Special::of(path)).collect();
         for (path, _) in tree.iter() {
-            if let Some((_, name)) = Special::meant(path).filter(|(special, _)| !held.contains(special))
+            if let Some((special, name)) = Special::meant(path).filter(|(special, _)| !held.contains(special))
+                && !(special == Special::Style && named(path))
                 && let Some(line) = report.line(path)
             {
                 report.instead(line, Code::FileKind, Problem::FileNear(name));
@@ -94,6 +97,7 @@ impl<'a> Found<'a> {
         for ((path, blob, class), key) in files.into_iter().zip(keys) {
             if key {
                 report.leave(path, Problem::FileKey, Vec::new());
+                found.unread.push(&blob.bytes);
                 continue;
             }
             match class {
@@ -125,11 +129,12 @@ impl<'a> Found<'a> {
             Ok(Given { path, hash: blob.hash, text: &text, role: Role::Writing }.read(reader, last))
         });
         let read: Vec<Result<_, Problem>> = read.collect();
-        for ((path, _, named), file) in writings.into_iter().zip(read) {
+        for ((path, blob, named), file) in writings.into_iter().zip(read) {
             let file = match file {
                 Ok(file) => file,
                 Err(problem) => {
                     report.leave(path, problem, Vec::new());
+                    found.unread.push(&blob.bytes);
                     continue;
                 }
             };
@@ -139,6 +144,8 @@ impl<'a> Found<'a> {
             if let Some(text) = Text::new(path, named.odd.clone(), file, report) {
                 let kind = if text.draft { &mut found.drafts } else { &mut found.writings };
                 kind.push(Pending::new(named, text));
+            } else {
+                found.unread.push(&blob.bytes);
             }
         }
         found.specials(specials, reader, known.as_deref_mut(), report)?;

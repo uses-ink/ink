@@ -26,6 +26,12 @@ exit_code: 0
       text files that are no pages
     ink.file.kind
       a file ink has no use for; skipped
+    ink.file.unlinked
+      a picture or file that no page shows or links to, so it is not on the site
+    ink.file.drafts
+      a picture or file that several drafts show, so it is on the site once under each
+    ink.file.gone
+      files that were on your site until now
     ink.file.key
       a file that holds a private key; skipped
     ink.text.token
@@ -58,6 +64,8 @@ exit_code: 0
       keys that do nothing here
     ink.settings.value
       values their keys do not take
+    ink.settings.unlinked
+      names under unlinked that put nothing on the site
     ink.settings.syntax
       a section's settings file that does not parse; it counts as empty
     ink.md.html

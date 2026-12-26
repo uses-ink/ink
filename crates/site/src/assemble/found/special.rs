@@ -12,11 +12,11 @@ use crate::error::Error;
 use crate::markdown::Reader;
 use crate::settings::{File, Section};
 
-impl Found<'_> {
+impl<'a> Found<'a> {
     /// Reads the best file of each group and says of the others that they are not used.
     pub(super) fn specials(
         &mut self,
-        groups: Specials<'_>,
+        groups: Specials<'a>,
         reader: Reader<'_>,
         mut known: Option<&mut Known>,
         report: &mut Report,
@@ -26,6 +26,7 @@ impl Found<'_> {
             for ((_, path), blob) in files {
                 if let Some(by) = used {
                     report.leave(path, Problem::FileTwice(by.clone()), Vec::new());
+                    self.unread.push(&blob.bytes);
                     continue;
                 }
                 let reader = self.typed(path, reader);
@@ -34,11 +35,14 @@ impl Found<'_> {
                         let given = |role| Given { path, hash: blob.hash, text: &text, role };
                         if self.special(special, given, reader, known.as_deref_mut(), report)? {
                             used = Some(path);
+                        } else {
+                            self.unread.push(&blob.bytes);
                         }
                     }
                     Err(problem) if Special::rules(path) => exn::bail!(Error::SettingsUnread(problem)),
                     Err(problem) => {
                         report.leave(path, problem, Vec::new());
+                        self.unread.push(&blob.bytes);
                     }
                 }
             }
@@ -106,7 +110,7 @@ impl Found<'_> {
             }
             (Special::Style, _) => {
                 report.add(path, Fate::Used(Kind::Style), Css::notes(text));
-                self.style = Some(Arc::from(text));
+                self.style = Some((path.clone(), Arc::from(text)));
             }
             (Special::Settings, None) => {
                 let file = File::parse(text).map_err(|fault| Error::Settings { at: fault.excerpt(path, text) })?;

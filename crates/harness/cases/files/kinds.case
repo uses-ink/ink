@@ -1,6 +1,7 @@
 A file is known by the end of its name: what is taken home is served as its own kind, and a picture is read as one.
 -- a.md --
 [a book](book.epub), [a table](table.csv), [a note](note.txt)
+![one](one.avif) ![two](two.gif)
 -- book.epub --
 PK
 -- table.csv --

@@ -3,3 +3,5 @@ a very large file
 ...
 -- good/film.pdf --
 a small file
+-- good/a.md --
+[the film](film.pdf)

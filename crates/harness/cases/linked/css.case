@@ -1,0 +1,18 @@
+What `url()` in the style sheet names is on the site, however deep it stands, and the icon of the tab is too.
+-- a.md --
+a
+-- _styles.css --
+body { background: url(paper.png) }
+@media print { main { background-image: image-set(url("pics/ink.png") 1x) } }
+/* url(old.png) */
+-- @picture paper.png 4x4 --
+-- @picture pics/ink.png 4x4 --
+-- @picture old.png 4x4 --
+-- @picture favicon.png 16x16 --
+-- @picture pics/favicon.png 16x16 --
+-- @check --
+file paper.png: picture /paper.png
+file pics/ink.png: picture /pics/ink.png
+file favicon.png: picture /favicon.png
+file old.png: unlinked
+file pics/favicon.png: unlinked

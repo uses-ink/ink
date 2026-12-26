@@ -49,10 +49,10 @@ impl Pending {
         Self { text, slug: named.slug, form, updated }
     }
 
-    /// Leaves out the posts of a day after `today`, and gives the first of those days. A day of change that no reader
+    /// Leaves out the posts of a day after `today`, and gives them, with the first of those days. A day of change that no reader
     /// could believe is left out too, and one that says nothing, being that of the post.
-    pub fn due(pending: Vec<Self>, today: Date, report: &mut Report) -> (Vec<Self>, Option<Date>) {
-        let (mut due, mut next) = (Vec::new(), None);
+    pub fn due(pending: Vec<Self>, today: Date, report: &mut Report) -> (Vec<Self>, Vec<Text<FileId>>, Option<Date>) {
+        let (mut due, mut ahead, mut next) = (Vec::new(), Vec::new(), None);
         for mut writing in pending {
             let published = writing.form.date();
             if let Some(day) = writing.updated.take_if(|day| *day > today || published.is_some_and(|out| *day < out)) {
@@ -61,13 +61,13 @@ impl Pending {
             writing.updated.take_if(|day| published == Some(*day));
             match writing.form {
                 Form::Post(day) if day > today => {
-                    writing.text.settle(Fate::Ahead(day), report);
+                    ahead.push(writing.text.settle(Fate::Ahead(day), report));
                     next = Some(next.map_or(day, |next: Date| next.min(day)));
                 }
                 _ => due.push(writing),
             }
         }
-        (due, next)
+        (due, ahead, next)
     }
 
     /// The order in which writings get to pick their address: pages, which have no date to tell them apart, then posts
@@ -95,10 +95,10 @@ impl Pending {
 }
 
 impl Placed {
-    /// Gives each draft an address made from `secret`, which only its writer is told.
+    /// Gives each draft an address made from `secret`, which only its writer is told. Without one it has none.
     pub fn hide(
         drafts: Vec<Pending>,
-        secret: Secret,
+        secret: Option<Secret>,
         sections: &Sections,
         site: Look,
         outputs: &mut Outputs,
@@ -106,11 +106,12 @@ impl Placed {
     ) -> Vec<Self> {
         let hide = |draft: Pending| {
             let path = &draft.text.path;
-            let route = secret.route(path);
-            if outputs.take(&route, Media::Html, Holder::File(path.clone())).is_err() {
+            let route = secret.map(|secret| secret.route(path));
+            let free = |route: &Route| outputs.take(route, Media::Html, Holder::File(path.clone())).is_ok();
+            let Some(route) = route.filter(free) else {
                 draft.text.settle(Fate::Draft(None), report);
                 return None;
-            }
+            };
             // A folder of drafts alone is no section yet.
             let section = path.parent().and_then(|folder| sections.find(&folder).ok());
             Some(Self {

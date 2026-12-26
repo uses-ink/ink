@@ -1,0 +1,48 @@
+A picture or file has an address once a page for everyone shows or links to it: the text of a post, a readme, the
+footer, the 404 words and `image:` on top do; raw html, a name in code and a link to its folder do not.
+-- _readme.md --
+[home](home.pdf)
+-- _footer.md --
+[footer](footer.pdf)
+-- _404.md --
+![lost](lost.png)
+-- about.md --
+[page](page.pdf), <img src="html.png"> and `code.pdf`, in [the folder](pics/).
+-- 2026-01-01-a.md --
+---
+image: chosen.png
+---
+![shown](shown.png)
+-- notes/_readme.md --
+[section](/section.pdf)
+-- notes/n.md --
+n
+-- @picture shown.png 4x4 --
+-- @picture chosen.png 4x4 --
+-- @picture lost.png 4x4 --
+-- @picture html.png 4x4 --
+-- @picture pics/old.png 4x4 --
+-- home.pdf --
+h
+-- footer.pdf --
+f
+-- page.pdf --
+p
+-- section.pdf --
+s
+-- code.pdf --
+c
+-- @check --
+file shown.png: picture /shown.png
+file chosen.png: picture /chosen.png
+file lost.png: picture /lost.png
+file home.pdf: file /home.pdf
+file footer.pdf: file /footer.pdf
+file page.pdf: file /page.pdf
+file section.pdf: file /section.pdf
+file html.png: unlinked
+file html.png: ink.file.unlinked
+file pics/old.png: unlinked
+file code.pdf: unlinked
+route /code.pdf: none
+route /html.png: none

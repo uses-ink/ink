@@ -29,6 +29,23 @@ you ever sent a key, make a new one and stop using the old.
 
 to show a key in a post, put words in place of its middle lines.
 
+## pictures and files
+
+a file goes on your site once a page links to it, and a picture once a page shows it or links to it. until then ink says
+it is not linked, and nobody can open it. posts, pages, your readme, footer and 404 words count, `url()` in your css does
+too, and so does `favicon.png`. when the last link to a file goes, ink says so once. a draft's pictures are there for the
+draft, under its address.
+
+to give out the address of a file that no page links to, name it in `{{ settings }}`:
+
+```toml
+unlinked = ["cv.pdf", "ads.txt", "press/"]
+```
+
+a folder takes all that is in it, and `"/"` everything you send. what only a draft shows or links to is not taken with
+them: it stays under the draft's address. nor is what only a post of a later day names, or a text that ink could not read.
+to give it out, name the file itself.
+
 ## other files
 
 a pdf, a book, a text or a table goes on the site as you send it, with whatever it says of its author inside. link to it

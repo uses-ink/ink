@@ -10,6 +10,9 @@ static CODES: Dir<'_> = include_dir!("$CARGO_MANIFEST_DIR/codes");
 /// Two small folders about one code.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Example {
+    /// What the folder held at a build before, for a note that is about what has changed since: either half is written
+    /// over it.
+    pub before: Vec<Sample>,
     /// The files that get the note.
     pub bad: Vec<Sample>,
     /// The same, put right.
@@ -55,7 +58,7 @@ impl Example {
     /// The line that marks the one before it as written many times.
     const AGAIN: &'static str = "...";
 
-    /// Reads one; `None` when a part of it is no file of either folder.
+    /// Reads one; `None` when a part of it is no file of any folder.
     #[must_use]
     pub fn read(text: &str) -> Option<Self> {
         let mut example = Self::default();
@@ -82,6 +85,7 @@ impl Example {
             };
             let (half, name) = path.split_once('/')?;
             let half = match half {
+                "before" => &mut example.before,
                 "bad" => &mut example.bad,
                 "good" => &mut example.good,
                 _ => return None,

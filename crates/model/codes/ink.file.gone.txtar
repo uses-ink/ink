@@ -1,0 +1,8 @@
+-- before/a.md --
+My [CV](cv.pdf).
+-- before/cv.pdf --
+a pdf
+-- bad/a.md --
+My CV is on paper.
+-- good/a.md --
+My [CV](cv.pdf) is here.

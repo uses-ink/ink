@@ -1,0 +1,10 @@
+-- bad/_ink.toml --
+unlinked = ["cv2.pdf"]
+-- bad/about.md --
+My [CV](cv.pdf).
+-- bad/cv.pdf --
+a pdf
+-- good/_ink.toml --
+unlinked = ["cv.pdf"]
+-- good/cv.pdf --
+a pdf

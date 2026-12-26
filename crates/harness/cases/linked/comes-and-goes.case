@@ -1,0 +1,24 @@
+A file goes and comes back when only the page changed, and a picture for the dark goes with its light one.
+-- a.md --
+![plan](plan.svg)
+-- plan.svg --
+<svg xmlns="http://www.w3.org/2000/svg"/>
+-- plan.dark.svg --
+<svg xmlns="http://www.w3.org/2000/svg"><path/></svg>
+-- @check --
+file plan.svg: picture /plan.svg
+file plan.dark.svg: picture /plan.dark.svg
+-- @then --
+-- a.md --
+gone
+-- @check --
+file plan.svg: unlinked
+file plan.svg: change same
+file plan.dark.svg: unlinked
+route /plan.svg: none
+-- @then --
+-- a.md --
+[the plan](plan.svg)
+-- @check --
+file plan.svg: picture /plan.svg
+file plan.dark.svg: picture /plan.dark.svg

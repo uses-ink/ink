@@ -28,7 +28,10 @@ impl Rows<'_> {
 
     /// Blocks of rows.
     pub fn draw(&self, screen: &Screen) -> Vec<String> {
-        let told: Vec<&FileReport> = self.files.iter().copied().filter(|file| file.fate != Fate::Hidden).collect();
+        // What is not linked has a block of its own, unless a row for every file is asked for.
+        let told =
+            |file: &&FileReport| file.fate != Fate::Hidden && (self.shown == Shown::All || file.fate != Fate::Unlinked);
+        let told: Vec<&FileReport> = self.files.iter().copied().filter(told).collect();
         let few = told.len() <= Self::MOST;
         let (fine, odd): (Vec<_>, Vec<_>) = told.iter().copied().partition(|file| Self::fine(file));
         let fine = match self.shown {
@@ -52,7 +55,7 @@ impl Rows<'_> {
 
     /// Whether a file is where its name says it goes.
     fn fine(file: &FileReport) -> bool {
-        matches!(file.fate, Fate::Published(..) | Fate::Used(_) | Fate::Private)
+        matches!(file.fate, Fate::Published(..) | Fate::Used(_) | Fate::Private | Fate::Shut(..))
     }
 
     /// A row for each folder at the top of the folder, with what is in it; `None` when all is in one, which the

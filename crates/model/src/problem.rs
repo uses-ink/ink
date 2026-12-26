@@ -4,7 +4,10 @@ mod fact;
 mod text;
 use crate::{Key, Level, Off, Path, Route, Size, Special};
 pub use code::Severity;
-pub use fact::{Barred, Credential, Effect, Ending, Flaw, Foreign, Guess, Holder, Maker, Misfit, Over, Reason, Unfed};
+pub use fact::{
+    Barred, Credential, Effect, Ending, Flaw, Foreign, Gone, Guess, Holder, Maker, Misfit, Over, Reason, Still, Unfed,
+    Unlinked, Unopened,
+};
 use jiff::civil::Date;
 use strum::{Display, EnumDiscriminants, EnumMessage, EnumString, VariantArray};
 
@@ -42,6 +45,15 @@ pub enum Problem {
     /// A file ink has no use for; skipped.
     #[strum_discriminants(strum(serialize = "ink.file.kind"))]
     FileKind(Ending),
+    /// A picture or file that no page shows or links to, so it is not on the site.
+    #[strum_discriminants(strum(serialize = "ink.file.unlinked"))]
+    FileUnlinked,
+    /// A picture or file that several drafts show, so it is on the site once under each.
+    #[strum_discriminants(strum(serialize = "ink.file.drafts"))]
+    FileDrafts(usize),
+    /// A picture or file that was on the site and is not, for no page shows or links to it any more.
+    #[strum_discriminants(strum(serialize = "ink.file.gone"))]
+    FileGone(Path, Still),
     /// A file that holds a private key; skipped.
     #[strum_discriminants(strum(serialize = "ink.file.key"))]
     FileKey,
@@ -53,16 +65,10 @@ pub enum Problem {
     FileDeep(usize),
     /// A name with no letters or digits, which makes no address; left out.
     #[strum_discriminants(strum(serialize = "ink.name.empty"))]
-    NameEmpty {
-        /// The name.
-        name: String,
-    },
+    NameEmpty(String),
     /// A name that starts like a date but is not one; a page, not a post.
     #[strum_discriminants(strum(serialize = "ink.name.date"))]
-    NameDate {
-        /// What looks like a date.
-        text: String,
-    },
+    NameDate(String),
     /// A name too long for its address; left out.
     #[strum_discriminants(strum(serialize = "ink.name.long"))]
     NameLong(Route),
@@ -102,6 +108,9 @@ pub enum Problem {
     /// A setting of the wrong kind; it counts as not given.
     #[strum_discriminants(strum(serialize = "ink.settings.value"))]
     SettingsValue(Misfit),
+    /// A name under `unlinked` that puts nothing on the site.
+    #[strum_discriminants(strum(serialize = "ink.settings.unlinked"))]
+    Unlinked(String, Unopened),
     /// A section's settings file that does not parse; it counts as empty.
     #[strum_discriminants(strum(serialize = "ink.settings.syntax"))]
     SettingsSyntax(Reason),
@@ -122,22 +131,13 @@ pub enum Problem {
     MarkdownDeep(usize),
     /// A footnote defined but never cited; left out.
     #[strum_discriminants(strum(serialize = "ink.footnote.unused"))]
-    FootnoteUnused {
-        /// Its label.
-        label: String,
-    },
+    FootnoteUnused(String),
     /// Two footnotes with one label; the first is kept.
     #[strum_discriminants(strum(serialize = "ink.footnote.twice"))]
-    FootnoteTwice {
-        /// Their label.
-        label: String,
-    },
+    FootnoteTwice(String),
     /// A footnote cited but never defined; the citation stays as text.
     #[strum_discriminants(strum(serialize = "ink.footnote.missing"))]
-    FootnoteMissing {
-        /// Its label.
-        label: String,
-    },
+    FootnoteMissing(String),
     /// A link with a scheme ink does not allow (`javascript:`), or no link at all; kept as text.
     #[strum_discriminants(strum(serialize = "ink.link.refused"))]
     LinkRefused {

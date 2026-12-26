@@ -16,7 +16,7 @@ impl Place {
         Some(String::from_utf8(site.read(&route.parse().unwrap()).unwrap()).unwrap())
     }
 
-    fn write(&self, name: &str, text: &str) {
+    pub fn write(&self, name: &str, text: &str) {
         std::fs::write(self.path().join("notes").join(name), text).unwrap();
     }
 }

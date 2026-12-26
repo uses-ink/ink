@@ -70,7 +70,8 @@ impl Place {
         let mut report = Report::default();
         let shrinking = Shrinking { shrink: &self.shrink, sent: &self.sent };
         let sent = Sent { path: &path, media, blob: &blob };
-        let mut placed = shrinking.place(vec![sent], &mut Outputs::new(), (&self.shelf, None), &mut report).pictures;
+        let mut placed =
+            shrinking.place(vec![(sent, vec![None])], &mut Outputs::new(), (&self.shelf, None), &mut report).pictures;
         (placed.pop(), report.files()[0].clone())
     }
 }

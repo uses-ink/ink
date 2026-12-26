@@ -2,6 +2,9 @@
 
 use std::io::Cursor;
 use std::os::unix::fs::PermissionsExt as _;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+use jiff::Timestamp;
 
 use crate::soon::soon;
 use crate::town::{Done, Town};
@@ -59,6 +62,25 @@ fn the_jpeg_of_the_feed_is_made_after_the_site_is_live() {
     assert!(town.ssh("wren", &["boat.png"], &picture(1400)).ok());
     assert!(town.has("wren", "/boat.png-640w.avif") && town.has("wren", "/boat.png-1280w.jpg"));
     assert!(feed(&town).contains("boat.png-1280w.jpg"), "{}", feed(&town));
+}
+
+#[test]
+fn a_post_that_came_by_itself_with_a_picture_is_told_of() {
+    /// Whether it is Christmas by the clock below.
+    static DAY: AtomicBool = AtomicBool::new(false);
+    fn eve() -> Timestamp {
+        let now = if DAY.load(Ordering::Relaxed) { "2026-12-25T00:00:00Z" } else { "2026-12-24T23:59:59Z" };
+        now.parse().unwrap()
+    }
+    let town = Town::with(|host| host.worker.clock = eve);
+    assert!(town.ssh("wren", &["canal.png"], &picture(700)).ok());
+    assert!(town.ssh("wren", &["2026-12-25-day.md"], b"![a canal](canal.png)\n").ok());
+    DAY.store(true, Ordering::Relaxed);
+    soon("it did not come", || town.has("wren", "/day/"));
+    // Made by the build that follows the one for the day, which nobody heard either.
+    soon("no smaller copy", || town.has("wren", "/canal.png-640w.avif"));
+    let said = town.ssh("wren", &["2027-02-01-plan.md"], b"# Plan\n");
+    assert!(said.ok() && said.err.contains("2026-12-25-day.md"), "{}", said.err);
 }
 
 /// Puts a script in the place of `ink` that does `what` instead of shrinking a picture. The line it read goes on through a
@@ -122,7 +144,8 @@ fn a_post_has_a_card_soon_and_its_writer_hears_nothing_of_it() {
     let town = Town::with(|host| host.worker.cards = true);
     let sent = town.ssh("wren", &["hi.md"], b"# Hello\n");
     assert!(sent.ok() && !sent.err.contains("picture"), "{}", sent.err);
-    // Whoever sends a picture waits for all that is made after the site is live.
+    // Whoever sends a picture that a page shows waits for all that is made after the site is live.
+    assert!(town.ssh("wren", &["shown.md"], b"![a canal](canal.png)\n").ok());
     assert!(town.ssh("wren", &["canal.png"], &picture(700)).ok());
     assert!(town.page("wren", "/hi/").contains("/ink/card."), "{}", town.page("wren", "/hi/"));
 }

@@ -113,7 +113,7 @@ impl Tag {
     }
 
     fn route(name: &str, outputs: &mut Outputs) -> Result<Route, Problem> {
-        let slug = Slug::tag(name).map_err(|_| Problem::NameEmpty { name: name.to_owned() })?;
+        let slug = Slug::tag(name).map_err(|_| Problem::NameEmpty(name.to_owned()))?;
         let route = Route::tag(&slug);
         outputs.take(&route, Media::Html, Holder::Tag(name.to_owned())).map_err(|refused| match refused {
             Refused::Taken(by) => Problem::TagTaken(name.to_owned(), by),

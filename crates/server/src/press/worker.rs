@@ -62,7 +62,7 @@ impl Worker {
     pub fn order(&self, tell: Tell, secret: Option<Secret>) -> Order {
         Order {
             now: (self.clock)(),
-            whole: tell.whole,
+            tells: tell.tells,
             again: false,
             sent: BTreeMap::new(),
             after: None,

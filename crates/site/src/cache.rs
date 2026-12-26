@@ -1,4 +1,4 @@
-use model::{Path, Record, Report, Route};
+use model::{Path, Record, Report, Route, Tells};
 use store::{Memory, Shelf, Store};
 
 use crate::assemble::Known;
@@ -12,15 +12,15 @@ pub struct Cache<S = Memory> {
     pub(crate) shelf: Shelf<S>,
     /// What the last build held; `None` before the first.
     last: Option<Record>,
-    /// Whether the next report tells all, as if there had been no build before.
-    afresh: bool,
+    /// What the next reports are to tell.
+    tells: Tells,
     /// The markdown it read; `None` when it keeps none.
     pub(crate) known: Option<Known>,
 }
 
 impl<S> Clone for Cache<S> {
     fn clone(&self) -> Self {
-        Self { shelf: self.shelf.clone(), last: self.last.clone(), afresh: self.afresh, known: self.known.clone() }
+        Self { shelf: self.shelf.clone(), last: self.last.clone(), tells: self.tells, known: self.known.clone() }
     }
 }
 
@@ -34,7 +34,7 @@ impl<S: Store> Cache<S> {
     /// A cache no build has filled, with what earlier ones left on `shelf`.
     #[must_use]
     pub fn on(shelf: Shelf<S>) -> Self {
-        Self { shelf, last: None, afresh: false, known: None }
+        Self { shelf, last: None, tells: Tells::News, known: None }
     }
 
     /// The same cache, going on from the build that left `last`.
@@ -43,10 +43,11 @@ impl<S: Store> Cache<S> {
         Self { last, ..self }
     }
 
-    /// The same cache, whose next report tells of every file as new. What the last build published is still known.
+    /// The same cache, whose next reports tell this. One that tells no news leaves it for the next that does, and one
+    /// that tells all does so against no build; what was published is known to each.
     #[must_use]
-    pub fn afresh(self) -> Self {
-        Self { afresh: true, ..self }
+    pub fn telling(self, tells: Tells) -> Self {
+        Self { tells, ..self }
     }
 
     /// The same cache, which holds on to every text it reads and how it was drawn, for a process that builds one site
@@ -78,11 +79,16 @@ impl<S: Store> Cache<S> {
     ) -> Report {
         let now = tree.iter().map(|(path, blob)| (path.clone(), blob.hash)).collect();
         let before = self.last.take();
-        let afresh = std::mem::take(&mut self.afresh);
-        let told = before.as_ref().filter(|_| !afresh);
+        let told = before.as_ref().filter(|_| self.tells != Tells::All);
         let (report, mut record) = report.since(told, &now);
         record.promise(before.as_ref(), published);
-        self.last = Some(record);
+        self.last = Some(match before {
+            Some(mut heard) if self.tells != Tells::News => {
+                heard.promise(Some(&record), []);
+                heard
+            }
+            _ => record,
+        });
         report
     }
 }

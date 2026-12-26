@@ -1,0 +1,26 @@
+A stylesheet that a page or the settings name is meant to be called so. A page for lost addresses or a footer is told of
+the other name, linked or not.
+-- a.md --
+[sheet](styles.css) [lost](404.md) [foot](footer.md)
+-- styles.css --
+a {}
+-- 404.md --
+# Lost
+-- footer.md --
+# Footer
+-- @check --
+file styles.css: codes ink.file.kind
+file 404.md: ink.file.near "did you mean _404.md?"
+file footer.md: ink.file.near "did you mean _footer.md?"
+-- @then --
+-- a.md --
+a
+-- _ink.toml --
+unlinked = ["styles.css"]
+-- @check --
+file styles.css: codes ink.file.kind
+-- @then --
+-- _ink.toml --
+unlinked = ["/"]
+-- @check --
+file styles.css: ink.file.near "did you mean _styles.css?"

@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use disk::{Boot, Inbox, Published, Sight};
 use home::Here;
-use model::{Handle, Why};
+use model::{Handle, Tells, Why};
 use tokio::time::Instant;
 use tracing::Instrument as _;
 
@@ -175,7 +175,7 @@ impl Press {
                     tracing::error!(%handle, error = %Why::of(&error), "that a site is being built is not written down");
                 }
                 // The pictures go on by themselves: all pages come first.
-                self.publish(&desk, Tell::default()).first().await;
+                self.publish(&desk, Tell { tells: Tells::Nobody, ..Tell::default() }).first().await;
             }
             Err(error) if matches!(*error, Error::Closed { .. }) => {}
             Err(error) => {

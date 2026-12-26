@@ -11,7 +11,7 @@ use site::{Build, Built, Cache, Scan};
 pub use plan::Plan;
 use same::Same;
 
-use crate::law::{Law, Laws, View};
+use crate::law::{Folder as Sent, Law, Laws, View};
 use crate::outcome::{Outcome, Refusal};
 
 /// A folder to build: written to a temporary directory, read by the same reader `ink` uses, built, and
@@ -120,7 +120,12 @@ impl<L: Law> Case<L> {
         self.cache = cache;
         let outcome = Outcome::new(self, built);
         let case = outcome.case();
-        let mut breaches = case.laws.breaches(&View::new(&outcome.built().artifacts, &outcome.built().report));
+        let view =
+            View::new(&outcome.built().artifacts, &outcome.built().report).of(Sent::read(&case.root()).map(|folder| {
+                let plan = &case.plan;
+                folder.at([Some(plan.address.as_str()), plan.given.as_deref()].into_iter().flatten())
+            }));
+        let mut breaches = case.laws.breaches(&view);
         if case.laws.rebuilds() {
             let fresh = case.attempt(&mut Cache::default());
             let made = case.cache.shelf().made();
@@ -128,6 +133,7 @@ impl<L: Law> Case<L> {
             breaches.extend(Same::check(outcome.built(), fresh, "a build from nothing"));
             breaches.extend(Same::check(outcome.built(), warm, "a rebuild through the cache"));
             breaches.extend(Same::idle(made, case.cache.shelf().made()));
+            breaches.extend(Same::turned(case, outcome.built()));
         }
         if !breaches.is_empty() {
             let list: Vec<String> = breaches.iter().map(ToString::to_string).collect();
@@ -149,8 +155,13 @@ impl<L: Law> Case<L> {
     }
 
     fn attempt(&self, cache: &mut Cache) -> Result<Built, Refusal> {
+        self.attempt_at(&self.root(), cache)
+    }
+
+    /// Builds the folder at `root` for the host of this case.
+    fn attempt_at(&self, root: &Utf8Path, cache: &mut Cache) -> Result<Built, Refusal> {
         let host = self.plan.host();
-        let tree = Folder::new(self.root()).read(Scan::new(self.plan.limits)).map_err(|e| Refusal::of(&e))?;
+        let tree = Folder::new(root.to_owned()).read(Scan::new(self.plan.limits)).map_err(|e| Refusal::of(&e))?;
         Build::new(host).run(&tree, cache).map_err(|e| Refusal::of(&e))
     }
 }

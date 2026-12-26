@@ -1,0 +1,43 @@
+A file left in the folder by mistake stays off the site for want of a link to it, whatever it holds: at the top, in a
+section, beside a post and in a folder with settings of its own. One of a kind ink does not serve is off it anyway.
+Each is named in the report. No body here is a key.
+-- a.md --
+hello
+-- id_ed25519.txt --
+made up, not a key
+-- id_ed25519 --
+made up, not a key
+-- wg0.conf --
+made up, not a tunnel
+-- server.pem --
+made up, not a certificate
+-- notes/n.md --
+n
+-- notes/wg0.txt --
+made up
+-- 2026-01-01-post.md --
+a post
+-- 2026-01-01-post.txt --
+made up, beside the post
+-- work/_ink.toml --
+title = "work"
+-- work/w.md --
+w
+-- work/server.txt --
+made up
+-- @check --
+file id_ed25519.txt: unlinked
+file id_ed25519.txt: ink.file.unlinked
+file notes/wg0.txt: unlinked
+file 2026-01-01-post.txt: unlinked
+file work/server.txt: unlinked
+file id_ed25519: ink.file.kind
+file wg0.conf: ink.file.kind
+file server.pem: ink.file.kind
+route /id_ed25519.txt: none
+route /notes/wg0.txt: none
+route /2026-01-01-post.txt: none
+route /work/server.txt: none
+route /id_ed25519: none
+route /wg0.conf: none
+route /server.pem: none

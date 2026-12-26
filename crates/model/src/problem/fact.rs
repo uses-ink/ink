@@ -11,6 +11,8 @@ mod holder;
 mod over;
 mod reason;
 mod unfed;
+mod unlinked;
+mod unopened;
 
 pub use barred::Barred;
 pub use credential::{Credential, Maker};
@@ -23,3 +25,5 @@ pub use holder::Holder;
 pub use over::Over;
 pub use reason::{Misfit, Reason};
 pub use unfed::Unfed;
+pub use unlinked::{Gone, Still, Unlinked};
+pub use unopened::Unopened;

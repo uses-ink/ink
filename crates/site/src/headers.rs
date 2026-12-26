@@ -34,6 +34,21 @@ impl Headers {
         Self::under(POLICY, media)
     }
 
+    /// The same for a file that is only for who has its address: the address goes to no other site, search engines
+    /// are told to leave it, and nothing is loaded before it is asked for.
+    #[must_use]
+    pub fn shut(media: Media) -> Vec<(&'static str, &'static str)> {
+        let mut headers = Self::of(media);
+        headers.retain(|(name, _)| *name != "speculation-rules");
+        for (name, value) in &mut headers {
+            if *name == "referrer-policy" {
+                *value = "no-referrer";
+            }
+        }
+        headers.push(("x-robots-tag", "noindex, noarchive"));
+        headers
+    }
+
     /// The same for a preview on the writer's own machine, whose pages reload themselves.
     #[must_use]
     pub fn preview(media: Media) -> Vec<(&'static str, &'static str)> {

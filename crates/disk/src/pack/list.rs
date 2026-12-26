@@ -50,6 +50,9 @@ pub struct Item {
     pub keep: Keep,
     /// Whether it is a page to be read.
     pub page: bool,
+    /// Whether it is only for who has its address.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub shut: bool,
     /// The hash of its bytes, uncompressed.
     #[serde_as(as = "DisplayFromStr")]
     pub hash: Hash,

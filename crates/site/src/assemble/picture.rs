@@ -14,12 +14,13 @@ mod work;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use model::{Diagnostic, Fate, Holder, Kind, Media, Path, Picture, Problem, Report, Route, Variant, Want};
+use model::{Diagnostic, Holder, Kind, Media, Path, Picture, Problem, Report, Route, Variant, Want};
 use rayon::prelude::*;
 use store::{Shelf, Store};
 
 use super::found::Sent;
 use super::outputs::Outputs;
+use super::shown::{Homes, fate, held, several};
 use crate::host::Shrink;
 use crate::scan::Blob;
 pub use known::Pictures;
@@ -49,16 +50,19 @@ impl Shrinking<'_> {
     /// memory budget.
     pub fn place<S: Store>(
         &self,
-        pictures: Vec<Sent<'_>>,
+        pictures: Vec<(Sent<'_>, Homes)>,
         outputs: &mut Outputs,
         (kept, mut known): (&Shelf<S>, Option<&mut Pictures>),
         report: &mut Report,
     ) -> Gallery {
-        let mut held = Vec::new();
-        for sent in pictures {
-            let route = Route::kept(sent.path);
-            match outputs.take(&route, sent.media, Holder::File(sent.path.clone())) {
-                Ok(()) => held.push((sent, route)),
+        let mut taken = Vec::new();
+        for (sent, homes) in pictures {
+            let by = Holder::File(sent.path.clone());
+            let take = |home: &Option<Route>| {
+                outputs.take(&held(home.as_ref(), &Route::kept(sent.path)), sent.media, by.clone())
+            };
+            match homes.iter().try_for_each(take) {
+                Ok(()) => taken.push((sent, homes)),
                 Err(refused) => {
                     report.leave(sent.path, refused.into(), Vec::new());
                 }
@@ -68,10 +72,10 @@ impl Shrinking<'_> {
             known.begin(self.shrink);
         }
         let last = known.as_deref();
-        let opened: Vec<Opened<'_>> = held.par_iter().map(|(sent, _)| self.known(sent.blob, last, kept)).collect();
+        let opened: Vec<Opened<'_>> = taken.par_iter().map(|(sent, _)| self.known(sent.blob, last, kept)).collect();
         let mut gallery = Gallery::default();
         let served = if self.shrink.later {
-            let files = held.iter().map(|(sent, _)| sent.path);
+            let files = taken.iter().map(|(sent, _)| sent.path);
             files
                 .zip(opened)
                 .map(|(file, opened)| {
@@ -91,8 +95,8 @@ impl Shrinking<'_> {
         } else {
             self.finished(opened, kept)
         };
-        let mut whole = BTreeMap::new();
-        for ((sent, route), served) in held.into_iter().zip(served) {
+        let (mut whole, mut homed) = (BTreeMap::new(), Vec::new());
+        for ((sent, homes), served) in taken.into_iter().zip(served) {
             let Served { media, bytes, size, tint, copies, lost } = match served {
                 Ok(served) => {
                     if known.is_some() && !gallery.wants.contains_key(sent.path) {
@@ -110,22 +114,44 @@ impl Shrinking<'_> {
             let mut notes: Vec<_> =
                 lost.map(|name| Diagnostic::from(Problem::PicturePart { name })).into_iter().collect();
             for (width, bytes) in copies {
-                let free = self
-                    .route(sent.path, width, Media::Avif)
-                    .filter(|route| outputs.take(route, Media::Avif, Holder::File(sent.path.clone())).is_ok());
+                let by = Holder::File(sent.path.clone());
+                let free = self.route(sent.path, width, Media::Avif).filter(|route| {
+                    let take =
+                        |home: &Option<Route>| outputs.take(&held(home.as_ref(), route), Media::Avif, by.clone());
+                    homes.iter().try_for_each(take).is_ok()
+                });
                 match free {
                     Some(route) => variants.push(Variant { route, width, media: Media::Avif, bytes }),
                     None => notes.push(placeless(width)),
                 }
             }
-            report.add(sent.path, Fate::Published(Kind::Picture, route.clone()), notes);
-            let (source, dark) = (sent.path.clone(), None);
-            gallery.pictures.push(Picture { route, media, bytes, source, size, tint, variants, mailed: None, dark });
+            let public = Route::kept(sent.path);
+            notes.extend(several(&homes));
+            report.add(sent.path, fate(Kind::Picture, &homes, &public), notes);
+            for home in homes {
+                let at = |route: &Route| held(home.as_ref(), route);
+                let variants = variants.iter().map(|copy| Variant { route: at(&copy.route), ..copy.clone() }).collect();
+                let (route, source, bytes) = (at(&public), sent.path.clone(), bytes.clone());
+                let (dark, shut) = (None, home.is_some());
+                gallery.pictures.push(Picture {
+                    route,
+                    media,
+                    bytes,
+                    source,
+                    size,
+                    tint,
+                    variants,
+                    mailed: None,
+                    dark,
+                    shut,
+                });
+                homed.push(home);
+            }
         }
         if let Some(known) = known {
             known.end(whole);
         }
-        twin::pair(&mut gallery.pictures);
+        twin::pair(&mut gallery.pictures, &homed);
         gallery
     }
 

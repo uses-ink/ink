@@ -1,0 +1,21 @@
+A whole address of the site without its scheme, a picture of a style's image-set and a page named in me keep their files.
+-- _ink.toml --
+me = ["https://wren.uses.ink/me.pdf"]
+-- a.md --
+[two](//wren.uses.ink/two.pdf), and [theirs](https://elsewhere.org/theirs.pdf)
+-- _styles.css --
+body { background-image: image-set("set.png" 1x, "more.png" 2x); }
+-- me.pdf --
+me
+-- two.pdf --
+two
+-- theirs.pdf --
+theirs
+-- @picture set.png 4x4 --
+-- @picture more.png 4x4 --
+-- @check --
+file me.pdf: file /me.pdf
+file two.pdf: file /two.pdf
+file theirs.pdf: unlinked
+file set.png: picture /set.png
+file more.png: picture /more.png

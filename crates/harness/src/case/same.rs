@@ -1,6 +1,8 @@
-use model::Report;
-use site::Built;
+use camino::Utf8Path;
+use model::{Diagnostic, Problem, Report, Still};
+use site::{Built, Cache};
 
+use super::Case;
 use crate::law::{Breach, Law, View};
 use crate::outcome::Refusal;
 
@@ -36,6 +38,26 @@ impl Same {
         breaches
     }
 
+    /// Where a build through the cache that just built the folder differs from one from nothing, once every page of it
+    /// is gone and no picture or file is, and again once the pages are back: what a page showed must come and go with it.
+    pub(super) fn turned<L: Law>(case: &Case<L>, ours: &Built) -> Vec<Breach> {
+        let Some(bare) = case.bare() else { return Vec::new() };
+        let Some(root) = Utf8Path::from_path(bare.path()) else { return Vec::new() };
+        let mut warm = case.cache.clone();
+        let without = case.attempt_at(root, &mut warm);
+        let mut breaches = match without {
+            Ok(without) => Self::check(
+                &without,
+                case.attempt_at(root, &mut Cache::default()),
+                "a build from nothing without its pages",
+            ),
+            // A folder that cannot be built without its pages has no such site.
+            Err(_) => return Vec::new(),
+        };
+        breaches.extend(Self::check(ours, case.attempt(&mut warm), "a rebuild once its pages are back"));
+        breaches
+    }
+
     /// Whether a rebuild of the same folder made anything again, from how much was made before and after it.
     pub fn idle(before: u64, after: u64) -> Option<Breach> {
         let again = after - before;
@@ -46,7 +68,15 @@ impl Same {
     /// build before.
     fn verdicts(report: &Report) -> Vec<String> {
         let kept = report.files().iter().filter(|f| f.fate != model::Fate::Removed);
-        kept.map(|f| format!("{} {:?} {:?}", f.name, f.fate, f.diagnostics)).collect()
+        // That a file was on the site at the build before is as much of that build as that one is gone: its note is
+        // read as the one a first build has, or as none where that has none, and nothing else is passed over.
+        let read = |note: &Diagnostic| match note.problem {
+            Problem::FileGone(_, Still::Unlinked) => Some(Problem::FileUnlinked.into()),
+            Problem::FileGone(_, Still::Draft) => None,
+            _ => Some(note.clone()),
+        };
+        kept.map(|f| format!("{} {:?} {:?}", f.name, f.fate, f.diagnostics.iter().filter_map(read).collect::<Vec<_>>()))
+            .collect()
     }
 }
 
@@ -65,6 +95,9 @@ mod tests {
         };
         assert_eq!(places("# A\n\nTwo.\n"), ["/a/"]);
         assert_eq!(places("# A\n\nOne.\n\n[^b]: B\n"), ["the report"]);
+        // The same pages, and a note at another column.
+        let at = |text: &str| built(text).report;
+        assert_ne!(Same::verdicts(&at("[a](gone.md)\n")), Same::verdicts(&at("  [a](gone.md)\n")));
         let refused = Case::new("same").file("_ink.toml", "=").fails();
         assert_eq!(Same::check(&ours, Err(refused), "again").len(), 1);
     }

@@ -1,7 +1,9 @@
 mod ledger;
 mod licensed;
+mod linked;
 mod mailed;
 mod page;
+mod shut;
 #[cfg(test)]
 mod tests;
 mod view;
@@ -10,9 +12,11 @@ use std::fmt;
 
 pub use ledger::Ledger;
 pub use licensed::Licensed;
+pub use linked::Linked;
 pub use mailed::Mailed;
 pub use page::{Anchors, Formulas, Head, Ids, Inert, Links};
-pub use view::View;
+pub use shut::Shut;
+pub use view::{Folder, View};
 
 /// Something every build must keep. Laws compose as tuples, so a case checks a set statically:
 /// `(Links, Anchors)`; `()` checks nothing.
@@ -31,7 +35,7 @@ pub trait Law {
 }
 
 /// The laws every case keeps unless it says otherwise.
-pub type Laws = (Links, Anchors, Inert, Head, Ids, Formulas, Ledger, Licensed, Mailed);
+pub type Laws = (Links, Anchors, Inert, Head, Ids, Formulas, Ledger, Licensed, Mailed, Linked, Shut);
 
 /// One broken law, where, and how.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -89,6 +93,8 @@ tuple!(A, B, C, D, E, F);
 tuple!(A, B, C, D, E, F, G);
 tuple!(A, B, C, D, E, F, G, H);
 tuple!(A, B, C, D, E, F, G, H, I);
+tuple!(A, B, C, D, E, F, G, H, I, J);
+tuple!(A, B, C, D, E, F, G, H, I, J, K);
 
 impl fmt::Display for Breach {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {

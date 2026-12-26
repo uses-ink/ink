@@ -1,4 +1,5 @@
 use camino::{Utf8Path, Utf8PathBuf};
+use site::Class;
 
 use super::Case;
 use crate::law::Law;
@@ -53,6 +54,31 @@ impl<L: Law> Case<L> {
         let gone = if at.is_dir() { std::fs::remove_dir_all(&at) } else { std::fs::remove_file(&at) };
         gone.unwrap_or_else(|e| panic!("case {}: remove {at}: {e}", self.name));
         self
+    }
+
+    /// The folder with every page of it gone: its settings, pictures and files stay. `None` when it has no page.
+    pub(super) fn bare(&self) -> Option<tempfile::TempDir> {
+        let dir = tempfile::tempdir().ok()?;
+        let to = Utf8Path::from_path(dir.path())?;
+        Self::stripped(&self.root(), to).then_some(dir)
+    }
+
+    /// Copies what is no markdown from `from` to `to`, and says whether any was left behind.
+    fn stripped(from: &Utf8Path, to: &Utf8Path) -> bool {
+        let mut left = false;
+        for entry in from.read_dir_utf8().into_iter().flatten().filter_map(Result::ok) {
+            let to = to.join(entry.file_name());
+            let kind = entry.file_type().unwrap_or_else(|e| panic!("{}: {e}", entry.path()));
+            if kind.is_dir() {
+                std::fs::create_dir(&to).unwrap_or_else(|e| panic!("{to}: {e}"));
+                left |= Self::stripped(entry.path(), &to);
+            } else if entry.path().extension().is_some_and(|extension| Class::MARKDOWN.contains(&extension)) {
+                left = true;
+            } else if kind.is_file() {
+                std::fs::copy(entry.path(), &to).unwrap_or_else(|e| panic!("{to}: {e}"));
+            }
+        }
+        left
     }
 
     pub(super) fn copy(&self, from: &Utf8Path, root: &Utf8Path) {

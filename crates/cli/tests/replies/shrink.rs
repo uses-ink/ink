@@ -14,6 +14,7 @@ pub fn place() -> (Place, Path) {
     let place = Place::new();
     let image = image::RgbImage::from_fn(700, 20, |x, _| image::Rgb([u8::try_from(x / 3).unwrap(), 90, 40]));
     image.save(place.path().join("notes/canal.png")).unwrap();
+    std::fs::write(place.path().join("notes/shown.md"), "![canal](canal.png) [boat](boat.png)\n").unwrap();
     (place, "canal.png".parse().unwrap())
 }
 

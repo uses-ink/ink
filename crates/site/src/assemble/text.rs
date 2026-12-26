@@ -7,6 +7,7 @@ use super::found::Credentials;
 use super::known::{File, Known, Outcome};
 use super::link::Links;
 use super::said::{Chosen, Said, Target};
+use super::shown::Mention;
 use crate::front::{Front, Rules};
 use crate::markdown::{Reader, Spot, Title};
 
@@ -148,7 +149,7 @@ impl Given<'_> {
         let mut notes = front.notes;
         notes.extend(Credentials::notes(text));
         // Only a writing is a page of its own, to be looked at alone.
-        if front.draft && !(reader.drafts && role == Role::Writing) {
+        if front.draft && role != Role::Writing {
             return (Outcome::Left(Fate::Draft(None)), notes);
         }
         let image = front.image.map(|written| {
@@ -169,6 +170,7 @@ impl Given<'_> {
         let anchors = Arc::new(read.doc.anchors().cloned().collect());
         let mut refs = Vec::new();
         let doc = read.doc.map(|target| refs.push(target));
+        let mentions = Mention::all(&refs, reader.address);
         let said = Said {
             path: path.clone(),
             draft: front.draft,
@@ -185,6 +187,7 @@ impl Given<'_> {
             series: front.series,
             doc,
             refs,
+            mentions,
             anchors,
             prose,
         };

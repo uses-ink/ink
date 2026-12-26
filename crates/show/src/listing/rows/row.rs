@@ -13,10 +13,18 @@ impl Row {
     pub fn of(file: &FileReport, first: bool, site: Option<&Address>) -> Self {
         let mark = Words::mark(if first { Change::Same } else { file.change });
         let (tone, route) = match &file.fate {
-            Fate::Published(_, route) | Fate::Draft(Some(route)) => (Tone::Quiet, Some(route)),
+            Fate::Published(_, route) | Fate::Draft(Some(route)) | Fate::Shut(_, Some(route)) => {
+                (Tone::Quiet, Some(route))
+            }
             Fate::Skipped(_) => (Tone::Odd, None),
             Fate::Removed => (Tone::Bad, None),
-            Fate::Used(_) | Fate::Draft(None) | Fate::Ahead(_) | Fate::Private | Fate::Hidden => (Tone::Quiet, None),
+            Fate::Used(_)
+            | Fate::Draft(None)
+            | Fate::Shut(_, None)
+            | Fate::Ahead(_)
+            | Fate::Private
+            | Fate::Unlinked
+            | Fate::Hidden => (Tone::Quiet, None),
         };
         let name = Line::from(mark).and(" ").and(file.name.as_str().to_owned());
         let place = route.map_or_else(Line::default, |route| {

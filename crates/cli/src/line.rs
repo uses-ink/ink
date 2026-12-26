@@ -126,9 +126,12 @@ impl<'a> Line<'a> {
     fn file(file: &'a FileReport) -> Self {
         let (kind, route) = match &file.fate {
             Fate::Published(kind, route) => (Some(*kind), Some(route.as_str())),
+            Fate::Shut(kind, route) => (Some(*kind), route.as_ref().map(Route::as_str)),
             Fate::Draft(route) => (None, route.as_ref().map(Route::as_str)),
             Fate::Used(kind) => (Some(*kind), None),
-            Fate::Ahead(_) | Fate::Private | Fate::Skipped(_) | Fate::Hidden | Fate::Removed => (None, None),
+            Fate::Ahead(_) | Fate::Private | Fate::Unlinked | Fate::Skipped(_) | Fate::Hidden | Fate::Removed => {
+                (None, None)
+            }
         };
         Self::File {
             name: file.name.as_str(),

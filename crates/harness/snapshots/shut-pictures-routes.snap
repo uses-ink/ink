@@ -1,0 +1,25 @@
+---
+source: crates/harness/src/outcome/snapshot.rs
+---
+/ text/html; charset=utf-8
+/404.html text/html; charset=utf-8
+/drafts/3242dfe0ecac43d01b5a59ff24e20bdd/ text/html; charset=utf-8
+/drafts/3242dfe0ecac43d01b5a59ff24e20bdd/cv.pdf application/pdf
+/drafts/3242dfe0ecac43d01b5a59ff24e20bdd/notes.txt text/plain; charset=utf-8
+/drafts/3242dfe0ecac43d01b5a59ff24e20bdd/pics/boat.dark.png image/png
+/drafts/3242dfe0ecac43d01b5a59ff24e20bdd/pics/boat.dark.png-16w.avif image/avif
+/drafts/3242dfe0ecac43d01b5a59ff24e20bdd/pics/boat.png image/png
+/drafts/3242dfe0ecac43d01b5a59ff24e20bdd/pics/boat.png-16w.avif image/avif
+/favicon.ico image/svg+xml
+/ink/fonts.txt text/plain; charset=utf-8
+/ink/literata-english.e2ee7811751d.woff2 font/woff2
+/ink/literata-italic-english.b743f7227dd5.woff2 font/woff2
+/ink/literata-italic-rest.f61c62f6e618.woff2 font/woff2
+/ink/literata-italic.f9936cf140d9.woff2 font/woff2
+/ink/literata-rest.e3f231aee3a8.woff2 font/woff2
+/ink/literata.e663dfe7228b.woff2 font/woff2
+/ink/quiet.c46ea4704a60.css text/css; charset=utf-8
+/ink/rules.json application/speculationrules+json
+/ink/structure.a52db77b1957.css text/css; charset=utf-8
+/robots.txt text/plain; charset=utf-8
+/sitemap.xml application/xml

@@ -10,6 +10,7 @@ fn a_text_file_named_as_a_page_before_its_ending_is_told_how_to_make_it_one() {
     for (name, page) in [("notes.md.txt", "name it notes.md"), ("Bread.MARKDOWN.txt", "name it Bread.MARKDOWN")] {
         let done = town.ssh("wren", &[name], b"One.\n");
         assert!(done.err.contains("not a page") && done.err.contains(page), "{}", done.err);
+        assert!(!done.err.contains("to give out its address"), "told twice: {}", done.err);
     }
 }
 

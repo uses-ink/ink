@@ -16,7 +16,8 @@ impl<'a> FileCheck<'a> {
 
     /// Its fate in the short words a case writes: `post /hello/`, `picture /pics/a.png`, `home`,
     /// `section`, `footer`, `style`, `settings`, `draft`, `draft /drafts/…/`, `ahead 2026-12-25`, `hidden`,
-    /// `skipped`, `removed`.
+    /// `unlinked`, `shut`,
+    /// `shut /drafts/…/pics/a.png`, `skipped`, `removed`.
     #[must_use]
     pub fn fate(&self) -> String {
         match &self.file.fate {
@@ -25,6 +26,9 @@ impl<'a> FileCheck<'a> {
             Fate::Draft(Some(route)) => format!("draft {route}"),
             Fate::Ahead(day) => format!("ahead {day}"),
             Fate::Private => "private".to_owned(),
+            Fate::Unlinked => "unlinked".to_owned(),
+            Fate::Shut(_, None) => "shut".to_owned(),
+            Fate::Shut(_, Some(route)) => format!("shut {route}"),
             other => other.to_string(),
         }
     }

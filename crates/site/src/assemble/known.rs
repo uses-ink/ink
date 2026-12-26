@@ -49,15 +49,14 @@ struct Rules {
     address: Address,
     markdown: Markdown,
     front: usize,
-    drafts: bool,
 }
 
 impl Known {
     /// A build that reads with `reader` begins. What was read by other rules is forgotten.
     pub fn begin(&mut self, reader: Reader<'_>) {
-        let Reader { markdown, address, front, drafts, text: _, cuts: _ } = reader;
+        let Reader { markdown, address, front, text: _, cuts: _ } = reader;
         let markdown = Markdown { notation: Notation::default(), ..markdown };
-        let rules = Some(Rules { address: address.clone(), markdown, front, drafts });
+        let rules = Some(Rules { address: address.clone(), markdown, front });
         // A build that came to nothing read some of them.
         self.last.append(&mut self.now);
         if self.rules != rules {

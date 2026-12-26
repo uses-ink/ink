@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use model::Why;
+use model::{Tells, Why};
 use russh::Error;
 
 use super::Talk;
@@ -25,7 +25,7 @@ impl Talk {
             Ok(None) => true,
             Ok(Some(tally)) => {
                 let heard = self.say.tally(&tally).await;
-                let told = press.publish(desk, self.say.telling(false)).first().await;
+                let told = press.publish(desk, self.say.telling(Tells::News)).first().await;
                 // Whether they still hear it or not, their repository says what is live.
                 if heard.and(self.say.aside(&told.draw(&self.say.screen())).await).is_err() {
                     tracing::debug!(handle = %desk.handle, "git left before it was told");

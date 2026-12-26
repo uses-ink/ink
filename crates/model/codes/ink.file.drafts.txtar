@@ -1,0 +1,20 @@
+-- @host secret 7 --
+-- bad/one.md --
+---
+draft: true
+---
+[cv](cv.pdf)
+-- bad/two.md --
+---
+draft: true
+---
+[cv](cv.pdf)
+-- bad/cv.pdf --
+a pdf
+-- good/one.md --
+---
+draft: true
+---
+[cv](cv.pdf)
+-- good/cv.pdf --
+a pdf

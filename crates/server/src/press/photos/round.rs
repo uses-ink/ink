@@ -77,7 +77,7 @@ impl Press {
             if block_in_place(|| desk.inbox.changed()) {
                 return Ok(Rest::Newer);
             }
-            let order = self.worker.order(Tell { whole: false, ..tell }, Some(desk.secret));
+            let order = self.worker.order(Tell { tells: tell.tells.later(), ..tell }, Some(desk.secret));
             let order = Order { again: true, after: desk.photos.after(), ..order };
             if self.build(desk, order, asked, teller).await != Came::Live {
                 return Ok(Rest::Left);

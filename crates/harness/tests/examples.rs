@@ -1,7 +1,7 @@
 //! What `ink explain` shows: each folder of an example gets its note, and the one put right gets none.
 
-use ink_harness::{Case, Png};
-use model::{Code, Holds, Media, Sample};
+use ink_harness::{Case, Law, Png};
+use model::{Code, Example, Holds, Media, Sample};
 use strum::VariantArray as _;
 
 /// A tiny AVIF with a box that says where it was taken: a copy ink made, and one more.
@@ -16,13 +16,21 @@ fn tagged() -> Option<Vec<u8>> {
 }
 
 /// The codes a folder of these files is noted with.
-fn noted(code: Code, half: &str, files: &[Sample], host: &[(String, String)]) -> Option<Vec<Code>> {
+fn noted(code: Code, half: &str, example: &Example, files: &[Sample]) -> Option<Vec<Code>> {
     let name = format!("{code}-{half}");
-    let mut case = Case::new(&name).host(|plan| {
-        for (key, value) in host {
+    let case = Case::new(&name).host(|plan| {
+        for (key, value) in &example.host {
             plan.set(key, value);
         }
     });
+    let case = case.laws(());
+    let case = if example.before.is_empty() { case } else { written(case, &example.before)?.build().then() };
+    let built = written(case, files)?.build();
+    Some(built.built().report.diagnostics().map(model::Diagnostic::code).collect())
+}
+
+/// The case with these files written to its folder.
+fn written<L: Law>(mut case: Case<L>, files: &[Sample]) -> Option<Case<L>> {
     for Sample { name, holds } in files {
         case = match holds {
             Holds::Text(text) => case.file(name, text),
@@ -41,8 +49,7 @@ fn noted(code: Code, half: &str, files: &[Sample], host: &[(String, String)]) ->
             Holds::Link(target) => case.link(name, target),
         };
     }
-    let built = case.laws(()).build();
-    Some(built.built().report.diagnostics().map(model::Diagnostic::code).collect())
+    Some(case)
 }
 
 /// What `wrong` says of the codes, one line each; the two halves are two tests, so that neither takes long.
@@ -55,7 +62,7 @@ fn all(wrong: impl Fn(Code) -> Option<String>) {
 fn every_example_gets_its_note() {
     all(|code| {
         let example = code.example().expect("an example of each");
-        let noted = noted(code, "bad", &example.bad, &example.host).expect("files that can be made");
+        let noted = noted(code, "bad", &example, &example.bad).expect("files that can be made");
         (!noted.contains(&code)).then(|| format!("{code}: the bad folder is noted {noted:?}"))
     });
 }
@@ -64,7 +71,7 @@ fn every_example_gets_its_note() {
 fn every_example_put_right_gets_none() {
     all(|code| {
         let example = code.example().expect("an example of each");
-        let noted = noted(code, "good", &example.good, &example.host).expect("files that can be made");
+        let noted = noted(code, "good", &example, &example.good).expect("files that can be made");
         (!noted.is_empty()).then(|| format!("{code}: the good folder is noted {noted:?}"))
     });
 }

@@ -1,0 +1,43 @@
+A folder under `unlinked`, and `/` too, opens nothing that only drafts show, nor the twin for the dark of such a
+picture. The name of the very file does.
+-- @host --
+secret = 7
+-- _ink.toml --
+unlinked = ["press/"]
+-- plan.md --
+---
+draft: true
+---
+[plan](press/secret-plan.pdf) ![boat](press/boat.png)
+-- press/secret-plan.pdf --
+s
+-- @picture press/boat.png 4x4 --
+-- @picture press/boat.dark.png 4x4 --
+-- press/open.pdf --
+o
+-- @check --
+file press/open.pdf: file /press/open.pdf
+file press/secret-plan.pdf: shut /drafts/3242dfe0ecac43d01b5a59ff24e20bdd/press/secret-plan.pdf
+file press/boat.png: shut /drafts/3242dfe0ecac43d01b5a59ff24e20bdd/press/boat.png
+file press/boat.dark.png: shut /drafts/3242dfe0ecac43d01b5a59ff24e20bdd/press/boat.dark.png
+route /press/secret-plan.pdf: none
+route /press/boat.png: none
+route /press/boat.dark.png: none
+file _ink.toml: clean
+-- @then --
+-- _ink.toml --
+unlinked = ["/"]
+-- @check --
+file press/secret-plan.pdf: shut /drafts/3242dfe0ecac43d01b5a59ff24e20bdd/press/secret-plan.pdf
+route /press/secret-plan.pdf: none
+route /press/boat.png: none
+route /press/boat.dark.png: none
+file _ink.toml: clean
+-- @then --
+-- _ink.toml --
+unlinked = ["press/secret-plan.pdf", "/", "press/boat.png"]
+-- @check --
+file press/secret-plan.pdf: file /press/secret-plan.pdf
+file press/boat.png: picture /press/boat.png
+file press/boat.dark.png: picture /press/boat.dark.png
+file _ink.toml: clean

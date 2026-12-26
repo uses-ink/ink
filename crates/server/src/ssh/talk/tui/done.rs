@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use disk::{Found, Refusal};
-use model::{Path, Place, Visible, Why};
+use model::{Path, Place, Tells, Visible, Why};
 use show::Line;
 use tokio::task::block_in_place;
 
@@ -167,7 +167,7 @@ impl Visit<'_> {
 
     /// Builds the site once the folder has changed as `done` says, and says that and what came of it.
     async fn changed(&mut self, done: Line) -> Line {
-        let tell = self.talk.say.telling(false);
+        let tell = self.talk.say.telling(Tells::News);
         let told = self.talk.press.publish(self.desk, tell).first().await;
         self.changed = true;
         self.stood.age();

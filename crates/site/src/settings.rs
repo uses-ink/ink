@@ -34,6 +34,7 @@ pub struct File {
     server: Option<Gate>,
     /// Where the account in `me` is typed.
     account: Option<Spot>,
+    unlinked: Vec<Typed<String>>,
     notes: Vec<Diagnostic>,
 }
 
@@ -63,6 +64,8 @@ pub struct Resolved {
     pub account: Option<Spot>,
     /// Unknown keys and values of the wrong kind.
     pub notes: Vec<Diagnostic>,
+    /// What goes up though no page links to it, as written.
+    pub unlinked: Vec<Typed<String>>,
 }
 
 impl File {
@@ -97,6 +100,7 @@ impl File {
             mentions: table.value(Key::Mentions).map(|taker| taker.value),
             newsletter: table.value(Key::Newsletter),
             server: table.value(Key::Server).map(|server| server.value),
+            unlinked: table.list(Key::Unlinked),
             notes: table.finish(),
         };
         file.notes.extend(told);
@@ -191,6 +195,6 @@ impl Resolved {
             ),
             server: origins.pick(Key::Server, (None, Origin::Default), [(file.server.map(Some), from())]),
         };
-        Self { settings, origins, newsletter: typed, account, notes: file.notes }
+        Self { settings, origins, newsletter: typed, account, notes: file.notes, unlinked: file.unlinked }
     }
 }

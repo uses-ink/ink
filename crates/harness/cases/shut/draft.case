@@ -1,0 +1,30 @@
+A draft says nothing of itself to who shows a link to it, to search engines or to the sites it leads to. Its tab has
+the real title, and it has no card.
+-- @host --
+secret = 7
+cards = true
+-- plan.md --
+---
+draft: true
+title: The plan
+description: Buy the mill.
+---
+A first thought.
+-- post.md --
+---
+description: For all.
+---
+A post.
+-- @check --
+file plan.md: draft /drafts/3242dfe0ecac43d01b5a59ff24e20bdd/
+page /drafts/3242dfe0ecac43d01b5a59ff24e20bdd/: title "The plan | wren"
+page /drafts/3242dfe0ecac43d01b5a59ff24e20bdd/: og title "a draft, from wren"
+page /drafts/3242dfe0ecac43d01b5a59ff24e20bdd/: holds !"Buy the mill."
+page /drafts/3242dfe0ecac43d01b5a59ff24e20bdd/: lacks `meta[name=description], meta[property="og:description"]`
+page /drafts/3242dfe0ecac43d01b5a59ff24e20bdd/: lacks `meta[property="og:image"], meta[name="twitter:card"]`
+route /drafts/3242dfe0ecac43d01b5a59ff24e20bdd/: header referrer-policy "no-referrer"
+route /drafts/3242dfe0ecac43d01b5a59ff24e20bdd/: header x-robots-tag "noindex, noarchive"
+page /post/: has `meta[property="og:image"]`
+page /post/: has `meta[property="og:description"][content="For all."]`
+route /post/: header referrer-policy "strict-origin-when-cross-origin"
+route /post/: header speculation-rules holds "rules.json"

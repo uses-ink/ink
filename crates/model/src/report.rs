@@ -11,7 +11,7 @@ mod tests;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::{Code, Hash, Path, Problem};
+use crate::{Code, Hash, Path, Problem, Still};
 
 pub use fate::{Change, Fate, Kind, Off};
 pub use filed::{Filed, Filing, Remark};
@@ -141,6 +141,11 @@ impl Report {
             };
             file.fresh = file.change != Change::Same || seen.is_none_or(|seen| seen.told != is.told);
             record.push((path.clone(), is));
+            // An address may be known elsewhere, so that it is gone is said once, over that nothing links to it. What
+            // the next build compares with is what it will say itself.
+            if matches!(seen.map(|seen| &seen.fate), Some(Fate::Published(..))) {
+                file.gone(&path.clone());
+            }
         }
         // A file the scan refused has a line, and is not gone.
         let told: BTreeSet<&str> = self.files.iter().map(|file| file.name.as_str()).collect();
@@ -186,7 +191,7 @@ impl Report {
         let file = sent.next().filter(|_| sent.next().is_none())?;
         match (&file.fate, &file.name) {
             (Fate::Published(_, route), _) => Some(Sole::At(route.clone())),
-            (Fate::Draft(Some(route)), _) => Some(Sole::Draft(route.clone())),
+            (Fate::Draft(Some(route)) | Fate::Shut(_, Some(route)), _) => Some(Sole::Draft(route.clone())),
             (Fate::Skipped(Code::FileKey), Name::Path(path)) => Some(Sole::Key(path.clone())),
             (Fate::Skipped(_), Name::Path(path)) => Some(Sole::Off(path.clone())),
             _ => None,
@@ -197,6 +202,20 @@ impl Report {
 impl FileReport {
     fn new(name: Name, fate: Fate) -> Self {
         Self { name, change: Change::New, fresh: true, fate, diagnostics: Vec::new(), more: More::default() }
+    }
+
+    /// Says that the file at `path`, which was on the site, is not at its address any more, when that is so.
+    fn gone(&mut self, path: &Path) {
+        let said = |still| Problem::FileGone(path.clone(), still).into();
+        match self.fate {
+            Fate::Unlinked => {
+                for note in self.diagnostics.iter_mut().filter(|note| note.code() == Code::FileUnlinked) {
+                    *note = said(Still::Unlinked);
+                }
+            }
+            Fate::Shut(..) => self.diagnostics.push(said(Still::Draft)),
+            _ => {}
+        }
     }
 
     /// What its line says, whatever the file holds.

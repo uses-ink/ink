@@ -14,6 +14,7 @@ fn the_list_of_a_site_has_the_shape_it_had() {
     let item = Item {
         media: Media::Html,
         keep: Keep::Ask,
+        shut: false,
         page: true,
         hash,
         whole: Span { at: 48, len: 4 },

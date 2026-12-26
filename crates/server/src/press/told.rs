@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use model::{Filing, Letters, Sole};
+use model::{Filing, Letters, Sole, Tells};
 use show::glyph;
 use show::{Line, Page, Screen, Tone};
 use tokio::sync::mpsc;
@@ -15,8 +15,8 @@ pub struct Tell {
     pub colour: bool,
     /// With the letters its reader's terminal has.
     pub letters: Letters,
-    /// With all there is to say, not only of what is new.
-    pub whole: bool,
+    /// What is to be said.
+    pub tells: Tells,
 }
 
 /// What a writer is told about a build.

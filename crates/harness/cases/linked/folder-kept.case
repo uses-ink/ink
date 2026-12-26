@@ -1,0 +1,65 @@
+A folder under `unlinked`, and `/`, opens nothing that a text has to itself which is not on the site yet: one that could
+not be read and may be a draft, or a post of a later day. Nor does the picture beside one for the dark that only a draft
+shows. What a page for everyone shows as well is on the site.
+-- @host --
+now = 2026-06-01T00:00:00Z
+secret = 7
+-- _ink.toml --
+unlinked = ["/"]
+-- plan.md --
+---
+draft: true
+title: [
+---
+![](pics/bo%61t.png) ![](pics/both.png)
+-- _readme.md --
+# Home
+-- README.md --
+---
+draft: true
+---
+![](pics/second.png)
+-- _footer.md --
+---
+draft: true
+---
+![](pics/foot.png)
+-- 2027-01-01-later.md --
+![](pics/later.png)
+-- draft.md --
+---
+draft: true
+---
+![](pics/night.dark.png) [d](data.dark.csv)
+-- _mine.md --
+![](pics/mine.png)
+-- a.md --
+![](pics/both.png) [c](data.csv)
+-- data.csv --
+1
+-- data.dark.csv --
+2
+-- @picture pics/boat.png 4x4 --
+-- @picture pics/both.png 4x4 --
+-- @picture pics/later.png 4x4 --
+-- @picture pics/later.dark.png 4x4 --
+-- @picture pics/night.png 4x4 --
+-- @picture pics/night.dark.png 4x4 --
+-- @picture pics/mine.png 4x4 --
+-- @picture pics/free.png 4x4 --
+-- @picture pics/second.png 4x4 --
+-- @picture pics/foot.png 4x4 --
+-- @picture pics/oat.png 4x4 --
+-- @check --
+file pics/boat.png: unlinked
+file pics/later.png: unlinked
+file pics/second.png: unlinked
+file pics/foot.png: unlinked
+file pics/oat.png: picture /pics/oat.png
+file pics/later.dark.png: unlinked
+file pics/night.png: unlinked
+route /pics/night.dark.png: none
+route /data.dark.csv: none
+file pics/both.png: picture /pics/both.png
+file pics/mine.png: picture /pics/mine.png
+file pics/free.png: picture /pics/free.png

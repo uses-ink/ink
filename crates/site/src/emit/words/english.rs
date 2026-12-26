@@ -39,6 +39,7 @@ pub const WORDS: Words = Words {
     anchor: "link to this part",
     back: "back",
     draft: "A draft, for those who have its address.",
+    draft_from: |name| format!("a draft, from {name}"),
     updated: "updated",
     note: "Note",
     tip: "Tip",

@@ -1,9 +1,8 @@
-use model::Media;
-
 use super::token::{Bound, Token};
 use super::{Clause, Error};
 use crate::law::Law;
 use crate::outcome::Outcome;
+use model::{Artifact, Media};
 
 /// What a `route <route>:` or `routes [<prefix>]:` claim says.
 #[derive(Debug, Clone, PartialEq)]
@@ -100,7 +99,8 @@ impl Fact {
     }
 
     fn header<L: Law>(out: &Outcome<L>, route: &str, name: &str) -> Option<&'static str> {
-        let headers = site::Headers::of(out.served(route).media);
+        let Artifact { media, shut, .. } = *out.served(route);
+        let headers = if shut { site::Headers::shut(media) } else { site::Headers::of(media) };
         headers.into_iter().find(|(n, _)| n.eq_ignore_ascii_case(name)).map(|(_, value)| value)
     }
 

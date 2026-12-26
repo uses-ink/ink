@@ -78,10 +78,10 @@ pub use me::{Me, MeError};
 pub use media::Media;
 pub use near::Near;
 pub use path::{Path, PathError, Place};
-pub use press::{Answer, Batch, Letters, Order, Want, Wants};
+pub use press::{Answer, Batch, Letters, Order, Tells, Want, Wants};
 pub use problem::{
-    Barred, Code, Credential, Effect, Ending, Flaw, Foreign, Guess, Holder, Maker, Misfit, Over, Problem, Reason,
-    Severity, Unfed,
+    Barred, Code, Credential, Effect, Ending, Flaw, Foreign, Gone, Guess, Holder, Maker, Misfit, Over, Problem, Reason,
+    Severity, Still, Unfed, Unlinked, Unopened,
 };
 pub use quoted::Quoted;
 pub use recall::Recall;

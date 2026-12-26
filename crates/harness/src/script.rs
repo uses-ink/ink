@@ -7,7 +7,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 use camino::Utf8Path;
 use model::Txtar;
 
-use crate::case::{Case, Plan};
+use crate::case::Case;
 use claim::{Claim, Token};
 
 /// A case written as one txtar file: files, then `@check` lines, in stages split by `@then`.
@@ -32,7 +32,6 @@ use claim::{Claim, Token};
 #[derive(Debug, Clone)]
 pub struct Script {
     name: String,
-    plan: Plan,
     stages: Vec<Stage>,
 }
 
@@ -44,6 +43,7 @@ struct Stage {
 
 #[derive(Debug, Clone)]
 enum Edit {
+    Host(String, String),
     Write(String, String),
     Picture(String, u32, u32),
     Remove(String),
@@ -80,7 +80,6 @@ impl Script {
     /// On a directive or claim it does not know, naming the line.
     #[must_use]
     pub fn parse(name: &str, text: &str) -> Self {
-        let mut plan = Plan::default();
         let mut stages = Vec::new();
         let mut stage = Stage::default();
         let mut named = std::collections::BTreeSet::new();
@@ -105,7 +104,8 @@ impl Script {
                     {
                         let (key, value) =
                             line.split_once('=').unwrap_or_else(|| panic!("{name}: @host line {line:?} has no ="));
-                        plan.set(key.trim(), value.trim().trim_matches('"'));
+                        let value = value.trim().trim_matches('"');
+                        stage.edits.push(Edit::Host(key.trim().to_owned(), value.to_owned()));
                     }
                 }
                 ("@picture", Some(path), Some(size)) => {
@@ -128,7 +128,7 @@ impl Script {
             }
         }
         stages.push(stage.sound(name));
-        Self { name: name.to_owned(), plan, stages }
+        Self { name: name.to_owned(), stages }
     }
 
     /// Builds each stage and checks its claims; a failed claim names its line in the case file.
@@ -136,11 +136,11 @@ impl Script {
     /// # Panics
     /// When a claim fails or a law breaks.
     pub fn run(&self) {
-        let plan = self.plan.clone();
-        let mut case = Case::new(&self.name).host(|p| *p = plan);
+        let mut case = Case::new(&self.name);
         for (n, stage) in self.stages.iter().enumerate() {
             for edit in &stage.edits {
                 case = match edit {
+                    Edit::Host(key, value) => case.host(|plan| plan.set(key, value)),
                     Edit::Write(path, text) => case.file(path, text),
                     Edit::Picture(path, w, h) => case.picture(path, *w, *h),
                     Edit::Remove(path) => case.remove(path),

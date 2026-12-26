@@ -1,0 +1,28 @@
+A file whose last link goes may be known by its address elsewhere, so that is said once, and after it only that
+nothing links to it.
+-- a.md --
+[my cv](cv.pdf)
+-- cv.pdf --
+c
+-- @check --
+file cv.pdf: file /cv.pdf
+-- @then --
+-- a.md --
+on paper
+-- @check --
+file cv.pdf: ink.file.gone
+file cv.pdf: no ink.file.unlinked
+report: holds "cv.pdf was on your site until now. no page links to it any more. to keep its address: unlinked = "
+-- @then --
+-- a.md --
+still on paper
+-- @check --
+file cv.pdf: ink.file.unlinked
+file cv.pdf: no ink.file.gone
+file cv.pdf: change same
+-- @then --
+-- _ink.toml --
+unlinked = ["cv.pdf"]
+-- @check --
+file cv.pdf: file /cv.pdf
+file cv.pdf: clean

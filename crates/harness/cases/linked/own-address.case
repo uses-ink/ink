@@ -1,0 +1,20 @@
+A whole address of the site itself links to the file as its name does, at the writer's own domain and at the one the
+host gave. An address of another site does not.
+-- @host --
+address = https://wren.example
+given = https://wren.uses.ink
+-- a.md --
+[cv](https://wren.example/cv.pdf), [talk](https://wren.uses.ink/talk.pdf), ![boat](https://wren.example/boat.png)
+and [old](https://old.example/old.pdf).
+-- cv.pdf --
+c
+-- talk.pdf --
+t
+-- old.pdf --
+o
+-- @picture boat.png 4x4 --
+-- @check --
+file cv.pdf: file /cv.pdf
+file talk.pdf: file /talk.pdf
+file boat.png: picture /boat.png
+file old.pdf: unlinked

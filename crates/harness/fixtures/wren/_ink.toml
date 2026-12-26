@@ -1,3 +1,5 @@
 description = "Notes on bikes and bread."
 lang = "en"
 author = "wren"
+# handed out on paper, so no page links to it
+unlinked = ["deck.pdf"]

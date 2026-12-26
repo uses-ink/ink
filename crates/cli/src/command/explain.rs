@@ -53,6 +53,11 @@ impl Explain {
         let head = Line::from(Self::tone(code).say(format!("{}[{code}]", code.severity())));
         let page = Page::default().line(head).line(code.meaning().to_owned()).gap();
         let page = code.example().into_iter().fold(page, |page, example| {
+            let page = if example.before.is_empty() {
+                page
+            } else {
+                page.line(Tone::Ink.say("first")).under(sample::rows(&example.before))
+            };
             let page = page.line(Tone::Ink.say("noted")).under(sample::rows(&example.bad));
             page.line(Tone::Ink.say("put right")).under(sample::rows(&example.good))
         });
