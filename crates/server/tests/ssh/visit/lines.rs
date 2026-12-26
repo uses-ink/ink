@@ -8,11 +8,13 @@ use super::town;
 use crate::seat::Seat;
 use crate::town::Town;
 
-/// Runs a line as a shell reads it, in this folder, with an `scp` that finds the server of the test.
+/// Runs a line as a shell reads it, in this folder, with an `scp` that finds the server of the test and goes the old way
+/// unless the line asks for another, as one before OpenSSH 9 does.
 fn pasted(town: &Town, home: &std::path::Path, line: &str) {
     let client = town.client("scp", "wren");
     let options = client.get_args().map(|word| word.to_str().unwrap());
-    let words: Vec<&str> = ["command", "scp"].into_iter().chain(options).chain(["-o", "HostName=127.0.0.1"]).collect();
+    let words: Vec<&str> =
+        ["command", "scp"].into_iter().chain(options).chain(["-o", "HostName=127.0.0.1", "-O"]).collect();
     let script = format!("scp() {{ {} \"$@\"; }}\n{line}\n", Quoted::line(&words));
     let done = Command::new("sh").args(["-c", &script]).current_dir(home).output().unwrap();
     assert!(done.status.success(), "{line}: {}", String::from_utf8_lossy(&done.stderr));
