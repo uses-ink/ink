@@ -73,8 +73,6 @@ a build reads what a stranger wrote, so it runs as if it had been taken over alr
 - **landlock** leaves it one writer's folder to read, and their site and cache to change.
 - **seccomp** takes away what a build has no need of: starting programs, opening sockets, signalling others, raising its own limits, taking memory that
   its limit does not count.
-- **what it does once it is done**: one that waits for the next change of its folder is ended when it uses as much processor time as a build may
-  take (`build.time`).
 - **what it says** has limits too. no more pictures wait than there are files, a post is due at a quarter of an hour, and a site whose list changes more
   often than builds may change it is served as it was before.
 - **what it leaves behind** can be anything it may write: folders nested without end, or shut to their owner. `raze` deletes them all the same, so a host can
@@ -114,6 +112,7 @@ off unless the host turns it on. a bare name (`example.com` alone) has a switch 
 - it can also write anything to the terminal of its own writer, since the server passes on the report as the build drew it.
 - it can see whether a path exists, how large a file is and which processes run, since linux hides none of that. so it can find out who writes here, but
   not read what they wrote.
+- after its answer it may go on working for `build.ready.time`.
 - it can have itself built again by naming a post that is due soon, at most once each quarter of an hour. all builds of a site together stay within
   `writer.builds`.
 - it can have pictures made smaller for `build.pictures.time` after each of those. that gives way to everything else the machine does.

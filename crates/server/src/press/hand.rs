@@ -29,7 +29,7 @@ pub struct Hand {
     said: JoinHandle<std::io::Result<String>>,
     program: Utf8PathBuf,
     /// The most time it may take for one answer.
-    pub time: Duration,
+    time: Duration,
     /// The most bytes of one answer.
     most: u64,
     /// The most memory it may ever be given.
@@ -120,13 +120,6 @@ impl Hand {
             Answer::Full => Err(Error::Full.into()),
             _ => Err(Error::Crash.into()),
         }
-    }
-
-    /// How long all its threads have been at work so far; `None` when it ended, or the system does not say.
-    pub fn spent(&self) -> Option<Duration> {
-        let stat = Process::new(i32::try_from(self.child.id()?).ok()?).and_then(|process| process.stat());
-        let stat = stat.map_err(|error| tracing::warn!(%error, "how long a build was at work is not known")).ok()?;
-        Some(Duration::from_secs(stat.utime + stat.stime) / u32::try_from(procfs::ticks_per_second()).ok()?)
     }
 
     /// How much memory it takes; `None` when it ended, or the system does not say.

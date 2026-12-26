@@ -86,32 +86,3 @@ fn all_pictures_of_an_upload_have_one_time() {
     assert!(start.elapsed() < Duration::from_secs(3), "each had a time of its own");
     assert_eq!(noted(temp.path(), "ink.shrunk"), 1);
 }
-
-#[test]
-fn one_that_works_on_once_it_is_done_is_ended() {
-    let temp = tempfile::tempdir().unwrap();
-    let script = temp.path().join("ink");
-    let town = Town::with(|host| {
-        // It answers by `ink`, through a pipe that it holds open itself, and then never waits for another order.
-        let text = format!(
-            "#!/bin/sh\nread -r line\nmkfifo \"$0.pipe\"\nexec 3<>\"$0.pipe\"\necho \"$line\" >&3\n\
-             '{}' \"$@\" --once <&3\necho $$ > \"$0.id\"\nwhile :; do :; done\n",
-            host.worker.program
-        );
-        std::fs::write(&script, text).unwrap();
-        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o700)).unwrap();
-        host.worker.program = script.to_str().unwrap().into();
-        host.worker.time = Duration::from_secs(1);
-    });
-    let sent = town.ssh("wren", &["hi.md"], b"Hi.\n");
-    assert!(sent.ok(), "{}", sent.err);
-    let start = Instant::now();
-    let there = || match std::fs::read_to_string(temp.path().join("ink.id")) {
-        Ok(id) => id.trim().is_empty() || Path::new("/proc").join(id.trim()).exists(),
-        Err(_) => true,
-    };
-    while there() {
-        assert!(start.elapsed() < Duration::from_secs(4), "it is at work still, and nobody asked it to be");
-        std::thread::sleep(Duration::from_millis(20));
-    }
-}
