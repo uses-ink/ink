@@ -22,7 +22,7 @@ pub struct Allowed {
     /// The finished site.
     #[arg(long = "max-output", value_name = "SIZE", default_value_t = Size(Limits::HOSTED.output))]
     output: Size,
-    /// The words of its pages that a search reads.
+    /// The words of its pages that a search reads; 0 when nobody answers one.
     #[arg(long = "max-search", value_name = "SIZE", default_value_t = Size(Limits::HOSTED.search))]
     search: Size,
     /// Notes about one file.

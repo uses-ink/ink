@@ -120,7 +120,7 @@ impl Press {
     /// Says that sites are made by `maker`, which all builds wait for.
     pub fn identify(&self, maker: &Program) {
         // A second time it is the same.
-        let _ = self.made.set(Made::by(maker, &(&self.domain, self.proof().is_some())));
+        let _ = self.made.set(Made::by(maker, &(&self.domain, self.proof().is_some(), self.worker.search > 0)));
     }
 
     /// Has ink's own pages made by `itself`, for a server that is `here`, and again after a while when that fails: whoever

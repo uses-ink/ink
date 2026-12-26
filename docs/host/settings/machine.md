@@ -47,8 +47,8 @@ whoever waits longer than `wait` is told to try again. a search that takes too l
 those who wait hold at most half of `connections` under `[http]`, so that people can read.
 
 search has not been tried under heavy load yet. if it is in the way on your server, a smaller `share` gives it less of the
-machine, and more of the searches on large sites then end at the newest pages. `share = 0` turns it off for everyone. a writer
-turns off their own.
+machine, and more of the searches on large sites then end at the newest pages. `share = 0` turns it off for everyone, and no page
+leads to it then. a writer turns off their own.
 
 each reader waits for one search at a time, so ink has to tell readers apart. caddy says who came to it in `X-Forwarded-For`, and ink
 believes that only from this machine and from `proxy` under `[http]`. it holds an address while its reader waits, and writes none down.

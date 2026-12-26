@@ -35,6 +35,8 @@ mod place;
 mod remove;
 #[path = "replies/running.rs"]
 mod running;
+#[path = "replies/search.rs"]
+mod search;
 #[path = "replies/soon.rs"]
 mod soon;
 #[path = "replies/stop.rs"]

@@ -53,7 +53,7 @@ pub struct Asked<'a> {
     pub cards: bool,
     /// Whether what no build made yet is left for later, and pictures are served as they were sent.
     pub later: bool,
-    /// Whether it can be opened at its address, once it is built.
+    /// Whether it can be opened at its address, once it is built, and searched there unless a search may read nothing.
     pub served: bool,
 }
 
@@ -86,7 +86,7 @@ impl Asked<'_> {
             secret,
             now,
             limits,
-            search: served,
+            search: served && limits.search > 0,
             cards,
             shrink: Shrink { later, ..shrink },
         }

@@ -34,7 +34,7 @@ pub struct Worker {
     pub shrinks: NonZeroUsize,
     /// The most bytes a finished site may hold.
     pub output: u64,
-    /// The most bytes of its text a search reads.
+    /// The most bytes of its text a search reads; none when no search is answered, and then no page leads to one.
     pub search: u64,
     /// How it is kept from every file and connection that is not its own.
     pub confine: Confine,

@@ -83,7 +83,7 @@ impl Run {
             threads: self.build.threads,
             shrinks: split.cores,
             output: self.writer.site.0,
-            search: self.writer.search.0,
+            search: if self.search.share > 0 { self.writer.search.0 } else { 0 },
             cache: self.writer.cache.0,
             report: Self::REPORT,
             confine: self.build.confine,
