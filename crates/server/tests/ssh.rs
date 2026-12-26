@@ -71,6 +71,8 @@ mod pair;
 mod pasted;
 #[path = "ssh/photos.rs"]
 mod photos;
+#[path = "ssh/plain.rs"]
+mod plain;
 #[path = "ssh/push.rs"]
 mod push;
 #[path = "ssh/quotes.rs"]

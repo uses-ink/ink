@@ -22,6 +22,8 @@ exit_code: 0
       a footer, a 404 page or a style sheet in a folder, where it does nothing: only the top of the folder has these
     ink.file.near
       a file at the top whose name is one slip from that of a file ink reads, which is not there
+    ink.file.page
+      text files that are no pages
     ink.file.kind
       a file ink has no use for; skipped
     ink.file.key

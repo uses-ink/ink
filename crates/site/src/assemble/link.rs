@@ -2,7 +2,7 @@ mod anchors;
 mod names;
 mod near;
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -34,6 +34,8 @@ pub struct Links {
     /// Drafts, which nothing but themselves may lead to.
     drafts: BTreeMap<Path, Route>,
     names: Names,
+    /// What a link led to.
+    led: RefCell<BTreeSet<Route>>,
     /// How many broken links still get a guess at what was meant: each looks at every name of the site.
     guesses: Cell<usize>,
 }
@@ -71,7 +73,8 @@ impl Links {
         });
         let off = off.collect();
         let (drafts, guesses) = (BTreeMap::new(), Cell::new(0));
-        Self { routes, addresses, pages, pictures, previews, off, drafts, names, guesses }
+        let led = RefCell::default();
+        Self { routes, addresses, pages, pictures, previews, off, drafts, names, led, guesses }
     }
 
     /// These drafts may lead to their own top.
@@ -145,6 +148,7 @@ impl Links {
                     notes.push(spot.note(Problem::PicturePage { link: written.clone() }));
                     return Link::Gone;
                 }
+                self.led.borrow_mut().insert(route.clone());
                 let Some(anchor) = &to.anchor else { return Link::Route(route, None) };
                 let page = self.pages.get(&route);
                 page.and_then(|page| page.link(&route, anchor)).unwrap_or_else(|| {
@@ -154,6 +158,11 @@ impl Links {
                 })
             }
         }
+    }
+
+    /// Whether a link that was resolved leads there.
+    pub fn leads(&self, route: &Route) -> bool {
+        self.led.borrow().contains(route)
     }
 
     /// The route of the picture the front matter of `from` names.

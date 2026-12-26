@@ -36,6 +36,9 @@ pub enum Problem {
     /// A file at the top whose name is one slip from that of a file ink reads, which is not there.
     #[strum_discriminants(strum(serialize = "ink.file.near"))]
     FileNear(&'static str),
+    /// A `.txt` file that no page links to, named as a page before `.txt` or on a site with no page: it is no page.
+    #[strum_discriminants(strum(serialize = "ink.file.page"))]
+    FilePage(String),
     /// A file ink has no use for; skipped.
     #[strum_discriminants(strum(serialize = "ink.file.kind"))]
     FileKind(Ending),
@@ -143,10 +146,7 @@ pub enum Problem {
     },
     /// A picture of another site over plain http, which no browser shows on a site over https; its words are kept.
     #[strum_discriminants(strum(serialize = "ink.picture.http"))]
-    PictureHttp {
-        /// Where it is, as written.
-        link: String,
-    },
+    PictureHttp(String),
     /// A picture whose place is a page, a folder or a heading; its words are kept.
     #[strum_discriminants(strum(serialize = "ink.picture.page"))]
     PicturePage {

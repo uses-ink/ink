@@ -25,6 +25,7 @@ impl Code {
             Self::FileText => "save it as UTF-8",
             Self::FileNear => "rename it, or leave it if you meant this name",
             Self::FileKind => return Media::kinds().into(),
+            Self::FilePage => "a page's name ends in .md; link to a file you mean to hand out",
             Self::FileTwice => "keep one of them",
             Self::FileRoot => "move it up, out of every folder",
             Self::FileDeep => "move it up",

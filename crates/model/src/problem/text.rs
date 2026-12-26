@@ -21,6 +21,7 @@ impl fmt::Display for Problem {
             Self::FileTwice(by) => write!(f, "{by} is used instead, both names mean the same"),
             Self::FileRoot(name) => write!(f, "{name} works only at the top of the folder, so here it does nothing"),
             Self::FileNear(name) => write!(f, "did you mean {name}? ink takes this one like any other file"),
+            Self::FilePage(_) => f.write_str("this is a file to link to, not a page, and nothing links to it"),
             Self::FileKind(ending) => ending.fmt(f),
             Self::FileDeep(limit) => write!(f, "more than {limit} folders deep, so it is skipped"),
             Self::NameEmpty { name } => write!(f, "{name} has no letters or digits, so it makes no address"),
@@ -91,7 +92,7 @@ impl fmt::Display for Problem {
                 write!(f, "this drawing is shown without its {name}, which a page cannot show")
             }
             Self::PicturePage { link } => write!(f, "{link} is a page and no picture"),
-            Self::PictureHttp { link } => write!(f, "{link} is over http, so browsers would not show it"),
+            Self::PictureHttp(link) => write!(f, "{link} is over http, so browsers would not show it"),
             Self::PictureCopy(width) => write!(
                 f,
                 "no copy {width} pixels wide, its address is taken or too long; narrow screens load a larger one"

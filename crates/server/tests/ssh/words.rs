@@ -2,7 +2,7 @@
 
 use crate::town::{Done, Town};
 
-fn said(name: &str, text: &str) -> String {
+pub fn said(name: &str, text: &str) -> String {
     Town::new().ssh("wren", &[name], text.as_bytes()).err
 }
 
@@ -13,6 +13,17 @@ fn a_file_of_a_kind_ink_does_not_read_is_told_what_it_does() {
         let says = format!("ink does not read .{end}");
         assert!(err.contains(&says) && err.contains("pages are .md, pictures are .jpg"), "{err}");
     }
+}
+
+#[test]
+fn a_kind_ink_does_not_read_is_told_over_sftp_and_scp_too() {
+    let town = Town::new();
+    town.write("deck.docx", "x\n");
+    town.write("notes.md.txt", "x\n");
+    let done = town.scp("wren", &["deck.docx"], "/");
+    assert!(done.err.contains("ink does not read .docx"), "{}", done.err);
+    let done = town.sftp("wren", "put notes.md.txt /notes.md.txt\n");
+    assert!(done.err.contains("name it notes.md"), "{}", done.err);
 }
 
 #[test]

@@ -15,6 +15,7 @@ that does not, from `crates/model/codes/`, which the harness builds. An error br
 | `ink.file.text` | warning | a text file whose bytes are not UTF-8; skipped |
 | `ink.file.twice` | warning | a second file of one meaning: a readme, footer, style or settings file beside another, or a name that differs only in how accents are stored; skipped |
 | `ink.file.root` | warning | a footer, 404 page or style sheet in a folder, where it does nothing: only the top of the folder has these |
+| `ink.file.page` | warning | a `.txt` file that no page links to, named as a page before `.txt` or on a site with no page: it is no page |
 | `ink.file.kind` | warning | a file ink has no use for; skipped |
 | `ink.file.near` | warning | a file at the top whose name is one slip from that of a file ink reads, which is not there |
 | `ink.file.key` | warning | a file or a post that holds a private key (PEM, also in base64, SSH2, PuTTY, age, WireGuard), whatever its name: both its lines with nothing but base64 between, or else the mark and a start that a key of that kind has; skipped, and said again at the end of the report |

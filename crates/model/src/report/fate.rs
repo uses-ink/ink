@@ -72,6 +72,13 @@ impl Fate {
         }
     }
 
+    /// Whether it is a text of the site, on it now or later.
+    #[must_use]
+    pub fn page(&self) -> bool {
+        matches!(self.kind(), Some(Kind::Post | Kind::Page | Kind::Home | Kind::Section))
+            || matches!(self, Self::Draft(_) | Self::Ahead(_))
+    }
+
     /// What became of it, in a word: its kind when it is used.
     #[must_use]
     pub fn word(&self) -> String {

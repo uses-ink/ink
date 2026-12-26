@@ -62,6 +62,7 @@ impl Code {
             Self::PicturePart => "drawings of which something is left out",
             Self::PicturePage => "pictures that lead to pages",
             Self::PictureHttp => "pictures over http, which browsers do not show",
+            Self::FilePage => "text files that are no pages",
             Self::PictureCopy => "pictures whose smaller copies have no place",
             Self::CodeLang => "code in languages ink does not know",
             Self::CardLetters => "titles with no card",

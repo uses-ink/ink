@@ -19,6 +19,7 @@ impl Problem {
             {
                 Some("write the year first, as yyyy-mm-dd".to_owned())
             }
+            Self::FilePage(name) => Some(format!("to make it a page, name it {name}")),
             Self::MarkdownSpaced(written) => Some(format!("write {written}")),
             Self::FrontValue(misfit) | Self::SettingsValue(misfit) if Curly::opening(&misfit.text).is_some() => {
                 Curly::opening(&misfit.text).map(|curly| curly.to_string())

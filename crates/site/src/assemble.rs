@@ -124,7 +124,7 @@ impl<'a, S: Store> Assembly<'a, S> {
         let known = self.known.as_deref_mut().map(|known| &mut known.pictures);
         let picture::Gallery { pictures, mut wants } =
             shrinking.place(found.pictures, &mut outputs, (self.shelf, known), report);
-        let files = file::place(found.files, &mut outputs, report);
+        let (files, plain) = file::place(found.files, &mut outputs, report);
         Found::slips(self.tree, report);
         let front = Route::home();
         let pages = placed.iter().map(|writing| (&writing.route, &writing.text));
@@ -170,6 +170,7 @@ impl<'a, S: Store> Assembly<'a, S> {
             lists,
         };
         let mut site = parts.order(&links, report);
+        file::stray(plain, &links, report);
         let mail = picture::Mail { shrinking: &shrinking, tree: self.tree };
         for (file, cost) in mail.place(&mut site, &mut outputs, self.shelf, report) {
             // One picture may wait for both.
