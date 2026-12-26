@@ -24,6 +24,7 @@ fn an_earlier_build_inside_the_folder_is_not_read_again() {
         notes: 9,
         list: std::num::NonZeroUsize::MAX,
         output: 0,
+        search: 0,
     };
     let mut artifacts = model::Artifacts::within(1 << 20);
     artifacts.put(model::Route::file("pic.png"), Media::Png, b"png".to_vec()).unwrap();
@@ -53,6 +54,7 @@ fn a_file_is_not_taken_for_an_empty_folder() {
         notes: 9,
         list: std::num::NonZeroUsize::MAX,
         output: 0,
+        search: 0,
     };
     let error = ink_disk::Folder::new(root.join("notes.md")).read(site::Scan::new(limits)).unwrap_err();
     assert_eq!(model::Coded::code(&*error), "disk.file");

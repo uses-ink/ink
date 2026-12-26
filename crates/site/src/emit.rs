@@ -17,13 +17,14 @@ use strum::VariantArray;
 
 pub use feed::Feed;
 pub use file::Files;
-pub use page::{Body, Command, Contents, Home, Missing, Pages, Scope, Tags};
+pub use page::{Around, Body, Command, Contents, Home, Missing, Pages, Scope, Search, Tags};
 pub use picture::Pictures;
 pub use redirect::Redirects;
 pub use robots::Robots;
 pub use sitemap::Sitemap;
 pub use speculation::Speculation;
 pub use style::Styles;
+pub(crate) use words::Words;
 
 /// The emitters every site gets: its home page, pages, tags and the one for addresses that lead nowhere, styles and fonts,
 /// feed, sitemap, robots, alias redirects, pictures, other files, speculation rules.

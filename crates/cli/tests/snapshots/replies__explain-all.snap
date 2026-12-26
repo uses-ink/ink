@@ -158,6 +158,8 @@ exit_code: 0
       files where a list would go on
     ink.tag.list
       a file where all tags would be listed, so they are not
+    ink.search.taken
+      files where the search would be
 
   ink explain <code>  shows it and its fix
 

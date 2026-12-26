@@ -21,6 +21,7 @@ const LIMITS: Limits = Limits {
     notes: 9,
     list: std::num::NonZeroUsize::MAX,
     output: 0,
+    search: 0,
 };
 
 struct Place {
@@ -130,8 +131,7 @@ fn a_file_changed_right_after_it_was_read_is_never_taken_for_what_it_was() {
 
 #[test]
 fn a_folder_of_more_files_than_are_read_at_once_comes_whole_and_in_order() {
-    let place = Place::new();
-    let most = Folder::ONCE + 7;
+    let (place, most) = (Place::new(), Folder::ONCE + 7);
     for n in 0..most {
         std::fs::write(place.root.join(format!("{n:04}.md")), n.to_string()).unwrap();
     }

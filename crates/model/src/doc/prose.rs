@@ -1,8 +1,8 @@
 use std::ops::Deref;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use super::{Block, Doc, Inline, Link};
-use crate::{Hash, Recall, Route};
+use crate::{Hash, Recall, Route, Wording};
 
 /// A document as a site shows it, with what its pages ask of it more than once.
 #[derive(Debug)]
@@ -10,6 +10,7 @@ pub struct Prose {
     doc: Doc<Link>,
     words: usize,
     pictures: Vec<Route>,
+    wording: OnceLock<Arc<Wording>>,
     drawn: Option<Drawn>,
 }
 
@@ -40,6 +41,12 @@ impl Prose {
     #[must_use]
     pub fn words(&self) -> usize {
         self.words
+    }
+
+    /// What it says, for who looks for words in it. It is worked out once.
+    #[must_use]
+    pub fn wording(&self) -> Arc<Wording> {
+        Arc::clone(self.wording.get_or_init(|| Arc::new((&self.doc).into())))
     }
 
     /// The pictures of this site in it, footnotes included, in reading order.
@@ -85,7 +92,7 @@ impl From<Doc<Link>> for Prose {
             Inline::Picture { target: Link::Route(route, _), .. } => Some(route.clone()),
             _ => None,
         });
-        Self { words: doc.words(), pictures: pictures.collect(), doc, drawn: None }
+        Self { words: doc.words(), pictures: pictures.collect(), doc, wording: OnceLock::new(), drawn: None }
     }
 }
 

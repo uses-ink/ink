@@ -16,6 +16,11 @@ impl Renderable for When {
 }
 
 impl When {
+    /// The whole day, in a list whose pages are of any year.
+    pub fn full(date: Option<jiff::civil::Date>, words: &'static Words) -> impl Render {
+        html! { @if let Some(date) = date { (Self::time(&date.to_string(), words.day(date), None)) } }
+    }
+
     /// The day a page came out, on the page itself.
     pub fn published(iso: &str, text: String) -> impl Render + '_ {
         Self::time(iso, text, Some(micro::PUBLISHED))

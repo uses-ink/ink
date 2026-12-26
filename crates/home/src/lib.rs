@@ -130,6 +130,7 @@ impl Home {
             limits: Limits::NONE,
             // Its own are drawn with the little guy on them.
             cards: false,
+            search: false,
             shrink,
         }
     }

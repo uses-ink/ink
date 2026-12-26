@@ -97,6 +97,7 @@ impl Code {
             Self::StyleBrace => "close each { with one }",
             Self::AliasTaken => "remove the alias, or rename what has the address",
             Self::TagTaken => "spell the tag another way, or rename what has the address",
+            Self::SearchTaken => "rename this file to have your site searched there",
             Self::ListTaken => "rename this file to have the list on several pages",
             Self::TagsTaken => "rename this file to have the tags listed",
         };

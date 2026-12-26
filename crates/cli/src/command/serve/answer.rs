@@ -4,7 +4,8 @@ use axum::body::Body;
 use axum::http::{HeaderMap, HeaderName, HeaderValue, StatusCode, Uri, header};
 use axum::response::Response;
 use headers::{HeaderMapExt, Host};
-use model::{Artifact, Keep, Lead, Media, Route};
+use model::{Artifact, Findable, Keep, Lead, Media, Route};
+use site::Query;
 use tokio::sync::watch;
 
 use super::Serve;
@@ -48,7 +49,13 @@ impl Serve {
         }
         let live = site.borrow().clone();
         let site = &live.site;
-        match Route::lead(uri.path(), |route| site.get(route).is_some()) {
+        let searched = |route: &Route| site.findable.is_some() && *route == Route::search();
+        match Route::lead(uri.path(), |route| site.get(route).is_some() || searched(route)) {
+            Some(Lead::Here(route)) if searched(&route) => {
+                if let Some(findable) = &site.findable {
+                    return Self::search(findable, uri, &live);
+                }
+            }
             Some(Lead::Here(route)) if route != site::Missing::route() => {
                 if let Some(artifact) = site.get(&route) {
                     return Self::file(StatusCode::OK, artifact, &live);
@@ -96,6 +103,16 @@ impl Serve {
             Keep::Forever => "max-age=31536000, immutable",
         };
         Self::sent(status, artifact.media, kept, artifact.bytes.to_vec())
+    }
+
+    /// The page the site is searched on, with what was asked for.
+    fn search(findable: &Findable, uri: &Uri, live: &Live) -> Response {
+        let Ok(page) = site::Search::of(&findable.masthead).answer(&Query::asked(uri.query()), findable);
+        let mut response = Response::new(Body::from(live.page(page.as_bytes())));
+        for (name, value) in site::Headers::tried() {
+            response.headers_mut().insert(HeaderName::from_static(name), HeaderValue::from_static(value));
+        }
+        response
     }
 
     fn html(status: StatusCode, page: Vec<u8>) -> Response {

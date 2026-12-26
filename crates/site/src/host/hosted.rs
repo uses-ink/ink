@@ -19,6 +19,7 @@ impl Limits {
         notes: 20,
         list: NonZeroUsize::MIN.saturating_add(199),
         output: 500 << 20,
+        search: 32 << 20,
     };
 }
 

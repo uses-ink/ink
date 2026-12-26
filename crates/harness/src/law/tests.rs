@@ -181,3 +181,20 @@ fn an_entry_of_a_feed_that_counts_on_its_page_breaks_mailed() {
         assert_eq!(feed(wrong), ["mailed"], "{wrong}");
     }
 }
+
+#[test]
+fn a_draft_among_what_is_searched_breaks_searched() {
+    let built = |drafts: bool| {
+        let case = crate::Case::new("a draft that is searched").file("a.md", "# A\n").file("_b.md", "# B\n");
+        let case = case.file("c.md", "---\ndraft: true\n---\n# C\n").host(|plan| plan.set("secret", "7")).build();
+        let mut artifacts = case.built().artifacts.clone();
+        let draft = artifacts.iter().find(|(route, _)| route.as_str().starts_with("/drafts/")).unwrap().0.clone();
+        let findable = artifacts.findable.as_mut().unwrap();
+        assert_eq!(findable.pages.keys().map(Route::as_str).collect::<Vec<_>>(), ["/a/"]);
+        if drafts {
+            findable.pages.extend(findable.pages.values().next().cloned().map(|words| (draft, words)));
+        }
+        laws(&artifacts)
+    };
+    assert_eq!((built(false), built(true)), (vec![], vec!["searched"]));
+}

@@ -4,6 +4,7 @@ use model::{Card, Lang, Look, Picture, Prose, Route, Site};
 use unspliced::keyword::{AriaCurrent, Dir};
 use unspliced::{Class, Raw, Render, html};
 
+use super::around::Around;
 use super::end::End;
 use super::graph::{Graph, Shown};
 use super::{Missing, micro, tag_of};
@@ -14,8 +15,8 @@ use crate::emit::{Feed, Styles};
 /// What every page shares: the head, the header with the site's name and menu, the footer.
 #[derive(Clone, Copy)]
 pub struct Frame<'a> {
-    /// The site.
-    pub site: &'a Site,
+    /// What the site has around each of its pages.
+    pub around: Around<'a>,
     /// Where the page lives.
     pub route: &'a Route,
     /// The page's own title; the home page has none.
@@ -42,25 +43,27 @@ pub struct Frame<'a> {
 
 impl<'a> Frame<'a> {
     /// The frame of a page with no title or description of its own, in the site's look and language.
-    pub fn of(site: &'a Site, route: &'a Route) -> Self {
-        let (look, lang) = (site.settings.look, site.settings.lang.as_ref());
+    pub fn of(around: impl Into<Around<'a>>, route: &'a Route) -> Self {
+        let around = around.into();
+        let (look, lang) = (around.look, around.lang);
         let (title, description, image, published, updated) = (None, None, None, None, None);
         let (article, doc, hidden) = (false, None, false);
-        Self { site, route, title, description, image, doc, article, look, lang, published, updated, hidden }
+        Self { around, route, title, description, image, doc, article, look, lang, published, updated, hidden }
     }
 
     /// The whole document around `main`.
     pub fn page(self, main: impl Render) -> String {
-        let site = self.site;
-        let settings = &site.settings;
-        let name = settings.title.as_str();
+        let Around { address, title: name, feed, menu, site, .. } = self.around;
+        let settings = site.map(|site| &site.settings);
         let full = self.title.map_or_else(|| name.to_owned(), |title| format!("{title} | {name}"));
-        let description = self.description.or(settings.description.as_deref()).filter(|_| !self.hidden);
-        let canonical = settings.address.at(self.route);
-        let public = !self.hidden && *self.route != Missing::route();
+        let description = self.description.or_else(|| settings?.description.as_deref()).filter(|_| !self.hidden);
+        let canonical = address.at(self.route);
+        let unlisted = self.hidden || *self.route == Route::search();
+        let public = !unlisted && *self.route != Missing::route();
         let printed = public.then(|| canonical.to_string());
         let card = || {
-            site.cards.get(self.route).map(|card| (&card.route, Some(Card::SIZE).map(|(w, h)| (w.into(), h.into()))))
+            let card = site?.cards.get(self.route)?;
+            Some((&card.route, Some(Card::SIZE).map(|(w, h)| (w.into(), h.into()))))
         };
         // Whoever shows a link to a page that is not for everyone says no more than whose it is.
         let image = self.image.filter(|_| !self.hidden).map(Picture::linked).or_else(card);
@@ -69,25 +72,26 @@ impl<'a> Frame<'a> {
             Some(picture) => self.doc.and_then(|doc| doc.alt(&picture.route)),
             None => Some(self.title.unwrap_or(name)),
         };
-        let picture = image.map(|(route, size)| Shown { url: settings.address.at(route).to_string(), size, said });
-        let feed = &Feed::route(site);
+        let picture = image.map(|(route, size)| Shown { url: address.at(route).to_string(), size, said });
+        let feed = &feed.then(Feed::place);
         let (structure_sheet, look_sheet) = (Styles::structure(), Styles::look(self.look));
-        let user_sheet = site.style.as_ref().map(|_| Styles::user());
-        let author = settings.author.as_deref();
+        let user_sheet = site.and_then(|site| site.style.as_ref()).map(|_| Styles::user());
+        let author = settings.and_then(|settings| settings.author.as_deref());
         // The home page may list them itself.
-        let menu = site.home.menu.iter().filter(|_| site.home.list.is_empty() || *self.route != Route::home());
+        let menu =
+            menu.iter().filter(|_| *self.route != Route::home() || site.is_none_or(|site| site.home.list.is_empty()));
         let menu: Vec<_> = menu.collect();
         let look = self.look;
         // The site's name heads its home page, unless the readme has a title of its own.
-        let (home, first) = (Route::home(), self.title.is_none() && site.home.title.is_none());
+        let (home, first) = (Route::home(), self.title.is_none() && site.is_none_or(|site| site.home.title.is_none()));
         let whose = (*self.route == home).then_some(micro::CARD);
         // Other pages of a writer are looked for at the address they give, their home.
-        let me = settings.pages().filter(|_| whose.is_some());
+        let me = settings.iter().flat_map(|settings| settings.pages()).filter(|_| whose.is_some());
         let me: Vec<_> = me.collect();
-        let mentions = settings.mentions.as_ref().filter(|_| public);
+        let mentions = settings.and_then(|settings| settings.mentions.as_ref()).filter(|_| public);
         // What is the site's on a page in another language says which it is in, and which way that reads. A site that
         // names none speaks as ink does, in English.
-        let site_lang = settings.lang.as_ref();
+        let site_lang = self.around.lang;
         let (here, page) = (Voice::of(site_lang), Flow::of(self.lang));
         let apart = site_lang != self.lang;
         let ours = apart.then(|| tag_of(site_lang).unwrap_or(unspliced::Lang::new("en")));
@@ -114,7 +118,7 @@ impl<'a> Frame<'a> {
                     } }
                 }
                 main { (main) }
-                (End { site, look, feed: feed.as_ref(), here, words, lang: ours, turn })
+                (End { around: self.around, look, feed: feed.as_ref(), here, words, lang: ours, turn })
                 @if let Some(address) = &printed { p.structure::PRINTED { (address) } }
             }
         }
@@ -125,12 +129,12 @@ impl<'a> Frame<'a> {
                 meta charset="utf-8";
                 meta name="viewport" content="width=device-width, initial-scale=1";
                 title { (&full) }
-                @if self.hidden { meta name="robots" content="noindex"; }
+                @if unlisted { meta name="robots" content="noindex"; }
                 @if let Some(description) = description { meta name="description" content=(description); }
                 @if let Some(author) = author { meta name="author" content=(author); }
                 link rel="canonical" href=(&canonical);
                 @if let Some(feed) = feed { link rel="alternate" type="application/atom+xml" title=(name) href=(feed); }
-                (Self::icons(site))
+                (Self::icons(self.around))
                 @for page in me.iter() { link rel="me" href=(page); }
                 @if let Some(mentions) = mentions { link rel="webmention" href=(mentions); }
                 @for font in &fonts { link rel="preload" href=(font) as="font" type="font/woff2" crossorigin="anonymous"; }
@@ -150,9 +154,9 @@ impl<'a> Frame<'a> {
     }
 
     /// The little picture of the site: in a browser's tab, and on a phone's home screen.
-    fn icons(site: &Site) -> impl Render {
-        let tab = site.icon().map_or_else(Styles::icon, |icon| icon.route.clone());
-        let touch = site.touch().map(|icon| icon.route.clone());
+    fn icons(around: Around<'_>) -> impl Render {
+        let tab = around.icon.cloned().unwrap_or_else(Styles::icon);
+        let touch = around.site.and_then(Site::touch).map(|icon| icon.route.clone());
         html! {
             link rel="icon" href=(&tab);
             @if let Some(touch) = &touch { link rel="apple-touch-icon" href=(touch); }
@@ -162,7 +166,8 @@ impl<'a> Frame<'a> {
     /// The fonts a page with this body needs at once, and the class that has it name no other. The writer's own sheet may
     /// put words into it.
     fn fonts(self, body: &str) -> (Vec<Route>, Option<Class>) {
-        let script = Script::of(body).max(self.site.style.as_deref().map_or(Script::English, Script::of));
+        let script = Script::of(body)
+            .max(self.around.site.and_then(|site| site.style.as_deref()).map_or(Script::English, Script::of));
         let fonts: Vec<Route> = Font::first(self.look, script).map(Styles::font).collect();
         let class = script.class().filter(|_| !fonts.is_empty());
         (fonts, class)

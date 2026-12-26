@@ -75,6 +75,18 @@ impl Href {
     }
 }
 
+impl Href {
+    /// A page, opened where it says `text`: a browser that knows [text fragments] goes there, any other to the top.
+    ///
+    /// [text fragments]: https://wicg.github.io/scroll-to-text-fragment/
+    #[must_use]
+    pub fn passage(route: &Route, text: &str) -> Self {
+        // `-`, `,` and `&` mean something there, so they are encoded too.
+        let text = percent_encoding::utf8_percent_encode(text, percent_encoding::NON_ALPHANUMERIC);
+        Self(format!("{}#:~:text={text}", route.href()))
+    }
+}
+
 impl fmt::Display for Href {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(&self.0)

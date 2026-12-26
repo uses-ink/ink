@@ -28,6 +28,7 @@ pub struct File {
     credit: Option<bool>,
     feed: Option<bool>,
     aliases: Vec<Typed<String>>,
+    search: Option<bool>,
     timezone: Option<Zone>,
     me: Vec<Me>,
     mentions: Option<Elsewhere>,
@@ -87,7 +88,7 @@ impl File {
     /// Where and why it does not parse: the caller stops the build.
     pub fn parse(text: &str) -> Result<Self, Fault> {
         let mut table = Table::<Toml>::read(text, 1, Key::SITE, &WORDS)?;
-        let (feed, credit) = (table.flag(Key::Feed), table.flag(Key::Credit));
+        let (feed, search, credit) = (table.flag(Key::Feed), table.flag(Key::Search), table.flag(Key::Credit));
         let me = table.list(Key::Me);
         let told = Self::told(&me);
         let account = me.iter().find(|entry| matches!(entry.value, Me::Account(_))).map(|entry| entry.spot);
@@ -99,6 +100,7 @@ impl File {
             lang: table.value(Key::Lang).map(|lang| lang.value),
             author: table.value(Key::Author).map(|author| author.value),
             feed: table.noted(feed).map(|feed| feed.value),
+            search: table.noted(search).map(|search| search.value),
             credit: table.noted(credit).map(|credit| credit.value),
             aliases: table.list(Key::Aliases),
             timezone: table.value(Key::Timezone).map(|zone| zone.value),
@@ -183,6 +185,7 @@ impl Resolved {
             math: origins.pick(Key::Math, (Notation::default(), Origin::Default), [(file.math, from())]),
             lang: origins.pick(Key::Lang, (None, Origin::Default), [(file.lang.map(Some), from())]),
             feed: origins.pick(Key::Feed, (true, Origin::Default), [(file.feed, from())]),
+            search: origins.pick(Key::Search, (true, Origin::Default), [(file.search, from())]),
             credit: origins
                 .pick(Key::Credit, (true, Origin::Default), [(file.credit, from())])
                 .then(|| host.ink.clone())

@@ -7,6 +7,7 @@ mod piece;
 mod prose;
 mod turn;
 mod walk;
+mod wording;
 
 use icu_segmenter::WordSegmenter;
 use icu_segmenter::options::WordBreakInvariantOptions;

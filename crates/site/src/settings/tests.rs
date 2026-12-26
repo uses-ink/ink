@@ -13,6 +13,7 @@ fn host() -> Host {
         secret: None,
         now: jiff::Timestamp::MAX,
         cards: false,
+        search: true,
         limits: Limits {
             files: 10,
             file_bytes: 10,
@@ -26,6 +27,7 @@ fn host() -> Host {
             notes: 9,
             list: std::num::NonZeroUsize::MIN,
             output: 0,
+            search: 0,
         },
         shrink: Shrink {
             widths: Vec::new(),

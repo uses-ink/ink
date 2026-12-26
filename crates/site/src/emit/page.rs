@@ -1,3 +1,4 @@
+mod around;
 mod body;
 mod contents;
 mod end;
@@ -10,6 +11,7 @@ mod meta;
 mod micro;
 mod missing;
 mod near;
+mod search;
 mod tag;
 mod when;
 
@@ -21,6 +23,7 @@ use unspliced::html;
 use super::flow::{Flow, Voice};
 use super::words::Words;
 
+pub use around::Around;
 pub use body::{Body, Command};
 pub use contents::Contents;
 use entry::{Entries, Entry};
@@ -32,6 +35,7 @@ pub use meta::Reply;
 use meta::{Meta, Tagged};
 pub use missing::Missing;
 use near::Near;
+pub use search::Search;
 pub use tag::Tags;
 
 /// A language as an attribute has it.

@@ -86,6 +86,12 @@ pub struct Words {
     pub contents: &'static str,
     /// Leads past the list of headings.
     pub leap: &'static str,
+    /// What the page a site is searched on is called, its field and its button too.
+    pub search: &'static str,
+    /// What stands before how many pages have the words only inside other words.
+    pub inside: &'static str,
+    /// What is said when too many search at once.
+    pub busy: &'static str,
     pub anchor: &'static str,
     pub back: &'static str,
     pub draft: &'static str,
@@ -118,6 +124,12 @@ pub struct Words {
     /// What the line of years under a long list is called.
     pub years: &'static str,
     pub sections: &'static str,
+    /// `3 pages`.
+    pub pages: fn(usize) -> String,
+    /// `The first 50 of 212. Add a word.`
+    pub first: fn(usize, usize) -> String,
+    /// `Nothing found for "brakcet".`
+    pub none: fn(&str) -> String,
     /// `Page 2`.
     pub page: fn(usize) -> String,
     /// `Posts, page 2`.

@@ -81,6 +81,7 @@ impl Code {
             Self::HeadingSkip => "headings that skip a level",
             Self::AliasTaken => "aliases of addresses that are taken",
             Self::TagTaken => "tags without a page",
+            Self::SearchTaken => "files where the search would be",
             Self::ListTaken => "files where a list would go on",
             Self::Token
             | Self::FileKey
@@ -118,6 +119,7 @@ impl Code {
                 | Self::NewsletterUnfed
                 | Self::MeEffect
                 | Self::RouteDated
+                | Self::SearchTaken
         ) {
             Severity::Note
         } else {

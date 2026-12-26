@@ -1,7 +1,7 @@
 use exn::OptionExt as _;
 use std::collections::{BTreeMap, btree_map::Entry};
 
-use crate::{Failed, Media, Route, Size};
+use crate::{Failed, Findable, Media, Route, Size};
 
 /// How long a browser may keep a file before it asks for it again.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, strum::Display, strum::EnumString)]
@@ -34,13 +34,15 @@ pub struct Artifacts {
     files: BTreeMap<Route, Artifact>,
     left: u64,
     limit: u64,
+    /// What a search of the site reads, which has no address; `None` for a site that is not searched.
+    pub findable: Option<Findable>,
 }
 
 impl Artifacts {
     /// An empty site that may hold `limit` bytes.
     #[must_use]
     pub fn within(limit: u64) -> Self {
-        Self { files: BTreeMap::new(), left: limit, limit }
+        Self { files: BTreeMap::new(), left: limit, limit, findable: None }
     }
 
     /// Adds a file another build may change.

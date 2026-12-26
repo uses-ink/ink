@@ -22,6 +22,8 @@ pub struct Host {
     pub now: Timestamp,
     /// How much a folder may hold.
     pub limits: Limits,
+    /// Whether whoever serves the site answers those who search it.
+    pub search: bool,
     /// Whether a page that has no picture gets a [`Card`](model::Card) for whoever shows a link to it.
     pub cards: bool,
     /// How pictures are shrunk for narrow screens.
@@ -77,6 +79,8 @@ pub struct Limits {
     pub list: NonZeroUsize,
     /// Bytes in the finished site; past this the build is refused.
     pub output: u64,
+    /// Bytes of the pages' words a search reads, the newest first; of the others only what stands over their text.
+    pub search: u64,
 }
 
 impl Limits {
@@ -94,5 +98,6 @@ impl Limits {
         notes: usize::MAX,
         list: NonZeroUsize::MAX,
         output: u64::MAX,
+        search: u64::MAX,
     };
 }

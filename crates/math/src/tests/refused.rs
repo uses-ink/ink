@@ -109,10 +109,10 @@ fn a_mistake_in_typst_is_shown_at_its_place() {
 #[test]
 fn an_unknown_name_is_told_as_it_was_typed() {
     let problem = |notation, text: &str| read(notation, text, 32).unwrap_err().problem;
-    assert_eq!(problem(Notation::Latex, r"x \nope{x}"), Problem::MathCommand { name: r"\nope".to_owned() });
+    assert_eq!(problem(Notation::Latex, r"x \nope{x}"), Problem::MathCommand(r"\nope".to_owned()));
     assert_eq!(problem(Notation::Typst, "x nope.a(x)"), Problem::MathName("nope.a".to_owned()));
     for name in ["def", "newcommand", "char", "require", "href", "htmlClass", "input"] {
         let typed = format!("\\{name}");
-        assert_eq!(problem(Notation::Latex, &typed), Problem::MathCommand { name: typed.clone() });
+        assert_eq!(problem(Notation::Latex, &typed), Problem::MathCommand(typed.clone()));
     }
 }

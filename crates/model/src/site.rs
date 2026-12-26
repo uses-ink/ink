@@ -47,6 +47,8 @@ pub struct Site {
     pub feed: bool,
     /// Where the feed was before, and is still given.
     pub feeds: Vec<Route>,
+    /// Whether it can be searched: someone answers, its writer wants it, and no file has the address.
+    pub search: bool,
     /// The writer's own CSS, loaded after the look.
     pub style: Option<Arc<str>>,
     /// What shows under every page.

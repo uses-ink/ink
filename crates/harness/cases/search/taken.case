@@ -1,0 +1,6 @@
+A page of the writer's own at the address keeps it, and the site has no search.
+-- search.md --
+# How I look for things
+-- @check --
+file search.md: page /search/
+file search.md: ink.search.taken

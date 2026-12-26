@@ -43,6 +43,8 @@ pub enum Key {
     Mentions,
     /// Where readers sign up to get its posts by mail.
     Newsletter,
+    /// Whether the site can be searched.
+    Search,
     /// The server its writer sends it to.
     Server,
     /// The series it is a part of.
@@ -93,6 +95,7 @@ impl Key {
         Self::Author,
         Self::Feed,
         Self::Aliases,
+        Self::Search,
         Self::Credit,
         Self::Timezone,
         Self::Me,

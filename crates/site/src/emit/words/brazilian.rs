@@ -12,6 +12,9 @@ pub const WORDS: Words = Words {
     sections: "Seções",
     by_mail: "publicações por e-mail",
     reply: "responder por e-mail",
+    busy: "Muitas buscas ao mesmo tempo. Tente de novo em alguns segundos.",
+    search: "Buscar",
+    first: |n, all| format!("As primeiras {n} de {all}. Adicione uma palavra."),
     feed: "Isto é um feed. Coloque o endereço num leitor de feeds para saber das novas publicações, ou num serviço que envie feeds por e-mail.",
     ..portuguese::WORDS
 };

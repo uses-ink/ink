@@ -97,9 +97,7 @@ impl fmt::Display for Problem {
             Self::CodeLine(written, lines) => {
                 write!(f, "{{{written}}} does not name lines of the code, which has {lines}")
             }
-            Self::MathCommand { name } => {
-                write!(f, "{name} is no command ink has, so this formula is shown as written")
-            }
+            Self::MathCommand(name) => write!(f, "{name} is no command ink has, so this formula is shown as written"),
             Self::MathName(name) => write!(f, "{name} is no name of math, so this formula is shown as written"),
             Self::MathSyntax(_) => f.write_str("something in this formula is wrong, so it is shown as written"),
             Self::MathBig => f.write_str("this is more math than ink draws, so it is shown as written"),
@@ -107,7 +105,7 @@ impl fmt::Display for Problem {
             Self::PicturePart { name } => {
                 write!(f, "this drawing is shown without its {name}, which a page cannot show")
             }
-            Self::PicturePage { link } => write!(f, "{link} is a page and no picture"),
+            Self::PicturePage(link) => write!(f, "{link} is a page and no picture"),
             Self::PictureHttp(link) => write!(f, "{link} is over http, so browsers would not show it"),
             Self::PictureCopy(width) => write!(
                 f,
@@ -120,7 +118,8 @@ impl fmt::Display for Problem {
             | Self::TagTaken(..)
             | Self::ListTaken(_)
             | Self::TagsTaken(_)
-            | Self::AliasTaken { .. } => self.taken(f),
+            | Self::AliasTaken { .. }
+            | Self::SearchTaken(_) => self.taken(f),
         }
     }
 }
@@ -136,6 +135,7 @@ impl Problem {
             Self::TagTaken(tag, by) => write!(f, "tag {tag} has no page, {by} has its address"),
             Self::ListTaken(route) => write!(f, "a long list would go on at {route}, and stays on one page"),
             Self::TagsTaken(route) => write!(f, "this is at {route}, so there is no list of all tags"),
+            Self::SearchTaken(route) => write!(f, "{route} is a page of yours, so your site has no search"),
             Self::AliasTaken { alias, by } => write!(f, "alias {alias} is left out, {by} has that address"),
             _ => Ok(()),
         }

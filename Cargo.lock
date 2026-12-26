@@ -3389,6 +3389,8 @@ dependencies = [
  "toml_parser",
  "two-face",
  "unicase",
+ "unicode-normalization",
+ "unicode-segmentation",
  "unspliced",
  "url",
  "winnow 1.0.5",

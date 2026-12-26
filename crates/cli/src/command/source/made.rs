@@ -77,7 +77,7 @@ impl<'a> Asked<'a> {
 impl Asked<'_> {
     /// The host of that build, for a folder of this name.
     pub(super) fn host(self, folder: String, limits: Limits, shrink: Shrink) -> Host {
-        let Self { name, address, given, ink, secret, now, cards, later, served: _ } = self;
+        let Self { name, address, given, ink, secret, now, cards, later, served } = self;
         Host {
             address: address.clone(),
             given: given.cloned(),
@@ -86,6 +86,7 @@ impl Asked<'_> {
             secret,
             now,
             limits,
+            search: served,
             cards,
             shrink: Shrink { later, ..shrink },
         }

@@ -14,7 +14,7 @@ pub struct Missing;
 
 impl Missing {
     /// How many of the newest posts it shows, to whoever came for one.
-    const NEWEST: usize = 5;
+    pub(super) const NEWEST: usize = 5;
 
     /// Where it lives.
     #[must_use]

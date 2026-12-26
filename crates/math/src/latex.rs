@@ -74,7 +74,7 @@ impl Latex<'_> {
         let name = if word.is_empty() { self.0.at.cluster() } else { word };
         Command::named(name).ok_or_else(|| match name {
             "" => self.wrong(from, Flaw::Missing),
-            _ => Refusal::of(from..self.0.at.place(), Problem::MathCommand { name: format!("\\{name}") }),
+            _ => Refusal::of(from..self.0.at.place(), Problem::MathCommand(format!("\\{name}"))),
         })
     }
 

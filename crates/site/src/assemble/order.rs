@@ -22,6 +22,8 @@ pub struct Parts {
     pub settings: Settings,
     /// Whether the site has a feed.
     pub feed: bool,
+    /// Whether it can be searched.
+    pub search: bool,
     /// Writings at their routes.
     pub placed: Vec<Placed>,
     /// Drafts at theirs.
@@ -56,6 +58,7 @@ impl Parts {
         let Self {
             settings,
             feed,
+            search,
             placed,
             drafts,
             sections,
@@ -74,9 +77,8 @@ impl Parts {
         let mut writing = |placed: Placed, tags| {
             let lang = placed.lang(&sections, &settings);
             let Placed { text, form, route, title, look, updated } = placed;
-            let (description, source) = (text.description.clone(), text.path.clone());
+            let (description, source, contents) = (text.description.clone(), text.path.clone(), text.contents);
             let section = source.parent().and_then(|folder| sections.id(&folder));
-            let contents = text.contents;
             let (resolved, image) = text.resolve(links, report);
             // Most of the work, and it asks nothing of any other: left for who is free.
             move || {
@@ -112,6 +114,7 @@ impl Parts {
         Site {
             feed,
             feeds: Vec::new(),
+            search,
             settings,
             home,
             series: series::Named(named).all(&writings),

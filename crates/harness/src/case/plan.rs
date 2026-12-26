@@ -34,6 +34,8 @@ enum Key {
     Memory,
     Later,
     Cards,
+    Search,
+    SearchBytes,
 }
 
 /// The host a case is built for. Defaults are small and fast; a case changes what it is about.
@@ -57,6 +59,8 @@ pub struct Plan {
     pub shrink: Shrink,
     /// Whether pages without a picture get a card.
     pub cards: bool,
+    /// Whether whoever serves the site answers a search.
+    pub search: bool,
 }
 
 impl Default for Plan {
@@ -81,6 +85,7 @@ impl Default for Plan {
                 notes: 100,
                 list: NonZeroUsize::MAX,
                 output: 1 << 28,
+                search: 1 << 20,
             },
             shrink: Shrink {
                 widths: vec![const { NonZeroU32::new(16).unwrap() }],
@@ -92,6 +97,7 @@ impl Default for Plan {
                 later: false,
             },
             cards: false,
+            search: true,
         }
     }
 }
@@ -116,6 +122,7 @@ impl Plan {
             now: self.now,
             limits: self.limits,
             cards: self.cards,
+            search: self.search,
             shrink: self.shrink.clone(),
         }
     }
@@ -153,6 +160,8 @@ impl Plan {
             }
             Key::Later => self.shrink.later = Self::number(key, value),
             Key::Cards => self.cards = Self::number(key, value),
+            Key::Search => self.search = Self::number(key, value),
+            Key::SearchBytes => self.limits.search = Self::number(key, value),
         }
     }
 

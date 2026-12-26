@@ -108,6 +108,12 @@ impl Route {
         Self::new(Place::At(Path::made(format_args!("tags"))), true)
     }
 
+    /// The page a site is searched on.
+    #[must_use]
+    pub fn search() -> Self {
+        Self::new(Place::At(Path::made(format_args!("search"))), true)
+    }
+
     /// The page of a tag: `/tags/bikes/`.
     #[must_use]
     pub fn tag(slug: &Slug) -> Self {

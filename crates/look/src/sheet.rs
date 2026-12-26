@@ -10,6 +10,7 @@ mod palette;
 mod plain;
 mod print;
 pub mod quiet;
+mod search;
 mod shades;
 mod shape;
 mod text;
@@ -35,6 +36,7 @@ pub mod structure {
     };
     pub use super::list::sheet::{ENTRIES, LEAD, NEAR, OLDER, POSTS, TILES, YEAR, YEARS};
     pub use super::print::sheet::{BARE, LENGTH, PRINTED};
+    pub use super::search::sheet::SEARCH;
     pub use super::shape::sheet::{BELOW, CREDIT, END, NAME, TOP};
     pub use super::text::sheet::{
         ALARM, ANCHOR, CALLOUT, CONTENTS, INITIAL, INTRO, LEAP, META, NOTES, OUTLINE, PAPER, REPLY, TAGS,
@@ -138,7 +140,10 @@ impl Sheets {
     pub fn structure() -> &'static str {
         static TEXT: LazyLock<String> = LazyLock::new(|| {
             let pages = [shape::sheet::SHEET.text(), list::sheet::SHEET.text(), text::sheet::SHEET.text()];
-            [&pages[..], &[block::sheet::SHEET.text(), tint::sheet::SHEET.text(), Sheets::code()]].concat().concat()
+            let search = search::sheet::SHEET.text();
+            [&pages[..], &[search, block::sheet::SHEET.text(), tint::sheet::SHEET.text(), Sheets::code()]]
+                .concat()
+                .concat()
         });
         &TEXT
     }

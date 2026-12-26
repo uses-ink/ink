@@ -20,13 +20,13 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use jiff::Timestamp;
 use model::math::Notation;
-use model::{Effect, Kind, Origins, Path, Problem, Report, Route, Site, Unfed, Want};
+use model::{Effect, FileId, Holder, Kind, Media, Origins, Path, Problem, Report, Route, Settings, Site, Unfed, Want};
 use store::{Shelf, Store};
 
 use crate::emit::Reserved;
 use crate::error::Error;
 use crate::host::Host;
-use crate::markdown::{Markdown, Reader};
+use crate::markdown::{Markdown, Reader, Spot};
 use crate::scan::Tree;
 use crate::settings::Resolved;
 
@@ -37,7 +37,7 @@ pub use found::Key;
 pub use known::Known;
 use link::{Links, Names};
 use list::{Lists, Maker};
-use outputs::Outputs;
+use outputs::{Outputs, Refused};
 use section::Sections;
 use shown::{Shown, Texts};
 use tag::Tags;
@@ -100,12 +100,7 @@ impl<'a, S: Store> Assembly<'a, S> {
             report.note(line, notes);
         }
         let (server, today) = (settings.server.clone(), settings.timezone.day(self.host.now));
-        // The site itself has no accounts: a search that came back to it would go round.
-        let account = settings.account().filter(|account| account.host() != settings.address.name()).cloned();
-        if let (Some(line), Some(spot), Some(found)) = (line, typed, &account) {
-            let asked = format!("@{}@{}", found.name(), settings.address.name());
-            report.note(line, [spot.note(Problem::MeEffect(Effect::Find(asked, found.clone())))]);
-        }
+        let account = Self::account(&settings, line.zip(typed), report);
 
         let mut outputs = Outputs::new();
         let (writings, ahead, next) = Pending::due(found.writings, today, report);
@@ -152,6 +147,7 @@ impl<'a, S: Store> Assembly<'a, S> {
             let unfed = if settings.feed { Unfed::Early } else { Unfed::Off };
             report.note(line, [spot.note(Problem::NewsletterUnfed(unfed))]);
         }
+        let search = settings.search && self.host.search && Self::searched(&mut outputs, report);
         let names = Names::new(&settings, &placed, &sections, found.home.as_ref());
         let links = Links::new(&placed, &sections, &pictures, found.home.as_ref(), &aliases, names, report)
             .hiding(&drafts, [&settings.address, &settings.given])
@@ -163,6 +159,7 @@ impl<'a, S: Store> Assembly<'a, S> {
         let parts = order::Parts {
             settings,
             feed,
+            search,
             placed,
             drafts,
             sections,
@@ -190,5 +187,28 @@ impl<'a, S: Store> Assembly<'a, S> {
             wants.extend(cards.into_iter().map(|want| (want.file.clone(), want)));
         }
         Ok(Assembled { site, report: std::mem::take(report), origins, server, account, next, wants })
+    }
+
+    /// The account a search for the site finds, which is noted where it was typed.
+    fn account(settings: &Settings, typed: Option<(FileId, Spot)>, report: &mut Report) -> Option<model::Account> {
+        // The site itself has no accounts: a search that came back to it would go round.
+        let account = settings.account().filter(|account| account.host() != settings.address.name())?;
+        if let Some((line, spot)) = typed {
+            let asked = format!("@{}@{}", account.name(), settings.address.name());
+            report.note(line, [spot.note(Problem::MeEffect(Effect::Find(asked, account.clone())))]);
+        }
+        Some(account.clone())
+    }
+
+    /// Takes the address the site is searched at, unless a file has it, which is noted there: it goes before ink's page.
+    fn searched(outputs: &mut Outputs, report: &mut Report) -> bool {
+        let route = Route::search();
+        let taken = outputs.take(&route, Media::Html, Holder::Ink(route.clone()));
+        if let Err(Refused::Taken(Holder::File(path))) = &taken
+            && let Some(line) = report.line(path)
+        {
+            report.note(line, [Problem::SearchTaken(route).into()]);
+        }
+        taken.is_ok()
     }
 }

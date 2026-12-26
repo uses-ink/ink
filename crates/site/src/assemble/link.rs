@@ -150,14 +150,14 @@ impl Links {
                 let Some(route) = self.find(from, to) else {
                     // Only what is shown and is no picture can be linked from here and have no address.
                     notes.push(spot.note(if *shown && self.unlinked(to) {
-                        Problem::PicturePage { link: written.clone() }
+                        Problem::PicturePage(written.clone())
                     } else {
                         self.missing(from, to, written.clone())
                     }));
                     return Link::Gone;
                 };
                 if *shown && !self.pictures.contains(&route) {
-                    notes.push(spot.note(Problem::PicturePage { link: written.clone() }));
+                    notes.push(spot.note(Problem::PicturePage(written.clone())));
                     return Link::Gone;
                 }
                 let Some(anchor) = &to.anchor else { return Link::Route(route, None) };

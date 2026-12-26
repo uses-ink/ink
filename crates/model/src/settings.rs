@@ -24,6 +24,8 @@ pub struct Settings {
     pub lang: Option<Lang>,
     /// Whether an Atom feed of posts is written.
     pub feed: bool,
+    /// Whether it can be searched, where someone is there to answer.
+    pub search: bool,
     /// The ink its pages say they are made with, unless its writer or the host would rather not.
     pub credit: Option<Address>,
     /// The writer's name, for the feed and page metadata.
@@ -90,6 +92,12 @@ impl Lang {
     #[must_use]
     pub fn as_str(&self) -> &str {
         &self.0
+    }
+}
+
+impl std::fmt::Display for Lang {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
     }
 }
 

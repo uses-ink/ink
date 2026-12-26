@@ -20,6 +20,18 @@ macro_rules! policy {
 /// No script runs on an ink site.
 const POLICY: &str = policy!("script-src 'none'");
 
+/// The page a site is searched on sends its form to the site, and asks nobody else for anything.
+macro_rules! searched {
+    ($scripts:literal) => {
+        concat!(
+            "default-src 'none'; ",
+            $scripts,
+            "; style-src 'self'; font-src 'self'; img-src 'self' data:; ",
+            "base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+        )
+    };
+}
+
 /// ink's own pages run the one script that moves the little guy.
 const HOME: &str = policy!("script-src 'self'");
 
@@ -59,6 +71,29 @@ impl Headers {
     #[must_use]
     pub fn home(media: Media) -> Vec<(&'static str, &'static str)> {
         Self::under(if media == Media::Html { HOME } else { POLICY }, media)
+    }
+
+    /// The headers for the page a site is searched on: nobody keeps it, and no other site hears what was typed.
+    #[must_use]
+    pub fn search() -> [(&'static str, &'static str); 6] {
+        Self::searched(searched!("script-src 'none'"))
+    }
+
+    /// The same for a preview, whose pages reload themselves.
+    #[must_use]
+    pub fn tried() -> [(&'static str, &'static str); 6] {
+        Self::searched(searched!("script-src 'self'; connect-src 'self'"))
+    }
+
+    fn searched(policy: &'static str) -> [(&'static str, &'static str); 6] {
+        [
+            ("content-type", Media::Html.into()),
+            ("x-content-type-options", "nosniff"),
+            ("referrer-policy", "same-origin"),
+            ("content-security-policy", policy),
+            ("cache-control", "no-store"),
+            ("x-robots-tag", "noindex"),
+        ]
     }
 
     fn under(policy: &'static str, media: Media) -> Vec<(&'static str, &'static str)> {

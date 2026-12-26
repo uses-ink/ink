@@ -44,7 +44,7 @@ impl Written<'_> {
         }
         match self.address.read(self.path, written) {
             Ok(Reference::Plain) => (Ref::Gone, Some(spot.note(Problem::PictureHttp(written.to_owned())))),
-            Ok(Reference::Here(_)) => (Ref::Gone, Some(spot.note(Problem::PicturePage { link: written.to_owned() }))),
+            Ok(Reference::Here(_)) => (Ref::Gone, Some(spot.note(Problem::PicturePage(written.to_owned())))),
             Ok(Reference::Local(to)) => (Ref::Local { to, shown: true, written: written.to_owned(), spot }, None),
             _ => self.read(written, spot),
         }

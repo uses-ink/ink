@@ -11,6 +11,7 @@ use crate::emit::Standard;
 use crate::error::Error;
 use crate::host::Host;
 use crate::scan::Tree;
+use crate::search::Kept;
 
 /// One build: a host's facts and the emitters it wants. `Build::new(host).emit((Pages, Feed::default()))`.
 #[derive(Debug, Clone)]
@@ -92,9 +93,10 @@ impl<E: Emit> Build<E> {
     /// When the root settings do not parse or an emitter cannot write a file: the previous site stays.
     pub fn run<S: Store>(&self, tree: &Tree, cache: &mut Cache<S>) -> exn::Result<Built, Error> {
         let mut assembled = Assembly::new(tree, &self.host, &cache.shelf, cache.known.as_mut()).run()?;
-        let (artifacts, report) = self.files(&mut assembled.site, assembled.report, cache.last())?;
+        let (mut artifacts, report) = self.files(&mut assembled.site, assembled.report, cache.last())?;
         let mut said = assembled.site.writings.iter().map(|writing| writing.lang.as_ref());
         let spoken = said.next().flatten().filter(|&first| said.all(|other| other == Some(first))).cloned();
+        artifacts.findable = assembled.site.search.then(|| Kept::of(&assembled.site, self.host.limits.search));
         // A large site takes as long to give back as to read a tenth of.
         assembled.site.writings.into_par_iter().for_each(drop);
         let pictures = assembled.site.pictures.values();

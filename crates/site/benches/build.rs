@@ -67,6 +67,7 @@ fn host() -> Option<Host> {
         now: Timestamp::MAX,
         limits: Limits { list: NonZeroUsize::new(200)?, ..Limits::NONE },
         cards: false,
+        search: true,
         shrink,
     })
 }

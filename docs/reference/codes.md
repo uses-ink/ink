@@ -82,6 +82,7 @@ that does not, from `crates/model/codes/`, which the harness builds. An error br
 | `ink.style.brace` | warning | a brace in CSS that is never closed, or closes nothing; browsers drop what is around it |
 | `ink.alias.taken` | warning | an alias whose address something else has; left out |
 | `ink.tag.taken` | warning | a tag whose address something else has; it has no page, and the first text with it is noted |
+| `ink.search.taken` | note | a file where the site would be searched; the site has no search |
 | `ink.tag.list` | warning | a file where all tags would be listed, so they are not |
 | `ink.list.taken` | warning | a file where a long list would go on; the list stays on one page |
 

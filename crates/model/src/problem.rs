@@ -149,10 +149,7 @@ pub enum Problem {
     PictureHttp(String),
     /// A picture whose place is a page, a folder or a heading; its words are kept.
     #[strum_discriminants(strum(serialize = "ink.picture.page"))]
-    PicturePage {
-        /// The place, as written.
-        link: String,
-    },
+    PicturePage(String),
     /// A link or picture with no address; its words are kept.
     #[strum_discriminants(strum(serialize = "ink.link.empty"))]
     LinkEmpty,
@@ -228,10 +225,7 @@ pub enum Problem {
     Updated(Date),
     /// A command of `LaTeX` that ink does not have; the formula is shown as written.
     #[strum_discriminants(strum(serialize = "ink.math.command"))]
-    MathCommand {
-        /// Its name, as typed.
-        name: String,
-    },
+    MathCommand(String),
     /// A name in the math of Typst that means nothing; the formula is shown as written.
     #[strum_discriminants(strum(serialize = "ink.math.name"))]
     MathName(String),
@@ -285,6 +279,9 @@ pub enum Problem {
     /// A file where a long list would go on, so the list stays on one page.
     #[strum_discriminants(strum(serialize = "ink.list.taken"))]
     ListTaken(Route),
+    /// A file where the site would be searched, so it cannot be.
+    #[strum_discriminants(strum(serialize = "ink.search.taken"))]
+    SearchTaken(Route),
     /// A file where all tags would be listed, so they are not.
     #[strum_discriminants(strum(serialize = "ink.tag.list"))]
     TagsTaken(Route),

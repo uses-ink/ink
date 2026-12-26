@@ -22,6 +22,9 @@ pub struct Allowed {
     /// The finished site.
     #[arg(long = "max-output", value_name = "SIZE", default_value_t = Size(Limits::HOSTED.output))]
     output: Size,
+    /// The words of its pages that a search reads.
+    #[arg(long = "max-search", value_name = "SIZE", default_value_t = Size(Limits::HOSTED.search))]
+    search: Size,
     /// Notes about one file.
     #[arg(long = "max-notes", value_name = "COUNT", default_value_t = Limits::HOSTED.notes)]
     notes: usize,
@@ -41,7 +44,7 @@ impl Allowed {
     pub fn hold(&self, source: &mut Source) {
         let limits = &mut source.limits;
         (limits.files, limits.file_bytes, limits.total_bytes) = (self.files, self.file_bytes.0, self.bytes.0);
-        (limits.output, limits.notes) = (self.output.0, self.notes);
+        (limits.output, limits.search, limits.notes) = (self.output.0, self.search.0, self.notes);
         if let Some(Size(memory)) = self.picture_memory {
             (source.shrink.memory, source.shrink.together) = (memory, memory);
         }

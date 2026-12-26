@@ -12,6 +12,7 @@ mod headers;
 mod host;
 mod markdown;
 mod scan;
+mod search;
 mod settings;
 mod table;
 
@@ -20,7 +21,7 @@ pub use build::{Build, Built};
 pub use cache::Cache;
 pub use classify::{Class, Named};
 pub use emit::{
-    Body, Command, Contents, Feed, Home, Missing, Pages, Pictures, Redirects, Reserved, Robots, Scope, Sitemap,
+    Body, Command, Contents, Feed, Home, Missing, Pages, Pictures, Redirects, Reserved, Robots, Scope, Search, Sitemap,
     Speculation, Standard, Styles, Tags,
 };
 pub use error::Error;
@@ -29,3 +30,4 @@ pub use headers::Headers;
 pub use host::{Host, Limits, Shrink};
 pub use markdown::{Code, Markdown};
 pub use scan::{Blob, Scan, Tree};
+pub use search::{Found, Hit, Level, Library, Passage, Query};

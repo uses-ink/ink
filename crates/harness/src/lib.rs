@@ -17,7 +17,7 @@ mod script;
 pub use arbitrary::{Folders, Sent};
 pub use case::{Case, Plan};
 pub use law::{
-    Anchors, Breach, Folder, Formulas, Head, Ids, Inert, Law, Laws, Ledger, Linked, Links, Mailed, Shut, View,
+    Anchors, Breach, Folder, Formulas, Head, Ids, Inert, Law, Laws, Ledger, Linked, Links, Mailed, Searched, Shut, View,
 };
 pub use outcome::{FileCheck, Found, Item, Outcome, PageCheck, Refusal};
 pub use picture::Png;
