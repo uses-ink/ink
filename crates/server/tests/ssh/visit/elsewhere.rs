@@ -54,3 +54,18 @@ fn e_reads_anew_what_came_meanwhile_and_esc_goes_back_from_it() {
     assert!(shown.contains("another one") && !shown.contains("meanwhile"), "{shown}");
     seat.press("\x1b").see("q leave");
 }
+
+#[test]
+fn a_folder_is_not_deleted_with_what_came_deep_into_it_since_one_was_asked() {
+    let town = town();
+    assert!(town.ssh("wren", &["/notes/deep/b.md"], b"Two.\n").ok());
+    let mut seat = Seat::new(&town, "wren", "xterm-256color");
+    seat.press("2").see("all you sent");
+    seat.press("j").see("\u{203a} notes/");
+    seat.press("d").see("delete notes?");
+    assert!(town.ssh("wren", &["/notes/deep/new.md"], b"Three.\n").ok());
+    seat.press("y").see("it changed in the meantime");
+    assert!(town.folder("wren").contains_key("notes/deep/new.md"));
+    seat.press("d").see("delete notes?");
+    seat.press("y").see("notes is deleted");
+}

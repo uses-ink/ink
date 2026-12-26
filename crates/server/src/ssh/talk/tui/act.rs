@@ -15,7 +15,9 @@ use crate::keys::Which;
 #[derive(Debug)]
 pub enum Pending {
     /// As it was when they were asked, and so with all of these: another connection may change it meanwhile.
-    Delete(Path, Found),
+    /// A folder's own date says nothing of what is further down: the newest step of its history then, as far as it could
+    /// be read.
+    Delete(Path, Found, Option<Vec<Step>>),
     Move(Path, Found),
     /// This change, and all after it.
     Undo(Vec<Step>),
@@ -88,7 +90,8 @@ impl Visit<'_> {
                     }
                     _ => {
                         self.tui.sure(Self::about("delete ", path.as_str(), "?"));
-                        self.pending = Some(Pending::Delete(path, found));
+                        let newest = if found.folder { self.newest() } else { None };
+                        self.pending = Some(Pending::Delete(path, found, newest));
                     }
                 }
             }

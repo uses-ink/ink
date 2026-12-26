@@ -1,4 +1,4 @@
-use disk::{Found, Refusal};
+use disk::{Found, Refusal, Step};
 use model::{Path, Place, Visible, Why};
 use show::Line;
 use tokio::task::block_in_place;
@@ -69,8 +69,12 @@ impl Visit<'_> {
     /// Does what they are sure of.
     pub async fn sure(&mut self) {
         let said = match self.pending.take() {
-            Some(Pending::Delete(path, found)) if !self.same(&path, found) => Self::meanwhile(),
-            Some(Pending::Delete(path, _)) => {
+            Some(Pending::Delete(path, found, newest))
+                if !self.same(&path, found) || (found.folder && (newest.is_none() || newest != self.newest())) =>
+            {
+                Self::meanwhile()
+            }
+            Some(Pending::Delete(path, ..)) => {
                 match block_in_place(|| self.desk.inbox.prune(&path).and_then(|()| self.desk.inbox.settle())) {
                     Ok(()) => {
                         let done = Self::about("", &Visible::line(path.as_str()), " is deleted: undo it on history");
@@ -103,6 +107,12 @@ impl Visit<'_> {
     /// Whether what is there is what was shown.
     fn same(&self, path: &Path, shown: Found) -> bool {
         block_in_place(|| self.desk.inbox.find(&Place::At(path.clone()))).is_ok_and(|found| found == shown)
+    }
+
+    /// The last change to the folder, if there was one; none where that cannot be read.
+    pub(super) fn newest(&self) -> Option<Vec<Step>> {
+        let steps = block_in_place(|| self.desk.inbox.history()).ok()?;
+        Some(steps.into_iter().take(1).collect())
     }
 
     fn meanwhile() -> Line {
