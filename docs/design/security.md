@@ -75,6 +75,7 @@ a build reads what a stranger wrote, so it runs as if it had been taken over alr
   its limit does not count.
 - **what it says** has limits too. no more pictures wait than there are files, a post is due at a quarter of an hour, and a site whose list changes more
   often than builds may change it is served as it was before.
+- **one that hangs** takes one turn until its time is up. the posts of others that are due then do not wait for it.
 - **what it leaves behind** can be anything it may write: folders nested without end, or shut to their owner. `raze` deletes them all the same, so a host can
   always take a site down.
 

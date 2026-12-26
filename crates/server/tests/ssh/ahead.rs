@@ -1,9 +1,12 @@
+use std::num::NonZeroUsize;
 use std::os::unix::fs::PermissionsExt as _;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 
 use camino::Utf8PathBuf;
 use jiff::Timestamp;
 
+use crate::share::told;
 use crate::soon::soon;
 use crate::town::Town;
 
@@ -31,6 +34,45 @@ fn a_post_dated_ahead_comes_by_itself_on_its_day() {
     assert_eq!(town.ahead("wren").as_deref(), Some("\"2027-02-01T00:00:00Z\""));
     town.sftp("wren", "rm 2027-02-01-plan.md\n");
     assert_eq!(town.ahead("wren"), None);
+}
+
+/// A server with one turn or more whose builds do `what` first, and the file they do it to, once the day has come of a post
+/// that each of these waits for.
+fn all_due(turns: usize, what: &str, who: &[String]) -> (Town, tempfile::TempDir, std::path::PathBuf) {
+    let mut kept = None;
+    let town = Town::with(|host| {
+        (host.share.builds, host.share.ready) = (NonZeroUsize::new(turns).unwrap(), Duration::ZERO);
+        (host.worker.time, host.worker.clock) = (Duration::from_mins(1), eve);
+        kept = Some(told(host, &format!("[ ! -e \"$0.day\" ] || {{ {what}; }}"), ":"));
+    });
+    for who in who {
+        town.admit(who, who);
+        assert!(town.ssh(who, &["2026-12-25-day.md"], b"# Day\n").ok());
+    }
+    let (temp, said) = kept.unwrap();
+    std::fs::write(temp.path().join("ink.day"), "").unwrap();
+    DAY.store(true, Ordering::Relaxed);
+    (town, temp, said)
+}
+
+#[test]
+fn a_post_that_is_due_does_not_wait_for_one_of_another_that_hangs() {
+    let who = ["finch", "robin", "swift"].map(str::to_owned);
+    // The first of them, by its name.
+    let (town, _temp, _said) = all_due(2, "case \"$*\" in *finch*) exec sleep 9;; esac", &who);
+    soon("they wait for another", || town.has("robin", "/day/") && town.has("swift", "/day/"));
+    assert!(!town.has("finch", "/day/"));
+}
+
+#[test]
+fn whoever_sends_something_is_not_behind_all_posts_that_are_due() {
+    let who: Vec<_> = (0..8).map(|n| format!("robin{n}")).collect();
+    let (town, _temp, said) = all_due(1, "echo x; sleep 0.1", &who);
+    let built = || std::fs::read_to_string(&said).unwrap().lines().count();
+    soon("none is built", || built() > 0);
+    assert!(town.ssh("wren", &["hi.md"], b"Hi.\n").ok());
+    assert!(built() < who.len(), "all {} came first", built());
+    soon("some did not come", || who.iter().all(|who| town.has(who, "/day/")));
 }
 
 /// A server whose builds say that the next post is due then. The folder holds the program that does.

@@ -58,9 +58,13 @@ impl Press {
                 () = changed => {}
                 () = tokio::time::sleep(nap) => if let Some(next) = next.filter(|(when, _)| self.until(*when).is_zero()) {
                     let (when, handle) = next;
+                    // Once there is a turn, which is for the build to take: so one that hangs holds up no other, and whoever
+                    // sends something now is not behind all that are due.
+                    tokio::select! { () = &mut stop => return, turn = self.bench.turn() => drop(turn) }
+                    tried.insert(handle.clone(), when);
                     // The build has a life of its own: a server that stops waits for it as for any other.
-                    tokio::select! { () = &mut stop => return, () = self.redo(&handle).instrument(tracing::error_span!("ahead")) => {} }
-                    tried.insert(handle, when);
+                    let press = Arc::clone(&self);
+                    self.spawn(async move { press.redo(&handle).await }.instrument(tracing::error_span!("ahead")));
                 }
             }
         }
