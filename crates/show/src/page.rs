@@ -153,6 +153,7 @@ impl Page {
     #[must_use]
     pub fn then(mut self, page: Self) -> Self {
         self.blocks.extend(page.blocks);
+        self.partial = self.partial.or(page.partial);
         self
     }
 

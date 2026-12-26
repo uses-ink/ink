@@ -69,3 +69,17 @@ fn e_on_a_file_shows_both_and_copies_one_after_the_other() {
     let on_folder = seat.press("j").see("\u{203a} notes/");
     assert!(!on_folder.contains("e edit"), "{on_folder}");
 }
+
+#[test]
+fn e_on_a_warning_stays_at_its_line() {
+    let town = town();
+    let rows = (1..=60).map(|nth| format!("row {nth}.\n\n")).collect::<Vec<_>>().concat();
+    assert!(town.ssh("wren", &["hi.md"], format!("{rows}[It](gone.md).\n").as_bytes()).ok());
+    let mut seat = Seat::new(&town, "wren", "xterm-256color");
+    seat.see("to fix");
+    let shown = seat.press("e").see("copy the line that fetches it");
+    assert!(shown.contains("scp -p localhost:/hi.md .") && shown.contains("[It](gone.md)"), "{shown}");
+    seat.press("\x1b").see("q leave");
+    let again = seat.press("\r").see("[It](gone.md)");
+    assert!(!again.contains("row 1."), "{again}");
+}

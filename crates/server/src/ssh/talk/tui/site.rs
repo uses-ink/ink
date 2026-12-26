@@ -135,7 +135,7 @@ impl Visit<'_> {
     /// The file a fix is about, from the line it is on.
     pub(super) fn mend_at(&self, fix: &Fix) -> Page {
         match fix.name.parse::<Path>() {
-            Ok(path) if self.desk.inbox.read(&path).is_ok() => self.file(&path, fix.line),
+            Ok(path) if self.desk.inbox.read(&path).is_ok() => self.file(&path, fix.line, &mut None),
             // A folder, or a name that is none: the note is all there is to see.
             _ => Page::default()
                 .line(Tone::Strong.say(Visible::line(&fix.name)))

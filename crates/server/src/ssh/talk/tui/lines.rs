@@ -4,7 +4,7 @@ use tui::{Hint, Key, Tui};
 
 use super::super::say::Say;
 use super::Visit;
-use super::view::hint;
+use super::view::{Items, hint};
 
 /// A file is changed with the writer's own editor: the line that fetches it, and the one that sends it back.
 impl Visit<'_> {
@@ -32,7 +32,17 @@ impl Visit<'_> {
         self.talk.say.reply(&Tui::copy(copied)).await?;
         let rows = [&fetch, &back].map(|line| [Line::from(Tone::Strong.say(line.clone()))]);
         let about = Tone::Quiet.say("fetch it, change it, send it back: e copies one line, then the other");
-        let page = Page::default().line(about).under(Columns(rows.into())).then(self.file(&path, None));
+        let mut over = Some(Page::default().line(about).under(Columns(rows.into())));
+        // Where a warning is picked, one stays at its line: both go above that one, and else above it all.
+        let at = match &self.items {
+            Items::Fixes(fixes) => fixes.get(self.tui.pick()).and_then(|fix| fix.line),
+            _ => None,
+        };
+        let file = self.file(&path, at, &mut over);
+        let page = match over {
+            Some(over) => over.then(file),
+            None => file,
+        };
         self.tui.beside(Some(page), self.hints(self.tui.pick()));
         self.tui.enter();
         self.tui.say(Say::done(format!("asked your terminal to copy the line that {which}").into()));

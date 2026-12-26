@@ -17,7 +17,7 @@ impl Visit<'_> {
     /// What is in a file or a folder.
     pub(super) fn look(&self, path: &Path, folder: bool) -> Page {
         if !folder {
-            return self.file(path, None);
+            return self.file(path, None, &mut None);
         }
         let name = Tone::Strong.say(format!("{}/", Visible::line(path.as_str())));
         match block_in_place(|| self.desk.inbox.list(&Place::At(path.clone()))) {
@@ -33,8 +33,9 @@ impl Visit<'_> {
         }
     }
 
-    /// A file: what became of it, what to fix in it, and its text, which is seen from line `at` when one is named.
-    pub(super) fn file(&self, path: &Path, at: Option<usize>) -> Page {
+    /// A file: what became of it, what to fix in it, and its text, which is seen from line `at` when one is named;
+    /// `over` is taken from there to go above that line.
+    pub(super) fn file(&self, path: &Path, at: Option<usize>, over: &mut Option<Page>) -> Page {
         let mut bytes = Vec::new();
         let file = match block_in_place(|| self.desk.inbox.read(path)) {
             Ok(file) => file,
@@ -63,7 +64,7 @@ impl Visit<'_> {
         let Some(text) = sent.text().ok().filter(|text| !text.contains('\0')) else {
             return page.line(Tone::Quiet.say("not a text file"));
         };
-        let page = Self::text(page, &text, notes, at);
+        let page = Self::text(page, &text, notes, at, over);
         if bytes.len() as u64 <= Self::SHOWN {
             return page;
         }
@@ -126,12 +127,15 @@ impl Visit<'_> {
     }
 
     /// The text, with each note under its line, and the lines numbered where there are notes to find.
-    fn text(page: Page, text: &str, notes: &[Remark], at: Option<usize>) -> Page {
+    fn text(page: Page, text: &str, notes: &[Remark], at: Option<usize>, over: &mut Option<Page>) -> Page {
         let numbered = notes.iter().any(|note| note.line.is_some());
         let wide = text.lines().count().to_string().len();
         text.lines().enumerate().fold(page, |page, (above, line)| {
             let nth = above + 1;
-            let page = if at == Some(nth) { page.here() } else { page };
+            let page = match at {
+                Some(at) if at == nth => over.take().into_iter().fold(page.here(), Page::then),
+                _ => page,
+            };
             let line = Visible::line(&Self::spread(line));
             if !numbered {
                 return page.line(line);
