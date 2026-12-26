@@ -60,6 +60,8 @@ impl Calls {
         libc::SYS_socket,
         libc::SYS_socketpair,
         libc::SYS_io_uring_setup,
+        libc::SYS_io_uring_enter,
+        libc::SYS_io_uring_register,
         libc::SYS_bpf,
         libc::SYS_userfaultfd,
         libc::SYS_perf_event_open,
@@ -70,9 +72,15 @@ impl Calls {
         libc::SYS_setns,
         libc::SYS_mount,
         libc::SYS_open_tree,
+        libc::SYS_move_mount,
+        libc::SYS_mount_setattr,
         libc::SYS_fsopen,
+        libc::SYS_fsconfig,
+        libc::SYS_fsmount,
+        libc::SYS_fspick,
         Self::STATMOUNT,
         Self::LISTMOUNT,
+        Self::LSM_SET_SELF_ATTR,
         libc::SYS_quotactl,
         libc::SYS_quotactl_fd,
         // The walls are up by now, and each more takes memory of the kernel.
@@ -120,6 +128,7 @@ impl Calls {
     const MAP_SHADOW_STACK: i64 = 453;
     const STATMOUNT: i64 = 457;
     const LISTMOUNT: i64 = 458;
+    const LSM_SET_SELF_ATTR: i64 = 460;
     const SETXATTRAT: i64 = 463;
     const GETXATTRAT: i64 = 464;
     const LISTXATTRAT: i64 = 465;

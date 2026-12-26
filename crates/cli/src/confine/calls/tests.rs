@@ -1,3 +1,4 @@
+mod known;
 mod last;
 
 use std::process::Command;
@@ -116,27 +117,6 @@ fn memory_the_limit_does_not_count_is_not_given() {
     assert!(taken("mmap.MAP_PRIVATE | mmap.MAP_ANONYMOUS"));
     assert!(!taken("mmap.MAP_SHARED | mmap.MAP_ANONYMOUS"));
     assert!(!taken("mmap.MAP_PRIVATE | mmap.MAP_ANONYMOUS | 0x100"), "it grows as a stack does");
-}
-
-/// What a later system adds, and the second number that some have for each call.
-#[test]
-fn a_call_nobody_here_has_heard_of_is_not_let_through() {
-    let last = Calls::NEVER.iter().copied().max().unwrap();
-    let run = move || {
-        Calls::later(NOBODY).unwrap();
-        let program = format!(
-            "import ctypes\n\
-             call = ctypes.CDLL(None, use_errno=True).syscall\n\
-             for number in [{last}, {last} + 1, 100000, 0x40000000 | {}]:\n    \
-                 ctypes.set_errno(0)\n    \
-                 call(ctypes.c_long(number), -1, 0, 0, 0, 0)\n    \
-                 print(ctypes.get_errno() == {NOBODY})",
-            libc::SYS_getpid
-        );
-        Command::new("python3").args(["-I", "-c", &program]).output().unwrap()
-    };
-    let done = std::thread::spawn(run).join().unwrap();
-    assert_eq!(String::from_utf8_lossy(&done.stdout), "False\nTrue\nTrue\nTrue\n", "{done:?}");
 }
 
 #[test]

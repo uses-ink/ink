@@ -28,8 +28,8 @@ impl Calls {
     pub fn refuse() -> io::Result<()> {
         // These keep what they ask where a filter cannot look; told they are not there, callers use `clone` and `openat`.
         let unseen = Refused::from([(libc::SYS_clone3, Vec::new()), (libc::SYS_openat2, Vec::new())]);
-        Self::put(Self::refused().map_err(io::Error::other)?, libc::EPERM)?;
-        Self::later(libc::ENOSYS)?;
+        let known = Self::known(Self::refused().map_err(io::Error::other)?, libc::EPERM, libc::ENOSYS)?;
+        apply_filter(&known).map_err(io::Error::other)?;
         Self::put(unseen, libc::ENOSYS)
     }
 
@@ -52,24 +52,29 @@ impl Calls {
         Ok(closed)
     }
 
-    /// Says of each call with a number above the last one ink knows that it is not there, as an older system would: what later
-    /// ones add is shut before anyone here has heard of it. So is the second set of numbers some systems have for all
-    /// calls of this processor (x32), which are higher still.
-    fn later(errno: i32) -> io::Result<()> {
+    /// Refuses these with one error, and with another each call that has a number above the last one ink knows: what later
+    /// systems add is shut before anyone here has heard of it. So is the second set of numbers some systems have for all
+    /// calls of this processor (x32), which are higher still. Both are one program, for only the other part ends a process
+    /// that calls as another processor does, whose numbers mean something else.
+    fn known(refused: Refused, errno: i32, later: i32) -> io::Result<BpfProgram> {
         use seccompiler::sock_filter;
 
         let code = |code: u32| u16::try_from(code).map_err(io::Error::other);
-        let answer = code(libc::BPF_RET | libc::BPF_K)?;
         let last = Self::NEVER.iter().copied().max().unwrap_or_default();
-        let known = u32::try_from(last).map_err(io::Error::other)?;
-        let program = [
+        let last = u32::try_from(last).map_err(io::Error::other)?;
+        let mut program = vec![
             // The number of the call is the first thing a filter is shown.
             sock_filter { code: code(libc::BPF_LD | libc::BPF_W | libc::BPF_ABS)?, jt: 0, jf: 0, k: 0 },
-            sock_filter { code: code(libc::BPF_JMP | libc::BPF_JGT | libc::BPF_K)?, jt: 0, jf: 1, k: known },
-            sock_filter { code: answer, jt: 0, jf: 0, k: libc::SECCOMP_RET_ERRNO | errno.cast_unsigned() },
-            sock_filter { code: answer, jt: 0, jf: 0, k: libc::SECCOMP_RET_ALLOW },
+            sock_filter { code: code(libc::BPF_JMP | libc::BPF_JGT | libc::BPF_K)?, jt: 0, jf: 1, k: last },
+            sock_filter {
+                code: code(libc::BPF_RET | libc::BPF_K)?,
+                jt: 0,
+                jf: 0,
+                k: libc::SECCOMP_RET_ERRNO | later.cast_unsigned(),
+            },
         ];
-        apply_filter(&program).map_err(io::Error::other)
+        program.extend(Self::program(refused, errno).map_err(io::Error::other)?);
+        Ok(program)
     }
 
     fn put(refused: Refused, errno: i32) -> io::Result<()> {

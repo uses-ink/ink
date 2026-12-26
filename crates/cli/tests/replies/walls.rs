@@ -68,7 +68,7 @@ fn a_confined_one_reaches_nothing_beside_its_folders() {
 #[test]
 fn every_thread_that_reads_what_a_stranger_sent_has_the_last_filter() {
     // Three that come first, and the last.
-    const EACH: u32 = 4;
+    const EACH: u32 = 3;
     // More than there are processors, so that some still start when the first is at work.
     const CREW: usize = 200;
     let place = Place::new();
