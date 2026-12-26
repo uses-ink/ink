@@ -1,7 +1,8 @@
 use unicode_width::UnicodeWidthStr as _;
 
 use crate::screen::Screen;
-use crate::words::Line;
+use crate::words::{Line, Words};
+use crate::wrap::Stretch;
 
 /// What a page is set in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -54,6 +55,26 @@ impl Text {
     }
 }
 
+impl Part {
+    /// The parts of a row: one for all that follows each other without a gap.
+    fn joined(row: Vec<Stretch<Words>>) -> Vec<Self> {
+        let mut parts: Vec<(usize, Line)> = Vec::new();
+        let mut end = None;
+        let many = row.len();
+        for (nth, Stretch { x, text, look, .. }) in row.into_iter().enumerate() {
+            let text = if nth + 1 == many { text.trim_end().to_owned() } else { text };
+            let next = Some(x + text.width());
+            let words = look.saying(text);
+            match parts.last_mut().filter(|_| end == Some(x)) {
+                Some((_, line)) => line.push(words),
+                None => parts.push((x, words.into())),
+            }
+            end = next;
+        }
+        parts.into_iter().map(|(edge, line)| Self { edge, text: Text::Line(line) }).collect()
+    }
+}
+
 impl Set {
     pub(super) fn is_blank(&self) -> bool {
         self.width() == 0
@@ -64,6 +85,22 @@ impl Set {
     pub fn width(&self) -> usize {
         let ends = self.parts.iter().map(|part| (part.edge, part.text.width()));
         ends.filter(|(_, wide)| *wide > 0).map(|(edge, wide)| edge + wide).max().unwrap_or(0)
+    }
+
+    /// It as lines of no more than `width`, broken between words. What is typed or copied stays in one piece: a terminal
+    /// breaks that by itself, and still copies it whole. What is drawn already is as wide as was asked for.
+    pub(super) fn wrap(self, width: usize) -> Vec<Self> {
+        let words = |part: &Part| matches!(part.text, Text::Line(_));
+        if self.width() <= width || !self.parts.iter().all(words) {
+            return vec![self];
+        }
+        let mut rows = Vec::new();
+        for Part { edge, text } in &self.parts {
+            if let Text::Line(line) = text {
+                Stretch::wrap(&line.stretches(), *edge, width, &mut rows);
+            }
+        }
+        rows.into_iter().map(|row| Self { parts: Part::joined(row), ..self }).collect()
     }
 
     pub(super) fn draw(&self, screen: &Screen) -> String {

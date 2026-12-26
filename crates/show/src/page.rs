@@ -126,7 +126,7 @@ impl Page {
     /// With this chart under it, and a blank line under that.
     #[must_use]
     pub fn chart(self, chart: Chart) -> Self {
-        self.with(Block::Chart(chart)).gap()
+        self.with(Block::Chart(Box::new(chart))).gap()
     }
 
     /// With these two next to each other under it, or one under the other where there is little room.
@@ -189,8 +189,11 @@ impl Page {
     /// It as this screen shows it, with a blank line at its end.
     #[must_use]
     pub fn draw(&self, screen: &Screen) -> String {
-        let mut out: String = self.set(screen.space()).iter().map(|line| line.draw(screen)).collect();
-        out.push('\n');
-        out
+        let set = self.set(screen.space()).into_iter();
+        let lines = match screen.room() {
+            Some(room) => set.flat_map(|line| line.wrap(room)).collect::<Vec<_>>(),
+            None => set.collect(),
+        };
+        lines.iter().map(|line| line.draw(screen)).chain(["\n".to_owned()]).collect()
     }
 }

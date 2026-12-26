@@ -29,7 +29,7 @@ pub enum Block {
     },
     /// Whole lines that another program has drawn.
     Drawn(String),
-    Chart(Chart),
+    Chart(Box<Chart>),
     /// Two pages next to each other.
     Beside([Page; 2]),
 }

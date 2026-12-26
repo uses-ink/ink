@@ -1,5 +1,5 @@
 use super::Space;
-use crate::{Columns, Guy, Line, Page, Screen};
+use crate::{Columns, Guy, Line, Page, Screen, Tone};
 
 const WIDE: Space = Space { width: 80, few: false, blink: false };
 
@@ -95,4 +95,18 @@ fn two_pages_go_side_by_side_only_where_neither_loses_a_letter() {
         assert!(text.contains(name), "{width}: {text}");
     }
     assert!(drawn(90).0 > drawn(120).0, "under each other, then side by side");
+}
+
+#[test]
+fn a_long_line_breaks_between_words_where_the_width_is_known_and_what_is_typed_stays_whole() {
+    let site: model::Address = "https://wren.test".parse().unwrap();
+    let line = Line::from(Tone::Ink.say("stats")).and("  ").and("three words more");
+    let line = line.and(Tone::Quiet.say(" at ")).and(Tone::Ink.say("wren.test").to(site.at(&model::Route::home())));
+    let page = Page::default().line(line).line(Tone::Strong.say("ssh wren.test a long command to copy"));
+    let drawn = |screen: Screen| anstream::adapter::strip_str(&page.draw(&screen)).to_string();
+    let typed = "  ssh wren.test a long command to copy\n\n";
+    assert_eq!(drawn(Screen::new(true, 20)), "  stats  three words\n  more at wren.test\n".to_owned() + typed);
+    assert_eq!(drawn(Screen::wide(true)), "  stats  three words more at wren.test\n".to_owned() + typed);
+    let row = Page::default().under(Columns([["undo".into(), "takes the last one back".into()]].into()));
+    assert_eq!(row.draw(&Screen::new(false, 20)), "    undo\n      takes the last\n      one back\n\n");
 }

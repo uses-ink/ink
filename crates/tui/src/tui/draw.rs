@@ -3,7 +3,7 @@ use ratatui_core::style::{Modifier, Style};
 use show::{Tone, glyph, grid};
 
 use super::pane::Pane;
-use super::row::{Row, Span};
+use super::row::{Look, Row, Span};
 use super::spot::Spot;
 use super::{Mode, Tui};
 use crate::canvas::{Frame, Link};
@@ -105,14 +105,17 @@ impl Tui {
                 to.cursor = Some((place.x + edge, y));
             }
             let loud = |style: Style| style.remove_modifier(Modifier::DIM).add_modifier(Modifier::BOLD);
-            let spans: Vec<Span> = row.spans.iter().map(|it| Span { style: loud(it.style), ..it.clone() }).collect();
+            let mut spans = row.spans.clone();
+            for span in &mut spans {
+                span.look.style = loud(span.look.style);
+            }
             Self::spans(to, place.x, y, &spans);
         }
     }
 
     /// Writes spans from there on, with their links, and says where they end.
     pub(super) fn spans(to: &mut Frame, from: u16, y: u16, spans: &[Span]) -> u16 {
-        spans.iter().fold(from, |_, Span { x, text, style, link }| {
+        spans.iter().fold(from, |_, Span { x, text, look: Look { style, link }, .. }| {
             let x = from.saturating_add(u16::try_from(*x).unwrap_or(u16::MAX));
             let end = Self::put(to, x, y, text, *style);
             to.links.extend(link.clone().map(|to| Link { x, y, wide: end.saturating_sub(x), to }));

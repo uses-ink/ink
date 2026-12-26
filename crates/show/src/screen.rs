@@ -16,6 +16,8 @@ pub struct Screen {
     renderer: Renderer,
     colour: bool,
     width: usize,
+    /// Whether that is so, and not only taken for it.
+    known: bool,
     /// Whether it has few letters beyond those of a keyboard.
     few: bool,
 }
@@ -37,14 +39,28 @@ impl Screen {
     }
 
     fn of(stream: &impl RawStream, size: Option<(terminal_size::Width, terminal_size::Height)>) -> Self {
-        let width = size.map_or(Self::WIDTH, |(width, _)| usize::from(width.0));
-        Self::new(anstream::AutoStream::choice(stream) != ColorChoice::Never, width)
+        let width = size.map(|(width, _)| usize::from(width.0));
+        Self {
+            known: width.is_some(),
+            ..Self::new(anstream::AutoStream::choice(stream) != ColorChoice::Never, width.unwrap_or(Self::WIDTH))
+        }
     }
 
     /// One without colour.
     #[must_use]
     pub fn plain() -> Self {
-        Self::new(false, Self::WIDTH)
+        Self::wide(false)
+    }
+
+    /// One nobody knows the width of. No line is broken for it.
+    #[must_use]
+    pub fn wide(colour: bool) -> Self {
+        Self { known: false, ..Self::new(colour, Self::WIDTH) }
+    }
+
+    /// How long a line may be on it, when that is known.
+    pub(crate) fn room(&self) -> Option<usize> {
+        self.known.then_some(self.width)
     }
 
     /// One of this width.
@@ -61,7 +77,13 @@ impl Screen {
             .context(Tone::Quiet.style());
         // The styles above are for a screen that takes them.
         let renderer = if colour { renderer } else { Renderer::plain() };
-        Self { renderer: renderer.decor_style(DecorStyle::Unicode).term_width(width), colour, width, few: false }
+        Self {
+            renderer: renderer.decor_style(DecorStyle::Unicode).term_width(width),
+            colour,
+            width,
+            known: true,
+            few: false,
+        }
     }
 
     /// The same one, with few letters beyond those of a keyboard.

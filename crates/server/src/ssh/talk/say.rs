@@ -64,8 +64,9 @@ impl End {
 impl Say {
     /// What words for people are drawn on.
     pub(super) fn screen(&self) -> Screen {
-        let screen = Screen::new(self.colour, self.terminal.map_or(Screen::WIDTH, |terminal| terminal.width.into()));
-        if self.terminal.is_some_and(|terminal| terminal.few) { screen.with_few() } else { screen }
+        let Some(terminal) = self.terminal else { return Screen::wide(self.colour) };
+        let screen = Screen::new(self.colour, terminal.width.into());
+        if terminal.few { screen.with_few() } else { screen }
     }
 
     /// What is typed here for these words, its beginning in the background: the words are what is new.

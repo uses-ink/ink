@@ -13,6 +13,7 @@ mod page;
 mod screen;
 mod style;
 mod words;
+mod wrap;
 
 pub use bars::{Bars, Chart};
 pub use columns::Columns;
@@ -23,3 +24,4 @@ pub use page::{Page, Part, Set, Space, Text};
 pub use screen::Screen;
 pub use style::{HELP, Tone};
 pub use words::{Line, Words};
+pub use wrap::Stretch;
