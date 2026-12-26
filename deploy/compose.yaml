@@ -21,6 +21,8 @@ services:
       INK_DOMAIN: https://${DOMAIN:?say your domain in .env}
       INK_SSH_PORT: ${SSH_PORT:-22}
       INK_BACKUP_MARK: /var/lib/ink/backed-up
+      # Caddy is believed when it says who reads. Port 8080 is open to these containers alone, so any address there will do.
+      INK_HTTP_PROXY: 0.0.0.0/0
     ports:
       - ${SSH_PORT:-22}:2222
     volumes:

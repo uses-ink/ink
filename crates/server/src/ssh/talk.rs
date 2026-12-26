@@ -103,7 +103,7 @@ impl Talk {
                 }
             }
             Who::Turned(why) => self.say.no(why).await,
-            Who::Late => self.say.no("too many are signing up right now: try again in a few minutes").await,
+            Who::Late(taken) => self.say.no(Who::late(taken)).await,
             Who::Lost => self.say.sorry().await,
             // The first visit counts all that is in the folder.
             Who::Writer(account) => match block_in_place(|| self.press.sit(&account)) {

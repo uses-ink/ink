@@ -32,6 +32,22 @@ a mail that never came looks the same as a quiet day.
 
 after the last one, type `systemctl revert ink-room.service` and start it again.
 
+## when too many read at once
+
+ink answers 1000 readers at once (`connections` under `[http]`). past that, one from where most of them are is let go for whoever comes, so
+your other readers notice nothing. `ink-server status` says when it was last so, and how many came from one address:
+
+- a few of many: your site is popular. raise `connections`, if the machine has the memory.
+- nearly all of them: one computer takes all it can get. ink keeps it to its part, and never writes down who reads. to see who it is while
+  it goes on, and shut it out in your firewall:
+
+  ```sh
+  ss -Htn state established '( sport = :443 )' | awk '{print $4}' | sed 's/:[0-9]*$//' | sort | uniq -c | sort -n | tail -3
+  ```
+
+- all of them, always: ink does not know your proxy, and takes everybody for one reader. set `proxy` under `[http]`,
+  [as here](../run/container.md).
+
 ## when the disk is full
 
 ink takes nothing more from anyone while less than `spare` is free, and sites stay up. `ink-server writers` says who holds how much. give

@@ -11,9 +11,6 @@ use super::front::By;
 use super::home::Own;
 
 impl Web {
-    /// After how many seconds one who found no page had better ask again.
-    pub(super) const AGAIN: &str = "10";
-
     /// The answer to one request.
     pub async fn answer(self: &Arc<Self>, method: &Method, headers: HeaderMap, uri: Uri) -> Response {
         if !matches!(*method, Method::GET | Method::HEAD) {
@@ -35,11 +32,7 @@ impl Web {
         {
             found = self.look(method, headers, uri).await;
         }
-        found.unwrap_or_else(|| {
-            let mut response = Self::plain(StatusCode::SERVICE_UNAVAILABLE, "ink's own pages are not here yet");
-            response.headers_mut().insert(header::RETRY_AFTER, HeaderValue::from_static(Self::AGAIN));
-            response
-        })
+        found.unwrap_or_else(|| Self::again("ink's own pages are not here yet"))
     }
 
     /// The same as things are now; `None` when ink's own site is to answer, and is not there.
@@ -61,7 +54,7 @@ impl Web {
             // It is on its way to be built again.
             Ok(Err(error)) if matches!(*error, Error::Garbled { .. }) => {
                 tracing::error!(error = %Why::of(&error), "a site is broken, and is built again");
-                Some(Self::again())
+                Some(Self::again("this site is being built again"))
             }
             Ok(Err(error)) => {
                 tracing::error!(error = %Why::of(&error), "a site could not be read");

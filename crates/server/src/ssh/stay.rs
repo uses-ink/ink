@@ -44,10 +44,13 @@ impl Stay {
             None if self.came.elapsed() < ssh.pace.greeting => return Ok(()),
             None => return Err(Shut::Strange),
             Some(Known::Writer(account)) => account,
-            Some(Known::Guest(key, _)) => {
+            Some(Known::Guest(key, seat)) => {
                 if self.joined.is_none() {
                     let handle = block_in_place(|| writers.keys().find(key))?;
                     self.joined = handle.map(|handle| Account { handle, key: key.clone() });
+                    if self.joined.is_some() {
+                        seat.stay();
+                    }
                 }
                 match &self.joined {
                     Some(account) => account,

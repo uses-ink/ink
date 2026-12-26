@@ -9,7 +9,7 @@ use super::Web;
 
 impl Web {
     /// How long what was read is only in memory.
-    const SETTLE: Duration = Duration::from_mins(1);
+    pub(super) const SETTLE: Duration = Duration::from_mins(1);
     /// The most bytes of a host name. Any reader can send a longer one, and all that are kept are written down.
     const NAME: usize = 253;
 

@@ -1,7 +1,7 @@
 use camino::Utf8Path;
 use clap::Args;
 use exn::ResultExt;
-use ink_server::{All, Error, Layout, Writers};
+use ink_server::{All, Error, Full, Layout, Writers};
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
 use model::Size;
@@ -36,6 +36,8 @@ struct Report {
     room: Space,
     builds: Builds,
     backup: Last,
+    /// The last time as many readers were answered as there may be.
+    full: Option<Full>,
 }
 
 #[derive(Debug, Default, serde::Serialize)]
@@ -79,6 +81,7 @@ impl Status {
             room: Space::of(layout.root(), &self.writer, &self.disk)?,
             builds: Builds { waiting: Self::entries(&layout.dues())?, last },
             backup: Last::of(&self.backup),
+            full: layout.full()?,
         })
     }
 
@@ -92,13 +95,18 @@ impl Status {
 }
 
 impl Report {
-    fn rows(&self) -> [[String; 2]; 6] {
-        let Self { running, writers: Count { here, gone, invites, unread }, held, room, builds, backup } = self;
+    fn rows(&self) -> [[String; 2]; 7] {
+        let Self { running, writers: Count { here, gone, invites, unread }, held, room, builds, backup, full } = self;
         let when = |at: Option<Timestamp>| at.map(|at| TimeZone::UTC.to_datetime(at).strftime("%F %R UTC").to_string());
         let server = if *running { "running" } else { "not running" };
         let last = when(builds.last).map_or_else(|| "none yet".to_owned(), |at| format!("last {at}"));
         let kept = when(backup.at).map_or_else(|| "none yet".to_owned(), |at| format!("last {at}"));
         let unread = if *unread > 0 { format!(", {unread} cannot be read: ink-server check") } else { String::new() };
+        let full = full.and_then(|Full { at, all, one }| Some((when(Some(at))?, all, one)));
+        let readers = full.map_or_else(
+            || "always had room".to_owned(),
+            |(at, all, one)| format!("last too many {at}: {all} at once, {one} of them from one address"),
+        );
         let old = if backup.old { ", too old: ink-server check" } else { "" };
         [
             ["server".to_owned(), server.to_owned()],
@@ -113,6 +121,7 @@ impl Report {
                     room.writers
                 ),
             ],
+            ["readers".to_owned(), readers],
             ["builds".to_owned(), format!("{} waiting, {last}", builds.waiting)],
             ["backup".to_owned(), format!("{kept}{old}")],
         ]

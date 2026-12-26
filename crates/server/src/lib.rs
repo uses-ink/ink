@@ -22,10 +22,10 @@ pub use front::{Book, Dns, Found, Fronts, Issue, Lost, Proof, Rules, Served, Sta
 pub use github::Github;
 pub use kept::All;
 pub use keys::{Account, Keys};
-pub use layout::{Claim, Layout, Outlook};
+pub use layout::{Claim, Full, Layout, Outlook};
 pub use press::{Press, Program, Share, Worker};
 #[cfg(feature = "fuzz")]
 pub use ssh::fuzz;
 pub use ssh::{Pace, Ssh};
-pub use web::Web;
+pub use web::{Hall, Web};
 pub use writers::{Gone, Invite, Return, Seen, Writer, Writers};

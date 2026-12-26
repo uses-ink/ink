@@ -58,8 +58,8 @@ begins. the table in `key/tests` has every way that was tried. what ink does not
 | a key that was removed is out, also on a connection that is open: before each change ink asks whether it is still theirs, with the folder or the writer locked. so what it had half sent does not come in, no branch moves, and it cannot delete the site by leaving. a change that was let in some microseconds before the removal is done. what came in whole before it stays, and the site is built from it | `Inbox`, `Still`, `Writers` |
 | the connection of a removed key ends at once, or within a second when the host removed it with a command | `Stay` |
 | the server's own key is made on the first run, and only the server's user can read it | `Keys` |
-| nobody takes every seat: connections are counted in all and by address, and an ipv6 /64 is one address | `Crowd` |
-| a reader who takes nothing of what is sent loses the connection after `http.silence`, and when every connection is taken, the one that stood still longest ends for whoever comes | `Readers`, `Seated` |
+| nobody takes every seat: connections are counted in all and by address, and an ipv6 /64 is one address. when all are taken, the most crowded address or network gives one up for whoever comes, unless it has shown a key | `Crowd` |
+| a reader who takes nothing of what is sent loses the connection after `http.silence`, and past `http.connections` answers at once, the most crowded address or network gives one up. who reads is told by the connection, or by the proxy the host named | `Readers`, `Seated`, `Proxy` |
 | names and texts of strangers cannot steer a terminal (one exception is under *known, and accepted*) | `Visible` |
 | no other web page can read the preview of `ink serve`. it answers to `localhost` only, by the `Host` header, and its own addresses also look at `Sec-Fetch-Site` | `crates/cli/src/command/serve.rs` |
 
@@ -103,6 +103,8 @@ off unless the host turns it on. a bare name (`example.com` alone) has a switch 
 - a build that was taken over can fill the disk until its time is up. the space ink keeps free holds for uploads only, and nothing holds back what a build writes.
 - it can also write anything to the terminal of its own writer, since the server passes on the report as the build drew it.
 - it also runs on the server's own kernel. a hole in a system call it may use is a way out, so please do not run anything else on that machine.
+- somebody with thousands of addresses all over the internet can take most seats, one from each. only `http.silence`, `ssh.greeting` and your firewall help then.
+- caddy and the kernel keep a quarter of a megabyte for each reader who takes nothing. the firewall of `deploy/prepare` lets one address have 200 connections; without it (containers), one address can slow down uploads and large files on a small machine.
 - whoever can write to the cache can put wrong pictures in it. on the server that is the builder of that one writer.
 
 if you think one of these should not be accepted, open an issue.

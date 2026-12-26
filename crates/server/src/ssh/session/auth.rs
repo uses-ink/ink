@@ -51,18 +51,12 @@ impl Session {
             if user != Gate::JOIN || self.who == Who::Lost {
                 return Auth::reject();
             }
-            // Told so once inside, and gone after the greeting as any stranger.
-            self.who = match self.ssh.guests.seat(self.from) {
-                Some(seat) => {
-                    self.known.get_or_init(|| Known::Guest(key.clone(), seat));
-                    Who::Guest(key.clone(), self.from)
-                }
-                None => Who::Late,
-            };
+            self.who = self.guest(key);
             return Auth::Accept;
         };
         let account = Account { handle, key: key.clone() };
         self.who = Who::signed(&account);
+        self.seat.stay();
         self.known.get_or_init(|| Known::Writer(account));
         Auth::Accept
     }
@@ -90,7 +84,7 @@ impl Session {
     fn pass(&mut self, user: &str) -> Option<Pass> {
         let pass: Pass = user.parse().ok()?;
         if self.tried.as_ref().is_none_or(|(tried, _)| *tried != pass) {
-            let heard = self.ssh.door.hear(self.from).is_ok();
+            let heard = self.ssh.door.hear(self.seat.from()).is_ok();
             // Said to them if no key of theirs gets in, whatever the word is.
             if !heard && let Who::Stranger(shown) = &mut self.who {
                 shown.spent = true;
@@ -107,6 +101,7 @@ impl Session {
             Ok((account, name)) => {
                 tracing::info!(handle = %account.handle, %name, "a writer let in a computer");
                 let who = Who::signed(&account);
+                self.seat.stay();
                 self.known.get_or_init(|| Known::Writer(account));
                 Some(who)
             }

@@ -12,4 +12,4 @@ what it takes to run ink. how to use it is in [running ink yourself](../docs/hos
 | `restore`, `ink-restore.service` | [the way back](../docs/host/care/restore/README.md) |
 | `ink-room.*` | a word [when the disk fills up](../docs/host/care/watching.md) |
 | `domains.*` | [domains of writers' own](../docs/host/domains/README.md) |
-| `box/` | rehearsals of all this in podman: `box/worst <ink-server>` loses the disk, then the bucket, then the key, and `box/clients` sends with the programs people use. Without podman, `sudo box/cut <ink-server>` cuts the power after each thing a writer is told is done, on ext4 and btrfs, on disks that are files of its own |
+| `box/` | rehearsals of all this in podman: `box/worst <ink-server>` loses the disk, then the bucket, then the key, `box/clients` sends with the programs people use, and `box/crowd` reads on while one computer takes all the room it can. Without podman, `sudo box/cut <ink-server>` cuts the power after each thing a writer is told is done, on ext4 and btrfs, on disks that are files of its own |

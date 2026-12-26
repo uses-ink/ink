@@ -13,7 +13,7 @@ use tokio::sync::Semaphore;
 
 use super::Ssh;
 use super::ask::Ask;
-use crate::crowd::Place;
+use crate::crowd::Seat;
 use crate::writers::Pass;
 use line::Line;
 pub use who::{Known, Shown, Who};
@@ -21,7 +21,7 @@ pub use who::{Known, Shown, Who};
 /// One connection: who it is, and the channels it has not yet said what for.
 pub struct Session {
     ssh: Arc<Ssh>,
-    from: Place,
+    seat: Arc<Seat>,
     who: Who,
     /// How many keys they showed. russh counts only those refused.
     offers: usize,
@@ -34,11 +34,11 @@ pub struct Session {
 }
 
 impl Session {
-    pub fn new(ssh: Arc<Ssh>, from: Place) -> Self {
+    pub fn new(ssh: Arc<Ssh>, seat: Arc<Seat>) -> Self {
         let room = Arc::new(Semaphore::new(ssh.pace.channels));
         Self {
             ssh,
-            from,
+            seat,
             who: Who::Stranger(Shown::default()),
             offers: 0,
             tried: None,

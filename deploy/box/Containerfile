@@ -5,7 +5,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 FROM docker.io/library/debian:13 AS server
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    systemd dbus caddy restic openssl ca-certificates && rm -rf /var/lib/apt/lists/*
+    systemd dbus caddy restic openssl iproute2 nftables netbase ca-certificates && rm -rf /var/lib/apt/lists/*
 RUN useradd --system --home-dir /var/lib/ink --shell /usr/sbin/nologin ink \
     && useradd --system --user-group --home-dir /nonexistent --shell /usr/sbin/nologin ink-backup
 RUN systemctl disable caddy.service

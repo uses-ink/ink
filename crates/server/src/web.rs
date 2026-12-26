@@ -3,8 +3,10 @@ mod ask;
 mod broken;
 mod count;
 mod front;
+mod hall;
 mod home;
 mod opened;
+mod proxy;
 mod readers;
 mod reply;
 mod seated;
@@ -12,29 +14,23 @@ mod seated;
 mod tests;
 
 use std::sync::{Arc, RwLock};
-use std::time::Duration;
 
-use axum::Router;
 use axum::body::Body;
-use axum::extract::State;
-use axum::http::{HeaderMap, HeaderName, HeaderValue, Method, StatusCode, Uri, header};
+use axum::http::{HeaderMap, HeaderName, HeaderValue, StatusCode, Uri, header};
 use axum::response::Response;
 use disk::{Boot, Error};
 use jiff::Timestamp;
 use model::{Address, Keep, Lead, Media, Route};
 use tokio::sync::{Semaphore, watch};
-use tokio::time::Instant;
-use tracing::Level;
 
 use crate::front::Proof;
 use crate::layout::Layout;
 use crate::reads::Reads;
-use crate::took::ms;
 use broken::Broken;
+pub use hall::Hall;
 use home::{Own, Whose};
 use opened::Opened;
 use reply::Asked;
-use seated::Seats;
 
 /// The web server: ink's own site at the domain, and every writer's at `<handle>.<domain>`.
 ///
@@ -43,6 +39,7 @@ use seated::Seats;
 pub struct Web {
     layout: Layout,
     domain: Address,
+    clock: fn() -> Timestamp,
     /// When this system was started: a site from before may have been cut off by that.
     boot: Option<Boot>,
     /// What proves writers' domains; none when the host lets them have none.
@@ -69,6 +66,7 @@ impl Web {
         Self {
             layout,
             domain,
+            clock,
             boot: Boot::now(),
             proof: None,
             open: RwLock::default(),
@@ -76,47 +74,6 @@ impl Web {
             own: watch::Sender::default(),
             waits: Semaphore::new(0),
             reads,
-        }
-    }
-
-    /// Answers requests on `listener`, over at most `most` connections at once, to readers who may take nothing
-    /// for as long as `silence`, until `stop` is done, then for at most `parting` those already begun.
-    ///
-    /// # Errors
-    /// When the listener fails.
-    pub async fn serve(
-        self: Arc<Self>,
-        listener: tokio::net::TcpListener,
-        most: usize,
-        silence: Duration,
-        stop: impl Future<Output = ()> + Send + 'static,
-        parting: Duration,
-    ) -> std::io::Result<()> {
-        let answer = |State(web): State<Arc<Self>>, method: Method, headers: HeaderMap, uri: Uri| async move {
-            // Who reads is not in the log, nor what follows a `?`, which may be anything, nor a path that is none.
-            let asked = tracing::enabled!(Level::DEBUG)
-                .then(|| (Instant::now(), headers.get(header::HOST).cloned(), Route::asked(uri.path())));
-            let response = web.answer(&method, headers, uri).await;
-            if let Some((start, host, route)) = asked {
-                let (status, took_ms) = (response.status().as_u16(), ms(start.elapsed()));
-                let path = route.as_ref().map(Route::logged);
-                tracing::debug!(%method, ?host, path, status, took_ms, "read");
-            }
-            response
-        };
-        let app = Router::new().fallback(answer).with_state(self);
-        let (tell, told) = tokio::sync::oneshot::channel::<()>();
-        let stop = async {
-            stop.await;
-            drop(tell);
-        };
-        let late = async {
-            let _ = told.await;
-            tokio::time::sleep(parting).await;
-        };
-        tokio::select! {
-            done = axum::serve(Seats::new(listener, most, silence), app).with_graceful_shutdown(stop) => done,
-            () = late => Ok(()),
         }
     }
 
@@ -133,7 +90,7 @@ impl Web {
     ) -> exn::Result<Option<Response>, Error> {
         let Some(site) = self.site(whose)? else { return self.nobody(front, headers, uri) };
         if matches!(whose, Whose::Writer(handle) if self.doubts(handle)) {
-            return Ok(Some(Self::again()));
+            return Ok(Some(Self::again("this site is being built again")));
         }
         let asked = Asked { headers, whose: whose.clone(), site };
         let mut response = match Route::lead(uri.path(), |route| asked.site.get(route).is_some()) {
@@ -177,13 +134,6 @@ impl Web {
         // The rules are a file of ink's own, which is not at this name.
         response.headers_mut().remove("speculation-rules");
         Ok(Some(response))
-    }
-
-    /// What is said of a site that is on its way to be built again.
-    fn again() -> Response {
-        let mut response = Self::plain(StatusCode::SERVICE_UNAVAILABLE, "this site is being built again");
-        response.headers_mut().insert(header::RETRY_AFTER, HeaderValue::from_static(Self::AGAIN));
-        response
     }
 
     fn plain(status: StatusCode, text: &'static str) -> Response {

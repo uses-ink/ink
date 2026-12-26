@@ -1,5 +1,6 @@
 mod claim;
 mod erase;
+mod full;
 mod gate;
 #[cfg(test)]
 mod killed;
@@ -22,6 +23,7 @@ use model::Handle;
 use crate::error::Error;
 
 pub use claim::Claim;
+pub use full::Full;
 pub use upgrade::Outlook;
 
 /// Where the server keeps everything, under one folder: what is a writer's in `writers/<handle>`, all that can be made

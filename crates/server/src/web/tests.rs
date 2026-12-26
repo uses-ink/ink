@@ -1,5 +1,6 @@
 mod counted;
 mod domains;
+mod hall;
 mod own;
 
 use std::sync::Arc;

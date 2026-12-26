@@ -24,7 +24,7 @@ use tokio::time::{interval, sleep};
 use tokio_util::sync::CancellationToken;
 use tracing::Instrument as _;
 
-use crate::crowd::{Crowd, Place};
+use crate::crowd::{Crowd, Place, Seat};
 use crate::door::Door;
 use crate::keys::Keys;
 use crate::press::Press;
@@ -100,24 +100,25 @@ impl Ssh {
                 accepted = listener.accept() => match accepted {
                     Ok((stream, peer)) => {
                         let from = Place::from(peer.ip());
-                        let Some(seat) = crowd.seat(from) else {
-                            // One address that keeps knocking is no trouble of the host's; a server with no seat left is.
-                            if crowd.full() {
-                                tracing::warn!("turned away: every seat for a connection is taken");
-                            } else {
-                                tracing::debug!(peer = %peer.ip(), "turned away: too many from one address");
+                        let end = CancellationToken::new();
+                        let seat = match crowd.seat(from, end.clone()) {
+                            Ok(seat) => Arc::new(seat),
+                            Err(taken) => {
+                                tracing::debug!(peer = %peer.ip(), ?taken, "turned away");
+                                continue;
                             }
-                            continue;
                         };
                         let ssh = Arc::clone(&self);
                         // On every line about it, however few are logged, and about the builds of what it sent.
                         let id = self.visits.fetch_add(1, Ordering::Relaxed);
                         let visit = tracing::error_span!("visit", id, peer = %peer.ip());
                         let host = async move {
-                            if let Err(error) = ssh.host(stream, from).await {
-                                tracing::debug!(%error, "a connection ended badly");
+                            tokio::select! {
+                                ended = ssh.host(stream, seat) => if let Err(error) = ended {
+                                    tracing::debug!(%error, "a connection ended badly");
+                                },
+                                () = end.cancelled() => tracing::debug!("its seat went to somebody else"),
                             }
-                            drop(seat);
                         };
                         open.spawn(host.instrument(visit));
                     }
@@ -137,10 +138,10 @@ impl Ssh {
         self.press.finish(self.pace.stop).await;
     }
 
-    /// One connection, from its first byte to its last.
-    async fn host(self: Arc<Self>, stream: TcpStream, from: Place) -> Result<(), russh::Error> {
+    /// One connection, from its first byte to its last, on its seat.
+    async fn host(self: Arc<Self>, stream: TcpStream, seat: Arc<Seat>) -> Result<(), russh::Error> {
         let _ = stream.set_nodelay(true);
-        let session = Session::new(Arc::clone(&self), from);
+        let session = Session::new(Arc::clone(&self), seat);
         let (mut stay, room) = (Stay::new(session.known()), Arc::clone(&session.room));
         let started = russh::server::start_stream(Arc::clone(&self.config), stream, session);
         // It runs here and not on its own, so that it ends with this, whatever it waits for.

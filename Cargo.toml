@@ -73,8 +73,10 @@ icu_locale = "2.4.0"
 icu_properties = "2.4.0"
 icu_segmenter = { version = "2.4.0", default-features = false, features = ["compiled_data"] }
 gif = "0.14.2"
+http-body = "1.1.0"
 image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp", "gif"] }
 include_dir = "0.7.4"
+ipnet = "2.12.3"
 jiff = { version = "1.1.1", features = ["serde", "tzdb-bundle-always"] }
 landlock = "0.4.8"
 libc = "0.2.178"

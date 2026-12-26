@@ -39,8 +39,9 @@ ssh.address:
 
 http:
       --http.listen <ADDRESS>     Where to listen for http; what ends TLS stands before it [default: 127.0.0.1:8080]
-      --http.connections <COUNT>  The most connections at once; past that, the one that stood still longest ends [default: 1000]
+      --http.connections <COUNT>  The most readers answered at once; past that, one goes from where most of them are [default: 1000]
       --http.silence <TIME>       How long a reader may take nothing of what is sent to them. What stands before the server takes up to a megabyte at a time, which a slow line needs minutes for [default: 15m]
+      --http.proxy <NETWORK>      Where the program that ends TLS connects from, when it is not on this machine: an address, or a network. Only what comes from there is believed when it says who reads
 
 domains:
       --domains.listen <ADDRESS>  Turns them on: where Caddy asks before it gets a certificate, an address of this machine alone

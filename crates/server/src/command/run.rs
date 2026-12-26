@@ -173,7 +173,7 @@ impl Run {
                 drop(served_ssh);
             },
             web.tally(count_stop),
-            Arc::clone(&web).serve(window, self.http.connections.get(), self.http.silence.0, web_stop, pace.stop),
+            Arc::clone(&web).serve(window, self.http.hall(pace.stop), web_stop),
             watching,
             ask,
             tidy

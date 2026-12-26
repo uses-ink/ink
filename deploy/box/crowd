@@ -1,0 +1,120 @@
+#!/bin/sh
+# One computer asks for more than it takes, over more connections than ink has room for, while others read: behind Caddy on the
+# same machine, behind the firewall of prepare as well, behind Caddy in a container of its own as in compose.yaml, and without anything before ink.
+# `deploy/box/crowd <ink-server>`; needs podman, takes six minutes and leaves nothing running.
+set -eu
+server=$(realpath "$1") here=$(realpath "$(dirname "$0")")
+work=$(mktemp -d) net=ink-crowd-$$
+away() {
+    for name in ink caddy pod-ink pod-caddy; do podman rm -i -f -t 1 $net-$name >/dev/null; done
+    podman pod rm -i -f $net-pod >/dev/null
+}
+trap 'away; for who in one two slow; do podman rm -i -f -t 1 $net-$who >/dev/null; done; podman network rm $net >/dev/null 2>&1; rm -rf "$work"' EXIT
+fail() { echo "FAIL: $*"; exit 1; }
+
+# By what podman calls them: another rehearsal on the machine may give the same names to others.
+machines=$(podman build -q --target server "$here") clients=$(podman build -q --target clients "$here")
+mkdir -p "$work/tls" "$work/w" "$work/none"
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 2 -subj /CN=uses.ink \
+    -addext 'subjectAltName=DNS:uses.ink,DNS:*.uses.ink' -keyout "$work/tls/privkey.pem" -out "$work/tls/fullchain.pem" 2>/dev/null
+ssh-keygen -q -t ed25519 -N '' -C '' -f "$work/w/wren"
+podman network create --internal $net >/dev/null
+for who in one two slow; do
+    podman run -d --stop-signal KILL --network $net --name $net-$who -v "$work/w:/w" -v "$here/crowding:/crowding:ro" $clients sleep infinity >/dev/null
+done
+
+# Where the names lead is said to each by hand: podman's name server is one for all that runs here, and answers nobody while it is
+# told of another network.
+address() { podman exec "$1" hostname -i | cut -d' ' -f1; }
+lead() { for who in one two slow; do podman exec $net-$who sh -c "echo '$1 uses.ink wren.uses.ink' >/etc/hosts"; done; }
+ink() { # NAME, then what podman gets: ink with a writer and room for a thousand readers
+    name=$1; shift
+    rm -rf "$work/ink"; mkdir "$work/ink"
+    podman run -d --stop-signal KILL --name $name -v "$server:/usr/local/bin/ink-server:ro" -v "$work/ink:/var/lib/ink" -v "$work/w/wren.pub:/wren.pub:ro" \
+        -e INK_ROOT=/var/lib/ink -e INK_DOMAIN=https://uses.ink -e INK_SSH_LISTEN=0.0.0.0:2222 -e INK_GITHUB_ASK=false "$@" \
+        $machines sh -c 'ink-server keys add wren /wren.pub && exec ink-server run' >/dev/null
+}
+caddy() {
+    name=$1; shift
+    podman run -d --stop-signal KILL --name $name -v "$here/../Caddyfile:/etc/caddy/Caddyfile:ro" -v "$work/tls:/etc/ink/tls:ro" -v "$work/none:/etc/caddy/ink:ro" \
+        -e DOMAIN=uses.ink "$@" $machines caddy run --config /etc/caddy/Caddyfile >/dev/null
+}
+reads() { podman exec $net-"$1" curl -sk -o /dev/null -w '%{http_code}' -m "$3" "$2"; }
+
+# HOW COUNT RATE WAY: one holds what it holds, and the other finds all as it was.
+held() {
+    podman exec $net-one rm -f /tmp/held
+    podman exec -d $net-one sh -c "ulimit -n 8192; exec python3 /crowding/hold.py $1 $2 wren.uses.ink${port:-} $3 >/tmp/held 2>&1" >/dev/null
+    timeout 20 podman exec $net-one sh -c 'while ! grep -qs ^held /tmp/held; do sleep 0.2; done' || fail "$4, $1: it could not ask"
+    for _ in 1 2 3 4 5; do
+        for page in "$way://uses.ink${port:-}/" "$way://wren.uses.ink${port:-}/hi/"; do
+            got=$(reads two "$page" 2) || true
+            [ "$got" = 200 ] || fail "$4, $1: another reader got $got at $page"
+        done
+        podman exec "$at" ink-server health | grep -q ^ok || fail "$4, $1: it does not say how it is"
+        podman exec "$at" ink-server status >/dev/null || fail "$4, $1: status"
+        sleep 2
+    done
+    talk "echo '# $1' | ssh \$o wren@\$h now.md" >/dev/null 2>&1 || fail "$4, $1: a writer cannot send"
+    # Who takes a little all the time keeps what they have, and the firewall lets no more in from there.
+    [ "$1" = sip ] || [ "$4" = firewall ] || got=$(reads one "$way://uses.ink${port:-}/" 5) || true
+    [ "$got" = 200 ] || fail "$4, $1: who shares the address got $got"
+    asked=$(podman exec $net-one head -1 /tmp/held)
+    podman restart -t 0 $net-one >/dev/null
+    lead $to
+    echo "$4, $1: well"
+}
+talk() {
+    podman exec $net-two sh -c "h=$gate o='-i /w/wren -p 2222 -o ConnectionAttempts=20 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR'; $1"
+}
+ready() {
+    talk "head -c 20000000 /dev/urandom | base64 | ssh \$o wren@\$h big.txt; echo '# hi' | ssh \$o wren@\$h hi.md" >/dev/null 2>&1 || fail "nothing could be sent"
+    podman exec $net-two curl -sk -o /dev/null --retry 20 --retry-delay 1 --retry-all-errors -f "$way://wren.uses.ink${port:-}/hi/" || fail "$1: no page"
+}
+
+way=https at=$net-pod-ink
+podman pod create --name $net-pod --network $net >/dev/null
+ink $net-pod-ink --pod $net-pod
+caddy $net-pod-caddy --pod $net-pod --cap-add NET_ADMIN
+to=$(address $at)
+gate=$to
+lead $to
+ready "one machine"
+# A third reads through all of it over a line of 20 kB a second. Caddy then takes a large piece from ink at once, and nothing for
+# a while after it: of all who are answered, this one stands still longest.
+slow=$(address $net-slow)
+podman exec $net-pod-caddy sh -c "tc qdisc add dev eth0 root handle 1: htb && tc class add dev eth0 parent 1: classid 1:1 htb rate 160kbit && \
+    tc filter add dev eth0 parent 1: protocol ip u32 match ip dst $slow flowid 1:1"
+podman exec -d $net-slow sh -c 'curl -sk -o /tmp/out https://wren.uses.ink/big.txt; echo $? >/tmp/ended' >/dev/null
+sleep 30
+for how in "home 1100 0" "big 2500 0" "sip 1100 500" "many 12 0"; do held $how "one machine"; done
+# Caddy has less than a megabyte left for them, so whoever gets one more still has ink.
+podman exec $net-slow sh -c 'more=$(($(stat -c %s /tmp/out) + 1000000)); while [ ! -e /tmp/ended ] && [ "$(stat -c %s /tmp/out)" -lt $more ]; do sleep 1; done'
+podman exec $net-slow test ! -e /tmp/ended || fail "one machine: who reads slowly lost the connection"
+echo "one machine, who reads slowly: well"
+timeout 70 podman exec $at sh -c 'while ! ink-server status | grep -q "last too many"; do sleep 2; done' || fail "status says nothing of it"
+podman logs $at 2>&1 | grep -q "as many readers are answered" || fail "the log says nothing of it"
+
+# Writers come by the port of the machine's own ssh here, for no server in the box has the right to 22.
+ADMIN_PORT=2222 ADMIN_FROM=$(address $net-two)/32 sh "$here/../prepare" rules | podman exec -i $net-pod-caddy nft -f -
+held big 1100 0 "firewall"
+[ "$asked" = "held 200, refused 900" ] || fail "firewall: $asked"
+away
+
+at=$net-ink
+ink $net-ink --network $net -e INK_HTTP_LISTEN=0.0.0.0:8080 -e INK_HTTP_PROXY=0.0.0.0/0
+gate=$(address $at)
+caddy $net-caddy --network $net -e UPSTREAM=$gate:8080
+to=$(address $net-caddy)
+lead $to
+ready "compose"
+for how in "big 1100 0" "many 12 0"; do held $how "compose"; done
+away
+
+way=http port=:8080
+ink $net-ink --network $net -e INK_HTTP_LISTEN=0.0.0.0:8080
+to=$(address $at) gate=$to
+lead $to
+ready "no proxy"
+for how in "home 1100 0" "big 1100 0" "sip 1100 500"; do held $how "no proxy"; done
+echo "all well"

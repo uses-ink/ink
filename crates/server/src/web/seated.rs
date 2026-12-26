@@ -13,7 +13,7 @@ use tokio_io_timeout::TimeoutWriter;
 
 use super::readers::{Readers, Seat};
 
-/// A listener that has only so many connections open: past that, the one that stood still longest ends for who comes.
+/// A listener that gives each connection a seat.
 pub struct Seats {
     listener: TcpListener,
     readers: Arc<Readers>,
@@ -24,7 +24,7 @@ pub struct Seats {
 pub struct Seated {
     /// It fails once a reader has taken nothing of what is there for them for too long.
     stream: Pin<Box<TimeoutWriter<TcpStream>>>,
-    seat: Seat,
+    seat: Arc<Seat>,
     /// Whether the reader has yet to take what was sent last.
     behind: bool,
 }
@@ -35,9 +35,9 @@ impl Seats {
     /// takes nothing.
     const AHEAD: u32 = 64 << 10;
 
-    /// At most `most` connections on `listener`, where a reader may take nothing for as long as `silence`.
-    pub fn new(listener: TcpListener, most: usize, silence: Duration) -> Self {
-        Self { listener, readers: Readers::new(most), silence }
+    /// The connections of `readers` on `listener`, where one may take nothing for as long as `silence`.
+    pub const fn new(listener: TcpListener, readers: Arc<Readers>, silence: Duration) -> Self {
+        Self { listener, readers, silence }
     }
 
     fn ready(stream: &TcpStream) -> io::Result<()> {
@@ -59,7 +59,7 @@ impl Listener for Seats {
         }
         let mut stream = TimeoutWriter::new(stream);
         stream.set_timeout(Some(self.silence));
-        (Seated { stream: Box::pin(stream), seat: self.readers.seat(), behind: false }, address)
+        (Seated { stream: Box::pin(stream), seat: Arc::new(self.readers.seat()), behind: false }, address)
     }
 
     fn local_addr(&self) -> io::Result<SocketAddr> {
@@ -68,6 +68,11 @@ impl Listener for Seats {
 }
 
 impl Seated {
+    /// Its room among those open.
+    pub const fn seat(&self) -> &Arc<Seat> {
+        &self.seat
+    }
+
     /// What came of a try to move something: it is noted that something did, and whoever waits hears when the seat is
     /// another's.
     fn tried<T>(&self, tried: Poll<io::Result<T>>, cx: &Context<'_>) -> Poll<io::Result<T>> {
@@ -123,7 +128,9 @@ impl AsyncWrite for Seated {
     }
 
     fn poll_flush(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
-        self.stream.as_mut().poll_flush(cx)
+        ready!(self.stream.as_mut().poll_flush(cx))?;
+        self.seat.sent();
+        Poll::Ready(Ok(()))
     }
 
     fn poll_shutdown(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
@@ -140,7 +147,7 @@ mod tests {
     use tokio::net::{TcpListener, TcpStream};
     use tokio::time::timeout;
 
-    use super::{Seated, Seats};
+    use super::{Readers, Seated, Seats};
 
     const PIECE: [u8; 4096] = [b'a'; 4096];
 
@@ -148,7 +155,7 @@ mod tests {
     async fn read<const N: usize>(most: usize, silence: Duration) -> [(TcpStream, Seated); N] {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
-        let mut seats = Seats::new(listener, most, silence);
+        let mut seats = Seats::new(listener, Readers::new(most), silence);
         let mut open = Vec::new();
         for _ in 0..N {
             let (reader, (seated, _)) = tokio::join!(TcpStream::connect(address), seats.accept());

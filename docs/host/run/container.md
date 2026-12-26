@@ -25,14 +25,25 @@ ports 22, 80 and 443 need root. without it, set `SSH_PORT`, `HTTP_PORT` and `HTT
 - on kubernetes set `enableServiceLinks: false`. a service called `ink` adds variables that begin with `INK_`, and ink stops at settings
   it does not know.
 
+## what a machine of its own has more
+
+on [a machine of its own](machine/README.md) the firewall lets one address have 200 connections to caddy. containers have no such limit, and
+what podman and docker pass on does not go through that firewall. ink goes on answering others, but on a small machine (2 GB) uploads and
+large files stand still while somebody holds about 800 connections and reads nothing. if that happens, `ink-server status` says so, and
+[watching](../care/watching.md) how to find who it is.
+
 ## a proxy you have already
 
 start ink alone and let your proxy pass on all of `example.com` and `*.example.com`, with the `Host` it was asked for:
 
 ```sh
 podman run -d --name ink --restart unless-stopped -p 22:2222 -p 127.0.0.1:8080:8080 -v ink:/var/lib/ink \
-  -e INK_DOMAIN=https://example.com -e INK_SSH_PORT=22 ink
+  -e INK_DOMAIN=https://example.com -e INK_SSH_PORT=22 -e INK_HTTP_PROXY=0.0.0.0/0 ink
 ```
+
+`INK_HTTP_PROXY` is where your proxy connects from. ink believes only that one when it says who reads (`X-Forwarded-For`), and needs it to
+share out its connections. any address does here, since 8080 is open to this machine alone. if others can reach that port, name the proxy's
+own address.
 
 in a caddyfile that is:
 
