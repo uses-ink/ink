@@ -1,4 +1,5 @@
 use std::io::Result;
+#[cfg(target_os = "linux")]
 use std::path::Path;
 
 use tempfile::TempDir;
@@ -7,6 +8,7 @@ use tempfile::TempDir;
 /// for the disk. It goes with all in it, also what a test that was killed left there.
 pub struct Scratch;
 
+#[cfg(target_os = "linux")]
 impl Scratch {
     /// Where Linux keeps files in memory.
     const MEMORY: &str = "/dev/shm";
@@ -28,7 +30,16 @@ impl Scratch {
     }
 }
 
-#[cfg(test)]
+/// `/dev/shm` is Linux's: elsewhere the tests' files are on the disk.
+#[cfg(not(target_os = "linux"))]
+impl Scratch {
+    #[expect(clippy::unnecessary_wraps, reason = "one signature on every system")]
+    pub fn made() -> Result<Option<TempDir>> {
+        Ok(None)
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
 mod tests {
     use super::Scratch;
 
