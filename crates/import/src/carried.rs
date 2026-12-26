@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use model::{Address, Key, Path, Special};
@@ -34,6 +34,8 @@ pub struct Carried {
     pub plainer: usize,
     /// The writings that are as they were, for what they say of themselves cannot be read.
     pub unread: Vec<Path>,
+    /// The files and folders, as they were named, that may show what was hidden: ink does not know how it was.
+    pub doubted: BTreeSet<Path>,
 }
 
 /// A file on its way.
@@ -50,7 +52,12 @@ impl Carried {
     pub fn from(engine: Engine, tree: &Tree) -> Self {
         let config = Config::of(engine, tree);
         let folder = Folder { tree, config: &config };
-        let mut carried = Self { broken: config.broken().to_vec(), settings: config.untaken(), ..Self::default() };
+        let mut carried = Self {
+            broken: config.broken().to_vec(),
+            settings: config.untaken(),
+            doubted: config.hides.iter().cloned().collect(),
+            ..Self::default()
+        };
         carried.files.extend(config.file().map(|(path, bytes)| (path, bytes.into())));
         let mut moving: BTreeMap<Path, Moving<'_>> = BTreeMap::new();
         for (from, blob) in tree.iter() {
@@ -82,6 +89,7 @@ impl Carried {
             index.add(file.from, &file.stand.to, route, names);
         }
         for (to, file) in &moving {
+            carried.doubted.extend(config.excludes(file.from));
             let bytes = match &file.written {
                 None => Arc::clone(file.bytes),
                 Some(written) => {
@@ -92,6 +100,9 @@ impl Carried {
                     }
                     let (own, plainer) = file.own(engine, written, &config, &index);
                     carried.plainer += usize::from(plainer);
+                    let hides = written.front.hides || engine.veils(&own);
+                    let shown = hides && !file.draft(&written.front) || written.front.cascades;
+                    carried.doubted.extend(shown.then(|| file.from.clone()));
                     own.into_bytes().into()
                 }
             };
@@ -127,10 +138,12 @@ impl<'a> Moving<'a> {
         (text, plainer)
     }
 
+    fn draft(&self, front: &Front) -> bool {
+        self.stand.draft || front.flag(Field::Draft) == Some(true) || front.flag(Field::Published) == Some(false)
+    }
+
     fn front(&self, front: &Front, config: &Config, index: &Index<'_>) -> Own {
         let day = front.day().filter(|day| self.stand.dated && self.stand.day() != Some(*day));
-        let draft =
-            self.stand.draft || front.flag(Field::Draft) == Some(true) || front.flag(Field::Published) == Some(false);
         let image = front.word(Field::Image).map(|image| index.link(self.from, &image).unwrap_or(image));
         let mut aliases = front.words(Field::Aliases);
         let route = config.route(&self.stand, front).filter(|route| Some(route) != self.stand.route().as_ref());
@@ -139,7 +152,7 @@ impl<'a> Moving<'a> {
         own.say(Key::Title, front.word(Field::Title).map(Value::Text));
         own.say(Key::Date, day.map(|day| Value::Text(day.to_string())));
         own.say(Key::Description, front.word(Field::Description).map(Value::Text));
-        own.say(Key::Draft, draft.then_some(Value::Flag(true)));
+        own.say(Key::Draft, self.draft(front).then_some(Value::Flag(true)));
         own.say(Key::Image, image.map(Value::Text));
         own.say(Key::Contents, front.flag(Field::Contents).map(Value::Flag));
         own.say(Key::Series, front.word(Field::Series).map(Value::Text));

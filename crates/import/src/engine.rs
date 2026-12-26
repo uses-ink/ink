@@ -3,6 +3,7 @@ pub mod jekyll;
 pub mod obsidian;
 
 use model::Path;
+use pulldown_cmark::{Event, Parser};
 use site::Tree;
 
 use crate::body::{Mark, Tag, Turn};
@@ -83,9 +84,30 @@ impl Engine {
         }
     }
 
+    /// Whether a text for ink has something in it that may have kept words off a page: a mark with an end of its own that
+    /// was not understood, or HTML that hides what is in it.
+    pub(crate) fn veils(self, text: &str) -> bool {
+        let marks: &[(&str, &str)] = match self {
+            Self::Hugo => &[("{{<", "/"), ("{{%", "/"), ("{{/*", "")],
+            Self::Jekyll => &[("{%", "end"), ("{::", "")],
+            Self::Obsidian => &[("%%", "")],
+        };
+        let ends =
+            |rest: &str, end: &str| rest.trim_start_matches(|c: char| c == '-' || c.is_whitespace()).starts_with(end);
+        let marked = marks.iter().any(|(open, end)| text.split(open).skip(1).any(|rest| ends(rest, end)));
+        marked
+            || Parser::new(text).any(|event| {
+                let (Event::Html(html) | Event::InlineHtml(html)) = event else { return false };
+                let html: String = html.to_ascii_lowercase().split_whitespace().collect();
+                html.contains("hidden") || html.contains("display:none")
+            })
+    }
+
     /// What such a mark becomes.
     pub(crate) fn turn(self, mark: Mark, inside: &str) -> Turn {
         match (self, mark) {
+            // `{::comment}` is no attribute, and what comes after it is not to be seen.
+            (_, Mark::Attribute) if inside.starts_with([':', '/']) => Turn::Leave,
             (_, Mark::Attribute | Mark::Comment) => Turn::Put(String::new()),
             (_, Mark::Pen) => obsidian::pen(inside),
             (Self::Hugo, _) => Tag::read(inside).map_or(Turn::Leave, |tag| hugo::turn(&tag)),

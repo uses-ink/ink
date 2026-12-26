@@ -67,3 +67,75 @@ proptest::proptest! {
         }
     }
 }
+
+/// The files that may show what was hidden, of a folder with these.
+fn doubted(files: &[(&str, &str)]) -> Vec<String> {
+    carried(files).1.doubted.iter().map(ToString::to_string).collect()
+}
+
+#[test]
+fn what_may_show_what_was_hidden_is_named() {
+    let hugo = ("hugo.toml", "title = \"t\"\n");
+    let texts = [
+        "---\npassword: x\n---\nhi",
+        "---\nexpiryDate: 2020-01-01\n---\nhi",
+        "---\nbuild: {render: never}\n---\nhi",
+        "---\nheadless: true\n---\nhi",
+        "one <span hidden>hi</span>",
+        "<div style=\"display: none\">\n\nhi\n\n</div>",
+        "{{< lock \"pw\" >}}\nhi\n{{< /lock >}}",
+        "{{% lock %}}hi{{% /lock %}}",
+        "one $ {{/* hi */}} $ two",
+    ];
+    for text in texts {
+        assert_eq!(doubted(&[hugo, ("content/a.md", text)]), ["content/a.md"], "{text}");
+    }
+    let cascade = ("content/p/_index.md", "---\ncascade: {draft: true}\n---\n");
+    assert_eq!(doubted(&[hugo, cascade, ("content/p/a.md", "hi")]), ["content/p/_index.md"]);
+    assert_eq!(doubted(&[("hugo.toml", "[cascade]\ndraft = true\n"), ("content/a.md", "hi")]), ["hugo.toml"]);
+    let both = ("content/p/_index.md", "---\ndraft: true\ncascade: {draft: true}\n---\n");
+    assert_eq!(doubted(&[hugo, both, ("content/p/a.md", "hi")]), ["content/p/_index.md"]);
+    let part = ("config/_default/cascade.toml", "draft = true\n");
+    assert_eq!(doubted(&[hugo, part, ("content/a.md", "hi")]), ["config/_default/cascade.toml"]);
+    let jekyll = |config: &str, text: &str| doubted(&[("_config.yml", config), ("old/a.md", text)]);
+    for config in ["exclude: [old/a.md]", "exclude: ['old/*.md']", "exclude: ['ol?/[ab].md']", "exclude: ['**/a.md']"] {
+        assert_eq!(jekyll(config, "---\n---\nhi"), ["old/a.md"], "{config}");
+    }
+    // A folder once, whatever is in it.
+    for config in ["exclude: [old]", "exclude: [./old/]", "exclude: old"] {
+        let files = [("_config.yml", config), ("old/a.md", "---\n---\nhi"), ("old/b.pdf", "pdf")];
+        assert_eq!(doubted(&files), ["old"], "{config}");
+    }
+    // A name is the start of any, and a star at the end says no more than that.
+    for config in ["exclude: [ol]", "exclude: [old/]", "exclude: ['old/*']", "exclude: ['o**']"] {
+        assert_eq!(jekyll(config, "---\n---\nhi"), ["old"], "{config}");
+    }
+    let plans = [("_config.yml", "exclude: [secret]"), ("secret-plans.md", "---\n---\nhi")];
+    assert_eq!(doubted(&plans), ["secret-plans.md"]);
+    let defaults = "defaults:\n- scope: {path: old}\n  values: {published: false}\n";
+    assert_eq!(jekyll(defaults, "---\n---\nhi"), ["_config.yml"]);
+    for text in ["{::comment}\nhi\n{:/comment}", "a {::comment}hi{:/} b", "$5 {% comment %}hi{% endcomment %} or 10$"] {
+        assert_eq!(jekyll("title: t", &format!("---\n---\n{text}")), ["old/a.md"], "{text}");
+    }
+    assert_eq!(doubted(&[(".obsidian/app.json", "{}"), ("a.md", "one %%hi")]), ["a.md"]);
+}
+
+#[test]
+fn what_shows_nothing_hidden_is_not_named() {
+    let hugo = ("hugo.toml", "title = \"t\"\n");
+    for text in [
+        "---\npassword: x\ndraft: true\n---\nhi",
+        "---\nprivate: false\n---\nhi",
+        "---\npassword: x\ndraft: \"true\"\n---\nhi",
+        "---\npassword: x\ndraft: 1\n---\nhi",
+        "+++\npassword = \"x\"\ndraft = \"T\"\n+++\nhi",
+        "{{< gallery >}} <b>hi</b>",
+        "{{< youtube x >}} {{< highlight go >}}\nx\n{{< /highlight >}}",
+    ] {
+        assert_eq!(doubted(&[hugo, ("content/a.md", text)]), [""; 0], "{text}");
+    }
+    let config = "exclude: [ld, older, old/b, 'x*']\ndefaults:\n- values: {layout: post}\n";
+    let text = "---\n---\nhi\n{: .loud }\n{% comment %}x{% endcomment %}{% include a.html %}";
+    assert_eq!(doubted(&[("_config.yml", config), ("old/a.md", text)]), [""; 0]);
+    assert_eq!(doubted(&[(".obsidian/app.json", "{}"), ("a.md", "one %%hi%% two")]), [""; 0]);
+}

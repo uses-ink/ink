@@ -69,6 +69,13 @@ impl Import {
         let writings = Self::many(carried.writings, "writing");
         let others = Self::many(carried.files.len().saturating_sub(carried.writings), "other file");
         let told = Told::done(self.to.as_str(), format!("{writings} and {others}, from {engine}"));
+        let told = if carried.doubted.is_empty() {
+            told
+        } else {
+            let why = "may show what was hidden: ink does not know how it was, so read these before you send them";
+            let told = told.line(Tone::Odd.say(why));
+            carried.doubted.iter().fold(told, |told, path| told.line(format!("  {path}"))).gap()
+        };
         let left = Self::left(engine, carried);
         let told = if left.is_empty() { told } else { told.line(Tone::Ink.say("left behind")).rows(left) };
         let to = Quoted::path(self.to.as_str().trim_end_matches('/'));

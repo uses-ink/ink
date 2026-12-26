@@ -15,6 +15,10 @@ pub struct Front {
     values: BTreeMap<Field, Vec<Value>>,
     /// The names ink has nothing for.
     pub left: Vec<String>,
+    /// Whether it says something of who may see it that ink cannot keep to.
+    pub hides: bool,
+    /// Whether it says something of all in its folder, which ink does not do.
+    pub cascades: bool,
     given: bool,
     filed: Vec<String>,
     names: Vec<String>,
@@ -59,6 +63,14 @@ impl Front {
                 Ok(field) if !engine.means(field) => front.names = value.words(),
                 // A day that cannot be read is told of, for the file is no post without it.
                 Ok(Field::Date) if value.day().is_none() && value.word().is_some() => front.left.push(name),
+                Ok(Field::Hidden) => {
+                    front.hides |= value.flag() != Some(false);
+                    front.left.push(name);
+                }
+                Ok(Field::Cascade) => {
+                    front.cascades = true;
+                    front.left.push(name);
+                }
                 Ok(field) => front.values.entry(field).or_default().push(value),
                 Err(_) => front.left.push(name),
             }

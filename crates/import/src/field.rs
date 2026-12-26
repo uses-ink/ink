@@ -15,6 +15,21 @@ pub enum Field {
     /// To be seen, which is the same said the other way round.
     #[strum(serialize = "published", serialize = "publish")]
     Published,
+    /// Who may see it or until when, which ink has nothing for.
+    #[strum(
+        serialize = "password",
+        serialize = "expirydate",
+        serialize = "unpublishdate",
+        serialize = "build",
+        serialize = "_build",
+        serialize = "headless",
+        serialize = "private",
+        serialize = "hidden",
+        serialize = "unlisted"
+    )]
+    Hidden,
+    /// The same for all in its folder.
+    Cascade,
     /// What it is about. A category is a tag to ink.
     #[strum(serialize = "tags", serialize = "tag", serialize = "categories", serialize = "category")]
     Tags,

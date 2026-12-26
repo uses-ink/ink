@@ -1,3 +1,5 @@
+mod hidden;
+
 use model::{Address, Key, Path, Route, Slug, Special};
 use site::Tree;
 
@@ -18,6 +20,8 @@ pub struct Config {
     from: Vec<Path>,
     /// Those that are there and have a mistake, so nothing of them was taken.
     broken: Vec<Path>,
+    /// Those that say of other files who may see them.
+    pub hides: Vec<Path>,
 }
 
 impl Config {
@@ -60,7 +64,9 @@ impl Config {
             Some(Value::Table(languages)) => languages.clone(),
             _ => read(hugo::LANGUAGES).unwrap_or_default(),
         };
-        Self { engine, all: Value::Table(all), languages, from, broken }
+        let all = Value::Table(all);
+        let hides = Self::hides(engine, &all, &from, tree);
+        Self { engine, all, languages, from, broken, hides }
     }
 
     /// What a settings file says, unless it has a mistake.

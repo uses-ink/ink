@@ -70,6 +70,13 @@ impl Value {
     pub fn flag(&self) -> Option<bool> {
         match self {
             Self::Flag(flag) => Some(*flag),
+            Self::Whole(number) => Some(*number != 0),
+            // Hugo takes these for the same, and a draft is no page for a pair of quotes.
+            Self::Text(text) => match text.trim().to_ascii_lowercase().as_str() {
+                "true" | "t" | "1" | "yes" => Some(true),
+                "false" | "f" | "0" | "no" => Some(false),
+                _ => None,
+            },
             _ => None,
         }
     }

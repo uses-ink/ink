@@ -23,6 +23,9 @@ pub const CONFIGS: [&str; 9] = [
     "config/_default/config.yaml",
 ];
 
+/// The folder its settings may be in, in parts.
+pub const SETTINGS: &str = "config";
+
 /// The file of its own that the languages of a site may be in.
 pub const LANGUAGES: &str = "config/_default/languages.toml";
 
