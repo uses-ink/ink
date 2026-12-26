@@ -1,8 +1,9 @@
 //! What a folder has room for.
 
+use camino::Utf8Path;
 use model::Size;
 
-use super::{Desk, Error, path, why};
+use super::{Desk, Error, Held, path, why};
 
 #[test]
 fn a_folder_never_holds_more_than_its_room() {
@@ -45,4 +46,26 @@ fn nothing_written_far_on_counts_nothing() {
     draft.write(3, b"").unwrap();
     draft.keep().unwrap();
     assert_eq!(desk.held(), (1, 0));
+}
+
+#[test]
+fn a_folder_is_counted_while_its_files_come_and_go() {
+    let temp = tempfile::tempdir().unwrap();
+    let folder = Utf8Path::from_path(temp.path()).unwrap();
+    std::fs::write(folder.join("stays"), "stays").unwrap();
+    std::thread::scope(|scope| {
+        let moves = scope.spawn(|| {
+            for _ in 0..500 {
+                std::fs::create_dir_all(folder.join("a/b")).unwrap();
+                std::fs::write(folder.join("a/b/goes"), "goes").unwrap();
+                std::fs::write(folder.join("goes"), "goes").unwrap();
+                std::fs::remove_file(folder.join("goes")).unwrap();
+                std::fs::remove_dir_all(folder.join("a")).unwrap();
+            }
+        });
+        while !moves.is_finished() {
+            assert!(Held::of(folder).unwrap().bytes >= 5);
+        }
+    });
+    assert_eq!(Held::of(folder).unwrap(), Held { files: 1, bytes: 5 });
 }

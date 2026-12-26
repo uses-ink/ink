@@ -14,7 +14,7 @@ use ink_server::{Error, Outlook};
 use model::Visible;
 use show::{Columns, Line, Screen};
 
-use self::found::{Found, Way};
+use self::found::{Found, Verdict, Way};
 use self::report::Report;
 use super::owner::Owner;
 use super::run::Run;

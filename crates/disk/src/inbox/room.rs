@@ -1,3 +1,4 @@
+use std::io::{ErrorKind, Result};
 use std::num::NonZeroUsize;
 
 use camino::Utf8Path;
@@ -54,19 +55,28 @@ impl Held {
         let (mut held, mut largest) = (Self::default(), 0);
         let mut left = vec![dir.try_clone().or_raise(read)?];
         while let Some(dir) = left.pop() {
-            for entry in dir.entries().or_raise(read)? {
-                let entry = entry.or_raise(read)?;
-                held.files += 1;
+            for entry in Self::still(dir.entries()).or_raise(read)?.into_iter().flatten() {
+                let Some(entry) = Self::still(entry).or_raise(read)? else { continue };
                 if entry.what().or_raise(read)?.is_dir() {
-                    left.push(entry.open_dir().or_raise(read)?);
+                    let Some(inside) = Self::still(entry.open_dir()).or_raise(read)? else { continue };
+                    left.push(inside);
                 } else {
-                    let bytes = entry.metadata().or_raise(read)?.len();
-                    held.bytes += bytes;
-                    largest = largest.max(bytes);
+                    let Some(meta) = Self::still(entry.metadata()).or_raise(read)? else { continue };
+                    held.bytes += meta.len();
+                    largest = largest.max(meta.len());
                 }
+                held.files += 1;
             }
         }
         Ok((held, largest))
+    }
+
+    /// Nothing when it went since it was listed, as it may in a folder its writer sends to meanwhile.
+    fn still<T>(found: Result<T>) -> Result<Option<T>> {
+        match found {
+            Err(gone) if gone.kind() == ErrorKind::NotFound => Ok(None),
+            found => found.map(Some),
+        }
     }
 
     /// Whether this is more than a folder with `room` may hold.

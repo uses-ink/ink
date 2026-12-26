@@ -32,4 +32,4 @@ say that no server runs.
 | `ends` | on a `certificate`, its last day. else `null` |
 
 `check` ends with 0, or with 1 for what it found. when it cannot look at all it says why on stderr and ends with 2 (what you typed or
-set), 3 (this machine) or 4 (a fault in ink). the object is written once, at the end, so then `--json` prints nothing.
+set), 3 (this machine), 4 (a fault in ink), or 1 as well when a writer's folder cannot be read. the object is written once, at the end, so then `--json` prints nothing.

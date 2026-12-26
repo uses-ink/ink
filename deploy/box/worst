@@ -490,8 +490,13 @@ expect "the site is up with a new key" "$(built wren first)" 200
 expect "ssh refuses it until the writer looks" "$(works as wren status)" no
 now=$(print)
 expect "it is another key" "$([ -n "$before" ] && [ -n "$now" ] && [ "$before" != "$now" ] && echo yes)" yes
-# A `+` in a print may be written as an entity on a page.
-shown=$(on writer curl -sk https://uses.ink/docs/help/key/ | sed 's/&#43;/+/g; s/&#x2B;/+/g; s/&#47;/\//g; s/&#x2F;/\//g')
+# A `+` in a print may be written as an entity on a page. A server that has just started shows ink's own pages of before
+# until it has built them anew, so the page is asked for until it has the new print.
+for _ in $(seq 60); do
+    shown=$(on writer curl -sk https://uses.ink/docs/help/key/ | sed 's/&#43;/+/g; s/&#x2B;/+/g; s/&#47;/\//g; s/&#x2F;/\//g')
+    case $shown in *"$now"*) break ;; esac
+    on writer sleep 1
+done
 expect "the docs show the new print, over https" "$(case $shown in *"$now"*) echo yes ;; *) echo no ;; esac)" yes
 expect "and no longer the old one" "$(case $shown in *"$before"*) echo yes ;; *) echo no ;; esac)" no
 trust
