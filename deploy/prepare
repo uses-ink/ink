@@ -74,7 +74,7 @@ install -m 644 ink.service ink-backup.service ink-backup.timer ink-expire.servic
 	ink-restore.service ink-room.service ink-room.timer /etc/systemd/system/
 install -D -m 644 ping.conf /etc/systemd/system/ink-backup.service.d/ping.conf
 install -D -m 644 clock.conf /etc/systemd/system/systemd-time-wait-sync.service.d/ink.conf
-install -d /etc/ink /etc/caddy /etc/systemd/system/caddy.service.d /etc/letsencrypt/renewal-hooks/deploy
+install -d /etc/ink /etc/caddy /etc/caddy/ink /etc/systemd/system/caddy.service.d /etc/letsencrypt/renewal-hooks/deploy
 install -d -m 750 -g caddy /etc/ink/tls
 # The settings are the host's once they are there: another run changes nothing, and says when the names differ.
 ink-server init --config /etc/ink/ink.toml --domain "https://$DOMAIN" --ssh '[::]:22'

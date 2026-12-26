@@ -3,12 +3,14 @@
 # RESTORE names a snapshot by its id; without it, the newest is taken, if the run that made it went well.
 set -eu
 ink=/var/lib/ink caddy=/var/lib/caddy
+# What the host has said: the settings, and Caddy's files that turn writers' domains on.
+settings=/etc/ink/ink.toml domains=/etc/caddy/ink
 next=$ink.restoring
 
 # The newest of a host, as `restic` says it: the time and the id. `whole` has the same time as the run it is of.
 newest() {
 	# By itself, or a bucket that does not answer would pass for one with nothing in it.
-	found=$(restic --no-cache snapshots --json --latest 1 --host "$1" --path $ink --path $caddy) || return 1
+	found=$(restic --no-cache snapshots --json --latest 1 --host "$1" --path $ink --path $caddy --path $domains --path $settings) || return 1
 	printf '%s' "$found" | tr ',{' '\n\n' |
 		sed -n 's/^"time":"\(.*\)"$/\1/p; s/^"short_id":"\(.*\)".*$/\1/p' | tr '\n' ' '
 }
@@ -33,7 +35,9 @@ if [ -z "${RESTORE:-}" ]; then
 	}
 fi
 
-rm -rf $next
+rm -rf $next $next.toml
+# Fetched first: a snapshot without the settings is refused before anything is put anywhere.
+restic --no-cache dump "$RESTORE" $settings >$next.toml
 # Caddy's folder holds the account that a CAA record may name.
 restic --no-cache restore "$RESTORE:$caddy" --target $caddy
 chown -R caddy:caddy $caddy
@@ -45,6 +49,14 @@ restic --no-cache restore "$RESTORE:$ink" --target $next
 # A backup holds numbers for who owns a file, and on this machine `ink` may have another.
 chown -R ink:ink $next
 chmod 700 $next
+# Domains are on or off as they were, so nothing stays that is here now: `--delete` of restic keeps it all when the
+# snapshot's folder is empty.
+rm -rf $domains
+mkdir -p $domains $(dirname $settings)
+restic --no-cache restore "$RESTORE:$domains" --target $domains
+# What was here, as `prepare` wrote it, stays beside.
+cmp -s $next.toml $settings || install -b --suffix=.before -m 644 $next.toml $settings
+rm $next.toml
 # Refused when something is there by now.
 mv --no-target-directory $next $ink
 restic --no-cache snapshots "$RESTORE"

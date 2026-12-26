@@ -103,9 +103,10 @@ boot() {
     on "$name" systemctl is-system-running --wait >/dev/null || true
 }
 # A new machine, prepared as the runbook does it. Not as there: a container may add no swap, so its file is there already.
-# What a machine's root may and a container's may not: the firewall, and reading what belongs to others, as the backup does.
+# What a machine's root may and a container's may not: the firewall, reading what belongs to others, as the backup does, and
+# mounting, without which systemd leaves a unit's walls down, or does not start the one that lays a file over a folder.
 machine() {
-    boot "$1" --cap-add NET_ADMIN,DAC_READ_SEARCH --network $out -v "$deploy:/deploy:ro" -v "$server:/ink-server:ro" \
+    boot "$1" --cap-add NET_ADMIN,DAC_READ_SEARCH,SYS_ADMIN --network $out -v "$deploy:/deploy:ro" -v "$server:/ink-server:ro" \
         -v "$work/tls:/tls:ro" -v "$work/env:/env:ro" -v "$work/writer:/writer:ro"
     # A machine gives out its numbers in another order than the one before it did.
     [ "$1" = one ] || on "$1" sh -eu <<'OTHER'
@@ -127,7 +128,8 @@ names() {
     podman network disconnect $out "$net-$1"
     on "$1" systemctl restart nftables.service
 }
-ink() { box=$1 && shift && on "$box" ink-server "$@" --config /etc/ink/ink.toml; }
+# As a host types it: the settings are read without being named.
+ink() { box=$1 && shift && on "$box" ink-server "$@"; }
 begin() { on "$1" systemctl start ink.service && on "$1" systemctl restart caddy.service; }
 # Restic as the runbook calls it.
 restic() {
@@ -178,7 +180,18 @@ echo account >.local/share/caddy/acme/ca/users/abuse/abuse.key
 echo certificate >.local/share/caddy/certificates/ca/blog.example.com/blog.example.com.key
 CADDY
 restic one init >/dev/null
+# A setting of the host's own, which a restore is to give back.
+on one sed -i '1a contact = "mailto:host@uses.ink"' /etc/ink/ink.toml
+# What else is in /etc/ink is not there for the backup, which may read what belongs to others.
+on one sh -eu <<'HIDDEN'
+install -d /etc/systemd/system/ink-backup.service.d
+printf '[Service]\nExecStartPre=/bin/sh -c "test -r /etc/ink/ink.toml && test ! -e /etc/ink/backup.env && test ! -e /etc/ink/tls"\n' \
+    >/etc/systemd/system/ink-backup.service.d/hidden.conf
+systemctl daemon-reload
+HIDDEN
 expect "a backup into the bucket works" "$(works on one systemctl start ink-backup.service)" yes
+held=$(restic one ls latest)
+expect "it holds the settings, and nothing else of /etc/ink" "$(echo "$held" | grep '^/etc/ink/')" /etc/ink/ink.toml
 
 boot home --network $net -v "$deploy:/ship:ro" -v "$work/env:/env:ro"
 on home sh -eu <<'HOME'
@@ -198,20 +211,29 @@ forty() {
 export RESTIC_REPOSITORY=/root/forty RESTIC_PASSWORD=forty RESTIC_CACHE_DIR=/root/forty-cache
 restic init --quiet
 mkdir -p /var/lib/ink && echo key >/var/lib/ink/host_key && echo good >/var/lib/ink/night
-night() { restic backup --quiet --host ink --time "$(date -d "$1 days ago" '+%F %T')" /var/lib/ink /var/lib/caddy; }
+mkdir -p /etc/ink /etc/caddy/ink && echo 'domain = "https://uses.ink"' >/etc/ink/ink.toml
+night() { restic backup --quiet --host ink --time "$(date -d "$1 days ago" '+%F %T')" /var/lib/ink /var/lib/caddy /etc/caddy/ink /etc/ink/ink.toml; }
 export -f night
 night 60 && restic rewrite --quiet --host ink --new-host whole latest
+# One from before the settings were kept, or made by hand without them.
+bare=$(restic backup --host other /var/lib/ink /var/lib/caddy | sed -n 's/^snapshot \([0-9a-f]*\) saved$/\1/p')
+[ -n "$bare" ] || { echo "no snapshot without settings"; exit 1; }
 echo failed >/var/lib/ink/night
 seq 40 | xargs -P 8 -I {} bash -c 'night {}'
 $(sed -n 's/^ExecStart=\(.*restic forget .*\)$/\1/p' /ship/ink-expire.service) >/dev/null
 if RESTORE= sh /ship/restore 2>/root/refused; then echo "wrote over what is there"; exit 1; fi
 grep -q 'is not empty' /root/refused
 rm -r /var/lib/ink
+if RESTORE=$bare sh /ship/restore 2>/root/refused; then echo "took one without the settings"; exit 1; fi
+[ ! -e /var/lib/ink ] || { echo "put something there before it refused"; exit 1; }
 if RESTORE= RESTIC_REPOSITORY=/root/none sh /ship/restore 2>/root/refused; then echo "took one from nowhere"; exit 1; fi
 if grep -q 'went well' /root/refused; then echo "says a store that is not there holds no good one"; exit 1; fi
 if RESTORE= sh /ship/restore 2>/root/refused; then echo "took one that failed"; exit 1; fi
 id=$(sed -n 's/.*put RESTORE=\([0-9a-f]*\) .*/\1/p' /root/refused)
+# Domains were turned on since that day.
+echo later >/etc/caddy/ink/domains.site
 RESTORE=$id sh /ship/restore >/dev/null
+[ ! -e /etc/caddy/ink/domains.site ] || { echo "domains stayed on"; exit 1; }
 left=$(restic snapshots --json --host ink | grep -o '"short_id"' | wc -l)
 [ "$left" -lt 41 ] || { echo "nothing went"; exit 1; }
 echo "restored: $(cat /var/lib/ink/night)"
@@ -222,7 +244,8 @@ forty=$!
 
 echo "== a backup that could not read all"
 on one systemd-run --quiet --pipe --wait -p EnvironmentFile=/etc/ink/backup.env -p User=ink-backup \
-    restic --no-cache backup --quiet --host ink /var/lib/ink /var/lib/caddy >/dev/null 2>&1 || true
+    restic --no-cache backup --quiet --host ink /var/lib/ink /var/lib/caddy /etc/caddy/ink /etc/ink/ink.toml \
+    >/dev/null 2>&1 || true
 podman network connect $net $net-two
 expect "a restore does not take it" "$(works on two timeout 60 systemctl start ink-restore.service)" no
 said=$(on two journalctl -u ink-restore.service -o cat)
@@ -233,7 +256,6 @@ expect "the next backup goes well" "$(works on one systemctl start ink-backup.se
 
 echo "== writers' domains, on and off again"
 on one sh -eu <<'DOMAINS'
-install -d /etc/caddy/ink
 cp /deploy/domains.global /deploy/domains.site /etc/caddy/ink/
 sed -i '/^\[domains\]$/a listen = "127.0.0.1:8081"' /etc/ink/ink.toml
 systemctl restart ink.service caddy.service
@@ -246,6 +268,13 @@ systemctl restart ink.service caddy.service
 DOMAINS
 expect "sites are up without them" "$(built wren first)" 200
 expect "nobody is asked any more" "$(works on one curl -s -o /dev/null http://127.0.0.1:8081/)" no
+
+# On again, for the backups that follow: the restores are to find them so.
+on one sh -eu <<'DOMAINS'
+cp /deploy/domains.global /deploy/domains.site /etc/caddy/ink/
+sed -i '/^\[domains\]$/a listen = "127.0.0.1:8081"' /etc/ink/ink.toml
+systemctl restart ink.service caddy.service
+DOMAINS
 
 echo "== a writer to be taken down"
 send wren second.md '# second' >/dev/null 2>&1
@@ -279,6 +308,7 @@ expect "a post after that backup is up" "$(built wren late)" 200
 on one sleep 5
 expect "with nobody gone the timer makes no more of them" "$(runs)" "$before"
 
+said_of_one=$(on one cat /etc/ink/ink.toml)
 echo "== the disk is lost"
 podman rm -f -v -t 1 $net-one >/dev/null
 names two
@@ -289,7 +319,11 @@ expect "caddy reads its account, though its number is another" \
     "$(on two runuser -u caddy -- cat $kept/acme/ca/users/abuse/abuse.key)" account
 expect "the keys of writers' domains were never in a backup" "$(works on two test -e $kept/certificates)" no
 expect "all of ink's is ink's" "$(on two find /var/lib/ink ! -user ink)" ""
+expect "the settings are back as they were" "$(on two cat /etc/ink/ink.toml)" "$said_of_one"
+expect "the ones prepare wrote are beside them" "$(on two grep -c mailto:host@ /etc/ink/ink.toml.before)" 0
 begin two
+expect "writers' domains are on as they were" \
+    "$(works on two curl -s -o /dev/null --retry 20 --retry-connrefused --retry-delay 1 'http://127.0.0.1:8081/?domain=blog.example.com')" yes
 expect "a post is up again" "$(built wren first)" 200
 expect "ssh takes it for the same server" "$(works as wren status)" yes
 expect "a writer goes on sending" "$(works send wren third.md '# third')" yes

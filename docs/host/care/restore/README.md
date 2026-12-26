@@ -10,7 +10,8 @@
 [install](../../run/machine/install.md), [free port 22](../../run/machine/ssh.md) and [get a certificate](../../run/machine/certificate.md)
 as the first time. **do not start ink yet**: a new server makes a new key of its own, and every writer's ssh would warn of an attack.
 
-write `/etc/ink/backup.env` as it was, then:
+write `/etc/ink/backup.env` as it was. the restore brings back your settings, with [domains of their own](../../domains/README.md)
+on or off as they were, and keeps the settings `prepare` wrote as `/etc/ink/ink.toml.before`. then:
 
 ```sh
 systemctl start ink-restore.service &&
@@ -45,5 +46,6 @@ then point your two records at the new address.
 
 ## try it once
 
-do all of this on a second machine for an hour, without dns and without the three timers. they would write into the same bucket.
-leave out `PING_BACKUP`.
+do all of this on a second machine for an hour, without dns. leave `ink-backup.timer` and `ink-expire.timer` out of the command,
+and turn off the third with `systemctl disable --now ink-parted.timer`: they would write into the same bucket. leave out
+`PING_BACKUP`.

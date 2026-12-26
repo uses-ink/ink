@@ -21,10 +21,11 @@ Environment=RESTIC_CACHE_DIR=/var/cache/ink-backup
 ExecStartPre=+/bin/sh -c '[ ! -e /var/lib/ink/scratch/parted ] || mv --no-target-directory /var/lib/ink/scratch/parted /var/lib/ink/scratch/parted.taken'
 # One that was killed leaves a lock, after which every run fails: this takes away only those nobody holds.
 ExecStartPre=/usr/bin/restic unlock
-# All but what the next start makes again, so that what ink keeps one day is in it without a thought.
+# All but what the next start makes again, so that what ink keeps one day is in it without a thought. Beside that, what
+# the host has said: the settings, and Caddy's files that turn writers' domains on. `restore` puts both back.
 # Caddy's folder holds the account of its certificates, which a CAA record may name. The certificates of writers' domains stay
 # out, for their keys are not ours to keep for months: Caddy orders them again.
-ExecStart=/usr/bin/restic backup --host ink --exclude=/var/lib/ink/scratch --exclude=/var/lib/caddy/.local/share/caddy/certificates /var/lib/ink /var/lib/caddy
+ExecStart=/usr/bin/restic backup --host ink --exclude=/var/lib/ink/scratch --exclude=/var/lib/caddy/.local/share/caddy/certificates /var/lib/ink /var/lib/caddy /etc/caddy/ink /etc/ink/ink.toml
 ExecStart=/usr/bin/restic check
 # One that could not read a file is kept, and ends this here. So a run that went well says so with a second snapshot of the
 # same files, by the name of `whole`, which is what a restore takes. A tag would delete the first, which the bucket refuses.
@@ -34,8 +35,11 @@ ExecStartPost=+/bin/rm -f /var/lib/ink/scratch/parted.taken
 ExecStartPost=/usr/bin/touch /var/cache/ink-backup/done
 UMask=0077
 # It may read what belongs to others, so what else holds a secret is not there for it. The variables above are read
-# before this counts.
-InaccessiblePaths=-/etc/ink -/etc/letsencrypt -/etc/ssh -/etc/shadow -/etc/gshadow
+# before this counts. Of /etc/ink only the settings are there: beside them are the backup's own password, the token for
+# dns and the key of the certificate.
+TemporaryFileSystem=/etc/ink:ro
+BindReadOnlyPaths=/etc/ink/ink.toml
+InaccessiblePaths=-/etc/letsencrypt -/etc/ssh -/etc/shadow -/etc/gshadow
 CapabilityBoundingSet=CAP_DAC_READ_SEARCH
 NoNewPrivileges=yes
 ProtectSystem=strict

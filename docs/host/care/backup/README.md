@@ -13,9 +13,11 @@ for ink in containers, there is [a file you copy yourself](container.md).
 
 - every folder as it was sent, git repositories, names, keys, invites and counts.
 - the key of the server itself. without it, every writer's ssh warns of an attack.
+- your settings in `/etc/ink/ink.toml`, and caddy's files in `/etc/caddy/ink/`.
 - caddy's account, for [domains of their own](../../domains/README.md).
 
-not in it: finished sites and small pictures, which ink builds again, and what `undo` goes back to.
+not in it: finished sites and small pictures, which ink builds again, and what `undo` goes back to. nor the rest of `/etc/ink`: the
+password of the backup, the token for dns and the certificate. keep the password somewhere else, and make the others anew.
 
 ## for how long
 

@@ -19,7 +19,7 @@ ExecStartPre=/usr/bin/restic unlock
 # bucket lets nothing be deleted before it is 28 days old, but `locks` and `index`.
 # Counted from the newest of `ink` and of `whole` each: the last run that went well stays, however many failed since. Both have the
 # same days, for the bucket would refuse to let the failed ones go sooner.
-ExecStart=/usr/bin/restic forget --group-by host,paths --keep-within 30d --prune --max-unused 0
+ExecStart=/usr/bin/restic forget --group-by host --keep-within 30d --prune --max-unused 0
 ExecStart=/usr/bin/restic check
 UMask=0077
 CapabilityBoundingSet=

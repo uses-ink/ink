@@ -20,6 +20,8 @@ systemctl stop ink.service ink-backup.timer ink-expire.timer ink-parted.timer
 mv /var/lib/ink /var/lib/ink.before
 ```
 
+your settings are then those of that day too, and `/etc/ink/ink.toml.before` has the ones from now.
+
 when all is well, take the `RESTORE` line out again, and delete `/var/lib/ink.before`.
 
 if you only miss one page of somebody, ask them for it: they have the folder at home. or read it out of the backup, without touching the
