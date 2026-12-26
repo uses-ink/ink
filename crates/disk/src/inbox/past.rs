@@ -14,6 +14,7 @@ use exn::ResultExt;
 
 use super::older::Older;
 use crate::error::Error;
+use crate::listed::Listed as _;
 use crate::whole;
 
 /// The folder an [`Inbox`](super::Inbox) keeps its files of before in, under a name for each step on the way there: so
@@ -99,7 +100,7 @@ impl Past {
             for entry in from.entries().or_raise(failed)? {
                 let entry = entry.or_raise(failed)?;
                 let name = entry.file_name();
-                if entry.file_type().or_raise(failed)?.is_dir() {
+                if entry.what().or_raise(failed)?.is_dir() {
                     to.create_dir(&name).or_raise(failed)?;
                     folders.push(folder.join(name));
                 } else {

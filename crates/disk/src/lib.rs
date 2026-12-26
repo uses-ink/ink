@@ -8,6 +8,7 @@ mod fresh;
 // A writer's folder and the pages of a server, which runs on unix.
 #[cfg(unix)]
 mod inbox;
+mod listed;
 #[cfg(unix)]
 mod lock;
 #[cfg(unix)]

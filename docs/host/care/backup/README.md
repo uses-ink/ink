@@ -25,4 +25,5 @@ writers read in the docs. if you do it another way, tell them.
 when somebody leaves, or you close or delete them, ink asks for a new backup, without them. it comes within ten minutes. to have it
 at once, type `systemctl start ink-backup.service`, which says when it is done.
 
-a backup that was reading somebody's folder just as they left may have part of it, until the next one.
+people write while a backup reads. what somebody sent, undid or left in that minute may be in it half, some files from before and some
+from after. the next one has it whole.

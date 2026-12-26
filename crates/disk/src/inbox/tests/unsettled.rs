@@ -98,7 +98,7 @@ fn an_undo_is_done_once_the_folders_have_changed_places_by_three_names() {
     let seen = desk.root.join("seen");
     let ended = Command::new("strace")
         .args(["-f", "-qq", "-o", seen.as_str(), "-e", "trace=?rename,?renameat,renameat2"])
-        .args(["-e", "inject=renameat2:error=EINVAL", "-e", "inject=?rename,?renameat:error=EIO:when=3"])
+        .args(["-e", "inject=renameat2:error=EINVAL", "-e", "inject=?rename,?renameat:error=EIO:when=4"])
         .arg(std::env::current_exe().unwrap())
         .args(["--exact", "inbox::tests::unsettled::the_one_that_cannot_swap", "--test-threads=1"])
         .env(ROOT, &desk.root)

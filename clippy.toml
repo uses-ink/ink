@@ -14,6 +14,7 @@ disallowed-methods = [
   { path = "str::rsplit", reason = "a fact is carried in a type, not read back from the end of a text" },
   { path = "str::rsplit_once", reason = "a fact is carried in a type, not read back from the end of a text" },
   { path = "str::rsplitn", reason = "a fact is carried in a type, not read back from the end of a text" },
+  { path = "cap_std::fs::DirEntry::file_type", reason = "not every file system says it: Listed::what asks the entry then" },
   { path = "std::env::var", reason = "hosts read the environment" },
   { path = "std::env::var_os", reason = "hosts read the environment" },
 ]

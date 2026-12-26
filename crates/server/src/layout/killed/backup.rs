@@ -1,5 +1,6 @@
 //! A backup that is read while a writer sends, undoes or leaves: with one step done before each thing it opens. What a start
-//! makes of it is the folder as it was before the step or after it.
+//! makes of it is the folder as it was before the step or after it. That holds for each file: of a folder with several, a copy may
+//! have one from before and one from after.
 
 use std::num::NonZeroUsize;
 use std::sync::atomic::{AtomicUsize, Ordering};

@@ -7,6 +7,7 @@ use exn::ResultExt;
 use model::Size;
 
 use crate::error::Error;
+use crate::listed::Listed as _;
 
 /// The most a writer's folder may hold.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -56,7 +57,7 @@ impl Held {
             for entry in dir.entries().or_raise(read)? {
                 let entry = entry.or_raise(read)?;
                 held.files += 1;
-                if entry.file_type().or_raise(read)?.is_dir() {
+                if entry.what().or_raise(read)?.is_dir() {
                     left.push(entry.open_dir().or_raise(read)?);
                 } else {
                     let bytes = entry.metadata().or_raise(read)?.len();

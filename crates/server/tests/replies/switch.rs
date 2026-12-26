@@ -37,6 +37,7 @@ impl Dns for Wrens {
 fn served() -> (tempfile::TempDir, Fronts) {
     let folder = tempfile::tempdir().unwrap();
     std::fs::create_dir(folder.path().join("ink")).unwrap();
+    std::fs::write(folder.path().join("ink/layout"), r#"{"layout":1}"#).unwrap();
     let root = camino::Utf8PathBuf::from_path_buf(folder.path().join("ink")).unwrap();
     let layout = Layout::new(root);
     let day = std::time::Duration::from_hours(24);

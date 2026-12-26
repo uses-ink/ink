@@ -17,6 +17,7 @@ use site::{Scan, Tree};
 
 use crate::dir::Dir as Disk;
 use crate::error::Error;
+use crate::listed::Listed as _;
 use got::Got;
 use seen::{Seen, Stamp};
 
@@ -213,7 +214,7 @@ impl Folder {
                 "" => name.into(),
                 folder => format!("{folder}/{name}").into(),
             });
-            let kind = entry.file_type().or_raise(read)?;
+            let kind = entry.what().or_raise(read)?;
             // One that is gone or changed its kind since is looked at when it is read.
             let found = if stamped && kind.is_file() { entry.metadata().ok() } else { None };
             let stamp = found.as_ref().and_then(Stamp::of);

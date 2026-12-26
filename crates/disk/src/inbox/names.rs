@@ -5,6 +5,8 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use cap_std::fs::Dir;
 use model::{Path, Place};
 
+use crate::listed::Listed as _;
+
 /// The folders in which a name came, went or changed since all names were last safe on the disk. A file is written out
 /// before it gets its name, and the name is not: a power cut could still take it back.
 #[derive(Debug, Default)]
@@ -38,7 +40,7 @@ impl Names {
             for entry in folder.entries()? {
                 let entry = entry?;
                 // A name no writer could have given came with none of their changes.
-                if entry.file_type()?.is_dir()
+                if entry.what()?.is_dir()
                     && let Some(Ok(path)) = entry.file_name().to_str().map(|name| place.inside(name))
                 {
                     left.push((Place::At(path), entry.open_dir()?));
