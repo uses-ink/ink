@@ -9,6 +9,10 @@ updates:
     commit-message: { prefix: "build:" }
     groups:
       crates: { patterns: ["*"] }
+    # `image` and `insta` use these too: a newer one here alone would be built beside theirs.
+    ignore:
+      - { dependency-name: moxcms, versions: [">=0.9"] }
+      - { dependency-name: similar, versions: [">=3"] }
 
   - package-ecosystem: rust-toolchain
     directory: /
