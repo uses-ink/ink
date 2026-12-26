@@ -14,12 +14,9 @@ impl Say {
         let Ok(slugs) = Slug::all(folder) else { return Ok(()) };
         let at = Route::page(&slugs);
         let lines = [
-            Line::from(format!(
-                "everything is in {}/, so its address begins with {at}.",
-                Visible::line(folder.as_str())
-            )),
-            Line::from("to have it at the top: ").then(self.typed(Verb::Undo, &[])),
-            Line::from("then send it again with /. after the folder's name"),
+            Line::from(format!("everything is in {}/, so it is public under {at}.", Visible::line(folder.as_str()))),
+            Line::from("to take it back: ").then(self.typed(Verb::Undo, &[])),
+            Line::from("to have it at the top instead, send it then with /. after the folder's name"),
         ];
         let screen = self.screen();
         self.aside(&lines.map(|line| line.draw(&screen) + "\n").concat()).await

@@ -30,9 +30,9 @@ fn it_is_told_where_it_went_and_how_to_have_it_at_the_top() {
         let done = way(&town);
         assert!(told(&done), "{}", done.err);
         for says in [
-            "everything is in My Blog/, so its address begins with /my-blog/.",
-            "to have it at the top: ssh localhost undo",
-            "then send it again with /. after the folder's name",
+            "everything is in My Blog/, so it is public under /my-blog/.",
+            "to take it back: ssh localhost undo",
+            "to have it at the top instead, send it then with /. after the folder's name",
         ] {
             assert!(done.err.contains(says), "{says}: {}", done.err);
         }
