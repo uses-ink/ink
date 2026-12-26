@@ -2,7 +2,7 @@
 
 nobody gets in without one.
 
-| | |
+| command | what it does |
 |---|---|
 | `ink-server invites add` | makes one, and says what to send with it |
 | `ink-server invites add 3` | makes three |

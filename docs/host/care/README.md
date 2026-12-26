@@ -7,7 +7,7 @@
 
 ## what to look at
 
-| | |
+| command | what it tells you |
 |---|---|
 | `ink-server check --config /etc/ink/ink.toml` | what is wrong, and what to do. with `--offline` it asks nothing over the network |
 | `ink-server status` | writers, room, builds, the last backup. `--json` for programs |

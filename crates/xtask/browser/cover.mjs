@@ -14,7 +14,7 @@ const names = ["front", "send", "looks"]; // the first parts of the page, in its
 const [width, room, round] = [1280, 88, 28]; // `room` is what the page leaves beside its own text
 const http = "127.0.0.1:18080";
 const root = await mkdtemp(path.join(tmpdir(), "ink-cover-"));
-const args = ["run", "--root", root, "--domain", `http://${site}`, "--http.listen", http, "--ssh.listen", "127.0.0.1:12222", "--ssh.port", "22"];
+const args = ["run", "--root", root, "--domain", `https://${site}`, "--http.listen", http, "--ssh.listen", "127.0.0.1:12222", "--ssh.port", "22"];
 const server = spawn(program, args, { stdio: ["ignore", "ignore", "pipe"] });
 try {
   let said = "";
@@ -38,6 +38,17 @@ try {
     // A picture cannot be typed in or followed, so what asks for a name or an invite is left out.
     await page.addStyleTag({ content: ".hero .live, .hero .live + svg { display: none }" });
     await page.locator(".hero h1 + p").evaluate((words) => { words.textContent = `${words.textContent.split(". ")[0]}.`; });
+    // The name of it all, which the page has in its head, stands where the first picture begins.
+    await page.evaluate(() => {
+      const hero = document.querySelector(".hero");
+      const boxes = [...hero.querySelectorAll("svg")].map((drawing) => drawing.getBoundingClientRect()).filter((box) => box.height > 0);
+      const logo = document.querySelector("header .logo");
+      document.body.append(logo);
+      const [left, top] = [hero.querySelector("h1").getBoundingClientRect().left, Math.min(...boxes.map((box) => box.top))];
+      Object.assign(logo.style, { position: "absolute", left: `${left}px`, top: `${top}px`, margin: "0" });
+    });
+    // Words beside a drawing that is taller stand at its middle.
+    await page.addStyleTag({ content: ".split { align-items: center }" });
     // The list goes on below the window's edge; here it ends with room to spare.
     await page.frameLocator(".hero iframe").locator("li").evaluateAll((posts) => { for (const post of posts.slice(4)) post.style.visibility = "hidden"; });
     for (const [index, name] of names.entries()) {

@@ -1,6 +1,6 @@
 # when one has to go
 
-| | |
+| command | what it does |
 |---|---|
 | `ink-server domains` | all of them, and how each stands |
 | `ink-server domains remove blog.wren.net` | takes it back. they can ask for it again |

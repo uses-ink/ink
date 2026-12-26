@@ -40,6 +40,7 @@ impl Repo {
         "CONTRIBUTING.md",
         "Cargo.lock",
         "Cargo.toml",
+        "NOTICE.md",
         "README.md",
         "SECURITY.md",
     ];

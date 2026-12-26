@@ -167,31 +167,51 @@ export const figures = {
     view: [24, 24],
     draw: (what) => [stroke(what, [[4.2, 9.4], [8, 4.6], [14, 3.8], [19.4, 7.6], [20.6, 13.4], [17.4, 18.8], [11.6, 20.6], [6.2, 18.4], [3.8, 15]], 2.5), stroke(what, [[3, 2.8], [3.2, 6.4], [3.6, 9.8], [7, 9.8], [10.6, 9.4]], 2.5)],
   },
-  /** Gerald on his post in the canal: the one picture of the sample site. */
+  /** Gerald on his post in the canal, and a fish who would like to know: the one picture of the sample site. */
   heron: {
+    tool: "pen",
     view: [480, 320],
     draw: (what) => {
       const { rc, pen, tone } = what;
-      const shape = (d, color) => rc.path(d, { ...pen, roughness: 0, stroke: "none", fill: tone(color), fillStyle: "solid" });
-      const water = (x, y, long) => stroke(what, [[x, y], [x + long * 0.3, y - 4], [x + long * 0.65, y + 3], [x + long, y - 1]], 5, "sky");
+      // Colour goes on after the line, by a hand that does not look too closely.
+      const shape = (points, color) => rc.path(`M${spline(points, 5).map((at) => at.map((n) => n.toFixed(1)).join(" ")).join(" L")} Z`, { ...pen, roughness: 0, stroke: "none", fill: tone(color), fillStyle: "solid" });
+      const water = (points) => stroke(what, points, 4, "sky");
       return [
-        shape("M112 72 m-34 0 a34 34 0 1 0 68 0 a34 34 0 1 0 -68 0 Z", "sun"),
-        // The post, the legs and the tail, behind the body.
-        shape("M214 236 L258 234 L262 320 L212 320 Z", "lead"),
-        stroke(what, [[222, 190], [226, 214], [224, 238]], 5, "lead"),
-        stroke(what, [[248, 188], [244, 214], [250, 236]], 5, "lead"),
-        shape("M196 150 C160 166 132 190 112 222 C150 214 190 204 214 192 Z", "soft"),
-        shape("M186 160 C196 132 240 122 270 138 C288 150 284 178 262 190 C232 204 190 196 186 160 Z", "soft"),
-        stroke(what, [[258, 148], [280, 130], [276, 108], [258, 92], [262, 72], [280, 66]], 13, "soft"),
-        shape("M268 66 C272 52 292 52 298 64 C294 76 276 78 268 66 Z", "soft"),
-        shape("M294 62 L356 76 L292 72 Z", "tomato"),
-        stroke(what, [[281, 63], [282, 63.5], [283, 64]], 5, "ink"),
-        stroke(what, [[274, 56], [256, 52], [240, 58]], 3, "ink"),
-        stroke(what, [[206, 156], [232, 168], [258, 164]], 3.5, "ink"),
-        water(38, 272, 130),
-        water(300, 262, 142),
-        water(70, 300, 104),
-        water(286, 298, 110),
+        shape([[249, 62], [228, 63], [184, 76], [227, 73], [250, 74], [249, 62]], "sun"),
+        // The beak in one go, out and back.
+        stroke(what, [[252, 58], [230, 61], [205, 67], [180, 75], [206, 73], [230, 71], [250, 72]], 3.4),
+        // From the brow over the back to the tail, and from the throat along the belly to where the two meet.
+        stroke(what, [[250, 59], [256, 50], [268, 48], [278, 56], [277, 70], [268, 84], [264, 98], [272, 112], [294, 121], [322, 134], [350, 156], [378, 190]], 5),
+        stroke(what, [[250, 72], [256, 77], [254, 90], [247, 104], [248, 122], [260, 144], [284, 163], [316, 174], [348, 181], [384, 194]], 5),
+        // His crest, which he is proud of.
+        stroke(what, [[266, 53], [284, 52], [302, 60], [314, 74]], 5),
+        stroke(what, [[261, 60.5], [262, 61], [262.6, 61.6]], 5),
+        // The wing, folded.
+        stroke(what, [[284, 134], [292, 148], [312, 159], [340, 170], [366, 184]], 3.6),
+        stroke(what, [[316, 146], [330, 154], [342, 164]], 3),
+        stroke(what, [[255, 118], [259, 128], [266, 137]], 2.8),
+        // One leg down, one put away.
+        stroke(what, [[306, 173], [309, 190], [306, 208], [308, 233]], 4),
+        stroke(what, [[309, 233], [299, 236], [292, 238]], 3.2),
+        stroke(what, [[309, 233], [317, 235], [323, 238]], 3.2),
+        stroke(what, [[322, 176], [334, 188], [340, 202], [326, 205], [314, 207]], 4),
+        // The post.
+        stroke(what, loop([307, 240], [30, 7], { from: -160, sweep: 390 }), 4),
+        stroke(what, [[277, 242], [279, 262], [277, 284], [278, 304]], 4.4),
+        stroke(what, [[337, 242], [336, 264], [338, 284], [336, 306]], 4.4),
+        stroke(what, [[296, 256], [297, 268], [295, 282]], 2.8),
+        stroke(what, [[318, 262], [317, 276], [319, 292]], 2.8),
+        water([[352, 292], [370, 287], [388, 293], [408, 288], [428, 292]]),
+        water([[366, 307], [382, 303], [398, 308]]),
+        water([[172, 292], [192, 287], [212, 293], [234, 288], [262, 291]]),
+        water([[222, 308], [238, 304], [256, 309]]),
+        water([[62, 303], [82, 299], [104, 304], [126, 299], [146, 303]]),
+        // The fish, which has come up to look.
+        stroke(what, [[97, 281], [108, 270], [120, 265], [138, 265], [155, 256], [166, 241], [150, 238], [132, 243], [120, 254], [112, 266], [111, 283]], 4),
+        stroke(what, [[152, 246.4], [153, 246.8], [153.6, 247.4]], 4.2),
+        stroke(what, [[138, 247], [142, 253], [140, 260]], 2.6),
+        water([[88, 296], [84, 289], [79, 284]]),
+        water([[124, 294], [128, 287], [134, 282]]),
       ];
     },
   },

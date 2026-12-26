@@ -24,7 +24,7 @@ systemctl start ink-backup.service
 the site is gone at once, and `wren` can send nothing more. what they sent is still there for you to look at, in
 `/var/lib/ink/writers/wren/folder`. the second line makes a new backup in which they are closed. from an older one, a restore would bring the site back.
 
-| | |
+| command | what it does |
 |---|---|
 | `ink-server writers reopen wren` | it was a mistake. the site is built again |
 | `ink-server writers delete wren` | deletes all they sent, for good. start a backup after this too |

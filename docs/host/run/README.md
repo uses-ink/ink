@@ -16,7 +16,7 @@ find `*.localhost` by themselves. to take it all away: `podman rm -f ink && podm
 
 ## for real
 
-| | good for |
+| way | good for |
 |---|---|
 | [a machine of its own](machine/README.md) | `ssh example.com` as it should be, backups and watching set up for you |
 | [containers](container.md) | a machine that does other things too, or a host who likes containers |

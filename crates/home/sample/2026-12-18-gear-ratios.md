@@ -3,7 +3,7 @@
 gears are just counting teeth. divide the ones at the pedals by the ones at the wheel.
 
 ```python
-42 / 14 = 3   # turns of the wheel
+42 / 14 = 3 # turns of the wheel
 ```
 
 a big ratio is fast and heavy. a small one is slow and light. *that's* the maths.

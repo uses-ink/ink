@@ -7,8 +7,8 @@ first from then on.
 run them, with nightly and [cargo-fuzz](https://github.com/rust-fuzz/cargo-fuzz):
 
 ```sh
-cargo xtask fuzz                          # all, five minutes each, one for each core
-cargo xtask fuzz --minutes 10 markdown    # one
+cargo xtask fuzz # all, five minutes each, one for each core
+cargo xtask fuzz --minutes 10 markdown # one
 ```
 
 each goes on where it stopped the last time. how long an input gets, and what it begins from, is in `fuzz/Cargo.toml`.

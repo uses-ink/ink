@@ -1,8 +1,8 @@
 # testing
 
 ```sh
-cargo nextest run -p <crate>    # while you work
-cargo xtask check               # everything, before you send it
+cargo nextest run -p <crate> # while you work
+cargo xtask check            # everything, before you send it
 ```
 
 a test gets 5 seconds (30 for those with random folders) and then it fails. one that is slow is a bug, so please do not raise the number.
