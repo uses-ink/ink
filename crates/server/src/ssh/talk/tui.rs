@@ -3,6 +3,7 @@ mod done;
 mod eyes;
 mod file;
 mod files;
+mod news;
 mod numbers;
 mod site;
 mod view;
@@ -16,7 +17,7 @@ use russh::{ChannelMsg, Error};
 use show::{Guy, Line, Page, Tone};
 use strum::VariantArray as _;
 use tokio::time::{Instant, sleep, sleep_until};
-use tui::{Did, Key, Keys, Tui};
+use tui::{Key, Keys, Tui};
 
 use super::Talk;
 use super::say::End;
@@ -25,6 +26,7 @@ use crate::press::Desk;
 use crate::reads::Span;
 use act::Pending;
 use eyes::Eyes;
+use news::Shown;
 use site::Stood;
 use view::Items;
 use warn::Warn;
@@ -56,6 +58,8 @@ struct Visit<'a> {
     items: Items,
     /// How far back the numbers go.
     span: Span,
+    /// The file whose text is beside the list.
+    shown: Option<Shown>,
     /// What the last build of all of it said.
     stood: Stood,
     /// What they were asked about.
@@ -100,6 +104,7 @@ impl Talk {
             sought: String::new(),
             items,
             span: Span::default(),
+            shown: None,
             stood: Stood::Unasked,
             pending: None,
             changed: false,
@@ -124,6 +129,8 @@ impl Visit<'_> {
     async fn stay(&mut self) -> Result<Bye, Error> {
         let (mut keys, mut last, mut eyes) = (Keys::default(), Instant::now(), Eyes::Open);
         let mut news = self.desk.news.subscribe();
+        // The same news, for one who is not at rest.
+        let mut heard = news.clone();
         let idle = self.talk.pace.idle;
         let mut warn = Warn::of(idle);
         self.open(Tab::Site).await;
@@ -140,6 +147,9 @@ impl Visit<'_> {
                         self.tui.hush();
                         for key in warn.answered(keys.read(&data)) {
                             let before = *news.borrow();
+                            if key == Key::Escape && self.reread().await {
+                                continue;
+                            }
                             if self.press(key).await? {
                                 return Ok(Bye::Left);
                             }
@@ -148,6 +158,7 @@ impl Visit<'_> {
                                 news.mark_unchanged();
                             }
                         }
+                        self.tell();
                     }
                     Some(ChannelMsg::WindowChange { col_width, row_height, .. }) => {
                         let letters = |count| u16::try_from(count).unwrap_or(u16::MAX);
@@ -161,6 +172,7 @@ impl Visit<'_> {
                     self.stood.age();
                     self.again().await;
                 }
+                Ok(()) = heard.changed() => self.tell(),
                 () = self.talk.stop.cancelled() => return Ok(Bye::Stopped),
                 () = sleep_until(last + idle.saturating_sub(warn.before)), if !warn.given => {
                     warn.given = true;
@@ -173,39 +185,5 @@ impl Visit<'_> {
                 }
             }
         }
-    }
-
-    /// Does what a key is for; `true` when they leave.
-    async fn press(&mut self, key: Key) -> Result<bool, Error> {
-        match self.tui.press(key) {
-            Did::Nothing => {}
-            Did::Tab(tab) => {
-                if let Some(tab) = Tab::VARIANTS.get(tab) {
-                    self.open(*tab).await;
-                }
-            }
-            Did::Picked => {
-                let side = self.side(self.tui.pick());
-                self.tui.beside(side);
-            }
-            Did::Find(text) => {
-                self.sought = text;
-                self.tui.choose(0);
-                self.again().await;
-            }
-            Did::Act(key) => self.act(key).await?,
-            Did::Up => self.up().await,
-            Did::Gave(text) => self.gave(&text).await,
-            Did::Sure => self.sure().await,
-            Did::Dropped => {
-                // What they went into was only there for the question.
-                if matches!(self.pending.take(), Some(Pending::Add)) {
-                    self.tui.back();
-                }
-                self.again().await;
-            }
-            Did::Leave => return Ok(true),
-        }
-        Ok(false)
     }
 }

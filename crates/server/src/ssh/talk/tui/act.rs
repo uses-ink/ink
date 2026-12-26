@@ -3,7 +3,8 @@ use model::{Path, Place};
 use russh::Error;
 use russh::keys::HashAlg;
 use show::{Line, Tone};
-use tui::{Key, Tui};
+use strum::VariantArray as _;
+use tui::{Did, Key, Tui};
 
 use super::super::say::Say;
 use super::view::Items;
@@ -26,6 +27,41 @@ pub enum Pending {
 }
 
 impl Visit<'_> {
+    /// Does what a key is for; `true` when they leave.
+    pub(super) async fn press(&mut self, key: Key) -> Result<bool, Error> {
+        match self.tui.press(key) {
+            Did::Nothing => {}
+            Did::Tab(tab) => {
+                if let Some(tab) = Tab::VARIANTS.get(tab) {
+                    self.open(*tab).await;
+                }
+            }
+            Did::Picked => {
+                let side = self.side(self.tui.pick());
+                self.tui.beside(side);
+            }
+            Did::Find(text) => {
+                self.sought = text;
+                self.shown = None;
+                self.tui.choose(0);
+                self.again().await;
+            }
+            Did::Act(key) => self.act(key).await?,
+            Did::Up => self.up().await,
+            Did::Gave(text) => self.gave(&text).await,
+            Did::Sure => self.sure().await,
+            Did::Dropped => {
+                // What they went into was only there for the question.
+                if matches!(self.pending.take(), Some(Pending::Add)) {
+                    self.tui.back();
+                }
+                self.again().await;
+            }
+            Did::Leave => return Ok(true),
+        }
+        Ok(false)
+    }
+
     /// Does what a key of the hints is for, about the row that is picked.
     pub async fn act(&mut self, key: Key) -> Result<(), Error> {
         let pick = self.tui.pick();
@@ -111,9 +147,12 @@ impl Visit<'_> {
 
     /// Picks the row of a file, if it is among those that are shown.
     pub fn mark(&mut self, path: &Path) {
-        if let Items::Files(files) = &self.items
-            && let Some(row) = files.iter().position(|(other, _)| other == path)
-        {
+        let row = match &self.items {
+            Items::Files(files) => files.iter().position(|(other, _)| other == path),
+            Items::Fixes(fixes) => fixes.iter().position(|fix| fix.name == path.as_str()),
+            _ => None,
+        };
+        if let Some(row) = row {
             self.pick(row);
         }
     }

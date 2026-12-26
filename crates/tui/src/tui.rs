@@ -1,3 +1,4 @@
+mod beside;
 mod draw;
 mod foot;
 mod head;
@@ -14,7 +15,6 @@ mod spot;
 
 use show::{Line, Page};
 use termina::escape::osc::{Osc, Selection};
-use tui_input::Input;
 
 use crate::canvas::Canvas;
 use crate::keys::Key;
@@ -175,34 +175,6 @@ impl Tui {
     pub fn choose(&mut self, pick: usize) {
         self.pick = pick.min(self.picks().saturating_sub(1));
         self.follow = true;
-    }
-
-    /// Shows what there is to see of the picked row.
-    pub fn beside(&mut self, side: Option<Page>) {
-        (self.view.side, self.deep, self.sought) = (side, None, None);
-        self.laid.turned();
-    }
-
-    /// Whether they are asked nothing and read nothing, so that what is shown may change.
-    #[must_use]
-    pub fn rests(&self) -> bool {
-        !self.inside && self.sought.is_none() && matches!(self.mode, Mode::Look)
-    }
-
-    /// Goes into that.
-    pub fn enter(&mut self) {
-        self.inside = self.view.side.is_some();
-    }
-
-    /// Comes out of it again.
-    pub fn back(&mut self) {
-        self.inside = false;
-    }
-
-    /// Asks what to look for, and tells each time it changes.
-    pub fn find(&mut self) {
-        self.inside = false;
-        self.mode = Mode::Find(Input::default());
     }
 
     /// Says what came of something, until the next key.

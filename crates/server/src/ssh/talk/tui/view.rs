@@ -44,10 +44,14 @@ impl Visit<'_> {
         self.tui.go(tab as usize, view);
     }
 
-    /// Shows the same as it is now.
+    /// Shows the same as it is now, with the same file picked while it is there.
     pub async fn again(&mut self) {
+        let kept = self.shown.take();
         let view = self.view(self.tui.pick()).await;
         self.tui.show(view);
+        if let Some((path, _)) = kept {
+            self.mark(&path);
+        }
     }
 
     async fn view(&mut self, pick: usize) -> View {
@@ -89,10 +93,20 @@ impl Visit<'_> {
     }
 
     /// What there is to see of a row, or of the last one when there are fewer.
-    pub fn side(&self, pick: usize) -> Option<Page> {
+    pub fn side(&mut self, pick: usize) -> Option<Page> {
         fn of<T>(all: &[T], pick: usize) -> Option<&T> {
             all.get(pick).or(all.last())
         }
+        let file = match &self.items {
+            Items::Files(files) => of(files, pick).map(|(path, _)| path.clone()),
+            Items::Fixes(fixes) => of(fixes, pick).and_then(|fix| fix.name.parse().ok()),
+            _ => None,
+        };
+        // Looked at before it is read, so that a change in between is told.
+        self.shown = file.map(|path| {
+            let found = self.found(&path);
+            (path, found)
+        });
         match &self.items {
             Items::None => None,
             Items::Fixes(fixes) => of(fixes, pick).map(|fix| self.mend_at(fix)),
