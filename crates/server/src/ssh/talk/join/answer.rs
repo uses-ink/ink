@@ -28,30 +28,35 @@ impl From<Error> for Gone {
 
 impl Asked<'_> {
     /// Asks until an answer will do, and gives what `read` makes of it; none when they press enter alone. A line that
-    /// is no `answer` and came with more, as pasted ones do, is passed over.
+    /// is `unfit` to be one is told why and costs no try.
     pub(super) async fn ask<T>(
         &mut self,
         what: &str,
         tries: &mut usize,
-        answer: fn(&str) -> bool,
+        unfit: fn(&str) -> Option<&'static str>,
         read: impl Fn(&str) -> Result<(T, Words), Shut>,
     ) -> Result<Option<T>, Gone> {
         let screen = self.talk.say.screen();
         let mark = screen.tint(Tone::Ink, glyph::PICK);
-        // Whether the last line was passed over, and with it the empty ones of the same paste.
-        let mut passing = false;
+        // Whether the last line was unfit: an empty one after it came with it in a paste, and does not go back.
+        let mut stray = false;
         while let Some(left) = tries.checked_sub(1) {
             self.say(&format!("  {what:<8} {mark} ")).await?;
             let line = self.line().await?;
             let line = line.trim();
-            passing = (passing || !line.is_empty()) && !answer(line) && self.more();
-            if passing {
-                self.say("\n").await?;
-                continue;
-            }
             if line.is_empty() {
                 self.say("\n").await?;
+                if std::mem::take(&mut stray) {
+                    continue;
+                }
                 return Ok(None);
+            }
+            stray = false;
+            if let Some(why) = unfit(line) {
+                stray = true;
+                let why = Line::from("  ").and(Tone::Quiet.say(why));
+                self.say(&format!("\n{}\n", why.draw(&screen))).await?;
+                continue;
             }
             *tries = left;
             match block_in_place(|| self.door.hear(self.from).and_then(|()| read(line))) {
@@ -73,11 +78,6 @@ impl Asked<'_> {
             }
         }
         Err(Gone::Tried)
-    }
-
-    /// Whether more than the end of a line has come and was not read yet.
-    fn more(&self) -> bool {
-        self.came.get_ref().iter().any(|byte| !matches!(byte, b'\r' | b'\n'))
     }
 
     /// The next line they type.

@@ -38,9 +38,9 @@ fn the_one_invite_in_a_line_is_read() {
         let done = town.typed(name, &format!("{name}\r{before}{invite}{after}\r"));
         assert!(done.ok(), "{name}: {}", done.out);
     }
-    let says = "that invite is mistyped, or used already: check it, or ask for another";
     let [one, other] = std::array::from_fn(|_| town.writers.invite(None, &mut rand::rng()).unwrap());
-    for wrong in [format!("{one} {other}"), "two-words".to_owned()] {
+    let mistyped = "that invite is mistyped, or used already: check it, or ask for another";
+    for (wrong, says) in [(format!("{one} {other}"), mistyped), ("two-words".to_owned(), "no invite in that line")] {
         let done = town.typed("finch", &format!("finch\r{wrong}\r"));
         assert!(done.out.contains(says), "{}", done.out);
     }
@@ -74,6 +74,17 @@ fn a_pasted_line_without_an_invite_is_passed_over() {
     let pasted = "http://localhost/#join\r\r".repeat(8);
     let done = town.typed("robin", &format!("robin\r{pasted}invite: {invite}\r"));
     assert!(done.ok() && !done.out.contains("mistyped"), "{}", done.out);
+    assert_eq!(done.out.matches("no invite in that line").count(), 8, "{}", done.out);
+}
+
+#[test]
+fn a_line_with_no_invite_in_it_costs_no_try() {
+    let town = Town::new();
+    let invite = town.writers.invite(None, &mut rand::rng()).unwrap();
+    let stray = "my invite\r".repeat(9);
+    let done = town.typed("robin", &format!("robin\r{stray}{invite}\r"));
+    assert!(done.ok(), "{}", done.out);
+    assert_eq!(done.out.matches("no invite in that line: it is four words").count(), 9, "{}", done.out);
 }
 
 #[test]

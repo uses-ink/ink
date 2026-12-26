@@ -83,7 +83,7 @@ impl Asked<'_> {
                 .ask(
                     "name",
                     &mut left,
-                    |_| true,
+                    |_| None,
                     |text| {
                         let (handle, standing) = door.name(text, key)?;
                         let how = match standing {
@@ -109,7 +109,7 @@ impl Asked<'_> {
                 .ask(
                     "invite",
                     &mut tries,
-                    |line| Invite::all_in(line).next().is_some(),
+                    |line| Invite::all_in(line).next().is_none().then_some("no invite in that line: it is four words"),
                     |text| {
                         let (invite, from) = door.giver(text)?;
                         let writer = door.enter(&account, &invite)?;
