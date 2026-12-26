@@ -1,4 +1,5 @@
 mod notes;
+mod private;
 mod rows;
 mod sum;
 #[cfg(test)]
@@ -59,11 +60,14 @@ impl<'a, F: Fn(&Path) -> Option<Cow<'a, str>>> Listing<'a, F> {
         let notes = Notes { files: &news, text: &self.text }.draw(screen);
         let sum = Sum::of(news.iter().copied(), same);
         let sum = sum.line(screen, first).unwrap_or_else(|| self.nothing(&sum));
-        let undated = self.undated(&news).map(|line| screen.tint(Tone::Note, &line) + "\n");
+        // Not where all of it is told again, on each look.
+        let private = private::folders(self.report).filter(|_| self.rows != Shown::Off);
+        let told = [self.undated(&news), private].into_iter().flatten();
+        let told: Vec<String> = told.map(|line| screen.tint(Tone::Note, &line) + "\n").collect();
         let keys: String = Self::keys(&news).map(|line| screen.tint(Tone::Bad, &line) + "\n").collect();
         let keys = (!keys.is_empty()).then_some(keys);
         let last = [Some(format!("{sum}\n")), keys];
-        [rows, notes, undated.into_iter().collect(), last.into_iter().flatten().collect()].concat().join("\n")
+        [rows, notes, told, last.into_iter().flatten().collect()].concat().join("\n")
     }
 
     /// Why the first writing without a date is in no feed: said when it comes, and not again.

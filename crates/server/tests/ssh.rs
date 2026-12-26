@@ -31,6 +31,8 @@ mod exported;
 mod fixes;
 #[path = "ssh/folder.rs"]
 mod folder;
+#[path = "ssh/folders.rs"]
+mod folders;
 #[path = "ssh/full.rs"]
 mod full;
 #[path = "ssh/github.rs"]
