@@ -129,6 +129,8 @@ mod visit;
 mod widths;
 #[path = "ssh/words.rs"]
 mod words;
+#[path = "ssh/wrapped.rs"]
+mod wrapped;
 
 use town::Town;
 

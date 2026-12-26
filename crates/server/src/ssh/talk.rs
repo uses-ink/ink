@@ -19,6 +19,7 @@ mod sftp;
 mod stats;
 mod status;
 mod tui;
+mod wrapped;
 
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;

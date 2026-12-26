@@ -24,6 +24,7 @@ pub struct Intake<R, W> {
     to: Writer<W>,
     tally: Mutex<Tally<Note>>,
     dry: bool,
+    rooted: bool,
 }
 
 /// What came of one upload.
@@ -37,6 +38,8 @@ pub struct Outcome {
     pub told: bool,
     /// Whether it only asked what would happen.
     pub dry: bool,
+    /// Whether it went to the top of the folder, and no folder was named for it.
+    pub rooted: bool,
 }
 
 /// What one upload may take of ink's memory, beside a piece of a file at a time.
@@ -55,7 +58,7 @@ impl<R: AsyncRead + Unpin, W: AsyncWrite + Unpin> Intake<R, W> {
         let seed = (seed >> 1).max(1).cast_signed();
         let tally = Mutex::new(Tally::new(limits.notes));
         let (said, from, to) = (limits.said, Reader::new(from, limits.said), Writer::new(to));
-        Self { inbox, words, seed, said, from, to, tally, dry: false }
+        Self { inbox, words, seed, said, from, to, tally, dry: false, rooted: false }
     }
 
     /// Takes everything there is, and says what came of it. What was kept before an error stays.
@@ -69,7 +72,7 @@ impl<R: AsyncRead + Unpin, W: AsyncWrite + Unpin> Intake<R, W> {
             }
             _ => false,
         };
-        Outcome { tally, ended, told, dry: self.dry }
+        Outcome { tally, ended, told, dry: self.dry, rooted: self.rooted }
     }
 
     async fn take(&mut self) -> Result<()> {
@@ -92,9 +95,7 @@ impl<R: AsyncRead + Unpin, W: AsyncWrite + Unpin> Intake<R, W> {
         let list = list::read(&order, &terms, self.inbox.most().files, &mut self.from).await?;
         self.from.listed();
         let target = block_in_place(|| Target::read(&order.to, &list, &self.inbox))?;
-        if let Some(folder) = target.wrapped(&list, &self.inbox).filter(|_| !order.dry) {
-            self.tally.lock().unwrap_or_else(PoisonError::into_inner).note(Note::Wrapped(folder));
-        }
+        self.rooted = target.rooted();
         let run = Run::new(&self.inbox, &order, terms, rules, list, target, &self.tally);
         run.go(&mut self.from, &mut self.to).await
     }

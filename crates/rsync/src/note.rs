@@ -15,9 +15,6 @@ pub enum Note {
     /// It never came as the client said it would.
     #[error("{0} changed while it was sent, so it is not kept")]
     Changed(Path),
-    /// It is the folder itself that was sent, where what is in it was probably meant.
-    #[error("this made a folder {0} on your site: ./{0}/ with a slash after it sends only what is in it")]
-    Wrapped(Path),
     /// Some may be missing from the list for no other reason than that.
     #[error("your rsync could not read all of its files, so nothing is deleted")]
     Unread,

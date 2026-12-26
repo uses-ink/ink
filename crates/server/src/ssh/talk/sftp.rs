@@ -5,6 +5,7 @@ use crate::ssh::STOPPING;
 use russh::Error;
 use tokio::io::{AsyncRead, AsyncReadExt as _, AsyncWriteExt as _};
 use tokio::sync::watch;
+use tokio::task::block_in_place;
 use tokio::time::sleep;
 
 use super::Talk;
@@ -20,6 +21,7 @@ impl Talk {
     /// and at the end.
     pub(super) async fn sftp(&mut self, desk: &Arc<Desk>) -> Result<End, Error> {
         let Share { notes, open, .. } = self.press.share();
+        let bare = block_in_place(|| desk.inbox.bare());
         let (told, mut changes) = watch::channel(Changes::new(notes));
         let (near, far) = tokio::io::duplex(64 << 10);
         russh_sftp::server::run(far, Sftp::new(&self.press, desk, open, told)).await;
@@ -79,9 +81,16 @@ impl Talk {
                 }
             }
             let seen = changes.borrow().clone();
+            // Told before what was built of it; one who is gone and cannot hear it still has it built.
+            let wrapped = bare.then(|| block_in_place(|| desk.inbox.wrapping())).flatten();
+            let told = match wrapped {
+                Some(folder) => say.wrapped(&folder).await,
+                None => Ok(()),
+            };
             if seen.count > built {
                 end = say.live(&mut press.publish(desk, tell)).await?;
             }
+            told?;
             let end = if seen.sent { end.upload() } else { end };
             Ok::<_, Error>((if seen.tally.short { End::Failed } else { end }, seen.tally))
         };

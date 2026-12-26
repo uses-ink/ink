@@ -16,12 +16,13 @@ impl Talk {
     /// so it is built too.
     pub(super) async fn rsync(&mut self, desk: &Arc<Desk>, words: Vec<String>) -> Result<End, Error> {
         let pass = self.enter(&desk.list).await?;
+        let bare = tokio::task::block_in_place(|| desk.inbox.bare());
         let (from, to) = Self::ends(&mut self.read, &self.say);
         let Share { said, notes, .. } = self.press.share();
         let limits = rsync::Limits { said, notes };
         let (from, to) = (pass.heard(from), pass.heard(to));
         let intake = rsync::Intake::new(Arc::clone(&desk.inbox), words, rand::random(), limits, from, to);
-        let rsync::Outcome { mut tally, ended, told, dry } = intake.run().await;
+        let rsync::Outcome { mut tally, ended, told, dry, rooted } = intake.run().await;
         let taken = pass.taken();
         drop(pass);
         // The names are on the disk before anyone hears of them. When that is not known, the files are there all the same:
@@ -33,6 +34,8 @@ impl Talk {
         if let Err(error) = &ended {
             tracing::debug!(handle = %desk.handle, error = %Why::of(error), "an rsync ended early");
         }
+        let meant = bare && rooted && !dry && ended.is_ok();
+        let wrapped = meant.then(|| tokio::task::block_in_place(|| desk.inbox.wrapping())).flatten();
         // Whether they still hear it or not, what they sent is built.
         let heard = async {
             if !told {
@@ -42,6 +45,9 @@ impl Talk {
                 } else if let Err(error) = &ended {
                     self.say.no(&**error).await?;
                 }
+            }
+            if let Some(folder) = &wrapped {
+                self.say.wrapped(folder).await?;
             }
             Ok::<_, Error>(())
         };

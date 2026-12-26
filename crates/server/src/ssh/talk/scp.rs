@@ -1,6 +1,8 @@
 use std::sync::Arc;
 
+use model::Place;
 use russh::Error;
+use tokio::task::block_in_place;
 
 use super::Talk;
 use super::say::End;
@@ -21,6 +23,8 @@ impl Talk {
     async fn take(&mut self, desk: &Arc<Desk>, target: Target) -> Result<End, Error> {
         // Its lines may be as long as a list.
         let pass = self.enter(&desk.list).await?;
+        // Only what is sent to the top of an empty folder can be one folder too many.
+        let bare = target.place == Place::Root && block_in_place(|| desk.inbox.bare());
         let (from, to) = Self::ends(&mut self.read, &self.say);
         let (from, to) = (pass.heard(from), pass.heard(to));
         let mut intake = Intake::new(Arc::clone(&desk.inbox), target, self.press.share().said, from, to);
@@ -29,11 +33,17 @@ impl Talk {
         drop(intake);
         let taken = pass.taken();
         drop(pass);
+        // Told before what was built of it; one who is gone and cannot hear it still has it built.
+        let told = match bare.then(|| block_in_place(|| desk.inbox.wrapping())).flatten() {
+            Some(folder) => self.say.wrapped(&folder).await,
+            None => Ok(()),
+        };
         let built = if kept > 0 { self.publish(desk).await?.upload() } else { End::Done };
         if let Err(error) = ended {
             tracing::debug!(handle = %desk.handle, %error, "an scp was cut off");
             return if taken { self.taken(Self::WHOLE).await } else { self.cut().await };
         }
+        told?;
         Ok(if refused > 0 { End::Failed } else { built })
     }
 

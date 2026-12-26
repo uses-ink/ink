@@ -80,26 +80,6 @@ fn a_site_that_is_older_than_its_folder_says_so_until_it_is_not() {
 }
 
 #[test]
-fn a_slash_that_was_forgotten_is_told_once() {
-    let town = Town::new();
-    town.write("blog/hi.md", "Hi.\n");
-    let said = "./blog/ with a slash after it";
-    let first = town.rsync("wren", &["-r", "blog"], "/");
-    assert!(first.ok() && first.err.contains(said), "{}", first.err);
-    town.write("blog/b.md", "B.\n");
-    let again = town.rsync("wren", &["-r", "blog"], "/");
-    assert!(again.ok() && !again.err.contains(said), "it may be meant: {}", again.err);
-    let whole = town.rsync("wren", &["-r", "blog/"], "/");
-    assert!(whole.ok() && !whole.err.contains(said), "{}", whole.err);
-    town.write("one/c.md", "C.\n");
-    town.write("two/d.md", "D.\n");
-    // Someone who has not been told of a slash yet.
-    town.admit("rook", "rook");
-    let both = town.rsync("rook", &["-r", "one", "two"], "/");
-    assert!(both.ok() && !both.err.contains("with a slash after it"), "two folders are meant: {}", both.err);
-}
-
-#[test]
 fn invites_are_listed_with_what_a_friend_types() {
     let town = Town::new();
     let none = town.ssh("wren", &["invites"], b"");

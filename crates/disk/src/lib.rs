@@ -18,6 +18,7 @@ mod snapshot;
 mod tally;
 /// Files that are there whole or not at all.
 pub mod whole;
+mod wrapped;
 
 pub use dir::{Dir, Squeeze};
 pub use error::Error;

@@ -30,14 +30,9 @@ impl Target {
         }
     }
 
-    /// The folder all of it is in, when that is new at the top of the writer's: the slash after its name may have been
-    /// forgotten.
-    pub fn wrapped(&self, list: &[Entry], inbox: &Inbox) -> Option<Path> {
-        let Self::Into(Place::Root) = self else { return None };
-        let mut tops = list.iter().filter(|entry| !entry.name.contains(&b'/'));
-        let top = tops.next().filter(|top| top.kind == Kind::Folder && !top.is_top())?;
-        let Ok(Place::At(path)) = self.place(top) else { return None };
-        (tops.next().is_none() && inbox.find(&Place::At(path.clone())).is_err()).then_some(path)
+    /// Whether it all goes to the top of the writer's folder: no folder was named for it.
+    pub fn rooted(&self) -> bool {
+        matches!(self, Self::Into(Place::Root))
     }
 
     /// Where something of the list goes.
