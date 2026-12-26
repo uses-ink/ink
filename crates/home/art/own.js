@@ -3,8 +3,8 @@ const first = new WeakMap();
 /** What the sample says, and what the visitor would rather have it say. */
 const said = new Map();
 
-/** What someone types, as a name can be; empty when nothing of it can. */
-const named = (typed) => typed.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+/, "");
+/** What someone types, as a name can be: without its accents, and empty when nothing of it can. */
+const named = (typed) => typed.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+/, "");
 /** What someone types, as a shell takes it between single quotes. */
 const quoted = (typed) => typed.replaceAll("'", "\u2019");
 const kinds = { name: { read: named, whole: (name) => name.replace(/-+$/, "") }, words: { read: quoted, whole: (words) => words.trim() } };
