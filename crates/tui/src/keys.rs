@@ -130,8 +130,13 @@ impl Keys {
             return Vec::new();
         }
         self.parser.parse(&[], false);
-        self.held = 0;
-        std::iter::from_fn(|| self.parser.pop()).filter_map(|event| Key::of(&event)).collect()
+        let mut keys = Vec::new();
+        // Only what came to something is no longer held: the rest counts towards [`Self::LONGEST`] still.
+        while let Some(event) = self.parser.pop() {
+            self.held = 0;
+            keys.extend(Key::of(&event));
+        }
+        keys
     }
 
     /// Drops what has not ended.

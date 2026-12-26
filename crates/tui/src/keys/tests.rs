@@ -54,6 +54,18 @@ fn what_never_ends_is_dropped() {
 }
 
 #[test]
+fn escapes_without_end_are_not_all_held() {
+    let mut keys = Keys::default();
+    keys.read(b"\x1b]");
+    keys.read(&[0x1b; 100]);
+    assert!(keys.held >= 102, "nothing came of them: {} are counted", keys.held);
+    for _ in 0..200 {
+        keys.read(&[0x1b; 16]);
+        assert!(keys.held <= Keys::LONGEST, "{}", keys.held);
+    }
+}
+
+#[test]
 fn what_no_key_sends_is_nothing_and_what_comes_after_is_read() {
     let mut keys = Keys::default();
     assert_eq!(keys.read(b"\x1b[200;9;9Z\xff\xfe").iter().filter(|key| **key == Key::Stop).count(), 0);
