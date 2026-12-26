@@ -4,6 +4,18 @@ use crate::keys::Key;
 
 /// What keys do.
 impl Tui {
+    /// Takes a key with the one that comes after it: what is pasted into find is looked for once, when all of it is there.
+    pub fn press_before(&mut self, key: Key, next: Option<Key>) -> Did {
+        let mut did = self.press(key);
+        if let Did::Find(text) = did {
+            (self.owed, did) = (Some(text), Did::Nothing);
+        }
+        if matches!(next, Some(Key::Pasted(_))) {
+            return did;
+        }
+        self.owed.take().map_or(did, Did::Find)
+    }
+
     /// Takes a key.
     pub fn press(&mut self, key: Key) -> Did {
         if key == Key::Redraw {

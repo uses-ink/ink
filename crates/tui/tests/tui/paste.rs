@@ -1,6 +1,8 @@
 //! A paste is text wherever a slow line cuts it, and whoever is in one that never ends can still leave.
 
-use ink_tui::{Key, Keys};
+use ink_tui::{Did, Key, Keys};
+
+use crate::seat::Seat;
 
 const OPEN: &str = "\x1b[200~";
 const CLOSE: &str = "\x1b[201~";
@@ -86,4 +88,15 @@ fn what_is_pasted_holds_no_more_than_an_answer_has() {
     let long = "\u{65e5}".repeat(1 << 16);
     let seen = keys.read(format!("{OPEN}{long}{CLOSE}").as_bytes());
     assert!(seen.len() <= 1600 && seen.iter().all(|key| matches!(key, Key::Pasted(_))), "{}", seen.len());
+}
+
+#[test]
+fn what_is_pasted_into_find_is_looked_for_once() {
+    let mut seat = Seat::new((80, 16));
+    seat.tui.go(1, Seat::files(&["a"]));
+    seat.tui.find();
+    let keys = Keys::default().read(format!("{OPEN}notes/a{CLOSE}").as_bytes());
+    let all = keys.iter().enumerate().map(|(nth, key)| seat.tui.press_before(*key, keys.get(nth + 1).copied()));
+    let came: Vec<Did> = all.filter(|did| *did != Did::Nothing).collect();
+    assert_eq!(came, [Did::Find("notes/a".to_owned())]);
 }

@@ -64,6 +64,8 @@ pub struct Tui {
     sought: Option<Sought>,
     /// What came of the last thing done.
     said: Option<(Line, Cause)>,
+    /// What find has to be looked for, once all of a paste is there.
+    owed: Option<String>,
     /// How many letters go beside and under each other.
     size: (u16, u16),
     blink: bool,
@@ -142,6 +144,7 @@ impl Tui {
             mode: Mode::Look,
             sought: None,
             said: None,
+            owed: None,
             size: Self::fit(size),
             blink: false,
             laid: Laid::default(),

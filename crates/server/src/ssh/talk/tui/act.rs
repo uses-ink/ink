@@ -31,12 +31,13 @@ pub enum Pending {
 impl Visit<'_> {
     /// Does what these keys are for, one after the other; `true` when they leave.
     pub(super) async fn typed(&mut self, keys: Vec<Key>, news: &mut Receiver<u64>) -> Result<bool, Error> {
-        for key in keys {
+        let mut keys = keys.into_iter().peekable();
+        while let Some(key) = keys.next() {
             let before = *news.borrow();
             if key == Key::Escape && self.reread().await {
                 continue;
             }
-            if self.press(key).await? {
+            if self.press(key, keys.peek().copied()).await? {
                 return Ok(true);
             }
             // Their own is shown already. What came with it from another computer is not.
@@ -49,8 +50,8 @@ impl Visit<'_> {
     }
 
     /// Does what a key is for; `true` when they leave.
-    async fn press(&mut self, key: Key) -> Result<bool, Error> {
-        match self.tui.press(key) {
+    async fn press(&mut self, key: Key, next: Option<Key>) -> Result<bool, Error> {
+        match self.tui.press_before(key, next) {
             Did::Nothing => {}
             Did::Tab(tab) => {
                 if let Some(tab) = Tab::VARIANTS.get(tab) {
