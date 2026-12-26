@@ -122,6 +122,7 @@ impl<'a> Dist<'a> {
         Tool(&mut cargo).shown()?;
         let folder = self.root.join("target").join(platform.to_string()).join("release");
         let built = folder.join(format!("{}{}", program.name(), platform.suffix()));
+        listed(&built)?;
         Ok(built)
     }
 }
@@ -131,9 +132,21 @@ fn read(path: &Path) -> Result<Vec<u8>> {
     std::fs::read(path).map_err(|error| Error::new(error.kind(), format!("{}: {error}", path.display())))
 }
 
+/// That the list of the crates of a program is in it, for whoever looks for known holes.
+fn listed(program: &Path) -> Result<()> {
+    let found = auditable_extract::raw_auditable_data(&read(program)?).map(drop);
+    found.map_err(|error| Error::other(format!("{} holds no list of its crates: {error:?}", program.display())))
+}
+
 #[cfg(test)]
 mod tests {
-    use super::Dist;
+    use super::{Dist, listed};
+
+    #[test]
+    fn a_program_built_without_the_list_of_its_crates_is_refused() {
+        let plain = std::env::current_exe().unwrap();
+        assert!(listed(&plain).unwrap_err().to_string().contains("no list of its crates"));
+    }
 
     #[test]
     fn every_licence_in_the_fonts_folder_goes_along() {
