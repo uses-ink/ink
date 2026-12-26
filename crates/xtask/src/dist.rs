@@ -1,0 +1,124 @@
+//! The archives of a release, made the same way on a developer's machine and in CI.
+
+mod archive;
+mod notices;
+mod platform;
+
+use std::fmt::Write as _;
+use std::io::{Error, Result};
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use camino::Utf8Path;
+use sha2::{Digest as _, Sha256};
+use walkdir::WalkDir;
+
+use crate::step::Step;
+use crate::tool::Tool;
+use archive::Entry;
+use notices::Notices;
+pub use platform::Platform;
+use platform::Program;
+
+/// What goes in `target/dist`: an archive for each program and platform, and their sums.
+pub struct Dist<'a> {
+    root: &'a Path,
+    out: PathBuf,
+}
+
+impl<'a> Dist<'a> {
+    const SUMS: &'static str = "SHA256SUMS";
+
+    pub fn of(root: &'a Path) -> Self {
+        Self { root, out: root.join("target").join("dist") }
+    }
+
+    /// Builds and packs each platform, all that this system makes when none is named, then writes the sums of what was made.
+    pub fn make(&self, named: &[Platform]) -> Result<Vec<PathBuf>> {
+        let platforms = if named.is_empty() { Platform::here().collect() } else { named.to_vec() };
+        if platforms.is_empty() {
+            return Err(Error::other("this system makes none of the platforms of a release"));
+        }
+        std::fs::create_dir_all(&self.out)?;
+        let shipped = self.shipped()?;
+        let mut made = Vec::new();
+        for platform in platforms {
+            for &program in platform.programs() {
+                made.push(self.pack(program, platform, &shipped)?);
+            }
+        }
+        made.sort();
+        self.sum(&made)?;
+        Ok(made)
+    }
+
+    /// Runs the server's tests with the server as a release builds it, against the oldest glibc.
+    pub fn prove(&self) -> Result<()> {
+        let platform = Platform::native().ok_or_else(|| Error::other("only linux has the server"))?;
+        let mut zig = Command::new("cargo-zigbuild");
+        zig.current_dir(self.root).args(["test", "--locked", "--package", Program::Server.package()]);
+        Tool(zig.arg("--target").arg(platform.target())).shown()
+    }
+
+    /// The completions and manual pages of `ink`, which are the same for every platform, by their names in an archive.
+    fn shipped(&self) -> Result<Vec<(String, Vec<u8>)>> {
+        let folder = tempfile::tempdir_in(&self.out)?;
+        let root = Utf8Path::from_path(folder.path()).ok_or_else(|| Error::other("the folder's name is not text"))?;
+        ink_cli::ship(root)?;
+        let mut files = Vec::new();
+        for entry in WalkDir::new(root).sort_by_file_name() {
+            let entry = entry?;
+            if entry.file_type().is_file() {
+                let name = entry.path().strip_prefix(root).map_err(Error::other)?;
+                let name: Vec<_> = name.iter().map(|part| part.to_string_lossy()).collect();
+                files.push((name.join("/"), std::fs::read(entry.path())?));
+            }
+        }
+        Ok(files)
+    }
+
+    fn pack(&self, program: Program, platform: Platform, shipped: &[(String, Vec<u8>)]) -> Result<PathBuf> {
+        let built = self.build(program, platform)?;
+        let notices = Notices::of(self.root, &self.out);
+        let file = format!("{}{}", program.name(), platform.suffix());
+        let mut entries = vec![Entry::program(file, std::fs::read(built)?)];
+        for name in ["LICENSE", "crates/look/fonts/OFL.txt", "crates/look/fonts/MIT.txt"] {
+            entries
+                .push(Entry::text(name.split('/').next_back().unwrap_or(name), std::fs::read(self.root.join(name))?));
+        }
+        entries.push(Entry::text("THIRD-PARTY.txt", notices.gather(program, platform)?.into_bytes()));
+        entries.push(Entry::text("RUST.html", notices.rust("COPYRIGHT-library.html")?));
+        if program == Program::Ink {
+            entries.extend(shipped.iter().map(|(name, bytes)| Entry::text(name.clone(), bytes.clone())));
+        }
+        let path = self.out.join(platform.archive(program));
+        platform.format().write(&path, &entries)?;
+        Ok(path)
+    }
+
+    /// Builds one program, and says where it is. What it is made of is written into it, for whoever looks for known holes.
+    fn build(&self, program: Program, platform: Platform) -> Result<PathBuf> {
+        let mut cargo = Step::cargo();
+        cargo.current_dir(self.root).args(["auditable", platform.build(), "--release", "--locked", "--target"]);
+        cargo.arg(platform.target()).args(["--package", program.package()]).args(platform.features());
+        Tool(&mut cargo).shown()?;
+        let folder = self.root.join("target").join(platform.to_string()).join("release");
+        Ok(folder.join(format!("{}{}", program.name(), platform.suffix())))
+    }
+
+    /// Writes the sums as `sha256sum -c` reads them.
+    fn sum(&self, made: &[PathBuf]) -> Result<()> {
+        let lines: Result<String> = made
+            .iter()
+            .map(|path| {
+                let name = path.file_name().and_then(|name| name.to_str()).unwrap_or_default();
+                let mut line = String::new();
+                for byte in Sha256::digest(std::fs::read(path)?) {
+                    let _ = write!(line, "{byte:02x}");
+                }
+                Ok(line + "  " + name + "\n")
+            })
+            .collect();
+        std::fs::write(self.out.join(Self::SUMS), lines?)
+    }
+}

@@ -1,10 +1,12 @@
 //! What ink is checked with, and what makes the files that are made: `cargo xtask --help`.
 
+mod dist;
 mod draw;
 mod fonts;
 mod fuzz;
 mod github;
 mod image;
+mod notes;
 mod repo;
 mod rule;
 mod scratch;
@@ -17,8 +19,10 @@ use std::process::ExitCode;
 
 use clap::Parser;
 
+use dist::{Dist, Platform};
 use fuzz::Fuzz;
 use github::Github;
+use notes::Notes;
 use repo::Repo;
 use step::Step;
 
@@ -46,6 +50,16 @@ enum Task {
     ///
     /// Needs podman.
     Image,
+    /// Builds and packs a release into target/dist
+    ///
+    /// Needs cargo-about and cargo-auditable, and on linux zig, cargo-zigbuild and nasm.
+    Dist {
+        /// What to make it for; all that this system can make, when none is named
+        platforms: Vec<Platform>,
+        /// Only says what this system can make, by the names rustc has for it
+        #[arg(long, conflicts_with = "platforms")]
+        list: bool,
+    },
     /// Runs the targets in fuzz/, one for each core, from where they stopped the last time
     ///
     /// Needs cargo-fuzz and rust's nightly.
@@ -56,10 +70,19 @@ enum Task {
         /// Which of them; all, when none is named
         targets: Vec<String>,
     },
+    /// Prints what the changelog says of the release of a tag, and fails when the two do not go together
+    Notes {
+        /// The tag, like v0.1.0
+        tag: String,
+    },
     /// Says which settings of the repository on GitHub are not as .github/settings.toml has them
     ///
     /// Changes nothing there. Needs gh, signed in as somebody who may see the settings.
     Github,
+    /// Runs the server's tests with the server as a release builds it
+    ///
+    /// Needs zig and cargo-zigbuild.
+    Prove,
 }
 
 impl Task {
@@ -73,11 +96,20 @@ impl Task {
             Self::Fonts => fonts::Source::cut(root),
             Self::Draw => draw::Art::of(root).draw(&Repo::read(root)?),
             Self::Image => image::Image::of(root).attempt(),
+            Self::Dist { list: true, .. } => {
+                Platform::here().try_for_each(|platform| writeln!(std::io::stdout(), "{platform}"))
+            }
+            Self::Dist { platforms, .. } => {
+                let mut out = std::io::stdout().lock();
+                Dist::of(root).make(platforms)?.iter().try_for_each(|made| writeln!(out, "{}", made.display()))
+            }
             Self::Fuzz { minutes, targets } => Fuzz::read(root, targets)?.run(*minutes),
+            Self::Notes { tag } => writeln!(std::io::stdout(), "{}", Notes::of(root, tag)?),
             Self::Github => {
                 let found = Github::read(root)?.differences()?;
                 if found.is_empty() { Ok(()) } else { Err(Error::other(found.join("\n        "))) }
             }
+            Self::Prove => Dist::of(root).prove(),
         }
     }
 

@@ -1,0 +1,89 @@
+# The image of a release, once a person published it. Where it goes is the host's pick: the variable IMAGE, say
+# `ghcr.io/<who>/ink-server`. Unset, nothing is pushed. Elsewhere than ghcr.io, the variable REGISTRY_USER and the secret
+# REGISTRY_TOKEN say who pushes.
+name: publish
+
+on:
+  release:
+    types: [published]
+
+permissions: {}
+
+env:
+  IMAGE: ${{ vars.IMAGE }}
+  REGISTRY_USER: ${{ vars.REGISTRY_USER }}
+
+jobs:
+  build:
+    if: vars.IMAGE != ''
+    strategy:
+      matrix:
+        include:
+          - { runner: ubuntu-24.04, arch: amd64, target: x86_64-unknown-linux-gnu }
+          - { runner: ubuntu-24.04-arm, arch: arm64, target: aarch64-unknown-linux-gnu }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    env:
+      ARCH: ${{ matrix.arch }}
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/registry
+        env:
+          REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
+        with:
+          github: ${{ github.token }}
+      - name: the program of the release, and the licences beside it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          archive=ink-server-$TARGET.tar.gz
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --pattern "$archive" --dir "$RUNNER_TEMP"
+          gh attestation verify "$RUNNER_TEMP/$archive" --repo "$GITHUB_REPOSITORY"
+          mkdir -p "$RUNNER_TEMP/notices" "$RUNNER_TEMP/build/usr/local/bin"
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/notices"
+          mv "$RUNNER_TEMP/notices/ink-server" "$RUNNER_TEMP/build/usr/local/bin/"
+      # A folder named like the stage that would build it takes its place.
+      - run: |
+          podman build -f deploy/Containerfile --target server --build-context notices="$RUNNER_TEMP/notices" \
+            --build-context build="$RUNNER_TEMP/build" -t "$IMAGE:$GITHUB_REF_NAME-$ARCH" .
+          podman push "$IMAGE:$GITHUB_REF_NAME-$ARCH"
+
+  manifest:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/registry
+        env:
+          REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
+        with:
+          github: ${{ github.token }}
+      - name: one name for both processors
+        id: pushed
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          podman manifest create all "docker://$IMAGE:$GITHUB_REF_NAME-amd64" "docker://$IMAGE:$GITHUB_REF_NAME-arm64"
+          # A candidate has its own name alone: it never moves that of a minor version.
+          names=("$version")
+          case "$version" in *-*) ;; *) names+=("${version%.*}") ;; esac
+          for name in "${names[@]}"; do
+            podman manifest push --all --digestfile digest all "docker://$IMAGE:$name"
+          done
+          echo "digest=$(cat digest)" >> "$GITHUB_OUTPUT"
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ vars.IMAGE }}
+          subject-digest: ${{ steps.pushed.outputs.digest }}

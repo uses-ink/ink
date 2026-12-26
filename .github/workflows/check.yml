@@ -38,6 +38,25 @@ jobs:
       - run: sudo sysctl kernel.apparmor_restrict_unprivileged_userns=0
       - run: cargo xtask check
 
+  release:
+    # The server as a release builds it, against the oldest glibc, with all of its tests.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - run: sudo apt-get update && sudo apt-get install -y openssh-client rsync git python3 strace
+      - run: sudo sysctl kernel.apparmor_restrict_unprivileged_userns=0
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: $/.github/actions/zig
+      - run: cargo xtask prove
+
   fresh:
     # What the readme says is all it takes, on a machine that has nothing else.
     runs-on: ubuntu-24.04
@@ -110,7 +129,7 @@ jobs:
   passed:
     # The one check that main asks for, so that a new job needs no change of the settings.
     if: always()
-    needs: [check, fresh, oldest, apple, scripts]
+    needs: [check, release, fresh, oldest, apple, scripts]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}

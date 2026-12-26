@@ -1,0 +1,25 @@
+name: registry
+description: signs podman in to the registry IMAGE names
+inputs:
+  github:
+    description: the token of the workflow, which only ghcr.io is ever given
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GITHUB: ${{ inputs.github }}
+      run: |
+        registry=${IMAGE%%/*}
+        case "$registry" in
+          *.*) ;;
+          *) echo "IMAGE must begin with its registry, like ghcr.io/who/ink-server: $IMAGE" >&2; exit 1 ;;
+        esac
+        if [ "$registry" = ghcr.io ]; then
+          who=$GITHUB_ACTOR token=$GITHUB
+        else
+          who=$REGISTRY_USER token=$REGISTRY_TOKEN
+        fi
+        test -n "$token" || { echo "no token for $registry" >&2; exit 1; }
+        echo "$token" | podman login "$registry" -u "$who" --password-stdin

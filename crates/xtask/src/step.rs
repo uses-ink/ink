@@ -44,7 +44,7 @@ impl Step {
 
     /// Cargo without what the cargo that runs this says about this package. The build script of `ring` reads that, so
     /// all of ssh would be compiled anew here, and again after.
-    fn cargo() -> Command {
+    pub fn cargo() -> Command {
         let mut cargo = Command::new("cargo");
         for (name, _) in std::env::vars_os() {
             if ["CARGO_PKG_", "CARGO_MANIFEST_"].iter().any(|own| name.as_encoded_bytes().starts_with(own.as_bytes())) {

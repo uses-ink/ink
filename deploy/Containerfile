@@ -26,11 +26,16 @@ USER ink
 # it has fails, and so does having none at all.
 CMD ["sh", "-euc", "ran=; while read -r of; do all=$($of --list --format terse </dev/null); for one in $(echo \"$all\" | sed -n 's/: test$//p'); do $of --exact \"$one\" </dev/null; ran=1; done; done </tests; test -n \"$ran\""]
 
+# The licences of what is in the program, for whoever passes the image on: empty unless the build is told a folder of
+# them (`--build-context notices=FOLDER`), as a release is.
+FROM scratch AS notices
+
 # Last, so that a build which names no stage makes this one.
 FROM docker.io/library/debian:13 AS server
 RUN useradd --uid 1000 --home-dir /var/lib/ink --shell /usr/sbin/nologin ink && install -d -m 700 -o ink -g ink /var/lib/ink
 COPY --from=build /usr/local/bin/ink-server /usr/local/bin/
 COPY LICENSE crates/look/fonts/OFL.txt crates/look/fonts/MIT.txt /usr/share/doc/ink-server/
+COPY --from=notices / /usr/share/doc/ink-server/
 LABEL org.opencontainers.image.source="https://github.com/uses-ink/ink" org.opencontainers.image.licenses="AGPL-3.0-or-later"
 USER ink
 # Nothing else is in here to keep pages from; which of them are open to whom is said when it is started.

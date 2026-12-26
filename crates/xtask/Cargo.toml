@@ -1,17 +1,18 @@
 [package]
 name = "ink-xtask"
-version = "0.0.0"
+version.workspace = true
 edition.workspace = true
 publish.workspace = true
 license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+camino.workspace = true
 card.workspace = true
 clap.workspace = true
 disk.workspace = true
 ink-cli = { path = "../cli" }
-ink-server = { path = "../server" }
+flate2.workspace = true
 heck.workspace = true
 look.workspace = true
 model.workspace = true
@@ -22,17 +23,22 @@ quote.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 serde-saphyr.workspace = true
+sha2.workspace = true
 site.workspace = true
 store.workspace = true
 strum.workspace = true
 syn.workspace = true
+tar.workspace = true
 tempfile.workspace = true
 toml.workspace = true
+two-face.workspace = true
 unspliced.workspace = true
 walkdir.workspace = true
+zip.workspace = true
 
-# `/dev/shm` is linux's, and so is asking for its room.
+# The server is for linux, and only the gate, which runs there, asks it for its codes; `/dev/shm` is linux's too.
 [target.'cfg(target_os = "linux")'.dependencies]
+ink-server = { path = "../server" }
 rustix.workspace = true
 
 [lints]

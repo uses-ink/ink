@@ -18,7 +18,9 @@ impl Codes {
             disk::Error::VARIANTS,
             site::Error::VARIANTS,
             store::Error::VARIANTS,
+            #[cfg(target_os = "linux")]
             ink_server::Error::VARIANTS,
+            #[cfg(target_os = "linux")]
             ink_server::Mistake::VARIANTS,
         ];
         crates.into_iter().flatten().copied().collect()
