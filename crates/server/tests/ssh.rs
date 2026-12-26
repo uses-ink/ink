@@ -9,6 +9,8 @@ mod ahead;
 mod answers;
 #[path = "ssh/blog.rs"]
 mod blog;
+#[path = "ssh/broken.rs"]
+mod broken;
 #[path = "ssh/caller.rs"]
 mod caller;
 #[path = "ssh/client.rs"]
@@ -156,17 +158,6 @@ fn a_file_too_large_is_refused_and_says_why() {
     let piped = town.ssh("wren", &["big.md"], big.as_bytes());
     assert_eq!(piped.code, 1);
     assert!(piped.err.contains("big.md is larger than"), "{}", piped.err);
-}
-
-#[test]
-fn a_site_that_does_not_build_leaves_the_last_one() {
-    let town = Town::new();
-    assert!(town.ssh("wren", &["hi.md"], b"One.\n").ok());
-    let done = town.ssh("wren", &["_ink.toml"], b"title = \n");
-    assert_eq!(done.code, 1);
-    assert!(done.err.contains("site.settings") && done.err.ends_with("your site is as it was\n"), "{}", done.err);
-    assert!(!done.err.contains(town.root()), "a path of the server got out: {}", done.err);
-    assert!(town.page("wren", "/hi/").contains("One."));
 }
 
 #[test]

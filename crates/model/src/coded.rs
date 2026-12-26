@@ -11,6 +11,11 @@ pub trait Coded: std::error::Error {
     /// Whose move it is.
     fn blame(&self) -> Blame;
 
+    /// What is wrong with the settings of the whole site, where that is what keeps it from being built.
+    fn bars(&self) -> Option<crate::Code> {
+        None
+    }
+
     /// The text it is about, when it is about one.
     fn excerpt(&self) -> Option<&Excerpt> {
         None

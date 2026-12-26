@@ -3,6 +3,7 @@ mod bench;
 mod build;
 mod dark;
 mod desk;
+mod ending;
 mod front;
 mod full;
 #[cfg(feature = "fuzz")]

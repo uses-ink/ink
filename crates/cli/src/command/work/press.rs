@@ -7,15 +7,18 @@ use clap::Args;
 use disk::{Boot, Folder, Pack, Squeeze};
 use exn::ResultExt;
 use model::{Address, Answer, Blame, Filed, Filing, Hash, Order, Path, Size, Want, Wants};
-use show::{Screen, Shown, grid};
+use show::{Screen, Shown, Tone, glyph, grid};
 use site::Cache;
-use store::{Disk, Shelf};
+use store::Disk;
 
 use super::allowed::Allowed;
 use crate::command::source::{Asked, Source};
 use crate::confine::{Reach, Walls};
 use crate::error::Error;
 use crate::{Failure, reply};
+
+mod room;
+mod settle;
 
 /// Builds one writer's folder each time stdin has an [`Order`], and says on stdout how that went. What it read and drew
 /// stays in memory for the next one, and nobody else's is ever in it.
@@ -150,23 +153,21 @@ impl Press {
         made.or_else(|error| {
             let failure = Failure::of(&error);
             if failure.blame() == Blame::Folder {
-                let barred = failure.excerpt().map(Filed::barred);
+                let barred = failure.bars().map(|code| Filed::barred(code, failure.excerpt()));
+                let held = barred.as_ref().and_then(Filed::held);
                 let files = if order.whole {
                     let last = pack.record().or_raise(|| Error::Write)?;
                     Filing::kept(barred, last.as_ref(), self.filing())
                 } else {
                     Filing { files: barred.into_iter().collect(), left: 0 }
                 };
-                return Ok(Answer::Refused { report: self.cut(failure.drawn(&screen)), files });
+                let held = held.map(|held| format!("{} {held}\n\n", screen.tint(Tone::Bad, glyph::WRONG)));
+                let report = held.unwrap_or_default() + &failure.drawn(&screen);
+                return Ok(Answer::Refused { report: self.cut(report), files });
             }
             drop(failure);
             Err(error)
         })
-    }
-
-    /// The most bytes what is filed of the files may take.
-    fn filing(&self) -> usize {
-        usize::try_from(Filed::room(self.max_report.0)).unwrap_or(usize::MAX)
     }
 
     /// What it says of what is left for later.
@@ -175,42 +176,6 @@ impl Press {
         let first = wants.range(left).take(self.later.unwrap_or_default());
         let pictures = wants.values().filter(|want| want.smaller).count();
         Wants { first: first.map(|(_, want)| want.clone()).collect(), pictures }
-    }
-
-    /// Does what the site can be live without: its compressed copies, its safety, and room in the cache, of which this
-    /// build found so many things `made`.
-    fn settle(
-        &self,
-        answer: &Answer,
-        (kept, made): (&Shelf<Disk>, u64),
-        cache: &Cache<Disk>,
-        pack: &mut Pack,
-    ) -> Answer {
-        let plain = Screen::plain();
-        let live = matches!(answer, Answer::Live { .. });
-        let settled = if live { pack.settle(cache.last()).or_raise(|| Error::Write) } else { Ok(()) };
-        let swept = self.source.keep.swept(kept, made);
-        let safe = settled.is_ok();
-        let troubles = settled.err().into_iter().chain(swept);
-        let mut short = false;
-        let troubles = troubles.map(|trouble| {
-            let failure = Failure::of(&trouble);
-            short |= failure.full();
-            failure.drawn(&plain)
-        });
-        let troubles: Vec<_> = troubles.collect();
-        Answer::Settled { safe, short, trouble: (!troubles.is_empty()).then(|| self.cut(troubles.concat())) }
-    }
-
-    /// The first of a report, as much as is asked for.
-    fn cut(&self, mut report: String) -> String {
-        let most = report.floor_char_boundary(self.max_report.bytes());
-        if most < report.len() {
-            // Whole lines, or a colour or a link would go on after it.
-            report.truncate(report.get(..most).and_then(|text| text.rfind('\n')).unwrap_or_default());
-            report.push_str("\nand more, too much to show\n");
-        }
-        report
     }
 
     fn say(answer: &Answer) -> exn::Result<(), Error> {

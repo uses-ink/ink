@@ -142,6 +142,7 @@ tokio = { version = "1.54.2", features = ["rt", "macros", "net", "sync", "signal
 tokio-io-timeout = "1.2.1"
 tokio-util = { version = "0.7.20", features = ["io", "rt"] }
 toml = "1.2.3"
+toml_parser = "1.1.7"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3.24", default-features = false, features = ["ansi", "fmt", "json"] }
 unicode-ident = "1.0.27"

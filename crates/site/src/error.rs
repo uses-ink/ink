@@ -78,6 +78,15 @@ impl Coded for Error {
         }
     }
 
+    fn bars(&self) -> Option<model::Code> {
+        match self {
+            Self::Settings { .. } => Some(model::Code::SettingsSyntax),
+            Self::SettingsUnread(problem) => Some(problem.into()),
+            Self::Wordy { .. } => Some(model::Code::FileBig),
+            _ => None,
+        }
+    }
+
     fn excerpt(&self) -> Option<&Excerpt> {
         match self {
             Self::Settings { at } => Some(at),

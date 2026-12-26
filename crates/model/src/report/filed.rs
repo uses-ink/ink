@@ -2,8 +2,7 @@ use serde::{Deserialize, Serialize};
 use serde_with::{DisplayFromStr, serde_as};
 
 use super::{Fate, FileReport, Record, Report};
-use crate::Excerpt;
-use crate::{Code, Diagnostic};
+use crate::{Code, Diagnostic, Excerpt, Special};
 
 /// What became of one file and what there is to say of it, for whoever asks who is not shown the report.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -84,14 +83,29 @@ impl Filed {
         Filing::within(sent.into_iter().map(Self::of), most)
     }
 
-    /// The settings file that keeps a site from being built, as far as `at` shows it.
+    /// What it means for the site that its settings are in the way.
+    const STAYS: &'static str = "your site stays as it was until it is right";
+
+    /// What is said before all else where this keeps a site from being built.
     #[must_use]
-    pub fn barred(at: &Excerpt) -> Self {
-        let code = Code::SettingsSyntax;
-        let line = at.text.get(..at.span.start).map(|above| above.matches('\n').count() + 1);
-        let says = "it does not parse".to_owned();
-        let note = Remark { code, line, says, detail: Some(Remark::short(at.label.clone())) };
-        Self { name: at.origin.clone(), fate: Fate::Skipped(code), notes: vec![note], more: 0 }
+    pub fn held(&self) -> Option<String> {
+        if self.name != Special::Settings.to_string() || !matches!(self.fate, Fate::Skipped(_)) {
+            return None;
+        }
+        let line = self.notes.first().and_then(|note| note.line);
+        let at = line.map(|line| format!("line {line} of ")).unwrap_or_default();
+        Some(format!("{at}{} is wrong: {}", self.name, Self::STAYS))
+    }
+
+    /// The settings file that keeps a site from being built for `code`, as far as `at` shows where.
+    #[must_use]
+    pub fn barred(code: Code, at: Option<&Excerpt>) -> Self {
+        let line = at.and_then(|at| at.text.get(..at.span.start)).map(|above| above.matches('\n').count() + 1);
+        let what = if at.is_some() { "does not parse" } else { "is not read" };
+        let says = format!("it {what}, so {}", Self::STAYS);
+        let detail = at.map(|at| Remark::short(at.label.clone()));
+        let note = Remark { code, line, says, detail };
+        Self { name: Special::Settings.to_string(), fate: Fate::Skipped(code), notes: vec![note], more: 0 }
     }
 
     fn of(file: &FileReport) -> Self {

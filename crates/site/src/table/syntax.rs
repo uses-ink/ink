@@ -3,6 +3,7 @@ use std::ops::Range;
 use model::{Excerpt, Problem, Reason};
 use serde::de::{Deserialize, DeserializeOwned, Deserializer};
 use serde_saphyr::{Location, MessageFormatter, UserMessageFormatter};
+use toml_parser::lexer::TokenKind;
 
 use crate::markdown::Lines;
 
@@ -58,6 +59,38 @@ impl Fault {
     }
 }
 
+impl Toml {
+    /// Where to point for what the parser found `at`: a string of several lines that nobody closed is shown where it
+    /// opens, and what is said of an empty line at the end, at the last thing written.
+    fn written(text: &str, at: Range<usize>) -> Range<usize> {
+        if let Some(opens) = Self::unclosed(text).filter(|opens| opens.start <= at.start) {
+            return opens;
+        }
+        let start = text.get(..at.start).and_then(|above| above.rfind('\n')).map_or(0, |end| end + 1);
+        let line = text.get(start..).and_then(|rest| rest.lines().next()).unwrap_or_default();
+        let last = text.trim_end().char_indices().next_back();
+        match last {
+            Some((last, c)) if line.trim().is_empty() && last < at.start => last..last + c.len_utf8(),
+            _ => at,
+        }
+    }
+
+    /// The quotes that open a string of several lines which goes on to the end of the text.
+    fn unclosed(text: &str) -> Option<Range<usize>> {
+        toml_parser::Source::new(text).lex().find_map(|token| {
+            let quotes = match token.kind() {
+                TokenKind::MlBasicString => "\"\"\"",
+                TokenKind::MlLiteralString => "'''",
+                _ => return None,
+            };
+            let span = token.span();
+            let string = text.get(span.start()..span.end())?;
+            let closed = string.len() >= 2 * quotes.len() && string.ends_with(quotes);
+            (span.end() == text.len() && !closed).then(|| span.start()..span.start() + quotes.len())
+        })
+    }
+}
+
 impl Syntax for Yaml {
     fn parse<T: DeserializeOwned>(text: &str) -> Result<T, Fault> {
         serde_saphyr::from_str(text).map_err(|error| {
@@ -88,9 +121,9 @@ impl Syntax for Yaml {
 
 impl Syntax for Toml {
     fn parse<T: DeserializeOwned>(text: &str) -> Result<T, Fault> {
-        toml::from_str(text).map_err(|error| Fault {
-            at: error.span().unwrap_or(text.len()..text.len()),
-            reason: Reason::of(error.message()),
+        toml::from_str(text).map_err(|error| {
+            let at = error.span().unwrap_or(text.len()..text.len());
+            Fault { at: Self::written(text, at), reason: Reason::of(error.message()) }
         })
     }
 

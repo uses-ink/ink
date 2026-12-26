@@ -61,6 +61,12 @@ impl<'a, K: Known> Failure<'a, K> {
         cause::full(self.frame)
     }
 
+    /// What is wrong with the settings, where they are what stopped a build.
+    #[must_use]
+    pub fn bars(&self) -> Option<model::Code> {
+        self.cause.head.bars()
+    }
+
     /// The text it is about, if it is about one.
     #[must_use]
     pub fn excerpt(&self) -> Option<&Excerpt> {
