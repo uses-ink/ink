@@ -6,7 +6,7 @@ mod tests;
 
 use std::borrow::Cow;
 
-use model::{Address, Change, Code, Diagnostic, Fate, FileReport, Kind, Path, Report, Visible};
+use model::{Address, Change, Code, Diagnostic, Fate, FileReport, Key, Kind, Path, Problem, Report, Visible, YearLast};
 
 use crate::glyph;
 use crate::screen::Screen;
@@ -72,6 +72,15 @@ impl<'a, F: Fn(&Path) -> Option<Cow<'a, str>>> Listing<'a, F> {
         let first = self.report.files().iter().filter(page).all(|file| file.change == Change::New);
         // Not where all of it is told again, on each look.
         let file = news.iter().copied().find(page).filter(|_| first && self.rows != Shown::Off)?;
+        // One whose date was typed the wrong way round has been told of that.
+        let turned = |note: &Diagnostic| match &note.problem {
+            Problem::NameDate { text } => YearLast::is(text),
+            Problem::FrontValue(misfit) => misfit.key == Key::Date && YearLast::is(&misfit.text),
+            _ => false,
+        };
+        if file.diagnostics.iter().any(turned) {
+            return None;
+        }
         let name = Visible::line(file.name.as_str());
         Some(format!(
             "{name} has no date, so it is a page and not in your feed;\na name like yyyy-mm-dd-title.md, or date: in its front matter, makes it a post"

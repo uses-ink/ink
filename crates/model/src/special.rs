@@ -63,11 +63,17 @@ impl Special {
         if path.depth() != 0 || Self::of(path).is_some() {
             return None;
         }
-        let names = Self::VARIANTS.iter().flat_map(|special| {
-            special.get_serializations().iter().map(move |name| (Near::far(path.name(), name), *special, *name))
-        });
+        // The `_` of ink's own names is what is left out before anything is mistyped; the name as typed goes first.
+        let marked = format!("_{}", path.name());
+        let far = |name| {
+            let typed = Near::far(path.name(), name).map(|far| (far, false));
+            typed.into_iter().chain(Near::far(&marked, name).map(|far| (far, true))).min()
+        };
+        let names = Self::VARIANTS
+            .iter()
+            .flat_map(|special| special.get_serializations().iter().map(move |name| (far(name), *special, *name)));
         let near =
-            names.filter_map(|(far, special, name)| Some((far.filter(|far| *far <= Near::SLIP)?, special, name)));
+            names.filter_map(|(far, special, name)| Some((far.filter(|(far, _)| *far <= Near::SLIP)?, special, name)));
         near.min().map(|(_, special, name)| (special, name))
     }
 

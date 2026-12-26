@@ -13,9 +13,6 @@ pub enum Foreign {
     /// `{{< figure >}}` or `{% image %}`, which Hugo or Jekyll run.
     #[strum(to_string = "nothing runs a template here, so it shows as written")]
     Template,
-    /// `[words](my file.md)`, which some editors take for a link.
-    #[strum(to_string = "a link to a name with spaces needs < and > around the name, so this shows as written")]
-    Spaced,
     /// `$x{$`, which markdown takes for no formula.
     #[strum(
         to_string = "one brace in this formula is alone, so it shows as written: put a backslash before a brace that is a sign"
@@ -45,7 +42,6 @@ impl Foreign {
             Self::Comment => &[("%%", "")],
             Self::Highlight => &[("==", "==")],
             Self::Template => &[("{{", "}}"), ("{%", "%}")],
-            Self::Spaced => &[("](", ")")],
             Self::Braces => &[("$", "$")],
             Self::Stars => &[("**", "**")],
             Self::Anchor | Self::Callout => &[],

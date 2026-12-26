@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use model::{Code, Diagnostic, Fate, Guess, Kind, Near, Path, Problem, Report, Route};
+use model::{Code, Diagnostic, Ending, Fate, Guess, Kind, Near, Path, Problem, Report, Route};
 
 use super::{Listing, Shown};
 use crate::screen::Screen;
@@ -20,7 +20,7 @@ fn report() -> Report {
     let mut report = Report::within(9);
     let published = Fate::Published(Kind::Page, Route::home());
     report.add(path("gears.md"), published, vec![missing("b.md", "a.md", 4..13), missing("d.md", "zzzz", 18..27)]);
-    report.add(path("a.docx"), Fate::Skipped(Code::FileKind), vec![Problem::FileKind.into()]);
+    report.add(path("a.docx"), Fate::Skipped(Code::FileKind), vec![Problem::FileKind(Ending::default()).into()]);
     report.add(".git/", Fate::Hidden, Vec::new());
     report
 }

@@ -18,15 +18,38 @@ pub struct Slips<'a> {
     /// Whether what is read now is code.
     code: bool,
     /// What opens somewhere in the text and was not noted yet: once a file is enough to know.
-    left: Vec<Foreign>,
+    left: Vec<Sought>,
+}
+
+/// One thing looked for.
+#[derive(Debug, Clone, Copy)]
+enum Sought {
+    /// A mark of another program, which only shows as written.
+    Foreign(Foreign),
+    /// `[words](my file.md)`, which some editors take for a link.
+    Spaced,
+}
+
+impl Sought {
+    fn all() -> impl Iterator<Item = Self> {
+        Foreign::VARIANTS.iter().map(|&foreign| Self::Foreign(foreign)).chain([Self::Spaced])
+    }
+
+    /// What it opens with, and what it closes with.
+    fn marks(self) -> &'static [(&'static str, &'static str)] {
+        match self {
+            Self::Foreign(foreign) => foreign.marks(),
+            Self::Spaced => &[("](", ")")],
+        }
+    }
 }
 
 impl<'a> Slips<'a> {
     /// Nothing seen yet of `text`.
     pub fn new(text: &'a str) -> Self {
         let opens = |mark: &str| memmem::find(text.as_bytes(), mark.as_bytes()).is_some();
-        let left = Foreign::VARIANTS.iter().filter(|foreign| foreign.marks().iter().any(|(open, _)| opens(open)));
-        Self { text, end: text.trim_end().len(), run: 0..0, code: false, left: left.copied().collect() }
+        let left = Sought::all().filter(|sought| sought.marks().iter().any(|(open, _)| opens(open)));
+        Self { text, end: text.trim_end().len(), run: 0..0, code: false, left: left.collect() }
     }
 
     /// Takes an event found at `range`; `escaped` when a backslash is before it.
@@ -60,17 +83,24 @@ impl<'a> Slips<'a> {
         let run = std::mem::replace(&mut self.run, 0..0);
         let Some(text) = self.text.get(run.clone()) else { return Vec::new() };
         let mut notes = Vec::new();
-        self.left.retain(|&foreign| {
-            let found = foreign.marks().iter().find_map(|&marks| Self::find(foreign, text, marks));
+        let whole = self.text;
+        self.left.retain(|&sought| {
+            let found = sought.marks().iter().find_map(|&marks| Self::find(sought, text, marks));
             let place = found.map(|found| run.start + found.start..run.start + found.end);
-            notes.extend(place.clone().map(|place| lines.spot(place).note(Problem::MarkdownForeign(foreign))));
+            notes.extend(place.clone().map(|place| {
+                let problem = match sought {
+                    Sought::Foreign(foreign) => Problem::MarkdownForeign(foreign),
+                    Sought::Spaced => Problem::MarkdownSpaced(Self::bracketed(whole, &place)),
+                };
+                lines.spot(place).note(problem)
+            }));
             place.is_none()
         });
         notes
     }
 
     /// Goes from one end to the next, so that no byte is read more than a few times.
-    fn find(foreign: Foreign, text: &str, (open, close): (&str, &str)) -> Option<Range<usize>> {
+    fn find(sought: Sought, text: &str, (open, close): (&str, &str)) -> Option<Range<usize>> {
         let mut from = 0;
         loop {
             let first = from + memmem::find(text.get(from..)?.as_bytes(), open.as_bytes())? + open.len();
@@ -91,20 +121,32 @@ impl<'a> Slips<'a> {
             };
             // Two equal signs with space around them compare: a == b == c.
             let pen = || !inside.is_empty() && inside.trim() == inside && !inside.contains(['\n', '=']);
-            let meant = match foreign {
-                Foreign::Highlight | Foreign::Stars => pen(),
-                Foreign::Braces => formula(),
-                Foreign::Spaced => named(),
-                Foreign::Comment => starts(),
-                Foreign::Wikilink | Foreign::Template => true,
+            let meant = match sought {
+                Sought::Foreign(Foreign::Highlight | Foreign::Stars) => pen(),
+                Sought::Foreign(Foreign::Comment) => starts(),
+                Sought::Foreign(Foreign::Braces) => formula(),
+                Sought::Spaced => named(),
+                Sought::Foreign(Foreign::Wikilink | Foreign::Template) => true,
                 // The builder sees these, in the heading or the quote; they have no marks to be found by.
-                Foreign::Anchor | Foreign::Callout => false,
+                Sought::Foreign(Foreign::Anchor | Foreign::Callout) => false,
             };
             if meant {
                 return Some(start - open.len()..end + close.len());
             }
             from = end;
         }
+    }
+
+    /// The link or picture whose `](name)` is at `at`, with `<` and `>` around the name.
+    fn bracketed(text: &str, at: &Range<usize>) -> String {
+        let name = text.get(at.clone()).and_then(|found| found.strip_prefix("](")?.strip_suffix(')'));
+        let before = text.get(..at.start).unwrap_or_default();
+        let line = before.lines().next_back().unwrap_or_default();
+        let words = line.rfind('[').and_then(|open| {
+            let open = if line.get(..open)?.ends_with('!') { open - 1 } else { open };
+            line.get(open..)
+        });
+        format!("{}](<{}>)", words.unwrap_or("["), name.unwrap_or_default())
     }
 
     /// Whether every brace has its other one.

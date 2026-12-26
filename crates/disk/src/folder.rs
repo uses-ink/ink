@@ -11,7 +11,7 @@ use camino::{Utf8Path, Utf8PathBuf};
 use cap_std::ambient_authority;
 use cap_std::fs::{Dir, FileType};
 use exn::ResultExt;
-use model::{Path, Problem};
+use model::{Ending, Path, Problem};
 use rayon::prelude::*;
 use site::{Scan, Tree};
 
@@ -137,7 +137,7 @@ impl Folder {
                 let inside = dir.open_dir(&path).or_raise(read)?;
                 left.extend(self.list(&inside, &path, scan.room(), seen.is_some())?);
             } else {
-                taken(scan.refuse(path.as_str(), Problem::FileKind))?;
+                taken(scan.refuse(path.as_str(), Problem::FileKind(Ending::default())))?;
             }
         }
         Ok(())
@@ -187,7 +187,7 @@ impl Folder {
             }
             match got {
                 Got::Link => scan.refuse(name, Problem::FileLink),
-                Got::Other => scan.refuse(name, Problem::FileKind),
+                Got::Other => scan.refuse(name, Problem::FileKind(Ending::default())),
                 Got::Big(size) => scan.big(name, size),
                 Got::Full => Err(scan.full()),
                 Got::Blob(stamp, blob) => {

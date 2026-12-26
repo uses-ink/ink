@@ -13,5 +13,5 @@ already](../care/computers.md).
 {% endif %}
 ## the invite will not do
 
-"that invite is not good, or was used": each invite lets in one person, so ask for another. after many tries from one
+"that invite is mistyped, or used already": each invite lets in one person, so check it, or ask for another. after many tries from one
 address, ink asks you to wait a minute.

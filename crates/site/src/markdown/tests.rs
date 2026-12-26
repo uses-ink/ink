@@ -145,7 +145,8 @@ fn marks_of_other_programs_are_noted_once() {
     for lone in ["so $x{$ is", "$\\frac{x}{y}}$", "$cases(delim: \"{\", x, y)$", "$}x{$"] {
         assert_eq!(noted(lone), [(foreign(Foreign::Braces), Some(1))], "{lone}");
     }
-    assert_eq!(noted("[a](my file.md)"), [(foreign(Foreign::Spaced), Some(1))]);
+    let spaced = Problem::MarkdownSpaced("![a](<my file.png>)".to_owned());
+    assert_eq!(noted("see ![a](my file.png)"), [(spaced, Some(1))]);
     for fine in ["`[[x]]`", "    %% x", "```\n{{ x }}\n```", "\\[[x]]", "[a](<my file.md>)", "a [b](so they say) c"] {
         assert_eq!(noted(fine).iter().filter(|(p, _)| matches!(p, Problem::MarkdownForeign(_))).count(), 0, "{fine}");
     }

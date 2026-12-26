@@ -95,7 +95,7 @@ fn a_name_goes_to_who_has_it() {
         "github.com/acme does not list this key",
         "github.com/moved does not list this key",
         "a name has only the letters",
-        "that invite is not good, or was used",
+        "that invite is mistyped, or used already",
         "http://mira.localhost/",
     ] {
         assert!(done.out.contains(said), "{said}: {}", done.out);

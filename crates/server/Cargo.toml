@@ -45,6 +45,7 @@ headers.workspace = true
 hickory-resolver.workspace = true
 home.workspace = true
 http-body.workspace = true
+icu_properties.workspace = true
 ipnet.workspace = true
 jiff.workspace = true
 log.workspace = true

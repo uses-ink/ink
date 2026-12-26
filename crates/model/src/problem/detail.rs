@@ -1,4 +1,5 @@
 use super::Problem;
+use crate::{Key, YearLast};
 
 impl Problem {
     /// What to say at the place it is about, beside its text: a parser's words, what was probably meant, what
@@ -10,6 +11,15 @@ impl Problem {
                 Some(reason.to_string())
             }
             Self::MathSyntax(flaw) => Some(flaw.to_string()),
+            Self::NameDate { text } if YearLast::is(text) => {
+                Some("write the year first to make it a post, as yyyy-mm-dd".to_owned())
+            }
+            Self::FrontValue(misfit)
+                if matches!(misfit.key, Key::Date | Key::Updated) && YearLast::is(&misfit.text) =>
+            {
+                Some("write the year first, as yyyy-mm-dd".to_owned())
+            }
+            Self::MarkdownSpaced(written) => Some(format!("write {written}")),
             Self::FrontValue(misfit) | Self::SettingsValue(misfit) => {
                 Some(misfit.meant().question().unwrap_or_else(|| format!("wanted {}", misfit.wanted)))
             }

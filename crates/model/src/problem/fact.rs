@@ -3,6 +3,7 @@
 mod barred;
 mod credential;
 mod effect;
+mod ending;
 mod flaw;
 mod foreign;
 mod guess;
@@ -14,6 +15,7 @@ mod unfed;
 pub use barred::Barred;
 pub use credential::{Credential, Maker};
 pub use effect::Effect;
+pub use ending::Ending;
 pub use flaw::Flaw;
 pub use foreign::Foreign;
 pub use guess::Guess;

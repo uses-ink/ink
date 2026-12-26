@@ -1,9 +1,14 @@
+use icu_properties::CodePointSetData;
+use icu_properties::props::Dash;
+
 /// A line someone types into a terminal that shows nothing by itself: what they pressed goes in, what is to be shown
-/// comes out. Answers here are names and invites, so only plain characters count.
+/// comes out. Answers here are names and invites, so only plain characters count, and any dash or blank is the plain one.
 #[derive(Debug, Default)]
 pub struct Typing {
     line: String,
     key: Key,
+    /// The bytes so far of a character that takes several.
+    wide: Vec<u8>,
     /// Whether the last byte was a return, which a pasted line may have with a line feed.
     after: bool,
 }
@@ -35,13 +40,16 @@ pub enum Typed {
 }
 
 impl Typing {
-    /// The most characters of a line: more than any answer has.
-    const LONGEST: usize = 100;
+    /// The most characters of a line: many times any answer, so one pasted with the words around it is whole.
+    const LONGEST: usize = 1000;
 
     /// Takes one byte.
     pub fn press(&mut self, byte: u8) -> Typed {
         if std::mem::take(&mut self.after) && byte == b'\n' {
             return Typed::Nothing;
+        }
+        if byte.is_ascii() {
+            self.wide.clear();
         }
         match (self.key, byte) {
             (Key::Escape, b'[' | b'O') => self.key = Key::Inside,
@@ -60,13 +68,48 @@ impl Typing {
             (Key::None, 0x08 | 0x7f) => return if self.line.pop().is_some() { Typed::Less(1) } else { Typed::Nothing },
             // Ctrl-U clears the line.
             (Key::None, 0x15) => return Typed::Less(std::mem::take(&mut self.line).len()),
-            (Key::None, b' '..=b'~') if self.line.len() < Self::LONGEST => {
-                self.line.push(char::from(byte));
-                return Typed::More(char::from(byte));
+            (Key::None, b' '..=b'~') => return self.more(char::from(byte)),
+            (Key::None, b'\t') => return self.more(' '),
+            (Key::None, 0x80..) => {
+                return self.wide(byte).and_then(Self::plain).map_or(Typed::Nothing, |plain| self.more(plain));
             }
             (Key::None, _) => {}
         }
         Typed::Nothing
+    }
+
+    fn more(&mut self, more: char) -> Typed {
+        if self.line.len() >= Self::LONGEST {
+            return Typed::Nothing;
+        }
+        self.line.push(more);
+        Typed::More(more)
+    }
+
+    /// The character that this byte ends, if it ends one.
+    fn wide(&mut self, byte: u8) -> Option<char> {
+        self.wide.push(byte);
+        match std::str::from_utf8(&self.wide) {
+            Ok(text) => {
+                let ended = text.chars().next();
+                self.wide.clear();
+                ended
+            }
+            // More of it is to come.
+            Err(error) if error.error_len().is_none() => None,
+            Err(_) => {
+                self.wide.clear();
+                None
+            }
+        }
+    }
+
+    /// What a character that is not plain stands for.
+    fn plain(wide: char) -> Option<char> {
+        if wide.is_whitespace() {
+            return Some(' ');
+        }
+        CodePointSetData::new::<Dash>().contains(wide).then_some('-')
     }
 }
 
@@ -89,7 +132,10 @@ mod tests {
         assert_eq!(lines(b"nobody\x15wren\r"), ["wren"]);
         assert_eq!(lines(b"wr\x1b[D\x1b[1;5C\x1bOPen\r"), ["wren"], "arrows and function keys type nothing");
         assert_eq!(lines("wr\u{e9}en\x07\r".as_bytes()), ["wren"]);
-        assert_eq!(lines(&[b"a".repeat(500), b"\r".to_vec()].concat()), ["a".repeat(100)]);
+        assert_eq!(lines("a\u{2011}b\u{2013}c\u{a0}d\te\u{202f}f\r".as_bytes()), ["a-b-c d e f"]);
+        assert_eq!(lines(b"wr\xe2en\r"), ["wren"], "half a character types nothing");
+        let endless = [b"a".repeat(2 * Typing::LONGEST), b"\r".to_vec()].concat();
+        assert_eq!(lines(&endless), ["a".repeat(Typing::LONGEST)]);
     }
 
     #[test]

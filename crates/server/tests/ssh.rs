@@ -117,6 +117,8 @@ mod version;
 mod visit;
 #[path = "ssh/widths.rs"]
 mod widths;
+#[path = "ssh/words.rs"]
+mod words;
 
 use town::Town;
 
@@ -165,23 +167,6 @@ fn a_site_that_does_not_build_leaves_the_last_one() {
     assert!(done.err.contains("site.settings") && done.err.ends_with("your site is as it was\n"), "{}", done.err);
     assert!(!done.err.contains(town.root()), "a path of the server got out: {}", done.err);
     assert!(town.page("wren", "/hi/").contains("One."));
-}
-
-#[test]
-fn what_is_not_done_says_so() {
-    let town = Town::new();
-    for (command, says) in [
-        ("rsync -r . /", "run rsync on your own computer"),
-        ("git-receive-pack x", "push to / and no folder"),
-        ("git-upload-pack /", "sends none back"),
-        ("git-lfs-authenticate / upload", "no files for Git LFS"),
-        ("notes/", "name a file"),
-    ] {
-        let done = town.ssh("wren", &[command], b"");
-        assert!(done.code != 0 && done.err.contains(says), "{command}: {}", done.err);
-    }
-    let empty = town.ssh("wren", &["hi.md"], b"");
-    assert_eq!((empty.code, empty.err.as_str()), (1, "\u{d7} nothing came in, so hi.md is as it was\n"));
 }
 
 #[test]

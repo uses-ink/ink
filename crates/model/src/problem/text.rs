@@ -21,7 +21,7 @@ impl fmt::Display for Problem {
             Self::FileTwice(by) => write!(f, "{by} is used instead, both names mean the same"),
             Self::FileRoot(name) => write!(f, "{name} works only at the top of the folder, so here it does nothing"),
             Self::FileNear(name) => write!(f, "did you mean {name}? ink takes this one like any other file"),
-            Self::FileKind => f.write_str("ink has no use for this kind of file"),
+            Self::FileKind(ending) => ending.fmt(f),
             Self::FileDeep(limit) => write!(f, "more than {limit} folders deep, so it is skipped"),
             Self::NameEmpty { name } => write!(f, "{name} has no letters or digits, so it makes no address"),
             Self::Updated(day) => {
@@ -45,6 +45,7 @@ impl fmt::Display for Problem {
             Self::SettingsSyntax(_) => f.write_str("settings do not parse, so they count as empty"),
             Self::MarkdownHtml => f.write_str("raw html left out, ink writes no html of yours"),
             Self::MarkdownForeign(what) => what.fmt(f),
+            Self::MarkdownSpaced(_) => f.write_str("spaces in a name need < and > around it, so this shows as written"),
             Self::MarkdownOpen => f.write_str("this code is never closed, so all after it is code too"),
             Self::MarkdownDeep(limit) => write!(f, "nested more than {limit} deep; deeper levels are flattened"),
             Self::FootnoteUnused { label } => write!(f, "footnote [^{label}] is never cited, so it is left out"),
@@ -82,9 +83,7 @@ impl fmt::Display for Problem {
             Self::MathCommand { name } => {
                 write!(f, "{name} is no command ink has, so this formula is shown as written")
             }
-            Self::MathName(name) => {
-                write!(f, "{name} is no name of math, so this formula is shown as written")
-            }
+            Self::MathName(name) => write!(f, "{name} is no name of math, so this formula is shown as written"),
             Self::MathSyntax(_) => f.write_str("something in this formula is wrong, so it is shown as written"),
             Self::MathBig => f.write_str("this is more math than ink draws, so it is shown as written"),
             Self::HeadingSkip { next } => write!(f, "this heading skips a level, {next} is the next one down"),
@@ -93,7 +92,7 @@ impl fmt::Display for Problem {
             }
             Self::PicturePage { link } => write!(f, "{link} is a page and no picture"),
             Self::PictureHttp { link } => write!(f, "{link} is over http, so browsers would not show it"),
-            Self::PictureCopy { width } => write!(
+            Self::PictureCopy(width) => write!(
                 f,
                 "no copy {width} pixels wide, its address is taken or too long; narrow screens load a larger one"
             ),

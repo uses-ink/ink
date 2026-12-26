@@ -21,7 +21,7 @@ that does not, from `crates/model/codes/`, which the harness builds. An error br
 | `ink.text.token` | warning | what looks like an access token (GitHub, GitLab, npm, AWS, Slack, Stripe) in a text, told by its fixed mark and length, and more strongly where its checksum is right; it stays on the site, as a made-up one in an example may |
 | `ink.file.deep` | warning | a file nested deeper than the host allows; skipped |
 | `ink.name.empty` | warning | a name with no letters or digits, which makes no address; left out |
-| `ink.name.date` | warning | a name that starts like a date but is not one; a page, not a post |
+| `ink.name.date` | warning | a name that starts like a date but is not one, or has its year last; a page, not a post |
 | `ink.name.long` | warning | a name too long for its address; left out |
 | `ink.date.updated` | warning | `updated` says a day before the post came out, or one still to come; it is not shown |
 | `ink.front.unused` | warning | a front matter key that does nothing in this kind of file |
@@ -36,7 +36,8 @@ that does not, from `crates/model/codes/`, which the harness builds. An error br
 | `ink.settings.value` | warning | a setting of the wrong kind; it counts as not given |
 | `ink.settings.syntax` | warning | a section's settings file that does not parse; it counts as empty |
 | `ink.md.html` | note | raw HTML in markdown; left out |
-| `ink.md.foreign` | warning | a mark of Obsidian, Hugo or Jekyll, a link to a bare name with spaces, `**` that markdown takes for no bold, a heading's `{#name}`, or a callout with a title; shown as written |
+| `ink.md.foreign` | warning | a mark of Obsidian, Hugo or Jekyll, `**` that markdown takes for no bold, a heading's `{#name}`, or a callout with a title; shown as written |
+| `ink.md.spaced` | warning | a link or picture to a name with spaces and no `<` and `>` around it; shown as written |
 | `ink.md.open` | warning | a block of code that is never closed; the rest of the file is code |
 | `ink.md.deep` | warning | markdown nested deeper than the host allows; the deeper levels are flattened |
 | `ink.footnote.unused` | warning | a footnote defined but never cited; left out |

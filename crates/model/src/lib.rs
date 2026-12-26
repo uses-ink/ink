@@ -43,6 +43,7 @@ mod tint;
 mod txtar;
 mod visible;
 mod why;
+mod year;
 mod zone;
 
 pub use account::{Account, AccountError};
@@ -77,8 +78,8 @@ pub use near::Near;
 pub use path::{Path, PathError, Place};
 pub use press::{Answer, Batch, Order, Want, Wants};
 pub use problem::{
-    Barred, Code, Credential, Effect, Flaw, Foreign, Guess, Holder, Maker, Misfit, Over, Problem, Reason, Severity,
-    Unfed,
+    Barred, Code, Credential, Effect, Ending, Flaw, Foreign, Guess, Holder, Maker, Misfit, Over, Problem, Reason,
+    Severity, Unfed,
 };
 pub use quoted::Quoted;
 pub use recall::Recall;
@@ -100,4 +101,5 @@ pub use tint::Tint;
 pub use txtar::{Entry, Txtar};
 pub use visible::{Visible, steers};
 pub use why::Why;
+pub use year::YearLast;
 pub use zone::{Zone, ZoneError};

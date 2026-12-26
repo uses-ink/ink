@@ -1,0 +1,8 @@
+-- bad/post.md --
+[the notes](my notes.md)
+-- bad/my notes.md --
+Notes.
+-- good/post.md --
+[the notes](<my notes.md>)
+-- good/my notes.md --
+Notes.

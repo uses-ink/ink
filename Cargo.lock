@@ -3262,6 +3262,7 @@ dependencies = [
  "headers",
  "hickory-resolver",
  "http-body",
+ "icu_properties",
  "image",
  "ink-cli",
  "ink-disk",

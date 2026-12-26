@@ -27,19 +27,28 @@ impl From<Error> for Gone {
 }
 
 impl Asked<'_> {
-    /// Asks until an answer will do, and gives what `read` makes of it; none when they press enter alone.
+    /// Asks until an answer will do, and gives what `read` makes of it; none when they press enter alone. A line that
+    /// is no `answer` and came with more, as pasted ones do, is passed over.
     pub(super) async fn ask<T>(
         &mut self,
         what: &str,
         tries: &mut usize,
+        answer: fn(&str) -> bool,
         read: impl Fn(&str) -> Result<(T, Words), Shut>,
     ) -> Result<Option<T>, Gone> {
         let screen = self.talk.say.screen();
         let mark = screen.tint(Tone::Ink, glyph::PICK);
+        // Whether the last line was passed over, and with it the empty ones of the same paste.
+        let mut passing = false;
         while let Some(left) = tries.checked_sub(1) {
             self.say(&format!("  {what:<8} {mark} ")).await?;
             let line = self.line().await?;
             let line = line.trim();
+            passing = (passing || !line.is_empty()) && !answer(line) && self.more();
+            if passing {
+                self.say("\n").await?;
+                continue;
+            }
             if line.is_empty() {
                 self.say("\n").await?;
                 return Ok(None);
@@ -64,6 +73,11 @@ impl Asked<'_> {
             }
         }
         Err(Gone::Tried)
+    }
+
+    /// Whether more than the end of a line has come and was not read yet.
+    fn more(&self) -> bool {
+        self.came.get_ref().iter().any(|byte| !matches!(byte, b'\r' | b'\n'))
     }
 
     /// The next line they type.

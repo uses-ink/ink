@@ -17,7 +17,7 @@ exit_code: 0
 {"type":"report","schema_version":1}
 {"type":"file","name":"2026-12-18-canal.md","fate":"published","kind":"post","route":"/canal/","change":"new","notes":[{"code":"ink.link.missing","severity":"warning","message":"geers.md is not in the folder","detail":"did you mean gears.md?","help":"check the name, and that the file is in the folder","line":3,"columns":[4,21]}],"more":0,"more_warnings":0}
 {"type":"file","name":"_ink.toml","fate":"used","kind":"settings","change":"new","notes":[],"more":0,"more_warnings":0}
-{"type":"file","name":"deck.docx","fate":"skipped","change":"new","notes":[{"code":"ink.file.kind","severity":"warning","message":"ink has no use for this kind of file","help":"leave it out, or start its name with _ to keep it private; save a picture as jpeg, png, gif, webp, avif or svg"}],"more":0,"more_warnings":0}
+{"type":"file","name":"deck.docx","fate":"skipped","change":"new","notes":[{"code":"ink.file.kind","severity":"warning","message":"ink does not read .docx","help":"pages are .md, pictures are .jpg .jpeg .png .webp .avif .gif .svg, and .pdf .epub .txt .csv are sent as they are"}],"more":0,"more_warnings":0}
 {"type":"file","name":"gears.md","fate":"published","kind":"page","route":"/gears/","change":"new","notes":[{"code":"ink.front.unknown","severity":"warning","message":"titel means nothing to ink","detail":"did you mean title?","help":"front matter takes title, date, updated, description, draft, look, math, image, contents, lang, series, tags and aliases","line":2,"columns":[0,5]}],"more":0,"more_warnings":0}
 {"type":"file","name":"plan.md","fate":"draft","change":"new","notes":[],"more":0,"more_warnings":0}
 {"type":"built","files":22,"out":"public"}

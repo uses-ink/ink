@@ -13,7 +13,7 @@ success: true
 exit_code: 0
 ----- stdout -----
 notes/2026-12-18-canal.md:3:5: warning[ink.link.missing]: geers.md is not in the folder; did you mean gears.md?
-notes/deck.docx: warning[ink.file.kind]: ink has no use for this kind of file
+notes/deck.docx: warning[ink.file.kind]: ink does not read .docx
 notes/gears.md:2:1: warning[ink.front.unknown]: titel means nothing to ink; did you mean title?
 
 ----- stderr -----

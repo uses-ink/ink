@@ -104,30 +104,46 @@ impl Media {
         Self::PREVIEWS.contains(&self)
     }
 
+    /// The end of the name of a page or post as it is written.
+    pub const MARKDOWN: [&'static str; 2] = ["md", "markdown"];
+
+    /// What a reader takes home as it is, by the end of its name.
+    const FILES: [(&'static str, Self); 4] =
+        [("pdf", Self::Pdf), ("epub", Self::Epub), ("txt", Self::Text), ("csv", Self::Csv)];
+
+    /// The pictures ink keeps, by the end of their names.
+    const PICTURES: [(&'static str, Self); 7] = [
+        ("jpg", Self::Jpeg),
+        ("jpeg", Self::Jpeg),
+        ("png", Self::Png),
+        ("webp", Self::Webp),
+        ("avif", Self::Avif),
+        ("gif", Self::Gif),
+        ("svg", Self::Svg),
+    ];
+
+    /// What ink reads, in one sentence made of the lists above.
+    #[must_use]
+    pub fn kinds() -> String {
+        let ends = |all: &[(&str, Self)]| all.iter().map(|(end, _)| format!(".{end}")).collect::<Vec<_>>().join(" ");
+        let [markdown, _] = Self::MARKDOWN;
+        format!(
+            "pages are .{markdown}, pictures are {}, and {} are sent as they are",
+            ends(&Self::PICTURES),
+            ends(&Self::FILES)
+        )
+    }
+
     /// The media type for a file extension of what a reader takes home as it is, if ink serves such files. None can
     /// run anything on the site.
     #[must_use]
     pub fn file(extension: &str) -> Option<Self> {
-        match extension {
-            "pdf" => Some(Self::Pdf),
-            "epub" => Some(Self::Epub),
-            "txt" => Some(Self::Text),
-            "csv" => Some(Self::Csv),
-            _ => None,
-        }
+        Self::FILES.iter().find(|(end, _)| *end == extension).map(|&(_, media)| media)
     }
 
     /// The picture media type for a file extension, if ink keeps such pictures.
     #[must_use]
     pub fn picture(extension: &str) -> Option<Self> {
-        match extension {
-            "jpg" | "jpeg" => Some(Self::Jpeg),
-            "png" => Some(Self::Png),
-            "webp" => Some(Self::Webp),
-            "avif" => Some(Self::Avif),
-            "gif" => Some(Self::Gif),
-            "svg" => Some(Self::Svg),
-            _ => None,
-        }
+        Self::PICTURES.iter().find(|(end, _)| *end == extension).map(|&(_, media)| media)
     }
 }

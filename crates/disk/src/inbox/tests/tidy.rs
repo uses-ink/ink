@@ -27,8 +27,10 @@ fn an_undo_of_several_changes_leaves_no_second_copy_in_the_history() {
     }
     assert!(desk.inbox.undo(steps(2)).unwrap());
     assert_eq!(says(&desk), ["one", "three", "two", ""]);
+    assert_eq!(desk.inbox.further(steps(2)).unwrap(), Some(steps(3)), "three back is before the first");
     assert!(desk.inbox.undo(steps(3)).unwrap());
     assert_eq!(says(&desk), ["", "one", "three", "two"], "each is there once, and none is lost");
+    assert_eq!(desk.inbox.further(steps(3)).unwrap(), None, "there is nothing before the first");
 }
 
 /// With another there, a stop after the folders changed places would leave two that are copies, and nothing to say of which.

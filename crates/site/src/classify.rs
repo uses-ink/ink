@@ -2,7 +2,7 @@
 mod tests;
 
 use jiff::civil::Date;
-use model::{Media, Path, Problem, Slug, Special};
+use model::{Ending, Media, Path, Problem, Slug, Special, YearLast};
 
 /// What a file is to ink, decided from its name alone. With
 /// [`Special`], the one home for ink's naming conventions.
@@ -36,7 +36,7 @@ impl Class {
     const DARK: &'static str = ".dark";
 
     /// The ends of the names of markdown.
-    pub const MARKDOWN: [&'static str; 2] = ["md", "markdown"];
+    pub const MARKDOWN: [&'static str; 2] = Media::MARKDOWN;
 
     /// The picture that the one at `path` stands in for in the dark, when its name says it is such a one.
     #[must_use]
@@ -69,7 +69,7 @@ impl Class {
             return Ok(Self::File(media));
         }
         if !Self::MARKDOWN.contains(&extension.as_str()) {
-            return Err(Problem::FileKind);
+            return Err(Problem::FileKind(Ending::of(&extension)));
         }
         Named::of(path.stem()).map(Self::Writing)
     }
@@ -84,7 +84,10 @@ impl Named {
         let rest =
             head.and_then(|head| stem.strip_prefix(head)).filter(|rest| rest.is_empty() || rest.starts_with('-'));
         let (date, odd) = match head.zip(rest).map(|(head, _)| (head, head.parse::<Date>())) {
-            None => (None, Self::loose(stem).map(|text| Problem::NameDate { text: text.to_owned() })),
+            None => {
+                let text = Self::loose(stem).or_else(|| YearLast::opening(stem));
+                (None, text.map(|text| Problem::NameDate { text: text.to_owned() }))
+            }
             Some((_, Ok(date))) => (Some(date), None),
             Some((head, Err(_))) => (None, Some(Problem::NameDate { text: head.to_owned() })),
         };

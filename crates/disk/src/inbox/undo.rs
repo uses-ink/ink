@@ -27,6 +27,17 @@ impl Inbox {
         self.back(&mut self.lock(), steps)
     }
 
+    /// Once the last `steps` changes were undone: how many an undo takes to go one change further back than that,
+    /// when so many are kept.
+    ///
+    /// # Errors
+    /// As [`Self::history`].
+    pub fn further(&self, steps: NonZeroUsize) -> exn::Result<Option<NonZeroUsize>, Error> {
+        // What was there before the undo is the last one kept now, on top of those still older than what it went back to.
+        let further = steps.saturating_add(1);
+        Ok((self.history()?.len() >= further.get()).then_some(further))
+    }
+
     /// The same for all of these changes, as [`Self::history`] told them; `false` when they are not the last ones any more.
     ///
     /// # Errors

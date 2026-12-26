@@ -17,15 +17,14 @@ impl Code {
             Self::FileBig => "make it smaller or leave it out",
             Self::FileLink => "send the file itself",
             Self::Token => "revoke it where it was made; in an example, write EXAMPLE or xxxx in it",
+            Self::MarkdownSpaced => "put < and > around the name, or rename the file without spaces",
             Self::FileKey => {
                 "take it out, or delete the file with rm, and make a new key: whoever saw this one has it. to show one in a post, put words in place of its middle lines"
             }
             Self::FileName => "rename it without a backslash or anything invisible",
             Self::FileText => "save it as UTF-8",
             Self::FileNear => "rename it, or leave it if you meant this name",
-            Self::FileKind => {
-                "leave it out, or start its name with _ to keep it private; save a picture as jpeg, png, gif, webp, avif or svg"
-            }
+            Self::FileKind => return Media::kinds().into(),
             Self::FileTwice => "keep one of them",
             Self::FileRoot => "move it up, out of every folder",
             Self::FileDeep => "move it up",

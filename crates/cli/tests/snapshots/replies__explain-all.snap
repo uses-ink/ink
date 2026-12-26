@@ -62,6 +62,8 @@ exit_code: 0
       raw HTML in markdown; left out
     ink.md.foreign
       marks of other programs
+    ink.md.spaced
+      names with spaces between brackets
     ink.md.open
       code that is never closed
     ink.md.deep

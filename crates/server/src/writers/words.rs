@@ -34,6 +34,25 @@ impl<const N: u8> Words<N> {
     }
 }
 
+impl Invite {
+    /// The one invite in a line, whatever was copied along with it; none when there is none, or more than one.
+    #[must_use]
+    pub fn within(line: &str) -> Option<Self> {
+        let mut found = Self::all_in(line);
+        found.next().filter(|_| found.next().is_none())
+    }
+
+    /// Those in a line: the ones written with dashes, as ink writes one, or failing any, those typed with spaces.
+    pub fn all_in(line: &str) -> impl Iterator<Item = Self> {
+        let of = move |keep: fn(char) -> bool| {
+            line.split(move |c| !keep(c)).filter_map(|run| run.parse::<Self>().ok()).peekable()
+        };
+        let mut dashed = of(|c| c.is_alphabetic() || c == '-');
+        let spaced = dashed.peek().is_none().then(|| of(|c| c.is_alphabetic() || c == '-' || c == ' '));
+        dashed.chain(spaced.into_iter().flatten())
+    }
+}
+
 impl<const N: u8> FromStr for Words<N> {
     type Err = WordsError;
 
@@ -61,6 +80,13 @@ mod tests {
             let invite = Invite::random(&mut rand::rng()).unwrap();
             assert_eq!(invite.to_string().parse(), Ok(invite.clone()));
             assert_eq!(invite.to_string().to_uppercase().replace('-', " ").parse(), Ok(invite));
+        }
+        let [one, other] = std::array::from_fn(|_| Invite::random(&mut rand::rng()).unwrap());
+        for line in [format!("Invite: {one}."), format!("\u{201c}{one}\u{201d} "), one.to_string().replace('-', " ")] {
+            assert_eq!(Invite::within(&line), Some(one.clone()), "{line}");
+        }
+        for line in [format!("{one} {other}"), "invite:".to_owned(), "two-words".to_owned()] {
+            assert_eq!(Invite::within(&line), None, "{line}");
         }
         for text in ["", "one", "one-two", "a-b-c", "a-b-c-d-e", "../a-b-c-d", "a-b-c-d1", "a-b-c-\u{e9}"] {
             assert!(text.parse::<Invite>().is_err(), "{text}");

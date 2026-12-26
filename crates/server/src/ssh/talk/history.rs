@@ -2,7 +2,7 @@ use std::num::NonZeroUsize;
 use std::sync::Arc;
 
 use disk::Step;
-use model::Visible;
+use model::{Visible, Why};
 use russh::Error;
 use show::{Columns, Line, Page, Tone, Words};
 use tokio::task::block_in_place;
@@ -34,6 +34,17 @@ impl Talk {
                         page.line(Line::from(Tone::Quiet.say(self.ago(step))).and("  ").then(Self::told(step)))
                     },
                 );
+                let page = match block_in_place(|| desk.inbox.further(steps)) {
+                    Ok(Some(further)) => {
+                        let typed = self.say.typed(Verb::Undo, &[&further.to_string()]);
+                        page.gap().line(Line::from(Tone::Quiet.say("for one more step back: ")).then(typed))
+                    }
+                    Ok(None) => page,
+                    Err(error) => {
+                        tracing::warn!(handle = %desk.handle, error = %Why::of(&error), "a history could not be read");
+                        page
+                    }
+                };
                 // The folder is another by now, so it is built even for one who is gone and cannot be told.
                 let told = self.say.aside(&self.say.set(&page)).await;
                 let end = self.publish(desk).await;

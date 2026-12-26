@@ -105,7 +105,7 @@ impl Shrinking<'_> {
                     continue;
                 }
             };
-            let placeless = |width| Diagnostic::from(Problem::PictureCopy { width });
+            let placeless = |width| Diagnostic::from(Problem::PictureCopy(width));
             let mut variants = Vec::new();
             let mut notes: Vec<_> =
                 lost.map(|name| Diagnostic::from(Problem::PicturePart { name })).into_iter().collect();

@@ -21,9 +21,9 @@ exit_code: 0
   gears.md             [2mpage[0m      /gears/
   plan.md              [2mdraft[0m
 
-[1m[33mwarning[ink.file.kind][0m[1m: ink has no use for this kind of file[0m
+[1m[33mwarning[ink.file.kind][0m[1m: ink does not read .docx[0m
 [2m ╭▸ [0mdeck.docx
- [2m╰ [0m[1mhelp[0m: leave it out, or start its name with _ to keep it private; save a picture as jpeg, png, gif, webp, avif or svg
+ [2m╰ [0m[1mhelp[0m: pages are .md, pictures are .jpg .jpeg .png .webp .avif .gif .svg, and .pdf .epub .txt .csv are sent as they are
 
 [1m[33mwarning[ink.front.unknown][0m[1m: titel means nothing to ink[0m
  [2m ╭▸ [0mgears.md:2:1

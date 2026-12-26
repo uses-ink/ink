@@ -42,6 +42,7 @@ impl Code {
             Self::FrontBig => "more settings than a file may hold",
             Self::FrontUnknown | Self::SettingsUnknown => "keys that mean nothing to ink",
             Self::FrontValue | Self::SettingsValue => "values their keys do not take",
+            Self::MarkdownSpaced => "names with spaces between brackets",
             Self::MarkdownDeep => "text nested too deep",
             Self::MarkdownForeign => "marks of other programs",
             Self::MarkdownOpen => "code that is never closed",

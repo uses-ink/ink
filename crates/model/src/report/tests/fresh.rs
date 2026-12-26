@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use super::super::{Diagnostic, Fate, Record, Report};
 use super::build;
-use crate::{Hash, Problem};
+use crate::{Ending, Hash, Problem};
 
 #[test]
 fn a_line_that_says_something_else_is_news() {
@@ -11,10 +11,10 @@ fn a_line_that_says_something_else_is_news() {
         report.add("a.md", fate, vec![problem.into()]);
         report.since(before, &BTreeMap::from([("a.md".parse().unwrap(), Hash::of(b"a"))]))
     };
-    let (_, record) = one(Fate::Draft(None), Problem::FileKind, None);
+    let (_, record) = one(Fate::Draft(None), Problem::FileKind(Ending::default()), None);
     let changed = |fate, problem| one(fate, problem, Some(&record)).0.files()[0].fresh;
-    assert!(!changed(Fate::Draft(None), Problem::FileKind));
-    assert!(changed(Fate::Private, Problem::FileKind), "another fate");
+    assert!(!changed(Fate::Draft(None), Problem::FileKind(Ending::default())));
+    assert!(changed(Fate::Private, Problem::FileKind(Ending::default())), "another fate");
     assert!(changed(Fate::Draft(None), Problem::FileText), "another note in place of the first");
 }
 

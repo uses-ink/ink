@@ -74,7 +74,7 @@ impl Mail<'_> {
                         }
                         None => {
                             if let Some(line) = report.line(&picture.source) {
-                                report.note(line, [model::Problem::PictureCopy { width }.into()]);
+                                report.note(line, [model::Problem::PictureCopy(width).into()]);
                             }
                         }
                     }

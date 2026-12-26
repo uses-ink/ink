@@ -13,6 +13,7 @@ use crate::door::{Door, Standing};
 use crate::keys::Account;
 use crate::ssh::ask::Verb;
 use crate::ssh::typing::{Typed, Typing};
+use crate::writers::Invite;
 
 /// Someone being asked: what they type is shown to them and read, a line at a time.
 pub(super) struct Asked<'a> {
@@ -79,15 +80,20 @@ impl Asked<'_> {
         let (account, writer) = loop {
             let mut left = Self::TRIES;
             let named = self
-                .ask("name", &mut left, |text| {
-                    let (handle, standing) = door.name(text, key)?;
-                    let how = match standing {
-                        Standing::Listed => Tone::Good.say(format!("{} yours on github", glyph::DONE)),
-                        Standing::Unclaimed => Tone::Good.say(format!("{} free", glyph::DONE)),
-                        Standing::Kept => Tone::Quiet.say("taken"),
-                    };
-                    Ok(((Account { handle, key: key.clone() }, standing), how))
-                })
+                .ask(
+                    "name",
+                    &mut left,
+                    |_| true,
+                    |text| {
+                        let (handle, standing) = door.name(text, key)?;
+                        let how = match standing {
+                            Standing::Listed => Tone::Good.say(format!("{} yours on github", glyph::DONE)),
+                            Standing::Unclaimed => Tone::Good.say(format!("{} free", glyph::DONE)),
+                            Standing::Kept => Tone::Quiet.say("taken"),
+                        };
+                        Ok(((Account { handle, key: key.clone() }, standing), how))
+                    },
+                )
                 .await?;
             let Some((account, standing)) = named else { continue };
             if standing == Standing::Kept {
@@ -100,12 +106,17 @@ impl Asked<'_> {
                 .and(Tone::Quiet.say("a name is for good. for another one, press enter with no invite"));
             self.say(&(last.draw(&self.talk.say.screen()) + "\n")).await?;
             let writer = self
-                .ask("invite", &mut tries, |text| {
-                    let (invite, from) = door.giver(text)?;
-                    let writer = door.enter(&account, &invite)?;
-                    let from = from.map_or_else(|| "the host".to_owned(), |from| from.to_string());
-                    Ok((writer, Tone::Good.say(format!("{} from {from}", glyph::DONE))))
-                })
+                .ask(
+                    "invite",
+                    &mut tries,
+                    |line| Invite::all_in(line).next().is_some(),
+                    |text| {
+                        let (invite, from) = door.giver(text)?;
+                        let writer = door.enter(&account, &invite)?;
+                        let from = from.map_or_else(|| "the host".to_owned(), |from| from.to_string());
+                        Ok((writer, Tone::Good.say(format!("{} from {from}", glyph::DONE))))
+                    },
+                )
                 .await?;
             if let Some(writer) = writer {
                 break (account, writer);

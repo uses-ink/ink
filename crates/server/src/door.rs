@@ -73,14 +73,11 @@ pub enum Shut {
     /// GitHub does not answer, so a name may be someone's.
     #[error("github does not say whose name that is, so it cannot be yours yet: try again later")]
     Unknown,
-    /// The invite is none.
-    #[error("an invite is {0}")]
-    Invite(#[from] WordsError),
     /// The code of a computer that waits is none.
     #[error("the code the other computer shows is {0}")]
     Code(WordsError),
-    /// The invite does not exist, or not any more.
-    #[error("that invite is not good, or was used")]
+    /// The invite is mistyped, does not exist, or not any more.
+    #[error("that invite is mistyped, or used already: check it, or ask for another")]
     Uninvited,
     /// Nobody waits under that code.
     #[error("no computer waits for you with {0}: check the words, or start again on the new computer")]
@@ -224,7 +221,7 @@ impl Door {
     /// # Errors
     /// Why it lets nobody in.
     pub fn giver(&self, text: &str) -> Result<(Invite, Option<Handle>), Shut> {
-        let invite: Invite = text.parse()?;
+        let invite = Invite::within(text).ok_or(Shut::Uninvited)?;
         let from = self.writers.giver(&invite)?;
         Ok((invite, from))
     }

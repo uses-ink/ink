@@ -4,7 +4,7 @@ mod fact;
 mod text;
 use crate::{Key, Level, Off, Path, Route, Size, Special};
 pub use code::Severity;
-pub use fact::{Barred, Credential, Effect, Flaw, Foreign, Guess, Holder, Maker, Misfit, Over, Reason, Unfed};
+pub use fact::{Barred, Credential, Effect, Ending, Flaw, Foreign, Guess, Holder, Maker, Misfit, Over, Reason, Unfed};
 use jiff::civil::Date;
 use strum::{Display, EnumDiscriminants, EnumMessage, EnumString, VariantArray};
 
@@ -38,7 +38,7 @@ pub enum Problem {
     FileNear(&'static str),
     /// A file ink has no use for; skipped.
     #[strum_discriminants(strum(serialize = "ink.file.kind"))]
-    FileKind,
+    FileKind(Ending),
     /// A file that holds a private key; skipped.
     #[strum_discriminants(strum(serialize = "ink.file.key"))]
     FileKey,
@@ -108,6 +108,9 @@ pub enum Problem {
     /// Something of another program that markdown takes for text; shown as written.
     #[strum_discriminants(strum(serialize = "ink.md.foreign"))]
     MarkdownForeign(Foreign),
+    /// A link or picture to a name with spaces and no `<` and `>` around it; shown as written.
+    #[strum_discriminants(strum(serialize = "ink.md.spaced"))]
+    MarkdownSpaced(String),
     /// A block of code that is never closed, so the rest of the file is in it.
     #[strum_discriminants(strum(serialize = "ink.md.open"))]
     MarkdownOpen,
@@ -249,10 +252,7 @@ pub enum Problem {
     },
     /// A smaller copy of a picture that has no address of its own.
     #[strum_discriminants(strum(serialize = "ink.picture.copy"))]
-    PictureCopy {
-        /// The width of the copy.
-        width: u32,
-    },
+    PictureCopy(u32),
     /// Two files that want the same address; the second is left out, and what has it is told.
     #[strum_discriminants(strum(serialize = "ink.route.taken"))]
     RouteTaken(Holder),
