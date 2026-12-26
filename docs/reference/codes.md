@@ -74,6 +74,7 @@ that does not, from `crates/model/codes/`, which the harness builds. An error br
 | `ink.style.brace` | warning | a brace in CSS that is never closed, or closes nothing; browsers drop what is around it |
 | `ink.alias.taken` | warning | an alias whose address something else has; left out |
 | `ink.tag.taken` | warning | a tag whose address something else has; it has no page |
+| `ink.tag.list` | warning | a file where all tags would be listed, so they are not |
 | `ink.list.taken` | warning | a file where a long list would go on; the list stays on one page |
 
 ## Errors (the build stops, the previous site stays, but for `disk.old` and `cli.left`: the new one is live)

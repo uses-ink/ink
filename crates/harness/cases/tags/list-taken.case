@@ -1,0 +1,11 @@
+A page where the tags would be listed keeps its address and is told.
+-- post.md --
+---
+tags: [bikes]
+---
+# Post
+-- tags.md --
+# Mine
+-- @check --
+file tags.md: page /tags/
+file tags.md: ink.tag.list "this is at /tags/, so there is no list of all tags"

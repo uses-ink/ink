@@ -292,4 +292,7 @@ pub enum Problem {
     /// A file where a long list would go on, so the list stays on one page.
     #[strum_discriminants(strum(serialize = "ink.list.taken"))]
     ListTaken(Route),
+    /// A file where all tags would be listed, so they are not.
+    #[strum_discriminants(strum(serialize = "ink.tag.list"))]
+    TagsTaken(Route),
 }

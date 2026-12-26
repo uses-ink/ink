@@ -103,6 +103,7 @@ impl fmt::Display for Problem {
             | Self::RouteTaken(_)
             | Self::TagTaken(..)
             | Self::ListTaken(_)
+            | Self::TagsTaken(_)
             | Self::AliasTaken { .. } => self.taken(f),
         }
     }
@@ -118,6 +119,7 @@ impl Problem {
             Self::RouteTaken(by) => write!(f, "{by} has the same address"),
             Self::TagTaken(tag, by) => write!(f, "tag {tag} has no page, {by} has its address"),
             Self::ListTaken(route) => write!(f, "a long list would go on at {route}, and stays on one page"),
+            Self::TagsTaken(route) => write!(f, "this is at {route}, so there is no list of all tags"),
             Self::AliasTaken { alias, by } => write!(f, "alias {alias} is left out, {by} has that address"),
             _ => Ok(()),
         }

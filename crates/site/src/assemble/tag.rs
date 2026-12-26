@@ -45,7 +45,17 @@ impl Tags {
         }
         // The list comes before the tags, for one named `index.html` would have its file.
         let index = (!found.is_empty()).then(Route::tags);
-        let index = index.filter(|route| outputs.take(route, Media::Html, Holder::Ink(route.clone())).is_ok());
+        let index = index.and_then(|route| match outputs.take(&route, Media::Html, Holder::Ink(route.clone())) {
+            Ok(()) => Some(route),
+            Err(refused) => {
+                if let Refused::Taken(Holder::File(path)) = refused
+                    && let Some(line) = report.line(&path)
+                {
+                    report.note(line, [Problem::TagsTaken(route).into()]);
+                }
+                None
+            }
+        });
         let list: Vec<Tag> = found.into_values().map(|uses| Tag::of(&uses, outputs, report)).collect();
         let index = index.filter(|_| list.iter().any(|tag| tag.route.is_some()));
         Self { list, index }
