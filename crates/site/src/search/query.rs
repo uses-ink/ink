@@ -19,16 +19,28 @@ pub enum Level {
 impl Level {
     /// That of what is at this place of a text.
     fn at(text: &str, place: &Range<usize>) -> Self {
-        match (Self::edge(text, place.start), Self::edge(text, place.end)) {
-            (true, true) => Self::Whole,
-            (true, false) => Self::Begins,
-            (false, _) => Self::Inside,
+        if !Self::edge(text, place.start) {
+            Self::Inside
+        } else if Self::edge(text, place.end) {
+            Self::Whole
+        } else {
+            Self::Begins
         }
     }
 
     /// Whether a word may start or end here: Unicode's rules for words (UAX 29) part the two letters around it. In a script
     /// written without spaces they part all letters.
     fn edge(text: &str, at: usize) -> bool {
+        // A single letter is in millions of places. For what ASCII has beside a word the rules come to this.
+        let near = text.as_bytes().get(at.saturating_sub(1)..=at);
+        if let Some([before, after]) = near.filter(|near| near.is_ascii()) {
+            let joins = |letter: &u8| letter.is_ascii_alphanumeric() || *letter == b'_';
+            return !(joins(before) && joins(after));
+        }
+        Self::parted(text, at)
+    }
+
+    fn parted(text: &str, at: usize) -> bool {
         let around = text.split_at_checked(at).and_then(|(before, after)| {
             let start = before.char_indices().next_back()?.0;
             text.get(start..at + after.chars().next()?.len_utf8())
@@ -148,5 +160,22 @@ impl Query {
     pub(super) fn places(&self, plain: &str, level: Level) -> Vec<Range<usize>> {
         let places = self.words.iter().flat_map(|word| word.places(plain));
         places.filter(|(_, there)| *there <= level).map(|(place, _)| place).collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Level;
+
+    #[test]
+    fn beside_a_word_ascii_is_parted_as_unicode_has_it() {
+        let ascii = || (0..128_u8).map(char::from);
+        for (before, after) in ascii().flat_map(|before| ascii().map(move |after| (before, after))) {
+            if before.is_alphanumeric() || after.is_alphanumeric() {
+                let pair = format!("{before}{after}");
+                assert_eq!(Level::edge(&pair, 1), Level::parted(&pair, 1), "{pair:?}");
+            }
+        }
+        assert!(Level::edge("a", 0) && Level::edge("a", 1));
     }
 }
