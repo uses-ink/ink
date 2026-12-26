@@ -3,7 +3,10 @@ title: every command
 description: all you can type after ssh.
 ---
 
-`{{ ssh }}` opens all that is yours, and `q` leaves. add a word to do one thing, like `{{ ssh }} status`. `help` lists them all.
+`{{ ssh }}` opens all that is yours, and `q` leaves. `?` shows every key there. to change a file, press `e` on it: you
+get the line that fetches it and the one that sends it back. it copies the first, and pressed again the second.
+
+add a word to do one thing, like `{{ ssh }} status`. `help` lists them all.
 
 ## your site
 

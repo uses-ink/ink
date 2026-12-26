@@ -30,6 +30,7 @@ impl Visit<'_> {
         // The way back comes early: a small screen keeps the first keys.
         let mut hints: Vec<Hint> = open.into_iter().chain(up).collect();
         if let Some((path, _)) = picked {
+            hints.extend(self.editable());
             hints.extend([
                 hint(Key::Char('r'), "r", "rename"),
                 hint(Key::Char('d'), "d", "delete"),

@@ -64,6 +64,7 @@ impl Visit<'_> {
         match (&self.items, key) {
             (_, Key::Escape) => self.up().await,
             (Items::Files(_) | Items::Fixes(_) | Items::None, Key::Char('c')) => self.copy_address().await?,
+            (Items::Files(_) | Items::Fixes(_), Key::Char('e')) => self.lines().await?,
             (Items::Numbers(_), Key::Char('t')) => {
                 (self.span, _) = self.span.next();
                 self.again().await;

@@ -25,4 +25,4 @@ expression: "seat.see(\"all you sent\")"
 
 
 
-  enter open   r rename   d delete   / find   c copy link     ? keys   q leave
+  enter open   e edit   r rename   d delete   / find          ? keys   q leave

@@ -101,7 +101,10 @@ impl Visit<'_> {
         const LINK: Hint = hint(Key::Char('c'), "c", "copy link");
         match (&self.items, self.tab) {
             (_, Tab::Files) => self.file_hints(pick),
-            (Items::Fixes(_), _) => vec![hint(Key::Enter, "enter", "open"), LINK],
+            (Items::Fixes(_), _) => {
+                let open = hint(Key::Enter, "enter", "open");
+                [Some(open), self.editable(), Some(LINK)].into_iter().flatten().collect()
+            }
             (_, Tab::Site) => vec![LINK],
             (Items::Numbers(_), _) => {
                 let (_, next) = self.span.next();
@@ -130,6 +133,7 @@ impl Visit<'_> {
             Items::Fixes(fixes) => of(fixes, pick).and_then(|fix| fix.name.parse().ok()),
             _ => None,
         };
+        self.fetched = false;
         // Looked at before it is read, so that a change in between is told.
         self.shown = file.map(|path| {
             let found = self.found(&path);

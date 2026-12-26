@@ -4,6 +4,8 @@ use std::time::Duration;
 
 #[path = "visit/elsewhere.rs"]
 mod elsewhere;
+#[path = "visit/lines.rs"]
+mod lines;
 #[path = "visit/quiet.rs"]
 mod quiet;
 

@@ -3,6 +3,7 @@ mod done;
 mod eyes;
 mod file;
 mod files;
+mod lines;
 mod news;
 mod numbers;
 mod site;
@@ -60,6 +61,8 @@ struct Visit<'a> {
     span: Span,
     /// The file whose text is beside the list.
     shown: Option<Shown>,
+    /// Whether the line that fetches it was copied last: the other is next.
+    fetched: bool,
     /// What the last build of all of it said.
     stood: Stood,
     /// What they were asked about.
@@ -105,6 +108,7 @@ impl Talk {
             items,
             span: Span::default(),
             shown: None,
+            fetched: false,
             stood: Stood::Unasked,
             pending: None,
             changed: false,
