@@ -2,6 +2,9 @@
 
 use std::time::Duration;
 
+#[path = "visit/quiet.rs"]
+mod quiet;
+
 use crate::seat::Seat;
 use crate::town::Town;
 

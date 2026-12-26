@@ -7,7 +7,7 @@ use crate::seat::Seat;
 use crate::town::Town;
 
 /// Someone asks for something of wren's and says this of themselves.
-fn ask(town: &Town, path: &str, more: &[(HeaderName, &'static str)]) {
+pub fn ask(town: &Town, path: &str, more: &[(HeaderName, &'static str)]) {
     let headers = [(header::HOST, "wren.localhost")].iter().chain(more).cloned().collect::<Vec<_>>();
     let headers = headers.into_iter().map(|(name, value)| (name, HeaderValue::from_static(value)));
     town.runtime.block_on(town.web.answer(&Method::GET, headers.collect(), path.parse().unwrap()));

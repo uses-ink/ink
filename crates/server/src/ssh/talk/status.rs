@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use model::{Size, Why};
 use russh::Error;
-use show::{Bars, Columns, Guy, Line, Page, Tone};
+use show::{Columns, Guy, Line, Page, Tone};
 use tokio::task::block_in_place;
 
 use super::Talk;
@@ -22,8 +22,7 @@ impl Talk {
         if let Some((count, now)) = self.count(desk) {
             let over = Over { count: &count, span: Span::default(), now };
             if over.all().now > 0 {
-                let bars = Tone::Note.say(Bars(&over.bars().counts()).to_string());
-                asks.push(Say::ask(Verb::Stats, &[], Line::from(bars).and("  ").and(Self::total(&over))));
+                asks.push(Say::ask(Verb::Stats, &[], Self::row(&over)));
             }
         }
         // An empty folder too may have been a mistake.
@@ -150,14 +149,14 @@ impl Talk {
         home::Home::joining(self.press.domain()).to_string()
     }
 
-    /// What else there is to see at once: who reads it, how to send more, and what changed.
-    pub(super) fn around(&self, desk: &Desk) -> [Option<Page>; 3] {
+    /// What else there is to see at once: how to send more, and what changed.
+    pub(super) fn around(&self, desk: &Desk) -> [Option<Page>; 2] {
         // Its own tab says what is wrong when it cannot be read.
         let steps = block_in_place(|| desk.inbox.history()).unwrap_or_default();
         // One with an empty folder has been told how to send already.
         let send = (block_in_place(|| desk.inbox.held()).files > 0).then(|| self.send());
         // What changed has a tab of its own, so it is what may end under the edge of a small screen.
-        [self.lately(desk), send, self.latest(&steps)]
+        [send, self.latest(&steps)]
     }
 
     pub(super) fn unused(&self, desk: &Desk) -> Option<Vec<Invite>> {

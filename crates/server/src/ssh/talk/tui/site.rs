@@ -107,6 +107,7 @@ impl Visit<'_> {
         }
         hints.push(hint(Key::Char('c'), "c", "copy link"));
         page = self.desk.photos.waiting().into_iter().fold(page, |page, waiting| page.line(waiting).gap());
+        page = self.talk.lately(self.desk).into_iter().fold(page, |page, line| page.line(line).gap());
         (page.tiles(self.talk.around(self.desk).into_iter().flatten()), hints)
     }
 

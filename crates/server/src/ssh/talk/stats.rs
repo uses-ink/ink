@@ -8,7 +8,7 @@ use std::sync::Arc;
 use jiff::civil::DateTime;
 use model::{Fate, Place, Route, Visible, Why};
 use russh::Error;
-use show::{Join, Line, Page, Tone};
+use show::{Bars, Join, Line, Page, Tone};
 use strum::VariantArray as _;
 use tokio::task::block_in_place;
 
@@ -182,14 +182,16 @@ impl Talk {
         format!("{count} {}", if count == 1 { "read" } else { "reads" })
     }
 
-    /// The same without the tables, for one who looks at all there is; none when nobody came yet.
-    pub(super) fn lately(&self, desk: &Desk) -> Option<Page> {
+    /// The bars of the days that are told apart and how many reads they are, in one row.
+    pub(super) fn row(over: &Over<'_>) -> Line {
+        let bars = Tone::Note.say(Bars(&over.bars().counts()).to_string());
+        Line::from(bars).and("  ").and(Self::total(over))
+    }
+
+    /// That row for one who looks at all there is; none when nobody came yet.
+    pub(super) fn lately(&self, desk: &Desk) -> Option<Line> {
         let (count, now) = self.count(desk)?;
         let over = Over { count: &count, span: Span::default(), now };
-        let page = Page::default()
-            .line(Say::head("readers", Self::total(&over)))
-            .gap()
-            .chart(Self::chart(&over.bars(), Join::Sum));
-        (count.site.all > 0).then_some(page)
+        (count.site.all > 0).then(|| Line::from(Tone::Ink.say("readers")).and("  ").then(Self::row(&over)))
     }
 }
