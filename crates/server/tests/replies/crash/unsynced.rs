@@ -40,12 +40,12 @@ fn ran(place: &Place, running: &Running, program: &str, words: &[&str], input: &
     child.wait_with_output().unwrap()
 }
 
-/// A server on which every sync of wren's folder fails.
-fn unsyncing(place: &Place) -> Running {
-    let folder = place.at("ink/writers/wren/folder").canonicalize().unwrap();
+/// A server on which every sync of this one of wren's files or folders fails.
+fn unsyncing(place: &Place, name: &str) -> Running {
+    let path = place.at("ink/writers/wren").canonicalize().unwrap().join(name);
     let mut strace = Command::new("strace");
     strace.args(["-f", "-qq", "--kill-on-exit", "--seccomp-bpf", "-o", "/dev/null"]);
-    strace.args(["-e", "trace=fsync", "-e", "inject=fsync:error=EIO", "-P"]).arg(&folder);
+    strace.args(["-e", "trace=fsync", "-e", "inject=fsync:error=EIO", "-P"]).arg(&path);
     Running::of(like(strace, &server(&place.0, &Running::WORDS)))
 }
 
@@ -74,7 +74,7 @@ fn nothing_is_told_done_while_its_name_may_not_be_on_the_disk() {
         std::fs::write(place.at(name), "New.\n").unwrap();
     }
     repository(&place);
-    let running = unsyncing(&place);
+    let running = unsyncing(&place, "folder");
     let url = format!("ssh://{}/", running.at("ssh"));
     let told: Vec<_> = [
         ("a pipe", "ssh", &["piped.md"][..], "New.\n"),
@@ -105,7 +105,7 @@ fn what_could_not_be_synced_is_said_without_a_path_and_is_built_all_the_same() {
     place.settled();
     drop(running);
     std::fs::write(place.at("rsynced.md"), "New.\n").unwrap();
-    let running = unsyncing(&place);
+    let running = unsyncing(&place, "folder");
     let sent = ran(&place, &running, "rsync", &["rsynced.md"], "");
     let put = ran(&place, &running, "sftp", &[], "mkdir more\n");
     for answer in [&sent, &put] {
@@ -119,4 +119,30 @@ fn what_could_not_be_synced_is_said_without_a_path_and_is_built_all_the_same() {
         let site = disk::Published::open(&site, disk::Boot::now().as_ref()).unwrap().unwrap();
         site.get(&"/rsynced/".parse().unwrap()).is_some()
     });
+}
+
+#[test]
+fn a_date_alone_is_not_told_done_before_it_is_safe() {
+    let place = Place::new();
+    let running = place.start();
+    assert!(done(&place, &running, "ssh", &["kept.md"], "There.\n"));
+    place.settled();
+    drop(running);
+    std::fs::write(place.at("kept.md"), "There.\n").unwrap();
+    let running = unsyncing(&place, "folder/kept.md");
+    assert!(!done(&place, &running, "scp", &["-p", "kept.md"], ""), "a date that may not be there");
+}
+
+/// The folders a first push makes have names too.
+#[test]
+fn a_first_push_is_not_told_done_before_its_repository_is_safe() {
+    let place = Place::new();
+    repository(&place);
+    let running = place.start();
+    assert!(done(&place, &running, "ssh", &["kept.md"], "There.\n"));
+    place.settled();
+    drop(running);
+    let running = unsyncing(&place, "repo/objects");
+    let url = format!("ssh://{}/", running.at("ssh"));
+    assert!(!done(&place, &running, "git", &["-C", "repo", "push", "-q", &url, "main"], ""), "a repository");
 }

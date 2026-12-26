@@ -43,7 +43,9 @@ impl Repo {
                 std::fs::create_dir_all(folder)?;
             }
             Self::emptied(&repo.incoming())?;
-            std::fs::create_dir_all(repo.incoming().join("pack"))
+            std::fs::create_dir_all(repo.incoming().join("pack"))?;
+            // The names of the folders too: a ref in one that is not on the disk is not.
+            [repo.packs(), at.join("refs/heads")].iter().try_for_each(|folder| repo.named(folder))
         };
         made().or_raise(|| Error::Repo)?;
         // Only a server that was stopped halfway leaves one, and nothing would move a ref past it again.
@@ -113,11 +115,20 @@ impl Repo {
             Err(error) if error.kind() == ErrorKind::NotFound => {}
             Err(error) => return Err(error),
         }
-        // Its folder may be gone too: gitoxide deletes one with the last ref in it.
-        match disk::whole::settle(&path) {
-            Err(error) if error.kind() != ErrorKind::NotFound => Err(error),
-            _ => Ok(()),
+        self.named(&path)
+    }
+
+    /// Waits until the name of `path` and of each folder it is in, down to the repository's own, is safe on the disk.
+    /// One may be gone: gitoxide deletes a folder with the last ref in it.
+    fn named(&self, path: &Utf8Path) -> std::io::Result<()> {
+        let inside = path.ancestors().take_while(|path| path.starts_with(&self.at));
+        for path in inside {
+            match disk::whole::settle(path) {
+                Err(error) if error.kind() != ErrorKind::NotFound => return Err(error),
+                _ => {}
+            }
         }
+        Ok(())
     }
 
     /// Forgets all that was pushed. What the folder holds stays, and is no longer known to come from here.

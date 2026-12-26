@@ -93,7 +93,9 @@ impl Inbox {
     /// # Errors
     /// When it is not there, or is no file.
     pub fn date(&self, path: &Path, changed: SystemTime) -> exn::Result<(), Error> {
-        self.read(path)?.set_modified(changed).or_raise(|| Error::Write { path: path.as_str().into() })
+        let file = self.read(path)?;
+        let dated = file.set_modified(changed).and_then(|()| file.sync_all());
+        dated.or_raise(|| Error::Write { path: path.as_str().into() })
     }
 
     pub(super) fn unread(place: &Place, error: std::io::Error) -> exn::Exn<Error> {

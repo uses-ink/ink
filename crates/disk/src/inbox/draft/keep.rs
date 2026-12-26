@@ -50,7 +50,7 @@ impl Draft {
             let kept = inbox.read(&self.path)?;
             // Dropped, it gives back its room.
             drop(held);
-            return kept.set_modified(sent).or_raise(|| self.failed());
+            return kept.set_modified(sent).and_then(|()| kept.sync_all()).or_raise(|| self.failed());
         }
         // Whatever was let in free or before an undo, what the folder holds once this is in it has to fit. What is still
         // being sent is judged when it is kept.

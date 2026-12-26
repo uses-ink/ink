@@ -83,11 +83,12 @@ impl<R: AsyncRead + Unpin, W: AsyncWrite + Unpin> Intake<R, W> {
     /// `folder`, or its writer is out by now. Then the next one deletes it again, and brings again what came now.
     fn keep(&self, new: ObjectId, folder: &mut Folder<'_>) -> Result<()> {
         let fresh = self.repo.settle()?;
+        // The next push sends only what is not in this one, so what it says is there has to outlast it; and whatever
+        // became of this one is told.
+        self.inbox.settle().or_raise(|| Error::Repo)?;
         if folder.stuck {
             return Repo::discard(&fresh.came);
         }
-        // The next push sends only what is not in this one, so what it says is there has to outlast it.
-        self.inbox.settle().or_raise(|| Error::Repo)?;
         match self.inbox.takes() {
             Ok(still) => self.repo.point(FOLDER, Some(new), &still)?,
             Err(error) => {
