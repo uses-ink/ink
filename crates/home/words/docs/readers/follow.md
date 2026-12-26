@@ -43,6 +43,21 @@ every post and page then ends with "reply by mail", and so does each post in you
 whoever replies learns the address, so use one made for this. ink writes it in codes, so it stands nowhere as text, which
 keeps off some of the robots that collect addresses, and not all.
 
+to show an answer under a post, ask first: a mail was written to you alone, and a post elsewhere was not written for your
+page. then quote it, and say who wrote it and when:
+
+```markdown
+> i counted mine twice. it is 44, not 42.
+
+[ada, on social.example](https://social.example/@ada/1234), 20 december 2026
+```
+
+if you shared the post elsewhere, link to that at its end, so that people can answer there:
+
+```markdown
+[talk about this on social.example](https://social.example/@wren/1234)
+```
+
 ## a search
 
 if you have an account on mastodon or the like, name it in `{{ settings }}`:
