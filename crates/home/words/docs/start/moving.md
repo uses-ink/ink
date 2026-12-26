@@ -28,6 +28,14 @@ ink check ./blog
 the first shows the site in your browser, and again each time you save a file. the second says what is wrong in it, and
 sends nothing.
 
+`ink import` does not know every way to hide a text, and does not say so when it meets one. look for these yourself, or
+everyone can read them once you send the folder:
+
+- **hugo:** `draft` set for a whole folder with `cascade`, `render: never`, an `expiryDate` that is over, `password`, and
+  shortcodes that lock or hide what is in them.
+- **jekyll:** files under `exclude`, and what is between `{::comment}` and `{:/comment}`.
+- **obsidian:** what comes after a `%%` that is never closed.
+
 | from | what it does |
 |---|---|
 | hugo | takes `content` and `static`, makes one file of a post that has a folder, turns `figure`, `ref`, `highlight` and `youtube` into markdown |
