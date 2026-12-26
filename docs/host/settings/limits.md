@@ -11,6 +11,7 @@ these hold for everyone. to give one person more or less room, see [writers](../
 | `cache` | the most kept of their pictures between builds | 250MiB |
 | `repo` | the most kept of what they push with git | 500MiB |
 | `undo` | how many changes they can take back | 10 |
+| `search` | how much of their text a search reads, the newest first; of older pages it finds the title, day and tags | 32MiB |
 | `keys` | how many keys they may have | 20 |
 | `invites` | how many invites a new writer gets | 3 |
 | `builds` | how often their site is built, the rest waits | 30/m |
