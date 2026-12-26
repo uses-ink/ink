@@ -46,7 +46,7 @@ unspliced::css! {
         /* A list is looked over, so more of it goes on a sheet. */
         .posts li { padding-block: (gap::HAIR); }
         .tiles { grid-template-columns: repeat(3, 1fr); }
-        .tiles .lead { display: block; grid-column: auto; }
+        .tiles .lead { display: block; grid-column: auto; aspect-ratio: auto; }
         .lead a, .tiles .lead p { font-size: inherit; }
         .tiles a:not(:has(img)) { aspect-ratio: auto; padding: 0; font-size: inherit; }
 
@@ -54,7 +54,9 @@ unspliced::css! {
         pre, .wide, .formula { overflow: visible; }
         pre { border: (line::HAIR) solid var(--rule); box-decoration-break: clone; }
         pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
-        th, td { overflow-wrap: anywhere; }
+        /* A column is as wide as its longest word, or an address would push the others off the sheet. */
+        th, td { overflow-wrap: break-word; }
+        :is(th, td) :is(a, code) { overflow-wrap: anywhere; }
         /* The bar stands left of the code, whose letters stay under one another. */
         .line { width: auto; min-width: 0; margin-inline: calc(-1 * (gap::THIN) - (line::BAR)) 0; padding-inline-start: (gap::THIN); box-shadow: none; border-inline-start: (line::BAR) solid; }
     }
