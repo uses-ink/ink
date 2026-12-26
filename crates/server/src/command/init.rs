@@ -2,12 +2,13 @@ use std::fs::File;
 use std::io::{ErrorKind, Write as _};
 use std::net::SocketAddr;
 
-use camino::Utf8PathBuf;
+use camino::{Utf8Path, Utf8PathBuf};
 use clap::{Arg, Args};
 use exn::ResultExt;
 use ink_server::Error;
 use model::Address;
 
+use super::config::Config;
 use super::setting::Line;
 use super::{Command, Root, Server};
 
@@ -46,7 +47,12 @@ impl Init {
             Some(_) => "look at it, then",
             None => "say the domain in it, then",
         };
-        Command::say(format_args!("wrote {path}\n{next}: ink-server check --config {path}\n"))
+        Command::say(format_args!("wrote {path}\n{next}: {}\n", Self::check(&path)))
+    }
+
+    /// What to type to have a file looked at.
+    fn check(path: &Utf8Path) -> String {
+        if path == Config::USUAL { "ink-server check".to_owned() } else { format!("ink-server check --config {path}") }
     }
 
     /// The file: the settings at the top first, then a table for each section.
@@ -108,8 +114,7 @@ impl Init {
 mod tests {
     use camino::Utf8PathBuf;
 
-    use super::{Init, Root, Server};
-    use crate::command::config::Config;
+    use super::{Config, Init, Root, Server};
 
     /// The file `init` writes, with every setting it shows as a comment taken up too when `all`.
     fn written(all: bool) -> (usize, usize) {
@@ -152,6 +157,12 @@ mod tests {
     #[test]
     fn the_file_it_writes_is_one_the_server_reads_and_says_only_what_it_was_told() {
         assert_eq!(written(false).0, 2);
+    }
+
+    #[test]
+    fn the_usual_file_needs_no_naming() {
+        assert_eq!(Init::check(Config::USUAL.into()), "ink-server check");
+        assert_eq!(Init::check("ink.toml".into()), "ink-server check --config ink.toml");
     }
 
     #[test]
