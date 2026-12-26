@@ -1,12 +1,11 @@
 mod coded;
 mod mistake;
+pub use mistake::{Mistake, SORRY};
 
 use std::net::SocketAddr;
 
 use camino::Utf8PathBuf;
 use model::{Handle, Size};
-
-pub use mistake::{Mistake, SORRY};
 
 /// Why the server could not do something, by its code in `docs/reference/codes.md`; the cause, under exn, says what failed.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error, strum::IntoStaticStr, strum::VariantNames)]
@@ -58,6 +57,10 @@ pub enum Error {
     #[error("that is not an ssh public key")]
     #[strum(serialize = "server.key")]
     Key,
+    /// More than one key was given where one goes.
+    #[error("there is more than one key there")]
+    #[strum(serialize = "server.several")]
+    Several,
     /// Stdin could not be read.
     #[error("could not read stdin")]
     #[strum(serialize = "server.stdin")]

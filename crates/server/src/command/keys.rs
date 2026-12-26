@@ -41,6 +41,8 @@ pub enum Which {
 pub enum Shown {
     /// Itself.
     Key(PublicKey),
+    /// More than one line given as one.
+    Lines(String),
     /// The file it is in.
     File(Utf8PathBuf),
 }
@@ -94,7 +96,10 @@ impl FromStr for Shown {
     fn from_str(text: &str) -> Result<Self, Self::Err> {
         // A kind of key and a blank open no name of a file: one with a mistake in it is said to be a key all the same.
         match text.trim().split_once(char::is_whitespace) {
-            Some((kind, _)) if kind.parse::<Algorithm>().is_ok() => PublicKey::from_openssh(text.trim()).map(Self::Key),
+            Some((kind, _)) if kind.parse::<Algorithm>().is_ok() => match text.trim() {
+                lines if lines.contains('\n') => Ok(Self::Lines(lines.to_owned())),
+                line => PublicKey::from_openssh(line).map(Self::Key),
+            },
             _ => Ok(Self::File(text.into())),
         }
     }
@@ -104,9 +109,24 @@ impl Shown {
     fn read(shown: Option<Self>) -> exn::Result<PublicKey, Error> {
         let text = match shown {
             Some(Self::Key(key)) => return Ok(key),
+            Some(Self::Lines(text)) => text,
             Some(Self::File(path)) => std::fs::read_to_string(&path).or_raise(|| Error::File { path })?,
             None => std::io::read_to_string(std::io::stdin()).or_raise(|| Error::Stdin)?,
         };
-        PublicKey::from_openssh(text.trim()).or_raise(|| Error::Key)
+        Self::one(&text)
+    }
+
+    /// The key that is all there is in a text. What stands on further lines would pass for its comment, and be left out.
+    fn one(text: &str) -> exn::Result<PublicKey, Error> {
+        let mut lines = text.trim().lines();
+        let key = lines.next().unwrap_or_default();
+        let more: Vec<_> = lines.collect();
+        if more.iter().any(|line| PublicKey::from_openssh(line.trim()).is_ok()) {
+            exn::bail!(Error::Several);
+        }
+        if !more.is_empty() {
+            exn::bail!(Error::Key);
+        }
+        PublicKey::from_openssh(key).or_raise(|| Error::Key)
     }
 }

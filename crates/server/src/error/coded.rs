@@ -27,6 +27,7 @@ impl Coded for Error {
                 "keep all that is under root, but for scratch/builds, on one file system that has hard links, like ext4, xfs or btrfs"
             }
             Self::Key => "give one line of a .pub file: ssh-ed25519 AAAA...",
+            Self::Several => "give one at a time: run this once for each line",
             Self::Stdin => "give the .pub file by name instead",
             Self::Reply => "whatever reads it closed early, or its disk is full",
             Self::Start => "raise how many threads and files this user may have",
@@ -75,6 +76,7 @@ impl Coded for Error {
         match self {
             Self::File { .. }
             | Self::Key
+            | Self::Several
             | Self::Taken { .. }
             | Self::Stranger
             | Self::Reserved { .. }

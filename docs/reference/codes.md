@@ -153,6 +153,7 @@ that does not, from `crates/model/codes/`, which the harness builds. An error br
 | `server.stray` | something else is where a folder of a writer is to be: a file, a link, or a folder whose name is no handle |
 | `server.busy` | another server runs on the same folder |
 | `server.key` | the text is no ssh public key |
+| `server.several` | more than one key was given where one goes |
 | `server.file` | the file of a key, or that of the settings, could not be read |
 | `server.unread` | the file of settings could not be read |
 | `server.config` | the file of settings is no TOML |

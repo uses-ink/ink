@@ -46,6 +46,20 @@ fn a_first_start_says_what_comes_next_and_later_ones_do_not() {
 }
 
 #[test]
+fn of_two_keys_given_as_one_none_is_taken() {
+    let folder = tempfile::tempdir().unwrap();
+    std::fs::create_dir(folder.path().join("ink")).unwrap();
+    // The second would pass for the comment of the first.
+    let two = format!("{KEY}\n{KEY}\n");
+    std::fs::write(folder.path().join("two.pub"), &two).unwrap();
+    for words in [["keys", "add", "wren", "two.pub"], ["keys", "add", "wren", &two]] {
+        let (why, ended) = said(&folder, &words);
+        assert!(!ended && why.contains("server.several"), "{words:?}: {why}");
+    }
+    assert!(said(&folder, &["keys"]).0.contains("no keys yet"));
+}
+
+#[test]
 fn check_says_what_is_wrong_and_what_to_do() {
     let folder = tempfile::tempdir().unwrap();
     let taken = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
