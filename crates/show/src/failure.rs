@@ -7,10 +7,11 @@ use std::marker::PhantomData;
 
 use annotate_snippets::{Group, Level};
 use exn::{Exn, Frame};
-use model::{Blame, Coded, Excerpt, Visible};
+use model::{Blame, Coded, Excerpt, Filed, Visible};
 
 use crate::excerpt;
 use crate::screen::Screen;
+use crate::{Tone, glyph};
 use cause::Cause;
 
 pub use known::Known;
@@ -91,12 +92,22 @@ impl<'a, K: Known> Failure<'a, K> {
 
     fn draw(&self, level: Level<'static>, screen: &Screen) -> String {
         let Cause { head, at, outer, why } = &self.cause;
+        // Settings that hold a site back are told of in one line, in the same words by whoever draws the error, and then
+        // where and what the parser says.
+        let held = head.bars().and_then(|code| Filed::barred(code, head.excerpt()).held());
+        let held = held.map(|held| format!("{} {held}\n\n", screen.tint(Tone::Bad, glyph::WRONG)));
+        if let (Some(held), Some(excerpt)) = (&held, head.excerpt()) {
+            let place = Group::with_level(level).element(excerpt::draw(excerpt));
+            return format!("{held}{}\n", screen.render(&[place]));
+        }
         let title = level.primary_title(Visible::of(&Self::sentence(*head, why.first()))).id(head.code());
         let mut group = Group::with_title(title);
         if let Some(excerpt) = head.excerpt() {
             group = group.element(excerpt::draw(excerpt));
         }
-        for more in why.iter().skip(1) {
+        // Where settings hold a site back, what that kept from happening is in the line above already.
+        let said = held.is_some();
+        for more in why.iter().skip(1).filter(|_| !said) {
             group = group.element(Level::NOTE.message(Visible::of(&format!("because {more}"))));
         }
         for branch in at.children().iter().filter(|_| at.children().len() > 1) {
@@ -104,13 +115,14 @@ impl<'a, K: Known> Failure<'a, K> {
             let code = code.map(|code| format!(" [{code}]")).unwrap_or_default();
             group = group.element(Level::NOTE.message(Visible::of(&format!("because {text}{code}"))));
         }
-        for so in outer {
+        for so in outer.iter().filter(|_| !said) {
             group = group.element(Level::NOTE.message(Visible::of(&format!("so {so}"))));
         }
         if self.blame() == Blame::Ink {
             group = group.element(Level::NOTE.message(format!("ink gave up at {}", at.location())));
         }
-        format!("{}\n", screen.render(&[group.element(Level::HELP.message(head.help()))]))
+        let drawn = screen.render(&[group.element(Level::HELP.message(head.help()))]);
+        format!("{}{drawn}\n", held.unwrap_or_default())
     }
 
     /// One of several causes, in one line.

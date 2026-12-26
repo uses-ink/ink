@@ -43,6 +43,27 @@ fn settings_that_are_not_read_are_told_of_first_without_a_line() {
 }
 
 #[test]
+fn status_says_what_is_wrong_with_the_settings_once() {
+    let town = Town::new();
+    assert!(town.ssh("wren", &["hi.md"], b"Hi.\n").ok());
+    let held = "line 1 of _ink.toml is wrong: your site stays as it was until it is right";
+    for (settings, held, todo) in [
+        (&b"look = [\n"[..], held, "`]`"),
+        (b"title = \"\xff\"\n", "_ink.toml is wrong", "send it as a file of text in UTF-8"),
+    ] {
+        town.ssh("wren", &["_ink.toml"], settings);
+        let status = town.ssh("wren", &["status"], b"");
+        assert_eq!(status.code, 1);
+        assert_eq!(status.out.matches(held).count(), 1, "{}", status.out);
+        assert_eq!(status.out.matches("as it was").count(), 1, "{}", status.out);
+        assert!(status.out.contains(todo), "{}", status.out);
+        for more in ["your last change", "nothing was replaced", "could not be built", "fix it there"] {
+            assert!(!status.out.contains(more), "{more}: {}", status.out);
+        }
+    }
+}
+
+#[test]
 fn the_line_named_is_one_that_is_written() {
     let town = Town::new();
     for (settings, line) in
@@ -60,7 +81,10 @@ fn a_site_that_does_not_build_leaves_the_last_one() {
     assert!(town.ssh("wren", &["hi.md"], b"One.\n").ok());
     let done = town.ssh("wren", &["_ink.toml"], b"title = \n");
     assert_eq!(done.code, 1);
-    assert!(done.err.contains("site.settings") && done.err.contains("your site stays as it was until"), "{}", done.err);
+    assert!(done.err.contains("_ink.toml:1:") && done.err.contains("your site stays as it was until"), "{}", done.err);
+    for more in ["could not be built", "nothing was replaced", "help:", "does not parse"] {
+        assert!(!done.err.contains(more), "{more}: {}", done.err);
+    }
     assert!(!done.err.contains(town.root()), "a path of the server got out: {}", done.err);
     assert!(town.page("wren", "/hi/").contains("One."));
 }

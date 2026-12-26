@@ -76,6 +76,10 @@ impl Talk {
         let (guy, first, second) = match told {
             None => (Guy::Asleep, site.and(" is yours"), "nothing is in it yet".into()),
             Some(told) if told.live => (Guy::Writing, site.and(" is live"), Tone::Quiet.say(holds).into()),
+            // The line under it says how the site stands.
+            Some(told) if told.files.files.first().is_some_and(|file| file.held().is_some()) => {
+                (Guy::Stuck, site, Tone::Quiet.say(holds).into())
+            }
             Some(_) => (Guy::Stuck, site.and(" is as it was"), Tone::Odd.say("your last change is not on it").into()),
         };
         let hi = Line::from("hi, ").and(Tone::Strong.say(desk.handle.to_string()));

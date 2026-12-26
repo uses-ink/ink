@@ -60,8 +60,8 @@ impl Coded for Error {
         match self {
             Self::TooMany { .. } => "leave some out".to_owned(),
             Self::TooBig { .. } => "leave some out, pictures first".to_owned(),
-            Self::Settings { .. } => "fix it there; nothing was replaced".to_owned(),
-            Self::SettingsUnread(_) => "send it as a file of text in UTF-8; nothing was replaced".to_owned(),
+            Self::Settings { .. } => "fix it there".to_owned(),
+            Self::SettingsUnread(_) => "send it as a file of text in UTF-8".to_owned(),
             Self::Wordy { .. } => "leave out what ink does not use".to_owned(),
             Self::Output { .. } => {
                 "leave some pictures out or send them smaller, or shorten the menu or footer, which is on every page"

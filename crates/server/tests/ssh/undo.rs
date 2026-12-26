@@ -69,12 +69,12 @@ fn what_ink_said_is_said_again_when_asked() {
 fn a_site_that_is_older_than_its_folder_says_so_until_it_is_not() {
     let town = Town::new();
     assert!(town.ssh("wren", &["hi.md"], b"One.\n").ok());
-    let old = |town: &Town| town.ssh("wren", &[], b"").out.contains("your last change is not on it");
+    let old = |town: &Town| town.ssh("wren", &[], b"").out.contains("your site stays as it was until it is right");
     assert!(!old(&town));
     assert!(!town.ssh("wren", &["_ink.toml"], b"title = \n").ok());
     assert!(old(&town));
     let check = town.ssh("wren", &[], b"");
-    assert!(!check.ok() && check.out.contains("site.settings"), "{}", check.out);
+    assert!(!check.ok() && check.out.contains("_ink.toml:1:"), "{}", check.out);
     assert!(town.ssh("wren", &["undo"], b"").ok());
     assert!(!old(&town));
 }

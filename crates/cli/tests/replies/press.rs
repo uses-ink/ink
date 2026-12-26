@@ -72,7 +72,10 @@ fn a_folder_that_does_not_build_leaves_the_site_and_the_next_build_be() {
     hand.live(false);
     place.write("_ink.toml", "title = \n");
     let [refused, settled] = hand.build(false).unwrap();
-    assert!(matches!(&refused, Answer::Refused { report, .. } if report.contains("site.settings")), "{refused:?}");
+    assert!(
+        matches!(&refused, Answer::Refused { report, .. } if report.contains("line 1 of _ink.toml is wrong")),
+        "{refused:?}"
+    );
     assert_eq!(settled, Answer::Settled { safe: true, short: false, trouble: None });
     assert!(place.page("/gears/").unwrap().contains("Teeth."));
     place.write("_ink.toml", "title = \"wren\"\n");

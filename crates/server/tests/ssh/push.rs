@@ -62,7 +62,7 @@ fn a_push_that_does_not_build_can_be_pushed_again() {
     commit(&town, &[("_ink.toml", "title = \n"), ("hi.md", "Hello.\n")]);
     let broken = push(&town, &["main"]);
     refused(&broken, "the site could not be built, and is as it was");
-    assert!(broken.err.contains("site.settings"), "{}", broken.err);
+    assert!(broken.err.contains("line 1 of _ink.toml is wrong"), "{}", broken.err);
     assert!(town.page("wren", "/hi/").contains("Hi."));
     refused(&push(&town, &["main"]), "the site could not be built");
     commit(&town, &[("_ink.toml", "title = \"wren\"\n")]);

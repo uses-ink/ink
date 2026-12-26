@@ -7,7 +7,7 @@ use clap::Args;
 use disk::{Boot, Folder, Pack, Squeeze};
 use exn::ResultExt;
 use model::{Address, Answer, Blame, Filed, Filing, Hash, Letters, Order, Path, Size, Want, Wants};
-use show::{Screen, Shown, Tone, glyph, grid};
+use show::{Screen, Shown, grid};
 use site::Cache;
 use store::Disk;
 
@@ -157,15 +157,13 @@ impl Press {
             let failure = Failure::of(&error);
             if failure.blame() == Blame::Folder {
                 let barred = failure.bars().map(|code| Filed::barred(code, failure.excerpt()));
-                let held = barred.as_ref().and_then(Filed::held);
                 let files = if order.whole {
                     let last = pack.record().or_raise(|| Error::Write)?;
                     Filing::kept(barred, last.as_ref(), self.filing())
                 } else {
                     Filing { files: barred.into_iter().collect(), left: 0 }
                 };
-                let held = held.map(|held| format!("{} {held}\n\n", screen.tint(Tone::Bad, glyph::WRONG)));
-                let report = held.unwrap_or_default() + &failure.drawn(&screen);
+                let report = failure.drawn(&screen);
                 return Ok(Answer::Refused { report: self.cut(report), files });
             }
             drop(failure);

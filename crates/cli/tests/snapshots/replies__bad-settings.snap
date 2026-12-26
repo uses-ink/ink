@@ -13,11 +13,9 @@ exit_code: 1
 ----- stdout -----
 
 ----- stderr -----
-error[site.settings]: _ink.toml does not parse
+× line 1 of _ink.toml is wrong: your site stays as it was until it is right
+
   ╭▸ _ink.toml:1:9
   │
 1 │ title = 
-  │         ━ string values must be quoted, expected literal string
-  │
-  ├ note: so the site could not be built
-  ╰ help: fix it there; nothing was replaced
+  ╰╴        ━ string values must be quoted, expected literal string
