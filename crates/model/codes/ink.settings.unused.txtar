@@ -1,0 +1,8 @@
+-- bad/shed/_ink.toml --
+title = "Shed"
+-- bad/shed/plan.pdf --
+a plan
+-- good/shed/_ink.toml --
+title = "Shed"
+-- good/shed/bench.md --
+A bench.

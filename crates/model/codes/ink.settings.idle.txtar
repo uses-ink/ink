@@ -1,0 +1,8 @@
+-- bad/shed/_ink.toml --
+author = "wren"
+-- bad/shed/bench.md --
+A bench.
+-- good/_ink.toml --
+author = "wren"
+-- good/shed/bench.md --
+A bench.

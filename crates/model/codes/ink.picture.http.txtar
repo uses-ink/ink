@@ -1,0 +1,4 @@
+-- bad/post.md --
+![a bike](http://example.com/bike.jpg)
+-- good/post.md --
+![a bike](https://example.com/bike.jpg)

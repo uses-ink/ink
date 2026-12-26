@@ -1,0 +1,13 @@
+An alias spelled as the page's file is that page's route, and never replaces it.
+-- _readme.md --
+home text
+-- a.md --
+---
+aliases: ["/index.html", "/old/index.html"]
+---
+hi
+-- @check --
+page /: has `main` "home text"
+file a.md: ink.alias.taken
+route /index.html: none
+alias /old/: /a/

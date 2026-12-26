@@ -1,0 +1,24 @@
+A picture sent twice, the second named .dark, is shown in the dark as the second one, and needs no paper there.
+-- a.md --
+![a plan](plan.svg)
+
+![a canal](pics/canal.png)
+
+![a boat](boat.png)
+-- plan.svg --
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><path d="M0 0h20" stroke="#000000"/></svg>
+-- plan.dark.svg --
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><path d="M0 0h20" stroke="#ffffff"/></svg>
+-- @picture pics/canal.png 40x20 --
+-- @picture pics/canal.dark.png 40x20 --
+-- @picture boat.png 20x10 --
+-- @host --
+widths = 16
+-- @check --
+page /a/: has `picture > source[srcset="/plan.dark.svg"]`
+page /a/: attrs `source[srcset="/plan.dark.svg"]` media "screen and (prefers-color-scheme: dark)"
+page /a/: lacks `img.paper`
+page /a/: has `source[media][type="image/avif"]`
+page /a/: has `source[media][srcset="/pics/canal.dark.png"]`
+page /a/: count `picture` 3
+page /a/: count `source[media]` 3

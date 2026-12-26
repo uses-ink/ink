@@ -1,0 +1,12 @@
+-- bad/post.md --
+Teeth.[^a]
+
+[^a]: One.
+
+[^a]: Two.
+-- good/post.md --
+Teeth.[^a] Gears.[^b]
+
+[^a]: One.
+
+[^b]: Two.

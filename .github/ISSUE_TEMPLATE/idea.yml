@@ -1,0 +1,16 @@
+name: something is missing
+description: ink cannot do something you would like it to do
+labels: [idea]
+body:
+  - type: textarea
+    id: want
+    attributes:
+      label: what do you want to do?
+      description: what you were writing or hosting, and where you got stuck. that helps more than how ink should do it.
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: what do you do now instead?
+      description: another program that does this well is a good answer too.

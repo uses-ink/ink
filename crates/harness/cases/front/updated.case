@@ -1,0 +1,43 @@
+The day a writer says a post was changed is on the page, in the feed and in the sitemap. One before the post came
+out, or still to come, is left out and said so; the day it came out says nothing.
+-- 2026-01-01-a.md --
+---
+updated: 2026-03-02
+---
+# A
+-- 2026-02-01-b.md --
+# B
+-- about.md --
+---
+updated: 2026-02-02
+---
+# About
+-- 2026-02-03-c.md --
+---
+updated: 2026-01-01
+---
+# C
+-- 2026-02-04-d.md --
+---
+updated: 2090-01-01
+---
+# D
+-- 2026-02-05-e.md --
+---
+updated: 2026-02-05
+---
+# E
+-- @host --
+now = 2026-12-01T00:00:00Z
+-- @check --
+page /a/: texts `time.dt-updated` "March 2, 2026"
+page /a/: attr `meta[property="article:modified_time"]` content "2026-03-02"
+page /b/: lacks `time.dt-updated`
+page /about/: texts `time.dt-updated` "February 2, 2026"
+page /c/: lacks `time.dt-updated`
+page /c/: lacks `meta[property="article:modified_time"]`
+file 2026-02-03-c.md: ink.date.updated
+file 2026-02-04-d.md: ink.date.updated
+page /d/: lacks `time.dt-updated`
+page /e/: lacks `time.dt-updated`
+file 2026-02-05-e.md: clean

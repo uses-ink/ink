@@ -1,0 +1,6 @@
+-- bad/post.md --
+Teeth.[^a]
+-- good/post.md --
+Teeth.[^a]
+
+[^a]: Thirty of them.

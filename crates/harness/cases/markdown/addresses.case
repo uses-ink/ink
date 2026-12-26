@@ -1,0 +1,16 @@
+An address typed as it is leads there, whole; one in code or in a link stays what it is, and a name with a dot is only that.
+-- a.md --
+# A
+
+See https://example.com/x--y?a=1&b=2_c, *www.example.com* or wren@example.com.
+
+- (https://example.com/list)
+
+`https://example.com/code` and [https://example.com/there](https://example.com/here), main.rs and about.md
+
+ftp://example.com/old stays words.
+-- @check --
+file a.md: clean
+page /a/: attrs `main p a` href "https://example.com/x--y?a=1&b=2_c", "https://www.example.com", "mailto:wren@example.com", "https://example.com/here"
+page /a/: attrs `main li a` href "https://example.com/list"
+page /a/: has `main p` "See https://example.com/x--y?a=1&b=2_c, www.example.com or"

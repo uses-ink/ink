@@ -1,0 +1,12 @@
+---
+source: crates/show/src/failure/tests.rs
+expression: draw(&error)
+---
+error[inner.code]: _ink.toml does not parse
+  ╭▸ _ink.toml:2:8
+  │
+2 │ look = 
+  │        ━ nothing after =
+  │
+  ├ note: so the site could not be built
+  ╰ help: look inside

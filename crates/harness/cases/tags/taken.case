@@ -1,0 +1,16 @@
+A writer's own page wins over that of a tag, two tags of one address do not share it, and one of signs alone has none.
+-- tags/bikes.md --
+# My bikes
+-- 2026-12-18-gears.md --
+---
+tags: [bikes, C, C++, "!?"]
+---
+# Gears
+-- @check --
+file tags/bikes.md: page /tags/bikes/
+file 2026-12-18-gears.md: ink.tag.taken line 2
+file 2026-12-18-gears.md: ink.name.empty line 2
+page /tags/bikes/: has `h1` "My bikes"
+page /tags/c/: has `h1` "C"
+page /tags/: has `h1` "tags"
+page /gears/: count `.tags a` 1

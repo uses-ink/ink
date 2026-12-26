@@ -1,0 +1,23 @@
+Front matter past the limit is not read, and the file stays off the site: it may be a draft.
+-- @host --
+front = 40
+-- a.md --
+---
+title: Short
+---
+ok
+-- b.md --
+---
+title: A title much longer than this host reads
+---
+no
+-- c/_ink.toml --
+title = "A section title longer than this host reads"
+-- c/d.md --
+ok
+-- @check --
+file a.md: page /a/
+file b.md: ink.front.big
+file b.md: skipped
+file c/_ink.toml: ink.front.big
+file c/d.md: page /c/d/

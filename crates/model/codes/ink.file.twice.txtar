@@ -1,0 +1,6 @@
+-- bad/_readme.md --
+Hello.
+-- bad/README.md --
+Hello again.
+-- good/_readme.md --
+Hello.

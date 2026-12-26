@@ -1,0 +1,16 @@
+A picture that names a page, a section or a heading would be a broken one, so its words are shown and the writer told.
+-- about.md --
+# About
+-- 2026-01-01-x.md --
+# X
+
+![me](about.md)
+
+![there](#part)
+
+## Part
+-- @check --
+file 2026-01-01-x.md: ink.picture.page line 3 "about.md"
+file 2026-01-01-x.md: ink.picture.page line 5 "#part"
+page /x/: lacks `main img`
+page /x/: has `p` "me"

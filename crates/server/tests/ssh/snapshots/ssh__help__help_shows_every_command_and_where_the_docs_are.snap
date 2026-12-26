@@ -1,0 +1,36 @@
+---
+source: crates/server/tests/ssh/help.rs
+expression: help.out
+---
+
+  your site  ssh localhost …
+    status        how it stands
+    ls            what is in your folder
+    cat post.md   what is in a file
+    mv a.md b.md  another name for a file or folder
+    rm post.md    delete a file or folder
+    settings      how to change how it looks
+
+  look after it
+    undo     back to before the last change
+    history  the changes you can undo
+    keys     the computers that may come in
+    invites  to give to friends
+    leave    how to delete everything
+
+  your readers
+    stats  how often you are read
+
+  help
+    http://localhost/docs/   how it all works
+    ssh localhost            all of it, to move around in
+    TERM=dumb ssh localhost  how it stands, in plain lines
+    SetEnv NO_COLOR=1        in ~/.ssh/config: no colours
+
+  send
+    rsync -r --delete ./blog/ localhost:/  your whole site: all else goes
+    scp post.md localhost:/                one more file
+    echo '# hi' | ssh localhost hi.md      a file out of a pipe
+    git push localhost:/ main              a commit
+    sftp localhost                         by hand
+    scp -r localhost:/ ./copy              all of it, back to you

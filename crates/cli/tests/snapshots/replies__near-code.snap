@@ -1,0 +1,16 @@
+---
+source: crates/cli/tests/replies.rs
+info:
+  program: ink
+  args:
+    - explain
+    - ink.link.mising
+---
+success: false
+exit_code: 2
+----- stdout -----
+
+----- stderr -----
+error[cli.code]: no diagnostic is called ink.link.mising
+ │
+ ╰ help: did you mean ink.link.missing?

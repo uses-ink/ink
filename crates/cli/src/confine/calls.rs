@@ -1,0 +1,148 @@
+mod never;
+#[cfg(test)]
+mod tests;
+
+use std::collections::BTreeMap;
+use std::io;
+
+use seccompiler::{
+    BackendError, BpfProgram, SeccompAction, SeccompCmpArgLen, SeccompCmpOp, SeccompCondition, SeccompFilter,
+    SeccompRule, apply_filter, apply_filter_all_threads,
+};
+
+/// The system calls a build has no use for, refused to this thread and all it starts from now on.
+///
+/// Memory is limited for each process, and only what is its own: so a build stays one process, and shares none. The
+/// system's landlock may be older than what it says of signals and of files made empty, and none says who may change what
+/// a file is like: all of that is refused here.
+pub struct Calls;
+
+/// The calls refused, each always or only when one of its rules holds.
+type Refused = BTreeMap<i64, Vec<SeccompRule>>;
+
+impl Calls {
+    /// Refuses them.
+    ///
+    /// # Errors
+    /// When the system cannot, or ink does not know the calls of its processor.
+    pub fn refuse() -> io::Result<()> {
+        // These keep what they ask where a filter cannot look; told they are not there, callers use `clone` and `openat`.
+        let unseen = Refused::from([(libc::SYS_clone3, Vec::new()), (libc::SYS_openat2, Vec::new())]);
+        Self::put(Self::refused().map_err(io::Error::other)?, libc::EPERM)?;
+        #[cfg(target_arch = "x86_64")]
+        Self::twins(libc::ENOSYS)?;
+        Self::put(unseen, libc::ENOSYS)
+    }
+
+    /// Refuses to start another thread, to all that are there.
+    ///
+    /// # Errors
+    /// As [`Self::refuse`].
+    pub fn close() -> io::Result<()> {
+        let started = Refused::from([(libc::SYS_clone, Vec::new())]);
+        apply_filter_all_threads(&Self::program(started, libc::EPERM).map_err(io::Error::other)?)
+            .map_err(io::Error::other)
+    }
+
+    /// Refuses the second set of numbers some systems have for all calls of this processor (x32), which the other filters
+    /// do not know.
+    #[cfg(target_arch = "x86_64")]
+    fn twins(errno: i32) -> io::Result<()> {
+        use seccompiler::sock_filter;
+
+        const FIRST: u32 = 0x4000_0000;
+        let code = |code: u32| u16::try_from(code).map_err(io::Error::other);
+        let answer = code(libc::BPF_RET | libc::BPF_K)?;
+        let program = [
+            // The number of the call is the first thing a filter is shown.
+            sock_filter { code: code(libc::BPF_LD | libc::BPF_W | libc::BPF_ABS)?, jt: 0, jf: 0, k: 0 },
+            sock_filter { code: code(libc::BPF_JMP | libc::BPF_JGE | libc::BPF_K)?, jt: 0, jf: 1, k: FIRST },
+            sock_filter { code: answer, jt: 0, jf: 0, k: libc::SECCOMP_RET_ERRNO | errno.cast_unsigned() },
+            sock_filter { code: answer, jt: 0, jf: 0, k: libc::SECCOMP_RET_ALLOW },
+        ];
+        apply_filter(&program).map_err(io::Error::other)
+    }
+
+    fn put(refused: Refused, errno: i32) -> io::Result<()> {
+        let program = Self::program(refused, errno).map_err(io::Error::other)?;
+        apply_filter(&program).map_err(io::Error::other)
+    }
+
+    fn refused() -> Result<Refused, BackendError> {
+        let mut refused: Refused = Self::NEVER.iter().chain(Self::OLD).map(|&call| (call, Vec::new())).collect();
+        // A thread is a clone too, and may be made.
+        refused.insert(libc::SYS_clone, vec![Self::bits(0, libc::CLONE_THREAD, 0)?]);
+        // Another process of this user may be the server, whose limits are not a build's to set. 0 is itself, whose limits it
+        // may ask for: what it may take is for the server to say.
+        let other = SeccompCondition::new(0, SeccompCmpArgLen::Dword, SeccompCmpOp::Ne, 0)?;
+        let sets = SeccompCondition::new(2, SeccompCmpArgLen::Qword, SeccompCmpOp::Ne, 0)?;
+        refused.insert(libc::SYS_prlimit64, vec![SeccompRule::new(vec![other])?, SeccompRule::new(vec![sets])?]);
+        refused.extend(Self::uncounted()?);
+        refused.extend(Self::signals()?);
+        refused.extend(Self::files()?);
+        Ok(refused)
+    }
+
+    /// Signals to any process but itself, sent or asked of the system, and what else a file can be asked that others feel.
+    fn signals() -> Result<Refused, BackendError> {
+        let own = u64::from(std::process::id());
+        let other = || SeccompCondition::new(0, SeccompCmpArgLen::Dword, SeccompCmpOp::Ne, own);
+        let owner = |request: u64| SeccompCondition::new(1, SeccompCmpArgLen::Dword, SeccompCmpOp::Eq, request);
+        let any = |requests: &[u64]| {
+            requests.iter().map(|&request| SeccompRule::new(vec![owner(request)?])).collect::<Result<Vec<_>, _>>()
+        };
+        Ok(Refused::from([
+            (libc::SYS_kill, vec![SeccompRule::new(vec![other()?])?]),
+            (libc::SYS_tgkill, vec![SeccompRule::new(vec![other()?])?]),
+            (libc::SYS_fcntl, any(&[Self::SETOWN, Self::SETOWN_EX, Self::SETLEASE, Self::NOTIFY])?),
+            (libc::SYS_ioctl, any(&[Self::FIOSETOWN, Self::SIOCSPGRP])?),
+        ]))
+    }
+
+    /// Who is sent a signal when a file is ready, by the four ways to say it; the numbers are the same on every processor
+    /// ink has a filter for.
+    const SETOWN: u64 = 8;
+    const SETOWN_EX: u64 = 15;
+    const FIOSETOWN: u64 = 0x8901;
+    const SIOCSPGRP: u64 = 0x8902;
+
+    /// A lease has everyone who opens the file wait until it is given back, or for 45 seconds: that may be the server.
+    const SETLEASE: u64 = 1024;
+    /// Watches a folder, as the calls that are for it would.
+    const NOTIFY: u64 = 1026;
+
+    /// Files made empty as they are opened to be read, or in the fourth way, which is for neither reading nor writing, so
+    /// landlock lets any file be opened in it. And times changed by name: what is open already may have its times changed,
+    /// as the cache does.
+    fn files() -> Result<Refused, BackendError> {
+        let empties = |flags: u8| {
+            let (way, empty) = (libc::O_WRONLY | libc::O_RDWR, libc::O_TRUNC);
+            Ok::<_, BackendError>(vec![Self::bits(flags, way | empty, empty)?, Self::bits(flags, way, way)?])
+        };
+        let named = SeccompCondition::new(1, SeccompCmpArgLen::Qword, SeccompCmpOp::Ne, 0)?;
+        Ok(Refused::from([
+            (libc::SYS_openat, empties(2)?),
+            #[cfg(target_arch = "x86_64")]
+            (libc::SYS_open, empties(1)?),
+            (libc::SYS_utimensat, vec![SeccompRule::new(vec![named])?]),
+        ]))
+    }
+
+    /// Memory that others could share, which the limit does not count. A file's may be: the disk has room of its own.
+    fn uncounted() -> Result<Refused, BackendError> {
+        let both = libc::MAP_SHARED | libc::MAP_ANONYMOUS;
+        Ok(Refused::from([(libc::SYS_mmap, vec![Self::bits(3, both, both)?])]))
+    }
+
+    /// Holds when these bits of an argument are as wanted.
+    fn bits(argument: u8, mask: i32, wanted: i32) -> Result<SeccompRule, BackendError> {
+        let (mask, wanted) = (u64::from(mask.cast_unsigned()), u64::from(wanted.cast_unsigned()));
+        let holds = SeccompCondition::new(argument, SeccompCmpArgLen::Dword, SeccompCmpOp::MaskedEq(mask), wanted)?;
+        SeccompRule::new(vec![holds])
+    }
+
+    fn program(refused: Refused, errno: i32) -> Result<BpfProgram, BackendError> {
+        let answer = SeccompAction::Errno(errno.cast_unsigned());
+        SeccompFilter::new(refused, SeccompAction::Allow, answer, std::env::consts::ARCH.try_into()?)?.try_into()
+    }
+}

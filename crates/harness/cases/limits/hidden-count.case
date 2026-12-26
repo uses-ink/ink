@@ -1,0 +1,11 @@
+Hidden files count towards the limit, since each is a line of the report.
+-- @host --
+files = 2
+-- .a --
+x
+-- .b --
+x
+-- .c --
+x
+-- @check --
+build: fails site.limit.files

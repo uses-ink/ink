@@ -1,0 +1,14 @@
+-- bad/post.md --
+---
+aliases: [/gears/]
+---
+Teeth.
+-- bad/gears.md --
+Teeth.
+-- good/post.md --
+---
+aliases: [/cogs/]
+---
+Teeth.
+-- good/gears.md --
+Teeth.

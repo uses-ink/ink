@@ -1,0 +1,28 @@
+A readme and a footer have front matter too, and a footer keeps its heading.
+-- _readme.md --
+---
+title: Wren's place
+---
+Welcome.
+-- _footer.md --
+---
+title: unused
+---
+# Links
+bye
+-- notes/_readme.md --
+---
+draft: true
+---
+not yet
+-- notes/a.md --
+hi
+-- @check --
+file _readme.md: home
+file notes/_readme.md: draft
+page /: title "Wren's place"
+page /: has `main` "Welcome."
+page /: lacks `main hr`
+page /: has `footer` "Links"
+page /: lacks `footer hr`
+page /notes/: holds !"not yet"

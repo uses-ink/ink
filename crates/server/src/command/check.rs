@@ -1,0 +1,72 @@
+mod found;
+mod machine;
+mod net;
+
+use std::process::ExitCode;
+
+use camino::Utf8Path;
+use clap::Args;
+use ink_server::{Error, Outlook};
+use show::{Columns, Line, Screen};
+
+use self::found::{Found, Verdict, Way};
+use super::owner::Owner;
+use super::run::Run;
+use super::{Command, Root};
+
+/// What is asked of `check`.
+#[derive(Debug, Args)]
+pub struct Check {
+    /// Asks nothing over the network. Without it, this machine's resolver is asked for the domain and a name under it,
+    /// and both are asked for a page over https. Nothing else is asked.
+    #[arg(long)]
+    offline: bool,
+    #[command(flatten)]
+    run: Run,
+}
+
+impl Check {
+    pub fn run(self, root: &Root, config: Option<&Utf8Path>) -> exn::Result<ExitCode, Error> {
+        let layout = root.layout();
+        let folder = std::fs::metadata(layout.root()).ok();
+        let served = folder.is_some() && layout.served()?;
+        let settings = Found::Settings { file: config.map(Utf8Path::to_owned), domain: self.run.domain.clone() };
+        let mut found = vec![settings];
+        // Ports first: the right to a low one is root's, and is given up next.
+        found.push(Found::port(Way::Ssh, self.run.ssh.listen, served));
+        found.push(Found::port(Way::Http, self.run.http.listen, served));
+        if let Some(folder) = &folder {
+            Owner::of(folder).become_from_root(layout.root())?;
+        }
+        found.push(Found::folder(layout.root()));
+        let laid = Found::layout(&layout);
+        let known = folder.is_some() && matches!(laid, Found::Layout(Outlook::Same { .. }));
+        found.push(laid);
+        if known {
+            found.extend(Found::bad(&layout));
+        }
+        found.push(Found::walls(&self.run));
+        found.push(Found::space(layout.root(), &self.run.writer, &self.run.disk)?);
+        found.push(Found::clock());
+        found.push(Found::backup(&self.run.backup));
+        if self.offline {
+            found.push(Found::Offline);
+        } else {
+            found.push(Found::names(&self.run.domain));
+            found.push(Found::https(&self.run.domain));
+        }
+        let wrong = found.iter().any(|found| found.verdict() == Verdict::Wrong);
+        Command::say(format_args!("{}", Columns(Self::rows(&found)).draw(&Screen::stdout())))?;
+        Ok(ExitCode::from(u8::from(wrong)))
+    }
+
+    fn rows(found: &[Found]) -> Vec<[Line; 3]> {
+        let rows = found.iter().flat_map(|found| {
+            let verdict = found.verdict();
+            let row = [verdict.word().into(), Line::from(found.subject()), Line::from(found.to_string())];
+            let fix = found.fix().map(|fix| [Line::default(), Line::default(), Line::from(format!("do: {fix}"))]);
+            [Some(row), fix].into_iter().flatten()
+        });
+        rows.collect()
+    }
+}

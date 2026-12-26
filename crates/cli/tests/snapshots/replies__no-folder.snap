@@ -1,0 +1,18 @@
+---
+source: crates/cli/tests/replies.rs
+info:
+  program: ink
+  args:
+    - check
+    - gone
+    - "--cache"
+    - cache
+---
+success: false
+exit_code: 2
+----- stdout -----
+
+----- stderr -----
+error[cli.nowhere]: gone is not there
+ │
+ ╰ help: make it and put a .md file in it, or ink new gone

@@ -1,0 +1,15 @@
+Raw HTML never reaches a page: scripts, handlers and javascript: links are all dropped and noted.
+-- 2026-01-01-x.md --
+# X
+<script>alert(1)</script>
+
+text <b onclick="x()">bold</b> and [click](javascript:alert(1))
+
+<iframe src="https://evil.test"></iframe>
+-- @check --
+file 2026-01-01-x.md: post /x/
+file 2026-01-01-x.md: ink.md.html line 2
+file 2026-01-01-x.md: ink.link.refused line 4
+page /x/: holds !"alert"
+page /x/: lacks `iframe`
+page /x/: has `p` "text bold and click"

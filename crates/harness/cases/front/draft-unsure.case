@@ -1,0 +1,9 @@
+A draft is never published for a slip in the word that keeps it back, and the note says why the file is left out.
+-- a.md --
+---
+draft: maybe
+---
+# A
+-- @check --
+report: holds "so the file is left out, in case it is one"
+route /a/: none

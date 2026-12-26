@@ -1,0 +1,13 @@
+A footnote cited twice gets one note and two references, each with its own anchor; the note links to the first.
+-- 2026-01-01-a.md --
+# A
+One[^n] and again[^n], then[^m].
+
+[^n]: The note.
+[^m]: Another.
+-- @check --
+page /a/: count `sup` 3
+page /a/: attrs `sup` id "ref:1", "ref:1:2", "ref:2"
+page /a/: attrs `sup a` href "#note:1", "#note:1", "#note:2"
+page /a/: texts `.notes li` "The note. back", "Another. back"
+page /a/: attrs `.notes a` href "#ref:1", "#ref:2"

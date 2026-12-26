@@ -1,0 +1,25 @@
+---
+source: crates/show/src/listing/tests.rs
+expression: "draw(&report().since(None, &BTreeMap::new()).0)"
+---
+  a.docx    skipped
+  gears.md  page     /
+
+warning[ink.file.kind]: ink has no use for this kind of file
+ ╭▸ a.docx
+ ╰ help: leave it out, or start its name with _ to keep it private
+
+warning[ink.link.missing]: links to files that are not in the folder
+  ╭▸ gears.md:2:5
+  │
+2 │ See [a](b.md) and [c](d.md).
+  │     ┯━━━━━━━━     ━━━━━━━━━ d.md is not in the folder
+  │     │
+  │     b.md is not in the folder, did you mean a.md?
+  │
+  ╰ help: check the name, and that the file is in the folder
+
+gears.md has no date, so it is a page and not in your feed;
+a name like yyyy-mm-dd-title.md, or date: in its front matter, makes it a post
+
+1 page, 1 hidden, 1 skipped, 3 warnings

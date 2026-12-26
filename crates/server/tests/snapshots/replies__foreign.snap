@@ -1,0 +1,20 @@
+---
+source: crates/server/tests/replies.rs
+info:
+  program: ink-server
+  args:
+    - key
+    - list
+    - "--root"
+    - /
+  env:
+    INK_ROOT: ink
+---
+success: false
+exit_code: 2
+----- stdout -----
+
+----- stderr -----
+error[server.foreign]: / belongs to another user
+ │
+ ╰ help: run this as the user the server runs as, or as root, or what it writes the server cannot read

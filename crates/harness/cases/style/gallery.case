@@ -1,0 +1,24 @@
+The gallery shows a list of posts as their pictures, and a post without one as its title.
+-- _ink.toml --
+look = "gallery"
+-- 2026-01-02-canal.md --
+---
+tags: [water]
+---
+# Canal
+![a canal](canal.png)
+-- 2026-01-01-words.md --
+# Only words
+-- notes/_ink.toml --
+look = "quiet"
+-- notes/2026-01-03-boat.md --
+# Boat
+![a boat](../canal.png)
+-- @picture canal.png 40x20 --
+-- @check --
+page /: has `.tiles a[href="/canal/"] img[src="/canal.png"][alt=""]`
+page /: has `.tiles source[type="image/avif"]`
+page /: has `.tiles a[href="/words/"]`
+page /: lacks `.tiles a[href="/words/"] img`
+page /tags/water/: has `.tiles img`
+page /notes/: lacks `.tiles`

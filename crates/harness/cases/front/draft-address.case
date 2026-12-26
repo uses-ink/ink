@@ -1,0 +1,28 @@
+A draft has an address only its writer is told: nothing leads to it, and it asks search engines to stay away.
+-- @host --
+secret = 7
+-- plan.md --
+---
+draft: true
+tags: [bikes]
+aliases: [/old/]
+---
+# The plan
+See [about](about.md), [the top](#the-plan) and [later](#later).
+
+## Later
+Soon.
+-- about.md --
+See [the plan](plan.md).
+-- @check --
+file plan.md: draft /drafts/3242dfe0ecac43d01b5a59ff24e20bdd/
+file plan.md: clean
+file about.md: codes ink.link.skipped
+page /drafts/3242dfe0ecac43d01b5a59ff24e20bdd/: title "The plan | wren"
+page /drafts/3242dfe0ecac43d01b5a59ff24e20bdd/: has `meta[name=robots][content=noindex]`
+page /drafts/3242dfe0ecac43d01b5a59ff24e20bdd/: has `article` "A draft"
+page /drafts/3242dfe0ecac43d01b5a59ff24e20bdd/: has `article a[href="/about/"]`
+page /about/: lacks `meta[name=robots]`
+page /: lacks `a[href^="/drafts"]`
+route /old/: none
+route /tags/: none

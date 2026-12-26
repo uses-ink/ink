@@ -1,0 +1,16 @@
+What a page says of itself for those who show links to it, and the icon its writer sent.
+-- _ink.toml --
+author = "Wren"
+-- 2026-01-01-a.md --
+# A
+-- about.md --
+# About
+-- @picture favicon.png 8x8 --
+-- @check --
+page /a/: attr `meta[name=author]` content "Wren"
+page /a/: attr `meta[property="article:published_time"]` content "2026-01-01"
+page /a/: attr `link[rel=icon]` href "/favicon.png"
+page /about/: attr `header nav a` aria-current "page"
+page /a/: has `header nav a` "About"
+page /a/: lacks `header nav a[aria-current]`
+page /about/: lacks `meta[property="article:published_time"]`

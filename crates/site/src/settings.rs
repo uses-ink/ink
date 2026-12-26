@@ -1,0 +1,145 @@
+#[cfg(test)]
+mod tests;
+
+use crate::host::Host;
+use crate::table::{Fault, Table, Toml, Words};
+use model::math::Notation;
+use model::{Diagnostic, Elsewhere, Gate, Key, Lang, Look, Origin, Origins, Path, Problem, Settings, Zone};
+
+const WORDS: Words = Words {
+    misfit: Problem::SettingsValue,
+    unknown: Problem::SettingsUnknown,
+    idle: |key| Problem::SettingsIdle { key },
+};
+
+/// What `_ink.toml` at the root says, and what was wrong with the rest.
+#[derive(Debug, Default, Clone)]
+pub struct File {
+    title: Option<String>,
+    description: Option<String>,
+    look: Option<Look>,
+    math: Option<Notation>,
+    lang: Option<Lang>,
+    author: Option<String>,
+    credit: Option<bool>,
+    feed: Option<bool>,
+    timezone: Option<Zone>,
+    me: Vec<Elsewhere>,
+    mentions: Option<Elsewhere>,
+    server: Option<Gate>,
+    notes: Vec<Diagnostic>,
+}
+
+/// The settings of one section, every value checked.
+#[derive(Debug, Default)]
+pub struct Section {
+    /// The section's title in lists and its header.
+    pub title: Option<String>,
+    /// The look of the section and what is in it.
+    pub look: Option<Look>,
+    /// The language of the formulas in it.
+    pub math: Option<Notation>,
+    /// The language what is in it is written in.
+    pub lang: Option<Lang>,
+}
+
+/// Settings once every layer is applied, where each value came from, and what was wrong.
+#[derive(Debug)]
+pub struct Resolved {
+    /// The settings.
+    pub settings: Settings,
+    /// Where each came from.
+    pub origins: Origins,
+    /// Unknown keys and values of the wrong kind.
+    pub notes: Vec<Diagnostic>,
+}
+
+impl File {
+    /// The language of the formulas of the site, if it says one.
+    #[must_use]
+    pub fn math(&self) -> Option<Notation> {
+        self.math
+    }
+
+    /// Reads `_ink.toml`.
+    ///
+    /// # Errors
+    /// Where and why it does not parse: the caller stops the build.
+    pub fn parse(text: &str) -> Result<Self, Fault> {
+        let mut table = Table::<Toml>::read(text, 1, Key::SITE, &WORDS)?;
+        let (feed, credit) = (table.flag(Key::Feed), table.flag(Key::Credit));
+        Ok(Self {
+            title: table.value(Key::Title).map(|title| title.value),
+            description: table.value(Key::Description).map(|description| description.value),
+            look: table.value(Key::Look).map(|look| look.value),
+            math: table.value(Key::Math).map(|math| math.value),
+            lang: table.value(Key::Lang).map(|lang| lang.value),
+            author: table.value(Key::Author).map(|author| author.value),
+            feed: table.noted(feed).map(|feed| feed.value),
+            credit: table.noted(credit).map(|credit| credit.value),
+            timezone: table.value(Key::Timezone).map(|zone| zone.value),
+            me: table.list(Key::Me).into_iter().map(|page| page.value).collect(),
+            mentions: table.value(Key::Mentions).map(|taker| taker.value),
+            server: table.value(Key::Server).map(|server| server.value),
+            notes: table.finish(),
+        })
+    }
+}
+
+impl Section {
+    /// Reads a section's `_ink.toml`; a broken one is a note and counts as empty.
+    #[must_use]
+    pub fn parse(text: &str) -> (Self, Vec<Diagnostic>) {
+        match Table::<Toml>::read(text, 1, Key::SECTION, &WORDS) {
+            Ok(mut table) => {
+                let title = table.value(Key::Title).map(|title| title.value);
+                let look = table.value(Key::Look).map(|look| look.value);
+                let math = table.value(Key::Math).map(|math| math.value);
+                let lang = table.value(Key::Lang).map(|lang| lang.value);
+                (Self { title, look, math, lang }, table.finish())
+            }
+            Err(fault) => (Self::default(), vec![fault.note(text, 1, Problem::SettingsSyntax)]),
+        }
+    }
+}
+
+impl Resolved {
+    /// Applies the layers: ink's defaults, then the host, then the title of the root readme, then the root
+    /// `_ink.toml`.
+    #[must_use]
+    pub fn of(host: &Host, file: Option<(&Path, File)>, home: Option<(Path, String)>) -> Self {
+        let mut origins = Origins::default();
+        let (path, file) = file.map_or((None, File::default()), |(path, file)| (Some(path.clone()), file));
+        let from = || path.clone().map_or(Origin::Default, Origin::File);
+        let (readme, heading) = home.map_or((Origin::Host, None), |(path, title)| (Origin::Front(path), Some(title)));
+        let titles = [(heading, readme), (file.title, from())];
+        let settings = Settings {
+            address: origins.pick(Key::Address, (host.address.clone(), Origin::Host), []),
+            given: host.given.clone().unwrap_or_else(|| host.address.clone()),
+            title: origins.pick(Key::Title, (host.name.clone(), Origin::Host), titles),
+            description: origins.pick(
+                Key::Description,
+                (None, Origin::Default),
+                [(file.description.map(Some), from())],
+            ),
+            look: origins.pick(Key::Look, (Look::Quiet, Origin::Default), [(file.look, from())]),
+            math: origins.pick(Key::Math, (Notation::default(), Origin::Default), [(file.math, from())]),
+            lang: origins.pick(Key::Lang, (None, Origin::Default), [(file.lang.map(Some), from())]),
+            feed: origins.pick(Key::Feed, (true, Origin::Default), [(file.feed, from())]),
+            credit: origins
+                .pick(Key::Credit, (true, Origin::Default), [(file.credit, from())])
+                .then(|| host.ink.clone())
+                .flatten(),
+            author: origins.pick(Key::Author, (None, Origin::Default), [(file.author.map(Some), from())]),
+            timezone: origins.pick(Key::Timezone, (Zone::UTC, Origin::Default), [(file.timezone, from())]),
+            me: origins.pick(
+                Key::Me,
+                (Vec::new(), Origin::Default),
+                [((!file.me.is_empty()).then_some(file.me), from())],
+            ),
+            mentions: origins.pick(Key::Mentions, (None, Origin::Default), [(file.mentions.map(Some), from())]),
+            server: origins.pick(Key::Server, (None, Origin::Default), [(file.server.map(Some), from())]),
+        };
+        Self { settings, origins, notes: file.notes }
+    }
+}

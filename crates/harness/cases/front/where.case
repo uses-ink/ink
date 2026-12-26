@@ -1,0 +1,33 @@
+Every note on front matter or settings points at the words it is about, in YAML and in TOML.
+-- a.md --
+---
+title: 1.10
+titel: x
+look:   "fancy"
+aliases: [/old/, "no address"]
+image: gone.png
+---
+x
+-- b.md --
++++
+date = "soon"
+tags = ["a", ["b"]]
++++
+x
+-- notes/_ink.toml --
+title = "Notes"
+author = "wren"
+look = ["mono"]
+-- notes/c.md --
+x
+-- @check --
+page /a/: title "1.10 | wren"
+file a.md: ink.front.unknown line 3 cols 0-5 "did you mean title?"
+file a.md: ink.front.value line 4 cols 8-15 "look cannot be fancy"
+file a.md: ink.front.value line 5 cols 17-29 "aliases cannot be no address"
+file a.md: ink.picture.missing line 6 cols 7-15
+file b.md: ink.front.value line 2 cols 7-13 "wanted a date"
+file b.md: ink.front.value line 3 cols 13-18 "a list with a list in it"
+file notes/_ink.toml: ink.settings.idle line 2 cols 0-6 "author does nothing in this file"
+file notes/_ink.toml: ink.settings.value line 3 cols 7-15 "look cannot be a list"
+file notes/_ink.toml: settings

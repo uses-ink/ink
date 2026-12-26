@@ -1,0 +1,144 @@
+---
+source: crates/cli/tests/replies.rs
+info:
+  program: ink
+  args:
+    - explain
+---
+success: true
+exit_code: 0
+----- stdout -----
+    ink.file.big
+      files that are too large
+    ink.file.link
+      a symbolic link; not followed
+    ink.file.name
+      a name that is not UTF-8, or holds a backslash or a control character; skipped
+    ink.file.text
+      a text file whose bytes are not UTF-8; skipped
+    ink.file.twice
+      files that want one address
+    ink.file.root
+      a footer, a 404 page or a style sheet in a folder, where it does nothing: only the top of the folder has these
+    ink.file.kind
+      a file ink has no use for; skipped
+    ink.file.key
+      a file that holds a private key; skipped
+    ink.text.token
+      what looks like an access token (GitHub, GitLab, npm, AWS, Slack, Stripe) in a text; it stays, as an example may
+    ink.file.deep
+      files too many folders deep
+    ink.name.empty
+      names that leave no address
+    ink.name.date
+      names with dates that do not exist
+    ink.name.long
+      names that make addresses too long
+    ink.front.unused
+      keys that do nothing here
+    ink.front.syntax
+      front matter that does not parse; the file is left out, since it may be a draft
+    ink.front.open
+      front matter without a --- above and below
+    ink.front.big
+      more settings than a file may hold
+    ink.front.unknown
+      keys that mean nothing to ink
+    ink.front.value
+      values their keys do not take
+    ink.settings.unknown
+      keys that mean nothing to ink
+    ink.settings.unused
+      settings in a folder that is no section
+    ink.settings.idle
+      keys that do nothing here
+    ink.settings.value
+      values their keys do not take
+    ink.settings.syntax
+      a section's settings file that does not parse; it counts as empty
+    ink.md.html
+      raw HTML in markdown; left out
+    ink.md.foreign
+      marks of other programs
+    ink.md.open
+      code that is never closed
+    ink.md.deep
+      text nested too deep
+    ink.footnote.unused
+      footnotes nothing cites
+    ink.footnote.twice
+      footnotes written twice
+    ink.footnote.missing
+      footnotes that are not written
+    ink.link.refused
+      links ink does not take
+    ink.picture.http
+      pictures over http, which browsers do not show
+    ink.picture.page
+      pictures that lead to pages
+    ink.link.empty
+      links with no address
+    ink.link.missing
+      links to files that are not in the folder
+    ink.link.skipped
+      links to files that are not on the site
+    ink.link.anchor
+      links to headings that are not there
+    ink.picture.broken
+      a picture ink could not read, so its size is unknown; left out
+    ink.picture.metadata
+      an AVIF that carries camera data ink cannot remove; left out
+    ink.picture.part
+      drawings of which something is left out
+    ink.picture.big
+      pictures with too many pixels
+    ink.picture.heavy
+      pictures that take too much memory
+    ink.picture.missing
+      pictures that are not in the folder
+    ink.picture.alt
+      pictures with no description
+    ink.code.lang
+      code in languages ink does not know
+    ink.code.big
+      code too long to colour
+    ink.code.line
+      lines of code pointed at that are not there
+    ink.card.letters
+      titles with no card
+    ink.card.name
+      names with no card
+    ink.date.updated
+      days of change that cannot be
+    ink.math.command
+      commands ink does not have in formulas
+    ink.math.name
+      names that mean nothing in formulas
+    ink.math.syntax
+      formulas with something wrong in them
+    ink.math.big
+      formulas that are too much to draw
+    ink.title.more
+      titles that are more than words
+    ink.heading.skip
+      headings that skip a level
+    ink.picture.copy
+      pictures whose smaller copies have no place
+    ink.route.taken
+      files that want one address
+    ink.route.dated
+      posts with a date in their address
+    ink.alias.taken
+      aliases of addresses that are taken
+    ink.tag.taken
+      tags without a page
+    ink.style.barred
+      styles and fonts from elsewhere
+    ink.style.brace
+      braces that are alone
+    ink.list.taken
+      files where a list would go on
+
+  ink explain <code>  shows it and its fix
+
+----- stderr -----

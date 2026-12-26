@@ -1,0 +1,15 @@
+[Unit]
+Description=ink: a second copy of the backup, on a machine the server cannot reach
+
+[Service]
+Type=oneshot
+# RESTIC_FROM_REPOSITORY: the bucket, with keys that only read. RESTIC_REPOSITORY: a folder here. Both passwords beside them.
+EnvironmentFile=%h/.config/ink/copy.env
+CacheDirectory=ink-copy
+Environment=RESTIC_CACHE_DIR=%C/ink-copy
+# Keys that only read cannot lock the bucket. One emptied or broken makes this fail, and what is here stays.
+ExecStart=/usr/bin/restic copy --no-lock
+# Counted from the newest that is not dated ahead, so a thief cannot make this forget by a date.
+ExecStart=/usr/bin/restic forget --keep-within 60d --prune
+ExecStart=/usr/bin/restic check
+UMask=0077

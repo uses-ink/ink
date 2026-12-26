@@ -1,0 +1,114 @@
+---
+source: crates/server/tests/replies.rs
+info:
+  program: ink-server
+  args:
+    - run
+    - "--help"
+  env:
+    INK_ROOT: ink
+---
+success: true
+exit_code: 0
+----- stdout -----
+Takes folders over ssh and serves their sites until it is told to stop
+
+Usage: ink-server run [OPTIONS] --domain <URL>
+
+Options:
+      --config <FILE>  The TOML file with the settings [default: /etc/ink/ink.toml, when it is there] [env: INK_CONFIG=]
+      --root <FOLDER>  The folder the server keeps everything in [default: /var/lib/ink]
+      --domain <URL>   The domain sites live under: `https://uses.ink` puts them at `https://<handle>.uses.ink`
+      --contact <URL>  Where someone without an invite may write, `mailto:you@example.org` or a page; the pages show it
+      --stop <TIME>    How long those connected when the server stops have to finish, and then the builds [default: 10s]
+      --no-color       Says everything without colour, as `NO_COLOR=1` does
+  -h, --help           Print help
+
+ssh:
+      --ssh.listen <ADDRESS>     Where to listen for ssh [default: 0.0.0.0:2222]
+      --ssh.port <PORT>          The port writers type, when it is not the one listened on
+      --ssh.connections <COUNT>  The most connections at once [default: 200]
+      --ssh.greeting <TIME>      How long someone has to show their key [default: 30s]
+      --ssh.idle <TIME>          How long a connection may say nothing [default: 10m]
+
+ssh.address:
+      --ssh.address.connections <COUNT>
+          The most connections at once from one address [default: 20]
+      --ssh.address.arrivals <RATE>
+          How often connections may come from one address [default: 120/m]
+
+http:
+      --http.listen <ADDRESS>     Where to listen for http; what ends TLS stands before it [default: 127.0.0.1:8080]
+      --http.connections <COUNT>  The most connections at once [default: 1000]
+
+domains:
+      --domains.listen <ADDRESS>  Turns them on: where Caddy asks before it gets a certificate, an address of this machine alone
+      --domains.account <URL>     The account certificates are made under, for the CAA record to name
+      --domains.issuer <DOMAIN>   The name the certificate authority answers to in a CAA record [default: letsencrypt.org]
+      --domains.most <COUNT>      The most domains served in all, each of which has a certificate [default: 100]
+      --domains.weekly <COUNT>    The most new domains one writer may have served in a week [default: 5]
+      --domains.every <TIME>      How often each domain is looked at [default: 10m]
+      --domains.patience <TIME>   How long a domain may be wrong before it is served no more [default: 3h]
+      --domains.grace <TIME>      How long a domain that is not served is kept for its writer [default: 720h]
+
+github:
+      --github.ask <BOOL>  Whether to ask GitHub whose a name is; if not, every free name goes to whoever is first [default: true] [possible values: true, false]
+      --github.url <URL>   Where to ask [default: https://github.com]
+
+join:
+      --join.connections <COUNT>  The most people signing up at once [default: 50]
+      --join.time <TIME>          How long someone new has to sign up [default: 10m]
+
+join.address:
+      --join.address.connections <COUNT>
+          The most people signing up at once from one address [default: 5]
+      --join.address.tries <RATE>
+          How often names and invites may be tried from one address [default: 20/m]
+
+writer:
+      --writer.files <COUNT>    The most files and folders one writer may have [default: 10000]
+      --writer.file <SIZE>      The most one file may hold [default: 50MiB]
+      --writer.folder <SIZE>    The most one writer's folder may hold [default: 250MiB]
+      --writer.site <SIZE>      The most one finished site may hold [default: 500MiB]
+      --writer.cache <SIZE>     The most kept of one writer's pictures between builds [default: 250MiB]
+      --writer.repo <SIZE>      The most kept of all one writer pushes with git [default: 500MiB]
+      --writer.undo <COUNT>     How many changes to their folder a writer can undo [default: 10]
+      --writer.builds <RATE>    How often one writer's site is built; more wait [default: 30/m]
+      --writer.keys <COUNT>     The most keys one writer may have [default: 20]
+      --writer.invites <COUNT>  How many invites each new writer has to give [default: 3]
+      --writer.notes <COUNT>    The most notes a writer is shown on one upload, and on one build [default: 20]
+
+upload:
+      --upload.push <TIME>     The longest one push of git may take to come in [default: 1h]
+      --upload.settle <TIME>   How long a folder edited over sftp or sshfs must be quiet before it is built [default: 3s]
+      --upload.silence <TIME>  How long an upload may wait on a silent client before a newer one of the same writer takes over [default: 5s]
+
+build:
+      --build.program <FILE>   Another program to build sites with, which takes the commands `ink` does [default: this one]
+      --build.confine <HOW>    How builds are kept to their own folders: `full` or none is made, `most` is what this system can, and with `none` each reaches every file and address the server can [default: full] [possible values: full, most, none]
+      --build.cards <BOOL>     Whether to draw pictures of titles for links to pages that have no picture [default: true] [possible values: true, false]
+      --build.memory <SIZE>    The most memory one build or push may take [default: 1GiB, or two thirds of `machine.memory` when that is less]
+      --build.threads <COUNT>  How many threads one build may use [default: 2]
+      --build.time <TIME>      The longest one build may take [default: 2m]
+
+build.ready:
+      --build.ready.time <TIME>  How long a build stays in memory for the next one of the same writer; `0s` starts each anew [default: 5m]
+
+machine:
+      --machine.memory <SIZE>   The most memory all builds and pushes may take together [default: two thirds of what this server may take]
+      --machine.builds <COUNT>  How many sites are built, or pushes of git read, at once [default: one for each core]
+
+disk:
+      --disk.spare <SIZE>  What is kept free for builds: while there is less, nothing more is taken from anyone [default: 1GiB]
+
+backup:
+      --backup.mark <FILE>  A file that whatever backs up this server touches when it has done so [default: /var/cache/ink-backup/done]
+      --backup.age <TIME>   How old the last backup may be before `check` and `status` say it is old [default: 48h]
+
+log:
+      --log.level <LEVEL>  How much is logged: error, warn, info or debug, of everything or of one part, like `warn,ink_server=debug`; its variable is `INK_LOG` [default: info]
+      --log.form <FORM>    How the log is written [default: journal under systemd, else plain] [possible values: plain, journal, json]
+
+ssh.idle is also INK_SSH_IDLE=5m, and idle = "5m" under [ssh] in the file that --config names.
+
+----- stderr -----

@@ -1,0 +1,16 @@
+A file replaced by a link is still there: one line, changed, and its page is gone.
+-- a.md --
+x
+-- b.md --
+x
+-- @check --
+file a.md: page /a/
+-- @then --
+-- @remove a.md --
+-- @link a.md b.md --
+-- @check --
+file a.md: skipped
+file a.md: ink.file.link
+file a.md: change changed
+report: lines 2
+route /a/: none

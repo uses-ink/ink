@@ -1,0 +1,136 @@
+#!/bin/sh
+# Programs people send files with, each against a server of its own: a folder, the same again, one file too large, all of
+# it back, and a file deleted. `deploy/box/clients <ink-server>`; needs podman and leaves nothing running.
+set -eu
+server=$(realpath "$1") here=$(realpath "$(dirname "$0")")
+work=$(mktemp -d) pod=ink-clients-$$
+trap 'podman pod rm -f -t 1 $pod >/dev/null 2>&1; rm -rf "$work"' EXIT
+
+for stage in server clients old; do podman build -q --target $stage -t ink-box-$stage "$here" >/dev/null; done
+mkdir -p "$work/ink" "$work/w/blog/my notes" "$work/w/large"
+ssh-keygen -q -t ed25519 -N '' -C '' -f "$work/w/wren"
+echo '# hi' >"$work/w/blog/hi.md"
+echo '# gears' >"$work/w/blog/my notes/gears.md"
+head -c 300000 /dev/zero | tr '\0' x >"$work/w/large/large.md"
+cat >"$work/w/config" <<X
+Host ink
+  HostName 127.0.0.1
+  Port 2222
+  User ink
+  IdentityFile /w/wren
+  ConnectionAttempts 20
+  StrictHostKeyChecking no
+  UserKnownHostsFile /dev/null
+  LogLevel ERROR
+X
+cat >"$work/w/rclone.conf" <<X
+[ink]
+type = sftp
+host = 127.0.0.1
+port = 2222
+user = ink
+key_file = /w/wren
+shell_type = none
+X
+cat >"$work/w/send.py" <<X
+import os, sys, paramiko
+ssh = paramiko.SSHClient(); ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+ssh.connect("127.0.0.1", 2222, "ink", key_filename="/w/wren", allow_agent=False)
+sftp = ssh.open_sftp()
+if sys.argv[1] == "get":
+    os.makedirs("copy/my notes", exist_ok=True)
+    for name in ["hi.md", "my notes/gears.md"]: sftp.get("/" + name, "copy/" + name)
+for folder, _, names in os.walk(sys.argv[1]):
+    at = os.path.relpath(folder, sys.argv[1])
+    if at != ".":
+        try: sftp.stat(at)
+        except FileNotFoundError: sftp.mkdir(at)
+    for name in names: sftp.put(os.path.join(folder, name), os.path.normpath(os.path.join(at, name)))
+X
+
+podman pod create --name $pod --network none >/dev/null
+podman run -d --pod $pod --name $pod-ink -v "$server:/usr/local/bin/ink-server:ro" -v "$work/ink:/var/lib/ink" \
+    -v "$work/w/wren.pub:/wren.pub:ro" ink-box-server sh -c 'export INK_ROOT=/var/lib/ink && ink-server keys add wren /wren.pub && \
+    exec ink-server run --domain http://localhost --ssh.listen 127.0.0.1:2222 --http.listen 127.0.0.1:8080 --github.ask false \
+    --writer.file 100KiB --ssh.address.arrivals 9000/m' >/dev/null
+for box in clients old; do
+    podman run -d --pod $pod --name $pod-$box -v "$work/w:/w" --device /dev/fuse --cap-add SYS_ADMIN ink-box-$box sleep infinity >/dev/null
+    podman exec $pod-$box sh -c 'mkdir -m 700 -p ~/.ssh && cp /w/config ~/.ssh/config && chmod 600 ~/.ssh/config'
+done
+
+on() { box=$1 && shift && podman exec -w /w $pod-$box sh -c "$*" 2>&1; }
+fail() { podman logs $pod-ink >&2; echo "FAIL  $1: $2"; exit 1; }
+# What the site is made of, told by ink itself.
+held() { on clients 'ssh -n ink ls; ssh -n ink ls my notes' | tr '\n' ' '; }
+
+# `try <box> <name> <send a folder> <what a refusal says> <fetch all into copy> <delete hi.md>`: `FOLDER` is what to send.
+try() {
+    box=$1 name=$2 send=$3 no=$4 fetch=$5 delete=$6
+    rm -rf "$work/w/copy"
+    for time in once again; do
+        said=$(on "$box" "$(echo "$send" | sed 's/FOLDER/blog/g')") || fail "$name" "it did not send $time: $said"
+        [ "$(held)" = 'hi.md my notes/ gears.md ' ] || fail "$name" "what is there, sent $time: $(held)"
+    done
+    if said=$(on "$box" "$(echo "$send" | sed 's/FOLDER/large/g')"); then fail "$name" "one too large passed for sent: $said"; fi
+    case $said in *"$no"*) ;; *) fail "$name" "it does not say why: $said" ;; esac
+    said=$(on "$box" "$fetch") || fail "$name" "it fetched nothing: $said"
+    diff -r "$work/w/blog" "$work/w/copy" || fail "$name" "not all of it came back"
+    said=$(on "$box" "$delete") || fail "$name" "it did not delete: $said"
+    [ "$(held)" = 'my notes/ gears.md ' ] || fail "$name" "what is there after a file was deleted: $(held)"
+    on clients 'ssh -n ink rm my notes' >/dev/null
+    echo "ok    $name"
+}
+
+on clients 'ssh -n ink ls' >/dev/null || fail 'the server' 'it does not answer'
+large='large.md is larger than'
+back='scp -r ink:/ copy' gone='ssh -n ink rm hi.md'
+try clients 'scp' 'scp -r FOLDER/. ink:/' "$large" "$back" "$gone"
+try clients 'scp -O' 'scp -O -r FOLDER/. ink:/' "$large" 'scp -O -r ink:/ copy' "$gone"
+try clients 'sftp' 'cd FOLDER && echo "put -r . /" | sftp -b - ink' "$large" 'sftp -r ink:/ copy' 'echo "rm hi.md" | sftp -b - ink'
+try old 'scp of OpenSSH 8.2' 'scp -r FOLDER/. ink:/' "$large" "$back" "$gone"
+on clients 'scp -q -r blog/. ink:/' >/dev/null
+for how in 'old scp' 'clients scp -O'; do
+    said=$(on ${how%% *} "rm -rf copy && mkdir copy && ${how#* } 'ink:*.md' 'ink:my\\ notes/g*' copy && ls copy") || fail "$how" "a star: $said"
+    [ "$(echo "$said" | tr '\n' ' ')" = 'gears.md hi.md ' ] || fail "$how" "what a star brought: $said"
+    echo "ok    a star, ${how#* } in ${how%% *}"
+done
+on clients 'ssh -n ink rm my notes; ssh -n ink rm hi.md' >/dev/null
+try clients 'rsync' 'rsync -a FOLDER/ ink:/' "$large" "$back" "$gone"
+try old 'rsync 3.1' 'rsync -a FOLDER/ ink:/' "$large" "$back" "$gone"
+
+on clients 'puttygen /w/wren -o /w/wren.ppk && ssh-keyscan -p 2222 127.0.0.1 2>/dev/null | ssh-keygen -lf - | cut -d" " -f2 >/w/print'
+putty="-batch -P 2222 -hostkey $(cat "$work/w/print") -i /w/wren.ppk"
+at=ink@127.0.0.1
+pdel="plink $putty $at rm hi.md"
+# It takes `/` for a name that leads out of where it writes, whatever server says it.
+try clients 'pscp' "pscp $putty -r FOLDER/ $at:/" "$large" "mkdir copy && pscp $putty -r '$at:/*' copy/" "$pdel"
+try clients 'pscp -scp' "cd FOLDER && pscp $putty -scp -r * $at:/" "$large" "pscp $putty -scp -r $at:/ copy" "$pdel"
+
+ssh='set sftp:connect-program "ssh -a -x"; set net:max-retries 2; open sftp://ink:@ink'
+try clients 'lftp' "lftp -c '$ssh; mirror -R FOLDER /'" "$large" "lftp -c '$ssh; mirror / copy'" "lftp -c '$ssh; rm hi.md'"
+rc='rclone --config /w/rclone.conf'
+try clients 'rclone' "$rc copy FOLDER ink:" 'is larger than' "$rc copy ink: copy" "$rc deletefile ink:hi.md"
+said=$(on clients "$rc copy blog ink: && $rc copy -v blog ink:")
+case $said in *'nothing to transfer'*) echo 'ok    rclone sends only what is new' ;; *) fail rclone "it sends all again: $said" ;; esac
+on clients 'ssh -n ink rm my notes; ssh -n ink rm hi.md' >/dev/null
+
+url=127.0.0.1:2222 curl='curl -sS -k --user ink: --key /w/wren --pubkey /w/wren.pub'
+for way in sftp scp; do
+    # What it says of a refusal is its own.
+    try clients "curl $way://" "cd FOLDER && find . -type f | while read -r f; do $curl --ftp-create-dirs -T \"\$f\" \"$way://$url/\$(echo \"\$f\" | cut -c3- | sed 's/ /%20/')\" || exit 1; done" \
+        'curl: (' "mkdir -p 'copy/my notes' && $curl $way://$url/hi.md -o copy/hi.md && $curl $way://$url/my%20notes/gears.md -o 'copy/my notes/gears.md'" "$curl -Q 'rm /hi.md' sftp://$url/"
+done
+
+# These end with 0 for a post that is not on the site, so what the docs say of `status` has to hold.
+printf -- '---\ntitle: a: b: c\n---\n\nhi\n' >"$work/w/off.md"
+for how in "$rc copy off.md ink:" "lftp -c '$ssh; put off.md'" "$curl -T off.md sftp://$url/" "$curl -T off.md scp://$url/off.md"; do
+    if on clients "$how" >/dev/null; then ended=0; else ended=$?; fi
+    said=$(on clients 'ssh -n ink status') || true
+    case $said in *off.md*) echo "ok    off the site, ${how%% *} ended with $ended, and status says so" ;; *) fail "$how" "status: $said" ;; esac
+    on clients 'ssh -n ink rm off.md' >/dev/null
+done
+try clients 'paramiko' 'python3 send.py FOLDER' 'Error' 'python3 send.py get' "$gone"
+mount='mkdir -p /m && sshfs ink:/ /m'
+try clients 'sshfs' "$mount && { cp -r FOLDER/. /m/; code=\$?; fusermount3 -u /m; exit \$code; }" 'Input/output error' \
+    "$mount && cp -r /m copy; fusermount3 -u /m" "$mount && rm /m/hi.md; fusermount3 -u /m"
+echo 'every one of them works'

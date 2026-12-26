@@ -1,0 +1,19 @@
+A file is known by the end of its name: what is taken home is served as its own kind, and a picture is read as one.
+-- a.md --
+[a book](book.epub), [a table](table.csv), [a note](note.txt)
+-- book.epub --
+PK
+-- table.csv --
+a,b
+-- note.txt --
+a
+-- one.avif --
+not a picture
+-- two.gif --
+not a picture
+-- @check --
+route /book.epub: header content-type "application/epub+zip"
+route /table.csv: header content-type "text/csv; charset=utf-8"
+route /note.txt: header content-type "text/plain; charset=utf-8"
+file one.avif: ink.picture.broken
+file two.gif: ink.picture.broken

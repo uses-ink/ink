@@ -1,0 +1,25 @@
+[package]
+name = "ink-card"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+bytemuck.workspace = true
+icu_properties.workspace = true
+look.workspace = true
+model.workspace = true
+parley.workspace = true
+png.workspace = true
+store.workspace = true
+vello_cpu.workspace = true
+wuff.workspace = true
+
+[dev-dependencies]
+image.workspace = true
+strum.workspace = true
+
+[lints]
+workspace = true

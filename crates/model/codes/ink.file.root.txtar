@@ -1,0 +1,8 @@
+-- bad/hi.md --
+Bread.
+-- bad/notes/_404.md --
+Nothing here but crumbs.
+-- good/hi.md --
+Bread.
+-- good/_404.md --
+Nothing here but crumbs.

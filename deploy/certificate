@@ -1,0 +1,6 @@
+#!/bin/sh
+# /etc/letsencrypt/renewal-hooks/deploy/ink: certbot runs it with each new certificate.
+# A restart, since a Caddy without its admin endpoint cannot reload.
+set -eu
+install -m 640 -g caddy "$RENEWED_LINEAGE/fullchain.pem" "$RENEWED_LINEAGE/privkey.pem" /etc/ink/tls/
+systemctl restart caddy.service

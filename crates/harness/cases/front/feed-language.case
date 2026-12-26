@@ -1,0 +1,13 @@
+A feed says what language it is in, and which entry is in another.
+-- _ink.toml --
+lang = "fr"
+-- 2026-01-01-a.md --
+# A
+-- 2026-01-02-b.md --
+---
+lang: de
+---
+# B
+-- @check --
+route /feed.xml: holds `xml:lang="fr"`
+route /feed.xml: holds `xml:lang="de"`

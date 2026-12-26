@@ -1,0 +1,5 @@
+-- @long bad/post.md 2000 --
+$x + y + z = 1$
+...
+-- good/post.md --
+$x + y = 1$

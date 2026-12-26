@@ -1,0 +1,19 @@
+---
+source: crates/server/tests/replies/config.rs
+info:
+  program: ink-server
+  args:
+    - invite
+    - list
+  env:
+    INK_ROOT: ink
+    INK_ROTO: x
+---
+success: false
+exit_code: 2
+----- stdout -----
+
+----- stderr -----
+error[server.variable]: no setting has the variable INK_ROTO
+ │
+ ╰ help: did you mean INK_ROOT?

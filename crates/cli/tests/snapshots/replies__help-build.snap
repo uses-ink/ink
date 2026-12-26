@@ -1,0 +1,58 @@
+---
+source: crates/cli/tests/replies.rs
+info:
+  program: ink
+  args:
+    - build
+    - "--help"
+---
+success: true
+exit_code: 0
+----- stdout -----
+Build a folder into a site, to host yourself
+
+Usage: ink build [OPTIONS] --address <URL> [FOLDER]
+
+Arguments:
+  [FOLDER]
+          The folder to read
+          
+          [default: .]
+
+Options:
+      --no-color
+          No colour, as with `NO_COLOR` set
+
+  -o, --out <FOLDER>
+          Where the site goes; replaced whole, and only if an earlier build made it
+          
+          [default: public]
+
+  -a, --address <URL>
+          Where the site will live, like `https://example.com`
+
+      --no-cards
+          Draw no pictures of titles for links to pages that have no picture
+
+      --no-limits
+          Let the folder and its site be of any size: a hosted site is held to limits
+
+      --json
+          Print the report to stdout as JSON, one object per line
+
+      --all
+          List every file, however many there are
+
+      --now <TIME>
+          Build as if it were this time, like `2027-01-01T00:00Z`: posts of a later day wait
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+Cache:
+      --cache <FOLDER>
+          Where pictures are kept between builds [default: ink in your cache folder]
+
+Exit codes: 0 done, 1 the folder, 2 the command, 3 this machine, 4 a bug in ink.
+
+----- stderr -----

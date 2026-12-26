@@ -1,0 +1,9 @@
+The file ink leaves beside a site to know it by has an address nobody else may have.
+-- a.md --
+---
+aliases: ["/.ink-site"]
+---
+hi
+-- @check --
+file a.md: ink.alias.taken
+page /a/: has `main` "hi"

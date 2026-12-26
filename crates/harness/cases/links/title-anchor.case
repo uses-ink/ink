@@ -1,0 +1,11 @@
+A heading may have the name of the title: a link to it leads to the heading, and nowhere else is numbered.
+-- a.md --
+# Notes
+
+[down](#notes)
+
+## Notes
+-- @check --
+file a.md: clean
+page /a/: attrs `h2` id "notes"
+page /a/: links "#notes"

@@ -1,0 +1,10 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 6f45791dbb557b17a78e1e83b6e0c922134ef37684be6f76aeb3536e1e077794 # shrinks to entries = [Text("_footer.md", "A[^n]\n\n[^n]: A"), Text("about.md", "A[^n]\n\n[^n]: A")]
+cc 6b2c409de030df83762029fb8ff8783d512135cfa318abf78ca718e690b9fdf6 # shrinks to entries = [Text("_readme.md", "a [a](#top) end.")]
+cc 194bcd57c292152e5eeb49f2e2ce00e58a3e9ecb6e458a3fc0dbeada37e66f3b # shrinks to entries = [Text("notes/_readme.md", "a [a](/feed.xml) end.")]
+cc 9f03cf6e2ad681f3f1ec0af35afbccb0551accd050584fe1aaf94ad7e2d1b5b6 # shrinks to entries = [Text("about.md", "---\naliases: [/old/x, nope]\n---\na[^n]\n\n[^n]: a\n\nA[^n]\n\n[^n]: A")]

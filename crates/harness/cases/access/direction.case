@@ -1,0 +1,87 @@
+What is written from the right is laid out so on a site in English: blocks say which way they read, only when most of
+their words go the other way from the page, and in rows of lists the words are set apart so that the row stays where
+it is. The header of a page in another language is the site's, and says so.
+-- 2026-01-02-salam.md --
+---
+description: مرحبا بالجميع
+tags: [سلام]
+---
+# مرحبا (ink)!
+
+هذا نص[^1].
+
+## عنوان `code`
+
+> [!NOTE]
+> ملاحظة.
+
+- واحد
+
+$$x$$
+
+![صورة](a.png "تعليق")
+
+[^1]: حاشية.
+-- @picture a.png 20x10 --
+-- 2026-01-04-mixed.md --
+# Names
+
+فاطمة wrote this in the spring.
+
+iPhone هو هاتف من شركة Apple
+-- he/_ink.toml --
+lang = "he"
+-- he/2026-01-05-shalom.md --
+---
+updated: 2026-01-06
+contents: true
+---
+# שלום
+
+A paragraph in English, long enough that a large first letter has three lines beside it on the widest page there is:
+the letter is that tall, and next to fewer lines it would leave a hole where the words should go on.
+
+## פרק
+-- @check --
+page /salam/: attr `article h1` dir "rtl"
+page /salam/: attr `.e-content > p` dir "rtl"
+page /salam/: lacks `.initial`
+page /mixed/: lacks `.initial`
+page /he/shalom/: count `.e-content > p.initial` 1
+page /salam/: attr `h2` dir "rtl"
+page /salam/: attr `h2` aria-label "عنوان code"
+page /salam/: attr `blockquote` dir "rtl"
+page /salam/: lacks `blockquote p[dir]`
+page /salam/: attr `ul` dir "rtl"
+page /salam/: attr `figcaption` dir "rtl"
+# A formula that fits takes no keys.
+page /salam/: has `.formula`
+page /salam/: lacks `.formula[tabindex]`
+page /salam/: attr `.tags bdi` dir "rtl"
+# The row stays put, and its words go their way.
+page /: lacks `.posts a[dir]`
+page /: lacks `.posts p[dir]`
+page /: attr `.posts a[href="/salam/"] > bdi` dir "rtl"
+page /: attr `.posts p > bdi` dir "rtl"
+page /: lacks `.posts a[href="/mixed/"] > bdi`
+# The word before the title says nothing of which way it reads.
+page /mixed/: lacks `nav a[dir]`
+page /mixed/: attr `nav a[href="/salam/"] > span > bdi` dir "rtl"
+page /mixed/: lacks `h1[dir]`
+page /mixed/: count `.e-content > p[dir]` 1
+page /mixed/: has `.e-content > p[dir="rtl"]` "iPhone"
+page /mixed/: lacks `header[dir]`
+# ink has no Hebrew: its own words say theirs, and the site's header says which it is in.
+page /he/shalom/: lang "he"
+page /he/shalom/: attr `.e-content > p` dir "ltr"
+page /he/shalom/: attr `header` lang "en"
+page /he/shalom/: attr `header` dir "ltr"
+page /he/shalom/: attr `footer` lang "en"
+page /he/shalom/: attr `footer` dir "ltr"
+page /he/shalom/: attr `.meta > bdi` lang "en"
+page /he/shalom/: attr `.meta > bdi` dir "ltr"
+route /feed.xml: holds `dir=&quot;rtl&quot;`
+# A menu that ink names says it is in English where ink lacks the page's language, and what stands in it says its own.
+page /he/shalom/: attr `nav[aria-label="Contents"]` lang "en"
+page /he/shalom/: attr `nav[aria-label="Contents"] bdi` lang "he"
+page /he/shalom/: lacks `header nav[lang]`

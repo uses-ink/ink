@@ -1,0 +1,8 @@
+Vowels and tones that are written on a letter stay in its address, so words that differ only in them have two.
+-- ข่าว.md --
+# News
+-- ขาว.md --
+# White
+-- @check --
+file ข่าว.md: page /ข่าว/
+file ขาว.md: page /ขาว/

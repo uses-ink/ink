@@ -1,0 +1,101 @@
+#!/bin/sh
+# Writers' own domains rehearsed: Caddy as deploy/ has it, a test authority (Pebble) and a DNS of our own, in one pod
+# that reaches nothing outside. `deploy/box/domains <ink-server>`; needs podman and leaves nothing running.
+set -eu
+server=$(realpath "$1") deploy=$(realpath "$(dirname "$0")/..")
+# Names and images are this run's own: another rehearsal on the machine may build the same ones from another recipe.
+work=$(mktemp -d) pod=ink-domains-$$
+trap 'podman pod rm -f -t 1 $pod >/dev/null 2>&1; rm -rf "$work"' EXIT
+
+machines=$(podman build -q --target server "$deploy/box")
+writers=$(podman build -q --target writer "$deploy/box")
+podman pull -q ghcr.io/letsencrypt/pebble ghcr.io/letsencrypt/pebble-challtestsrv >/dev/null
+
+mkdir "$work/tls" "$work/caddy" "$work/ink" "$work/writer"
+cp "$deploy/Caddyfile" "$work/Caddyfile"
+cp "$deploy/domains.global" "$deploy/domains.site" "$work/caddy/"
+# Only what the rehearsal has of its own: where its authority is.
+printf 'acme_ca https://localhost:14000/dir\nacme_ca_root /etc/ink/minica.pem\n' >"$work/caddy/pebble.global"
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 2 -subj /CN=uses.ink \
+    -addext 'subjectAltName=DNS:uses.ink,DNS:*.uses.ink' -keyout "$work/tls/privkey.pem" -out "$work/tls/fullchain.pem" 2>/dev/null
+ssh-keygen -q -t ed25519 -N '' -f "$work/writer/wren"
+ssh-keygen -q -t ed25519 -N '' -f "$work/writer/robin"
+cat >"$work/pebble.json" <<JSON
+{"pebble": {"listenAddress": "0.0.0.0:14000", "managementListenAddress": "0.0.0.0:15000",
+  "certificate": "test/certs/localhost/cert.pem", "privateKey": "test/certs/localhost/key.pem",
+  "httpPort": 80, "tlsPort": 443}}
+JSON
+echo 'nameserver 127.0.0.1' >"$work/resolv.conf"
+dns="-v $work/resolv.conf:/etc/resolv.conf:ro"
+
+podman pod create --name $pod --network none >/dev/null
+run() { name=$1 && shift && podman run -d --pod $pod --name "$pod-$name" $dns "$@" >/dev/null; }
+run dns ghcr.io/letsencrypt/pebble-challtestsrv -dnsserver :53 -http01 '' -https01 '' -tlsalpn01 '' -doh '' \
+    -defaultIPv4 127.0.0.1 -defaultIPv6 ''
+run ca -v "$work/pebble.json:/pebble.json:ro" -e PEBBLE_VA_NOSLEEP=1 ghcr.io/letsencrypt/pebble \
+    -config /pebble.json -dnsserver 127.0.0.1:53
+podman cp $pod-ca:/test/certs/pebble.minica.pem "$work/minica.pem"
+run ink -v "$server:/usr/local/bin/ink-server:ro" -v "$work/ink:/var/lib/ink" -v "$work/writer:/writer:ro" \
+    "$machines" sh -c 'export INK_ROOT=/var/lib/ink && ink-server keys add wren /writer/wren.pub && ink-server keys add robin /writer/robin.pub && exec ink-server run \
+    --domain https://uses.ink --ssh.listen 127.0.0.1:2222 --http.listen 127.0.0.1:8080 --github.ask false \
+    --domains.listen 127.0.0.1:8081 --domains.every 3s'
+run caddy -v "$work/Caddyfile:/etc/caddy/Caddyfile:ro" -v "$work/caddy:/etc/caddy/ink:ro" -v "$work/tls:/etc/ink/tls:ro" \
+    -v "$work/minica.pem:/etc/ink/minica.pem:ro" -e DOMAIN=uses.ink "$machines" \
+    caddy run --config /etc/caddy/Caddyfile
+run writer -v "$work/writer:/writer" "$writers" sleep infinity
+
+on() { podman exec -i $pod-writer "$@"; }
+# `as <writer> <words>`: what that writer asks of ink over ssh.
+as() {
+    who=$1 && shift
+    on ssh -q -i /writer/$who -p 2222 -o ConnectionAttempts=20 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null ink@127.0.0.1 "$@"
+}
+send() {
+    on sh -c "echo '$2' >/writer/$1.md && cd /writer && scp -q -i $1 -P 2222 -o ConnectionAttempts=20 \
+        -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null $1.md ink@127.0.0.1:"
+}
+dns_set() { on curl -sf -d "$2" "http://127.0.0.1:8055/$1"; }
+# The status of a page over TLS, the certificate checked against nothing: its names are what is asked for.
+page() { on curl -sk -m 20 -o /dev/null -w '%{http_code}' "https://$1${2-/}" || true; }
+names() { on sh -c "echo | openssl s_client -connect 127.0.0.1:443 -servername $1 2>/dev/null | openssl x509 -noout -ext subjectAltName -issuer" || true; }
+expect() { [ "$2" = "$3" ] && echo "ok    $1" || { echo "FAIL  $1: $2, not $3"; podman logs $pod-caddy; podman logs $pod-ink; exit 1; }; }
+
+on curl -s -o /dev/null --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:8080/
+send wren 'hello from wren'
+send robin 'hello from robin'
+
+as wren domain add blog.example.com
+expect "a name only wished for gets no certificate" "$(page blog.example.com)" 000
+dns_set set-cname '{"host":"blog.example.com.","target":"elsewhere.example.net."}'
+as wren domain
+expect "one that leads elsewhere gets none" "$(page blog.example.com)" 000
+dns_set set-cname '{"host":"blog.example.com.","target":"wren.uses.ink."}'
+as wren domain
+expect "one that leads to the writer is served" "$(page blog.example.com /wren/)" 200
+names blog.example.com
+expect "a name nobody added gets none" "$(page other.example.com)" 000
+# Caddy says so when it orders a certificate, and would name whoever asked first.
+expect "the log says that one was ordered" "$(podman logs $pod-caddy 2>&1 | grep -c '"msg":"obtaining new certificate".*blog.example.com')" 1
+expect "and not which reader it was for" "$(podman logs $pod-caddy 2>&1 | grep -c '"remote')" 0
+expect "the writer's address still answers" "$(page wren.uses.ink /wren/)" 200
+
+as robin domain add blog.example.com
+as robin domain
+expect "another writer cannot take a name that leads to the first" "$(page blog.example.com /wren/)" 200
+
+dns_set add-caa '{"host":"example.org.","policies":[{"tag":"issue","value":"other.example"}]}'
+dns_set set-cname '{"host":"www.example.org.","target":"wren.uses.ink."}'
+as wren domain add www.example.org
+as wren domain
+expect "a CAA that keeps the authority out is said and nothing is asked for" "$(page www.example.org)" 000
+as wren domain add blog.example.com
+as wren domain
+expect "the name had before is served again" "$(page blog.example.com /wren/)" 200
+
+dns_set set-cname '{"host":"blog.example.com.","target":"robin.uses.ink."}'
+as robin domain
+expect "one whose record now names another is theirs" "$(page blog.example.com /robin/)" 200
+expect "and no longer the first writer's" "$(page blog.example.com /wren/)" 404
+as wren domain
+as robin domain remove
+expect "one removed is served no more" "$(page blog.example.com /robin/)" 404

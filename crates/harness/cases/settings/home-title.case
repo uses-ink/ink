@@ -1,0 +1,16 @@
+A site named in _ink.toml keeps its readme's heading on the home page.
+-- _ink.toml --
+title = "Wren writes"
+-- _readme.md --
+# Hello there
+Welcome.
+-- @check --
+page /: title "Wren writes"
+page /: has `main h1` "Hello there"
+origin title: file _ink.toml
+-- @then --
+-- @remove _ink.toml --
+-- @check --
+page /: title "Hello there"
+page /: lacks `main h1`
+origin title: front _readme.md

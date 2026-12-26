@@ -1,0 +1,25 @@
+---
+source: crates/cli/tests/replies.rs
+info:
+  program: ink
+  args:
+    - explain
+    - ink.link.missing
+---
+success: true
+exit_code: 0
+----- stdout -----
+  warning[ink.link.missing]
+  A link to a file that is not in the folder; kept as text.
+
+  noted
+    post.md   See [gears](geers.md).
+    gears.md  Teeth.
+
+  put right
+    post.md   See [gears](gears.md).
+    gears.md  Teeth.
+
+  help  check the name, and that the file is in the folder
+
+----- stderr -----

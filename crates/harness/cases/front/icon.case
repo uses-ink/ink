@@ -1,0 +1,7 @@
+A site whose writer sent no icon has a small one of its look, where browsers look for it.
+-- about.md --
+# About
+-- @check --
+page /about/: attr `link[rel=icon]` href "/favicon.ico"
+route /favicon.ico: header content-type "image/svg+xml"
+route /favicon.ico: holds `<circle`

@@ -1,0 +1,16 @@
+---
+source: crates/server/tests/replies.rs
+info:
+  program: ink-server
+  args:
+    - key
+    - list
+  env:
+    INK_ROOT: ink
+---
+success: true
+exit_code: 0
+----- stdout -----
+wren  SHA256:fe85JkIjo8VPe+XqXJGH5Mau1EMFdK1OdKvJUFicyA8
+
+----- stderr -----

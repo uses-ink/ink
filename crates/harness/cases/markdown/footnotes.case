@@ -1,0 +1,27 @@
+Footnotes are numbered by first citation; one never cited is left out, one never written stays as text.
+-- 2026-01-01-a.md --
+# A
+First[^b], second[^a], again[^b], and[^ghost].
+
+Neither[^] nor[^two words] cites one. Again[^ghost].
+
+> - In a list in a quote[^deep].
+
+| In a table[^cell] |
+|---|
+
+[^a]: Alpha.
+[^b]: Beta.
+[^unused]: Nobody cites me.
+-- @check --
+file 2026-01-01-a.md: codes ink.footnote.missing, ink.footnote.missing, ink.footnote.missing, ink.footnote.missing, ink.footnote.unused
+file 2026-01-01-a.md: ink.footnote.missing line 2 cols 37-45 "ghost"
+file 2026-01-01-a.md: ink.footnote.missing line 4 "ghost"
+file 2026-01-01-a.md: ink.footnote.missing line 6 "deep"
+file 2026-01-01-a.md: ink.footnote.missing line 8 "cell"
+file 2026-01-01-a.md: ink.footnote.unused "unused"
+page /a/: texts `main sup` "1", "2", "1"
+page /a/: attrs `main sup` id "ref:1", "ref:2", "ref:1:2"
+page /a/: texts `.notes li` "Beta. back", "Alpha. back"
+page /a/: has `article p` "and[^ghost]"
+page /a/: holds !"Nobody cites me"

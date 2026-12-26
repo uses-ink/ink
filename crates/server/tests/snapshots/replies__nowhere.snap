@@ -1,0 +1,20 @@
+---
+source: crates/server/tests/replies.rs
+info:
+  program: ink-server
+  args:
+    - key
+    - list
+    - "--root"
+    - nowhere
+  env:
+    INK_ROOT: ink
+---
+success: false
+exit_code: 2
+----- stdout -----
+
+----- stderr -----
+error[server.nowhere]: there is no nowhere
+ │
+ ╰ help: give the folder the server runs on as root; the server makes it when it first starts

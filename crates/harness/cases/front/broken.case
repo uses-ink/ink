@@ -1,0 +1,39 @@
+Front matter that does not parse may have said draft, so the file is kept off the site, with one note.
+-- 2026-01-01-a.md --
+---
+title: [broken
+draft: true
+---
+not for you
+-- 2026-01-02-b.md --
+---
+draft: true
+no end
+-- 2026-01-03-c.md --
+---
+draft: true
+tags: gears
+---
+not for you either
+-- 2026-01-04-e.md --
+---
+draft: maybe
+---
+who knows
+-- d.md --
+hello
+-- @check --
+file 2026-01-01-a.md: skipped
+file 2026-01-01-a.md: ink.front.syntax line 3
+file 2026-01-01-a.md: notes 1
+file 2026-01-02-b.md: skipped
+file 2026-01-02-b.md: ink.front.open line 1 cols 0-3
+file 2026-01-03-c.md: draft
+file 2026-01-03-c.md: ink.front.value line 3 cols 6-11 "tags cannot be gears"
+file 2026-01-04-e.md: skipped
+file 2026-01-04-e.md: ink.front.value line 2 cols 7-12 "wanted true or false"
+file d.md: page /d/
+route /a/: none
+route /b/: none
+route /c/: none
+route /e/: none

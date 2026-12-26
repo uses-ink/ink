@@ -1,0 +1,17 @@
+---
+source: crates/cli/tests/replies.rs
+info:
+  program: ink
+  args:
+    - import
+    - old
+    - old/blog
+---
+success: false
+exit_code: 2
+----- stdout -----
+
+----- stderr -----
+error[cli.inside]: old/blog is inside old, which import leaves as it is
+ │
+ ╰ help: name a folder outside it, like one beside it

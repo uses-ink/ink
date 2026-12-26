@@ -1,0 +1,29 @@
+---
+source: crates/cli/tests/replies.rs
+info:
+  program: ink
+  args:
+    - man
+    - "--help"
+---
+success: true
+exit_code: 0
+----- stdout -----
+Print the manual page, or write one for each command into a folder
+
+Usage: ink man [OPTIONS] [FOLDER]
+
+Arguments:
+  [FOLDER]
+          Write `ink.1` and a page for each command here, over earlier ones
+
+Options:
+      --no-color
+          No colour, as with `NO_COLOR` set
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+Exit codes: 0 done, 1 the folder, 2 the command, 3 this machine, 4 a bug in ink.
+
+----- stderr -----

@@ -1,0 +1,11 @@
+-- bad/post.md --
+See [the plan](plan.md).
+-- bad/plan.md --
+---
+draft: true
+---
+Not yet.
+-- good/post.md --
+See [the plan](plan.md).
+-- good/plan.md --
+Ready.

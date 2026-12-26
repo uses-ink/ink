@@ -1,0 +1,5 @@
+---
+source: crates/server/src/layout/shape.rs
+expression: written
+---
+{"since":"2026-12-26","pages":{"/hi/":{"all":1,"days":{"2026-12-26":1}}},"from":{"news.test":{"all":1,"days":{"2026-12-26":1}}}}

@@ -1,0 +1,11 @@
+[Unit]
+Description=ink: a second copy of the backup each hour
+
+[Timer]
+# Whoever left since the last copy is still in it, so it is not a day old.
+OnCalendar=hourly
+RandomizedDelaySec=5min
+Persistent=yes
+
+[Install]
+WantedBy=timers.target

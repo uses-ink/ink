@@ -1,0 +1,14 @@
+A word that ends in sigma is one tag in capitals and without.
+-- a.md --
+---
+tags: [ΟΔΟΣ]
+---
+# A
+-- b.md --
+---
+tags: [οδος, οδοσ]
+---
+# B
+-- @check --
+page /b/: count `.tags a` 1
+page /tags/: count `.posts a` 1

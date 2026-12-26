@@ -1,0 +1,12 @@
+A folder where a list would go on keeps its address, and a file in it says so.
+-- @host --
+list = 1
+-- 2026-12-02-b.md --
+# B
+-- 2026-12-01-a.md --
+# A
+-- page/2/mine.md --
+# Mine
+-- @check --
+home: posts "B", "A"
+file page/2/mine.md: ink.list.taken

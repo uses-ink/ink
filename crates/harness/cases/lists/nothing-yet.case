@@ -1,0 +1,8 @@
+A folder with nothing to show yet makes a home page that says so.
+-- later.md --
+---
+draft: true
+---
+# Later
+-- @check --
+page /: has `main p` "Nothing here yet."

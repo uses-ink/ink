@@ -1,0 +1,90 @@
+#!/bin/sh
+# deploy/prepare: makes a fresh Debian 13 machine ready for ink, as root, from a copy of this folder with `ink-server`
+# in it. It starts neither ink nor the firewall: port 22 is still the machine's own.
+# `prepare rules` prints the firewall alone.
+set -eu
+
+: "${ADMIN_PORT:?the port of the sshd of the machine}" "${ADMIN_FROM:?the addresses the machine is run from, as a CIDR}"
+
+rules() {
+	case $ADMIN_FROM in
+	*:*) family=ip6 ;;
+	*) family=ip ;;
+	esac
+	cat <<RULES
+#!/usr/sbin/nft -f
+# Written by deploy/prepare. A table of its own, so the rules of others stay.
+table inet ink
+delete table inet ink
+table inet ink {
+	chain input {
+		type filter hook input priority filter; policy drop;
+		ct state established,related accept
+		ct state invalid drop
+		iif lo accept
+		meta l4proto { icmp, ipv6-icmp } accept
+		udp dport 546 accept
+		tcp dport { 22, 80, 443 } accept
+		$family saddr $ADMIN_FROM tcp dport $ADMIN_PORT accept
+	}
+}
+RULES
+}
+
+if [ "${1:-}" = rules ]; then
+	rules
+	exit
+fi
+
+: "${DOMAIN:?the name ink serves, without https}"
+cd "$(dirname "$0")"
+[ -x ink-server ] || {
+	echo 'no ink-server beside this script: build it first, as docs/host/run/machine/install.md says' >&2
+	exit 1
+}
+
+apt-get update
+DEBIAN_FRONTEND=noninteractive apt-get install -y \
+	caddy restic certbot python3-certbot-dns-cloudflare nftables curl unattended-upgrades
+
+id ink >/dev/null 2>&1 || useradd --system --home-dir /var/lib/ink --shell /usr/sbin/nologin ink
+id ink-backup >/dev/null 2>&1 ||
+	useradd --system --user-group --home-dir /nonexistent --shell /usr/sbin/nologin ink-backup
+
+install -m 755 ink-server /usr/local/bin/
+install -m 755 restore /usr/local/sbin/ink-restore
+install -m 644 ink.service ink-backup.service ink-backup.timer ink-expire.service ink-expire.timer \
+	ink-parted.service ink-parted.timer \
+	ink-restore.service ink-room.service ink-room.timer /etc/systemd/system/
+install -D -m 644 ping.conf /etc/systemd/system/ink-backup.service.d/ping.conf
+install -d /etc/ink /etc/caddy /etc/systemd/system/caddy.service.d /etc/letsencrypt/renewal-hooks/deploy
+install -d -m 750 -g caddy /etc/ink/tls
+# The settings are the host's once they are there: another run changes nothing, and says when the names differ.
+ink-server init --config /etc/ink/ink.toml --domain "https://$DOMAIN" --ssh '[::]:22'
+grep -qxF "domain = \"https://$DOMAIN\"" /etc/ink/ink.toml || {
+	echo "/etc/ink/ink.toml has another domain than https://$DOMAIN: change it there, then run this again" >&2
+	exit 1
+}
+sed "s|^Environment=DOMAIN=.*|Environment=DOMAIN=$DOMAIN|" caddy.conf >/etc/systemd/system/caddy.service.d/ink.conf
+install -m 644 Caddyfile /etc/caddy/
+install -m 755 certificate /etc/letsencrypt/renewal-hooks/deploy/ink
+rules >/etc/nftables.conf
+nft --check --file /etc/nftables.conf
+
+install -D -m 644 journal.conf /etc/systemd/journald.conf.d/ink.conf
+# Strangers' folders are read by this kernel: it takes its updates, and starts again when one needs it.
+printf 'Unattended-Upgrade::Automatic-Reboot "true";\nUnattended-Upgrade::Automatic-Reboot-Time "04:30";\n' \
+	>/etc/apt/apt.conf.d/52ink
+
+# Room for restic and what the provider runs, beside ink, whose own unit takes none of it.
+[ -e /swapfile ] || {
+	fallocate --length 1G /swapfile
+	chmod 600 /swapfile
+	mkswap /swapfile
+	echo '/swapfile none swap sw 0 0' >>/etc/fstab
+}
+swapon --all
+
+systemctl restart systemd-journald.service
+systemctl daemon-reload
+echo 'ready: free port 22 for ink next, as docs/host/run/machine/ssh.md says'

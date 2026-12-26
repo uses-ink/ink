@@ -1,0 +1,16 @@
+Of two files with nearly the name, the one in the folder the link names is meant; the very name elsewhere beats a slip.
+-- a.md --
+[x](notes/geers.md)
+-- b.md --
+[y](notes/shelf.md)
+-- notes/gears.md --
+x
+-- attic/gears.md --
+x
+-- notes/shelv.md --
+x
+-- attic/shelf.md --
+x
+-- @check --
+file a.md: ink.link.missing "did you mean /notes/gears.md?"
+file b.md: ink.link.missing "did you mean /attic/shelf.md?"

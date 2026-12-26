@@ -1,0 +1,25 @@
+# A slow test is a bug: flagged after 1s, killed and failed after 5s.
+[profile.default]
+slow-timeout = { period = "1s", terminate-after = 5 }
+fail-fast = false
+
+# Property tests build many random folders; they get a larger budget, still bounded.
+[[profile.default.overrides]]
+filter = "binary(properties)"
+slow-timeout = { period = "10s", terminate-after = 3 }
+
+# One of its three servers runs under strace, which stops it at every call. The last starts three, and runs six commands.
+[[profile.default.overrides]]
+filter = "test(/^crash::halfway::an_undo/) | test(/^stray::/)"
+slow-timeout = { period = "2s", terminate-after = 5 }
+
+# Each makes ink's own pages twice, on every core there is: beside thirty others they would be slow for no fault of theirs.
+[[profile.default.overrides]]
+filter = "test(the_pages_of_the_last_start)"
+threads-required = 8
+
+# Each of these starts a server, or two, which are programs of their own and build a site: that is work for two cores, and
+# counted as one they stand in each other's way until some take longer than they may.
+[[profile.default.overrides]]
+filter = "package(ink-server) & binary(replies)"
+threads-required = 2

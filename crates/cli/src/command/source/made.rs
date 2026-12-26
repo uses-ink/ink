@@ -1,0 +1,87 @@
+use std::borrow::Cow;
+
+use jiff::Timestamp;
+use model::{Address, Path, Secret};
+use show::Shown;
+use site::{Blob, Built, Host, Limits, Shrink, Tree};
+
+/// A folder that was built, and what was in it.
+pub struct Made {
+    /// The site.
+    pub built: Built,
+    pub(super) tree: Tree,
+}
+
+/// What a build is of, beside the folder.
+pub struct Asked<'a> {
+    /// What titles it when its settings do not; the folder's name if none is given.
+    pub name: Option<&'a str>,
+    /// Where the site lives.
+    pub address: &'a Address,
+    /// The address it keeps for good, when it lives at another.
+    pub given: Option<&'a Address>,
+    /// The ink that publishes it, if one does.
+    pub ink: Option<&'a Address>,
+    /// What the addresses of drafts are made from, if they have some.
+    pub secret: Option<Secret>,
+    /// The time it is built at.
+    pub now: Timestamp,
+    /// Whether pages that have no picture get a card.
+    pub cards: bool,
+    /// Whether what no build made yet is left for later, and pictures are served as they were sent.
+    pub later: bool,
+    /// Whether it can be opened at its address, once it is built.
+    pub served: bool,
+}
+
+impl<'a> Asked<'a> {
+    /// A folder built by hand: nobody serves it, and nothing waits for later.
+    pub const fn of(address: &'a Address, now: Timestamp) -> Self {
+        Self {
+            name: None,
+            address,
+            given: None,
+            ink: None,
+            secret: None,
+            now,
+            cards: false,
+            later: false,
+            served: false,
+        }
+    }
+}
+
+impl Asked<'_> {
+    /// The host of that build, for a folder of this name.
+    pub(super) fn host(self, folder: String, limits: Limits, shrink: Shrink) -> Host {
+        let Self { name, address, given, ink, secret, now, cards, later, served: _ } = self;
+        Host {
+            address: address.clone(),
+            given: given.cloned(),
+            name: name.map_or(folder, str::to_owned),
+            ink: ink.cloned(),
+            secret,
+            now,
+            limits,
+            cards,
+            shrink: Shrink { later, ..shrink },
+        }
+    }
+}
+
+impl Made {
+    /// The pictures whose smaller copies it left for later.
+    pub fn left(&self) -> impl Iterator<Item = &Blob> {
+        self.built.wants.keys().filter_map(|file| self.tree.get(file))
+    }
+
+    /// Its report, with a row for each of these files, which lead to the `site` if it is there to be opened.
+    pub fn listing<'a>(
+        &'a self,
+        rows: Shown,
+        site: Option<&'a Address>,
+    ) -> show::Listing<'a, impl Fn(&Path) -> Option<Cow<'a, str>>> {
+        let text = |path: &Path| self.tree.get(path).and_then(|blob| blob.text().ok());
+        show::Listing { report: &self.built.report, site, rows, text }
+    }
+}

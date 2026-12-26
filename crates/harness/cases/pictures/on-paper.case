@@ -1,0 +1,18 @@
+A drawing is shown on a ground of its own, for its lines may be black; a photo needs none.
+-- a.md --
+![a plan](plan.svg) and ![a canal](canal.png)
+
+> [!WARNING]
+> Mind the step.
+
+> [!NOTE]
+> There is one.
+-- plan.svg --
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><path d="M0 0h20" stroke="#000000"/></svg>
+-- @picture canal.png 40x20 --
+-- @check --
+page /a/: has `img.paper[src="/plan.svg"]`
+page /a/: lacks `img.paper[src="/canal.png"]`
+page /a/: has `blockquote.callout.alarm strong` "Warning"
+page /a/: count `.alarm` 1
+page /a/: count `blockquote[role=note]` 2

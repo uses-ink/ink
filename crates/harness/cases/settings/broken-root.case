@@ -1,0 +1,5 @@
+A root _ink.toml that does not parse stops the build; the previous site would stay.
+-- _ink.toml --
+title = 
+-- @check --
+build: fails site.settings

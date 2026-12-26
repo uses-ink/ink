@@ -1,0 +1,73 @@
+---
+source: crates/cli/tests/replies.rs
+info:
+  program: ink
+  args:
+    - check
+    - notes
+    - "--cache"
+    - cache
+---
+success: true
+exit_code: 0
+----- stdout -----
+
+----- stderr -----
+  2026-12-18-canal.md  post      /canal/
+  _ink.toml            settings
+  deck.docx            skipped
+  gears.md             page      /gears/
+  notepad.md           page      /notepad/
+  old-mac.md           page      /old-mac/
+  plan.md              draft
+  trips/_ink.toml      settings
+
+warning[ink.file.kind]: ink has no use for this kind of file
+ ╭▸ deck.docx
+ ╰ help: leave it out, or start its name with _ to keep it private
+
+warning[ink.front.unknown]: titel means nothing to ink
+  ╭▸ gears.md:2:1
+  │
+2 │ titel: Gears
+  │ ━━━━━ did you mean title?
+  │
+  ⸬  notepad.md:3:1
+  │
+3 │ titel: 三三三
+  │ ━━━━━ did you mean title?
+  │
+  ╰ help: front matter takes title, date, updated, description, draft, look, math, image, contents, lang, series, tags and aliases
+
+warning[ink.settings.unknown]: 三三三三 means nothing to ink
+  ╭▸ trips/_ink.toml:1:1
+  │
+1 │ "三三三三" = 1
+  │ ━━━━━━━━━━
+  │
+  ╰ help: _ink.toml takes title, description, look, math, lang, author, feed, credit, timezone, me, mentions and server; in a section only title, look, math and lang
+
+warning[ink.settings.unused]: no writing or readme in this folder, so there is nothing to set
+ ╭▸ trips/_ink.toml
+ ╰ help: move it beside the writing it is for, or remove it
+
+warning[ink.link.missing]: links to files that are not in the folder
+  ╭▸ 2026-12-18-canal.md:3:5
+  │
+3 │ See [gears](geers.md).
+  │     ━━━━━━━━━━━━━━━━━ geers.md is not in the folder, did you mean gears.md?
+  │
+  ⸬  old-mac.md:2:5
+  │
+2 │ see [a](nope.md)
+  │     ━━━━━━━━━━━━ nope.md is not in the folder
+  │
+  ╰ help: check the name, and that the file is in the folder
+
+gears.md has no date, so it is a page and not in your feed;
+a name like yyyy-mm-dd-title.md, or date: in its front matter, makes it a post
+
+1 post, 3 pages, 1 draft, 1 skipped, 7 warnings
+
+  with the limits of uses.ink
+  say which language you write in, so it is read out right: lang = "en" in _ink.toml

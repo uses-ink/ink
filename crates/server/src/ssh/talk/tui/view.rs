@@ -1,0 +1,114 @@
+use disk::{Found, Refusal, Step};
+use model::{Path, Why};
+use show::{Page, Tone};
+use tokio::task::block_in_place;
+use tui::{Hint, Key, View};
+
+use super::super::say::Say;
+use super::site::Fix;
+use super::{Tab, Visit};
+use crate::door::Computer;
+use crate::error::SORRY;
+use crate::writers::Invite;
+
+/// What the rows of a page are, in their order.
+#[derive(Debug)]
+pub enum Items {
+    None,
+    /// What there is to fix.
+    Fixes(Vec<Fix>),
+    /// What is in a folder.
+    Files(Vec<(Path, Found)>),
+    /// What can be undone.
+    Changes(Vec<Step>),
+    Computers(Vec<Computer>),
+    Invites(Vec<Invite>),
+}
+
+pub const fn hint(key: Key, shown: &'static str, does: &'static str) -> Hint {
+    Hint { key, shown, does }
+}
+
+impl Visit<'_> {
+    /// Shows a tab from its top.
+    pub async fn open(&mut self, tab: Tab) {
+        if self.tab != tab {
+            self.place = model::Place::Root;
+        }
+        self.tab = tab;
+        self.sought.clear();
+        let view = self.view(0).await;
+        self.tui.go(tab as usize, view);
+    }
+
+    /// Shows the same as it is now.
+    pub async fn again(&mut self) {
+        let view = self.view(self.tui.pick()).await;
+        self.tui.show(view);
+    }
+
+    async fn view(&mut self, pick: usize) -> View {
+        const RENAME: Hint = hint(Key::Char('r'), "r", "rename");
+        self.items = Items::None;
+        let (page, hints) = match self.tab {
+            Tab::Site => self.front().await,
+            Tab::Files => self.folder().await,
+            Tab::Stats => (self.talk.readers(self.desk).unwrap_or_else(Self::broken), Vec::new()),
+            Tab::History => match block_in_place(|| self.desk.inbox.history()) {
+                Ok(steps) => {
+                    let undo = (!steps.is_empty()).then_some(hint(Key::Char('u'), "u", "undo up to here"));
+                    let page = self.talk.picked(&steps);
+                    self.items = Items::Changes(steps);
+                    (page, undo.into_iter().collect())
+                }
+                Err(error) => (Self::refused(&error), Vec::new()),
+            },
+            Tab::Keys => match block_in_place(|| self.talk.door.computers(self.account)) {
+                Ok(all) => {
+                    let page = self.talk.computers(self.account, &all);
+                    self.items = Items::Computers(all);
+                    let remove = hint(Key::Char('d'), "d", "remove");
+                    (page, vec![hint(Key::Char('a'), "a", "add one"), RENAME, remove])
+                }
+                Err(why) => (Page::default().line(Say::cross(why)), Vec::new()),
+            },
+            Tab::Invites => match self.talk.unused(self.desk) {
+                Some(invites) => {
+                    let page = self.talk.gifts(&invites);
+                    let copy = (!invites.is_empty()).then_some(hint(Key::Char('c'), "c", "copy"));
+                    self.items = Items::Invites(invites);
+                    (page, copy.into_iter().collect())
+                }
+                None => (Self::broken(), Vec::new()),
+            },
+        };
+        View { page, side: self.side(pick), hints }
+    }
+
+    /// What there is to see of a row, or of the last one when there are fewer.
+    pub fn side(&self, pick: usize) -> Option<Page> {
+        fn of<T>(all: &[T], pick: usize) -> Option<&T> {
+            all.get(pick).or(all.last())
+        }
+        match &self.items {
+            Items::None => None,
+            Items::Fixes(fixes) => of(fixes, pick).map(|fix| self.mend_at(fix)),
+            Items::Files(files) => of(files, pick).map(|(path, found)| self.look(path, found.folder)),
+            Items::Changes(steps) => of(steps, pick).map(|step| self.talk.change(pick.min(steps.len() - 1), step)),
+            Items::Computers(all) => of(all, pick).map(|one| self.talk.computer(self.account, one)),
+            Items::Invites(invites) => of(invites, pick).map(|invite| {
+                let page = Page::default().line(Tone::Quiet.say("send this to a friend")).gap();
+                self.talk.gift(invite).into_iter().fold(page, |page, line| page.line(Tone::Strong.say(line)))
+            }),
+        }
+    }
+
+    pub(super) fn refused(error: &exn::Exn<disk::Error>) -> Page {
+        tracing::debug!(error = %Why::of(error), "a folder could not be shown");
+        Page::default().line(Say::cross(Refusal::of(error)))
+    }
+
+    fn broken() -> Page {
+        Page::default().line(Say::cross(SORRY))
+    }
+}

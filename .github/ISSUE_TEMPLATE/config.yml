@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: a question
+    url: https://github.com/uses-ink/ink/discussions
+    about: how to do something with ink, or whether it can.
+  - name: a hole in ink
+    url: https://github.com/uses-ink/ink/security/advisories/new
+    about: only the maintainers see it. please do not open a public issue for it.

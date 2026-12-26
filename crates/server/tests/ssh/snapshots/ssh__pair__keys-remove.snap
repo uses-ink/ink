@@ -1,0 +1,8 @@
+---
+source: crates/server/tests/ssh/pair.rs
+expression: out.out
+---
+
+  ✓ desk is out, and nothing it sends comes in
+
+  ssh localhost keys add  lets it back in

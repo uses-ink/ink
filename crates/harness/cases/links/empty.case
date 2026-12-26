@@ -1,0 +1,6 @@
+A link or a picture with no address says so.
+-- a.md --
+See [this]() and ![that](<>).
+-- @check --
+file a.md: codes ink.link.empty, ink.link.empty
+page /a/: holds "See this and that."

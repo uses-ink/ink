@@ -1,0 +1,19 @@
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-indexing-slicing-in-tests = true
+allow-print-in-tests = true
+disallowed-types = [
+  { path = "std::collections::HashMap", reason = "output must be deterministic: BTreeMap or IndexMap" },
+  { path = "std::collections::HashSet", reason = "output must be deterministic: BTreeSet" },
+]
+disallowed-methods = [
+  { path = "std::time::SystemTime::now", reason = "hosts pass the time in" },
+  { path = "std::time::Instant::now", reason = "hosts pass the time in" },
+  { path = "jiff::Timestamp::now", reason = "hosts pass the time in" },
+  { path = "str::rsplit", reason = "a fact is carried in a type, not read back from the end of a text" },
+  { path = "str::rsplit_once", reason = "a fact is carried in a type, not read back from the end of a text" },
+  { path = "str::rsplitn", reason = "a fact is carried in a type, not read back from the end of a text" },
+  { path = "std::env::var", reason = "hosts read the environment" },
+  { path = "std::env::var_os", reason = "hosts read the environment" },
+]

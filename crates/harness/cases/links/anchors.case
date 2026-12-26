@@ -1,0 +1,15 @@
+Anchors are checked at build: one no heading has is noted; on the same page the link becomes text, to
+another page it goes to the page itself.
+-- 2026-01-01-a.md --
+# A
+## Part two
+[here](#part-two), [nowhere](#nope), [b's part](b.md#part), [b's nothing](b.md#nothing).
+-- b.md --
+# B
+> ## Part
+-- @check --
+file 2026-01-01-a.md: codes ink.link.anchor, ink.link.anchor
+file 2026-01-01-a.md: ink.link.anchor line 3 "#nope"
+file 2026-01-01-a.md: ink.link.anchor line 3 "b.md#nothing"
+page /a/: links "#part-two", "/b/#part", "/b/"
+page /a/: lacks `a[href="#nope"]`

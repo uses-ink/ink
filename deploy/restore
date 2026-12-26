@@ -1,0 +1,51 @@
+#!/bin/sh
+# /usr/local/sbin/ink-restore: puts a backup back where ink has nothing yet, whole or not at all. `ink-restore.service` runs it.
+# RESTORE names a snapshot by its id; without it, the newest is taken, if the run that made it went well.
+set -eu
+ink=/var/lib/ink caddy=/var/lib/caddy
+next=$ink.restoring
+
+# The newest of a host, as `restic` says it: the time and the id. `whole` has the same time as the run it is of.
+newest() {
+	# By itself, or a bucket that does not answer would pass for one with nothing in it.
+	found=$(restic --no-cache snapshots --json --latest 1 --host "$1" --path $ink --path $caddy) || return 1
+	printf '%s' "$found" | tr ',{' '\n\n' |
+		sed -n 's/^"time":"\(.*\)"$/\1/p; s/^"short_id":"\(.*\)".*$/\1/p' | tr '\n' ' '
+}
+
+[ -z "$(ls -A $ink 2>/dev/null)" ] || {
+	echo "$ink is not empty: a restore writes over nothing" >&2
+	exit 1
+}
+
+if [ -z "${RESTORE:-}" ]; then
+	last=$(newest ink)
+	whole=$(newest whole)
+	[ -n "$whole" ] || {
+		echo 'no backup that went well is in there' >&2
+		exit 1
+	}
+	RESTORE=${whole#* } RESTORE=${RESTORE% }
+	[ "${last%% *}" = "${whole%% *}" ] || {
+		echo "the newest backup, of ${last%% *}, did not go well to its end. the last one that did is of ${whole%% *}." >&2
+		echo "to take that one, put RESTORE=$RESTORE into /etc/ink/backup.env and start this again" >&2
+		exit 1
+	}
+fi
+
+rm -rf $next
+# Caddy's folder holds the account that a CAA record may name.
+restic --no-cache restore "$RESTORE:$caddy" --target $caddy
+chown -R caddy:caddy $caddy
+restic --no-cache restore "$RESTORE:$ink" --target $next
+[ -s $next/host_key ] || {
+	echo "snapshot $RESTORE has no host key: it is not all of ink" >&2
+	exit 1
+}
+# A backup holds numbers for who owns a file, and on this machine `ink` may have another.
+chown -R ink:ink $next
+chmod 700 $next
+# Refused when something is there by now.
+mv --no-target-directory $next $ink
+restic --no-cache snapshots "$RESTORE"
+echo 'this one is back. who left or was closed after it is back too: close them again'

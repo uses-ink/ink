@@ -1,0 +1,8 @@
+A site without posts has no feed, so a link to one leads nowhere.
+-- a.md --
+# A
+[feed](/feed.xml) and [map](/sitemap.xml)
+-- @check --
+file a.md: codes ink.link.missing
+page /a/: attrs `main p a` href "/sitemap.xml"
+route /feed.xml: none

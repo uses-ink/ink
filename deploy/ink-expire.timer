@@ -1,0 +1,10 @@
+[Unit]
+Description=ink: old backups go each month
+
+[Timer]
+OnCalendar=*-*-01 05:00:00
+RandomizedDelaySec=30min
+Persistent=yes
+
+[Install]
+WantedBy=timers.target

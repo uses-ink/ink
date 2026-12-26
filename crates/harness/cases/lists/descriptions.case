@@ -1,0 +1,22 @@
+A list of posts shows what each says of itself, in looks that have room for it.
+-- 2026-01-01-a.md --
+---
+description: Counting teeth.
+---
+# A
+-- quiet/2026-01-02-b.md --
+---
+description: Rye.
+---
+# B
+-- mono/_ink.toml --
+look = "mono"
+-- mono/2026-01-03-c.md --
+---
+description: Not here.
+---
+# C
+-- @check --
+page /: texts `.posts li p` "Not here.", "Rye.", "Counting teeth."
+page /quiet/: texts `.posts li p` "Rye."
+page /mono/: lacks `.posts li p`

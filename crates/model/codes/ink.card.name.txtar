@@ -1,0 +1,9 @@
+-- @host cards true --
+-- bad/_ink.toml --
+title = "すずめ"
+-- bad/gears.md --
+Teeth.
+-- good/_ink.toml --
+title = "wren"
+-- good/gears.md --
+Teeth.

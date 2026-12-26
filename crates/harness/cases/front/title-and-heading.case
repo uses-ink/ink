@@ -1,0 +1,40 @@
+A title in the front matter goes before a heading that opens the text. The heading is left out only when it says the same.
+-- same.md --
+---
+title: Gears
+---
+# Gears
+
+One.
+-- other.md --
+---
+title: Gears again
+---
+# Gears, part two
+
+Two.
+-- quotes.md --
+---
+title: "It's 'so' \"said\" -- or --- not..."
+---
+# It's 'so' "said" -- or --- not...
+
+Three.
+-- banners.md --
+---
+title: Banners
+---
+# ![one](one.png) ![two](two.png)
+
+Four.
+-- one.png --
+not a picture
+-- two.png --
+not a picture
+-- @check --
+page /quotes/: count `h1, h2` = 1
+page /banners/: count `h2` = 1
+page /same/: texts `h1` "Gears"
+page /same/: lacks `h2`
+page /other/: texts `h1` "Gears again"
+page /other/: texts `h2` "Gears, part two"

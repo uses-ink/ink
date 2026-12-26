@@ -1,0 +1,72 @@
+A fence that is never closed or not on the first line is front matter when a key follows, and else a line that is drawn.
+-- open.md --
+---
+title: Open
+draft: true
+
+not for you
+-- rule.md --
+---
+
+A post that starts with a line.
+-- below.md --
+
+---
+draft: true
+---
+not for you
+-- stray.md --
+---
+title [broken
+draft: true
+---
+not for you
+-- between.md --
+
+---
+
+Between two lines.
+
+---
+
+Note: this is after them.
+-- swallowed.md --
+
+---
+Warning: spoilers
+---
+body
+-- json.md --
+{
+  "title": "From Hugo",
+  "draft": true
+}
+
+not for you
+-- marked.md --
+---yaml
+draft: true
+---
+not for you
+-- @check --
+file swallowed.md: page /swallowed/
+page /swallowed/: holds "Warning: spoilers"
+file json.md: skipped
+file json.md: ink.front.open line 1 cols 0-1 "between two lines of only ---"
+file marked.md: skipped
+file marked.md: ink.front.open line 1 cols 0-7
+route /json/: none
+route /marked/: none
+file open.md: skipped
+file open.md: ink.front.open line 1 cols 0-3
+file rule.md: page /rule/
+file rule.md: clean
+page /rule/: has `main hr`
+file below.md: draft
+file stray.md: skipped
+file stray.md: ink.front.syntax
+file between.md: page /between/
+file between.md: clean
+route /open/: none
+route /below/: none
+route /stray/: none

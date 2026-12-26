@@ -1,0 +1,81 @@
+use std::collections::BTreeMap;
+
+use jiff::Timestamp;
+use model::{Artifacts, Emit, Failed, Gate, Origins, Path, Report, Want};
+use rayon::prelude::*;
+use store::Store;
+
+use crate::assemble::Assembly;
+use crate::cache::Cache;
+use crate::emit::Standard;
+use crate::error::Error;
+use crate::host::Host;
+use crate::scan::Tree;
+
+/// One build: a host's facts and the emitters it wants. `Build::new(host).emit((Pages, Feed::default()))`.
+#[derive(Debug, Clone)]
+pub struct Build<E = Standard> {
+    host: Host,
+    emitters: E,
+}
+
+/// What a build made: the site's files, every file's fate, and where each setting came from.
+#[derive(Debug)]
+pub struct Built {
+    /// The files, by route.
+    pub artifacts: Artifacts,
+    /// What happened to each file of the folder.
+    pub report: Report,
+    /// Where each root setting came from.
+    pub origins: Origins,
+    /// The server its writer sends it to, as the settings say.
+    pub server: Option<Gate>,
+    /// When the next post that waits is due, and another build would publish it.
+    pub next: Option<Timestamp>,
+    /// What it left for later, by the file it is for.
+    pub wants: BTreeMap<Path, Want>,
+}
+
+impl Build {
+    /// A build for this host with every standard emitter.
+    #[must_use]
+    pub fn new(host: Host) -> Self {
+        Self { host, emitters: Standard::default() }
+    }
+}
+
+impl<E: Emit> Build<E> {
+    /// The same build with other emitters.
+    #[must_use]
+    pub fn emit<F: Emit>(self, emitters: F) -> Build<F> {
+        Build { host: self.host, emitters }
+    }
+
+    /// Builds a scanned folder, reusing what `cache` kept from the last build and keeping this one's.
+    ///
+    /// # Errors
+    /// When the root settings do not parse or an emitter cannot write a file: the previous site stays.
+    pub fn run<S: Store>(&self, tree: &Tree, cache: &mut Cache<S>) -> exn::Result<Built, Error> {
+        let assembled = Assembly::new(tree, &self.host, &cache.shelf, cache.known.as_mut()).run()?;
+        let mut report = assembled.report;
+        let mut artifacts = Artifacts::within(self.host.limits.output);
+        if let Err(failed) = self.emitters.emit(&assembled.site, &mut artifacts, &mut report) {
+            // The limit says all there is to say of it.
+            if let Failed::Full { limit } = *failed {
+                exn::bail!(Error::Output { limit });
+            }
+            return Err(failed.raise(Error::Emit));
+        }
+        // A large site takes as long to give back as to read a tenth of.
+        assembled.site.writings.into_par_iter().for_each(drop);
+        let report = cache.compare(tree, report);
+        Ok(Built {
+            artifacts,
+            report,
+            origins: assembled.origins,
+            server: assembled.server,
+            next: assembled.next,
+            wants: assembled.wants,
+        })
+    }
+}

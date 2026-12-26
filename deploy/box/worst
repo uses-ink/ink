@@ -1,0 +1,342 @@
+#!/bin/sh
+# The worst day rehearsed: a disk lost, the bucket lost after it, the server's key stolen, a writer to be taken down.
+# `deploy/box/worst <ink-server>`; needs podman, reaches nothing outside once its images are there, and leaves nothing running.
+set -eu
+server=$(realpath "$1") deploy=$(realpath "$(dirname "$0")/..")
+# Names and images are this run's own: another rehearsal on the machine may build the same ones from another recipe.
+work=$(mktemp -d) net=ink-worst-$$ out=ink-worst-$$-out
+names="$net-store $net-home $net-writer $net-one $net-two $net-three"
+# One at a time: podman 4.9 removes none of them when one is not there, and says it went well.
+tidy() {
+    for name in $names; do podman rm -f -v -t 1 "$name" >/dev/null 2>&1 || true; done
+    for name in $net $out; do podman network rm "$name" >/dev/null 2>&1 || true; done
+    rm -rf "$work"
+}
+trap tidy EXIT
+
+machines=$(podman build -q --target server "$deploy/box")
+writers=$(podman build -q --target writer "$deploy/box")
+store=docker.io/dxflrs/garage:v2.1.0
+podman pull -q $store >/dev/null
+podman network create --internal $net >/dev/null
+# Machines are prepared where Debian's packages can be had, and moved to the other before they serve.
+podman network create $out >/dev/null
+
+on() { name=$1 && shift && podman exec -i "$net-$name" "$@"; }
+expect() {
+    [ "$2" = "$3" ] && echo "ok    $1" && return
+    echo "FAIL  $1: '$2', not '$3'"
+    # What the last command said, and what the machines say of it.
+    cat "$work/said" 2>/dev/null || true
+    for box in one two three home; do
+        podman container exists "$net-$box" || continue
+        echo "-- $box" && on "$box" journalctl --no-pager -o cat -n 60 -u 'ink*' -u caddy.service || true
+    done
+    exit 1
+}
+# Whether a command works, as a word.
+works() { if "$@" >"$work/said" 2>&1; then echo yes; else echo no; fi; }
+random() { openssl rand -hex 20; }
+
+mkdir "$work/tls" "$work/env" "$work/writer"
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 2 -subj /CN=uses.ink \
+    -addext 'subjectAltName=DNS:uses.ink,DNS:*.uses.ink' -keyout "$work/tls/privkey.pem" -out "$work/tls/fullchain.pem" 2>/dev/null
+for who in wren robin crow mira; do ssh-keygen -q -t ed25519 -N '' -f "$work/writer/$who"; done
+
+# The bucket, with a key that writes for the server and one that only reads for the machine at home.
+password=$(random) other=$(random)
+writer=GK$(openssl rand -hex 12) writes=$(openssl rand -hex 32) reader=GK$(openssl rand -hex 12) reads=$(openssl rand -hex 32)
+cat >"$work/garage.toml" <<TOML
+metadata_dir = "/meta"
+data_dir = "/data"
+replication_factor = 1
+rpc_bind_addr = "0.0.0.0:3901"
+rpc_public_addr = "127.0.0.1:3901"
+rpc_secret = "$(openssl rand -hex 32)"
+[s3_api]
+api_bind_addr = "0.0.0.0:3900"
+s3_region = "us-east-1"
+[admin]
+api_bind_addr = "0.0.0.0:3903"
+TOML
+podman run -d --name $net-store --network $net:alias=store -v "$work/garage.toml:/etc/garage.toml:ro" $store >/dev/null
+# By its address: podman's name server is one for all that runs here, and answers nobody while it is told of another network.
+store_at="store:$(podman inspect -f "{{(index .NetworkSettings.Networks \"$net\").IPAddress}}" $net-store)"
+podman run -d -i --name $net-writer --network $net --add-host "$store_at" -v "$work/writer:/writer" "$writers" cat >/dev/null
+bucket() { on store /garage "$@" 2>/dev/null; }
+# It answers before it is laid out, with an error, which will do.
+on writer curl -s -o /dev/null --retry 20 --retry-connrefused --retry-delay 1 http://store:3903/health
+bucket layout assign -z here -c 1GB "$(bucket node id -q | cut -d @ -f 1)" >/dev/null
+bucket layout apply --version 1 >/dev/null
+bucket bucket create ink >/dev/null
+bucket key import --yes -n server "$writer" "$writes" >/dev/null
+bucket key import --yes -n copier "$reader" "$reads" >/dev/null
+bucket bucket allow ink --read --write --key server >/dev/null
+bucket bucket allow ink --read --key copier >/dev/null
+cat >"$work/env/backup.env" <<ENV
+RESTIC_REPOSITORY=s3:http://store:3900/ink
+RESTIC_PASSWORD=$password
+AWS_ACCESS_KEY_ID=$writer
+AWS_SECRET_ACCESS_KEY=$writes
+AWS_DEFAULT_REGION=us-east-1
+PING_BACKUP=http://store:3903/health
+ENV
+cat >"$work/env/copy.env" <<ENV
+RESTIC_FROM_REPOSITORY=s3:http://store:3900/ink
+RESTIC_FROM_PASSWORD=$password
+RESTIC_REPOSITORY=/root/ink-copy
+RESTIC_PASSWORD=$other
+AWS_ACCESS_KEY_ID=$reader
+AWS_SECRET_ACCESS_KEY=$reads
+AWS_DEFAULT_REGION=us-east-1
+ENV
+
+# A box that has started, its bus too, which `systemd-run` asks.
+boot() {
+    name=$1 && shift
+    podman run -d --systemd=always --health-cmd 'systemctl is-active dbus.socket' --health-interval 1s --health-retries 60 \
+        --name "$net-$name" --add-host "$store_at" "$@" "$machines" >/dev/null
+    timeout 300 podman wait --condition=healthy "$net-$name" >/dev/null || {
+        echo "FAIL  $name did not start" && podman logs "$net-$name" && on "$name" journalctl --no-pager -n 60
+        exit 1
+    }
+    on "$name" systemctl is-system-running --wait >/dev/null || true
+}
+# A new machine, prepared as the runbook does it. Not as there: a container may add no swap, so its file is there already.
+# What a machine's root may and a container's may not: the firewall, and reading what belongs to others, as the backup does.
+machine() {
+    boot "$1" --cap-add NET_ADMIN,DAC_READ_SEARCH --network $out -v "$deploy:/deploy:ro" -v "$server:/ink-server:ro" \
+        -v "$work/tls:/tls:ro" -v "$work/env:/env:ro" -v "$work/writer:/writer:ro"
+    # A machine gives out its numbers in another order than the one before it did.
+    [ "$1" = one ] || on "$1" sh -eu <<'OTHER'
+usermod -u 1990 caddy && groupmod -g 1990 caddy && chown -R caddy:caddy /var/lib/caddy
+usermod -u 1991 ink && groupmod -g 1991 ink
+OTHER
+    on "$1" sh -eu <<'SETUP'
+cp -r /deploy /root/ink-ship && install -m 755 /ink-server /root/ink-ship/ && touch /swapfile
+DOMAIN=uses.ink ADMIN_PORT=2200 ADMIN_FROM=192.0.2.1/32 sh /root/ink-ship/prepare
+install -m 600 /env/backup.env /etc/ink/
+install -m 640 -g caddy /tls/fullchain.pem /tls/privkey.pem /etc/ink/tls/
+sed -i '/^\[github\]$/a ask = false' /etc/ink/ink.toml
+grep -qx 'ask = false' /etc/ink/ink.toml
+SETUP
+}
+# Gives it the names of the server, as DNS would, and starts its firewall.
+names() {
+    podman network connect --alias uses.ink --alias wren.uses.ink --alias robin.uses.ink --alias crow.uses.ink --alias mira.uses.ink $net "$net-$1"
+    podman network disconnect $out "$net-$1"
+    on "$1" systemctl restart nftables.service
+}
+ink() { box=$1 && shift && on "$box" ink-server "$@" --config /etc/ink/ink.toml; }
+begin() { on "$1" systemctl start ink.service && on "$1" systemctl restart caddy.service; }
+# Restic as the runbook calls it.
+restic() {
+    box=$1 && shift
+    on "$box" systemd-run --quiet --pipe --wait -p EnvironmentFile=/etc/ink/backup.env restic --no-cache "$@"
+}
+
+# `as <writer> <words>`: over ssh, which knows the server from the first time on and takes no other.
+as() {
+    who=$1 && shift
+    on writer ssh -q -i "/writer/$who" -o BatchMode=yes -o ConnectionAttempts=20 -o StrictHostKeyChecking=yes \
+        -o UserKnownHostsFile=/writer/known uses.ink "$@"
+}
+send() { echo "$3" | as "$1" "$2"; }
+page() { on writer curl -sk -m 20 -o /dev/null -w '%{http_code}' "https://$1.uses.ink/$2/" || true; }
+# The same once a server that just started has built it.
+built() {
+    on writer curl -sk -f --retry 20 --retry-all-errors --retry-delay 1 -o /dev/null -w '%{http_code}' "https://$1.uses.ink/$2/" 2>/dev/null || true
+}
+# The print of the key the server shows, as ssh would show it.
+print() { on writer sh -c "ssh-keyscan -t ed25519 uses.ink 2>/dev/null | ssh-keygen -lf - | cut -d ' ' -f 2"; }
+trust() { on writer sh -c 'ssh-keyscan -t ed25519 uses.ink 2>/dev/null >/writer/known && test -s /writer/known'; }
+
+echo "== a day like any other"
+# All at once: each takes a while.
+for box in one two three; do machine $box >"$work/$box.log" 2>&1 & eval "$box=$!"; done
+for box in one two three; do
+    eval "wait \$$box" || { cat "$work/$box.log"; echo "FAIL  prepare on $box"; exit 1; }
+done
+echo "ok    prepare works on three new machines"
+names one
+begin one
+on writer curl -skf -o /dev/null --retry 20 --retry-all-errors --retry-delay 1 https://uses.ink/
+for who in wren robin crow mira; do ink one keys add $who /writer/$who.pub >/dev/null; done
+trust
+send wren first.md '# first' >/dev/null 2>&1
+send robin hello.md '# hello' >/dev/null 2>&1
+send crow bait.md '# bait' >/dev/null 2>&1
+send mira diary.md '# diary' >/dev/null 2>&1
+expect "a post is up" "$(built wren first)" 200
+expect "the one of who will be taken down is up" "$(built crow bait)" 200
+expect "the one of who will leave is up" "$(built mira diary)" 200
+# What Caddy keeps once writers have domains: its account, which a CAA record may name, and their certificates.
+on one runuser -u caddy -- sh -eu <<'CADDY'
+cd /var/lib/caddy && umask 077
+mkdir -p .local/share/caddy/acme/ca/users/abuse .local/share/caddy/certificates/ca/blog.example.com
+echo account >.local/share/caddy/acme/ca/users/abuse/abuse.key
+echo certificate >.local/share/caddy/certificates/ca/blog.example.com/blog.example.com.key
+CADDY
+restic one init >/dev/null
+expect "a backup into the bucket works" "$(works on one systemctl start ink-backup.service)" yes
+
+boot home --network $net -v "$deploy:/ship:ro" -v "$work/env:/env:ro"
+on home sh -eu <<'HOME'
+install -D -m 600 /env/copy.env /root/.config/ink/copy.env
+install -m 644 /ship/ink-copy.service /etc/systemd/system/
+systemctl daemon-reload
+systemd-run --quiet --pipe --wait -p EnvironmentFile=/root/.config/ink/copy.env restic init --copy-chunker-params >/dev/null
+HOME
+expect "the machine at home copies it with a key that only reads" "$(works on home systemctl start ink-copy.service)" yes
+asked() { on writer curl -sS -o /dev/null -w '%{http_code}' --aws-sigv4 aws:amz:us-east-1:s3 --user "$reader:$reads" "$@" http://store:3900/ink/config || echo " (no answer, curl says $?)"; }
+expect "that key reads and cannot delete" "$(asked) $(asked -X DELETE)" "200 403"
+
+# Forty nights that failed after one that went well, then the unit's own way to let old ones go, then a restore. At home, where
+# there is no ink, with a store and a folder of its own, while the rest goes on.
+forty() {
+    on home bash -eu -o pipefail <<'FORTY'
+export RESTIC_REPOSITORY=/root/forty RESTIC_PASSWORD=forty RESTIC_CACHE_DIR=/root/forty-cache
+restic init --quiet
+mkdir -p /var/lib/ink && echo key >/var/lib/ink/host_key && echo good >/var/lib/ink/night
+night() { restic backup --quiet --host ink --time "$(date -d "$1 days ago" '+%F %T')" /var/lib/ink /var/lib/caddy; }
+export -f night
+night 60 && restic rewrite --quiet --host ink --new-host whole latest
+echo failed >/var/lib/ink/night
+seq 40 | xargs -P 8 -I {} bash -c 'night {}'
+$(sed -n 's/^ExecStart=\(.*restic forget .*\)$/\1/p' /ship/ink-expire.service) >/dev/null
+if RESTORE= sh /ship/restore 2>/root/refused; then echo "wrote over what is there"; exit 1; fi
+grep -q 'is not empty' /root/refused
+rm -r /var/lib/ink
+if RESTORE= RESTIC_REPOSITORY=/root/none sh /ship/restore 2>/root/refused; then echo "took one from nowhere"; exit 1; fi
+if grep -q 'went well' /root/refused; then echo "says a store that is not there holds no good one"; exit 1; fi
+if RESTORE= sh /ship/restore 2>/root/refused; then echo "took one that failed"; exit 1; fi
+id=$(sed -n 's/.*put RESTORE=\([0-9a-f]*\) .*/\1/p' /root/refused)
+RESTORE=$id sh /ship/restore >/dev/null
+left=$(restic snapshots --json --host ink | grep -o '"short_id"' | wc -l)
+[ "$left" -lt 41 ] || { echo "nothing went"; exit 1; }
+echo "restored: $(cat /var/lib/ink/night)"
+FORTY
+}
+forty >"$work/forty.log" 2>&1 &
+forty=$!
+
+echo "== a backup that could not read all"
+on one systemd-run --quiet --pipe --wait -p EnvironmentFile=/etc/ink/backup.env -p User=ink-backup \
+    restic --no-cache backup --quiet --host ink /var/lib/ink /var/lib/caddy >/dev/null 2>&1 || true
+podman network connect $net $net-two
+expect "a restore does not take it" "$(works on two timeout 60 systemctl start ink-restore.service)" no
+said=$(on two journalctl -u ink-restore.service -o cat)
+expect "and says which one to take" "$(case $said in *"put RESTORE="*) echo yes ;; esac)" yes
+expect "nothing was put anywhere" "$(works on two test -e /var/lib/ink)" no
+podman network disconnect $net $net-two
+expect "the next backup goes well" "$(works on one systemctl start ink-backup.service)" yes
+
+echo "== writers' domains, on and off again"
+on one sh -eu <<'DOMAINS'
+install -d /etc/caddy/ink
+cp /deploy/domains.global /deploy/domains.site /etc/caddy/ink/
+sed -i '/^\[domains\]$/a listen = "127.0.0.1:8081"' /etc/ink/ink.toml
+systemctl restart ink.service caddy.service
+DOMAINS
+expect "ink is asked about names" "$(works on one curl -s -o /dev/null --retry 20 --retry-connrefused --retry-delay 1 'http://127.0.0.1:8081/?domain=blog.example.com')" yes
+on one sh -eu <<'DOMAINS'
+sed -i '/^listen = "127.0.0.1:8081"$/d' /etc/ink/ink.toml
+rm /etc/caddy/ink/domains.global /etc/caddy/ink/domains.site
+systemctl restart ink.service caddy.service
+DOMAINS
+expect "sites are up without them" "$(built wren first)" 200
+expect "nobody is asked any more" "$(works on one curl -s -o /dev/null http://127.0.0.1:8081/)" no
+
+echo "== a writer to be taken down"
+send wren second.md '# second' >/dev/null 2>&1
+expect "a post after the backup is up" "$(built wren second)" 200
+# The timer itself, which only looks more often here.
+on one sh -eu <<'TIMER'
+install -d /etc/systemd/system/ink-parted.timer.d
+printf '[Timer]\nOnBootSec=\nOnUnitInactiveSec=\nOnBootSec=1\nOnUnitInactiveSec=2\n' >/etc/systemd/system/ink-parted.timer.d/soon.conf
+systemctl daemon-reload
+systemctl enable --quiet --now ink-parted.timer
+TIMER
+ink one writers close crow
+expect "their site is gone at once" "$(page crow bait)" 404
+expect "they cannot send" "$(works send crow more.md '# more')" no
+expect "what they sent is kept to be looked at" "$(works on one test -s /var/lib/ink/writers/crow/folder/bait.md)" yes
+expect "a restart does not bring it back" "$(on one systemctl restart ink.service && built wren first && page crow bait)" 200404
+expect "others are where they were" "$(page robin hello)" 200
+ink one writers delete crow
+expect "what they sent is gone once deleted" "$(works on one test -e /var/lib/ink/writers/crow/folder)" no
+
+# Until no backup is owed for who is gone.
+known() { works on one timeout 60 sh -c 'while ls /var/lib/ink/scratch | grep -q ^parted; do sleep 0.5; done'; }
+expect "a backup that knows it comes by itself" "$(known)" yes
+expect "a writer leaves by themselves" "$(works as mira leave mira) $(page mira diary)" "yes 404"
+expect "a backup that knows this comes too" "$(known)" yes
+expect "and goes to the machine at home" "$(works on home systemctl start ink-copy.service)" yes
+runs() { on one journalctl -u ink-backup.service -o cat | grep -c '^Finished'; }
+before=$(runs)
+send wren late.md '# late' >/dev/null 2>&1
+expect "a post after that backup is up" "$(built wren late)" 200
+on one sleep 5
+expect "with nobody gone the timer makes no more of them" "$(runs)" "$before"
+
+echo "== the disk is lost"
+podman rm -f -v -t 1 $net-one >/dev/null
+names two
+expect "the last backup is put back" "$(works on two systemctl start ink-restore.service)" yes
+expect "it says which day it is from" "$(works on two sh -c "journalctl -u ink-restore.service -o cat | grep -q 'this one is back'")" yes
+kept=/var/lib/caddy/.local/share/caddy
+expect "caddy reads its account, though its number is another" \
+    "$(on two runuser -u caddy -- cat $kept/acme/ca/users/abuse/abuse.key)" account
+expect "the keys of writers' domains were never in a backup" "$(works on two test -e $kept/certificates)" no
+expect "all of ink's is ink's" "$(on two find /var/lib/ink ! -user ink)" ""
+begin two
+expect "a post is up again" "$(built wren first)" 200
+expect "ssh takes it for the same server" "$(works as wren status)" yes
+expect "a writer goes on sending" "$(works send wren third.md '# third')" yes
+expect "what came before the last backup is there" "$(built wren second)" 200
+expect "what came after it is lost" "$(page wren late)" 404
+expect "who was taken down stays so" "$(page crow bait) $(works send crow more.md '# more')" "404 no"
+expect "and nothing they sent is back" "$(works on two test -e /var/lib/ink/writers/crow/folder)" no
+expect "who left stays away" "$(page mira diary) $(works send mira more.md '# more')" "404 no"
+expect "and nothing of theirs is back" "$(works on two test -e /var/lib/ink/writers/mira/folder)" no
+
+echo "== the bucket is lost as well"
+podman rm -f -v -t 1 $net-two $net-store >/dev/null
+names three
+# Restic goes on trying for minutes, so it is given a few seconds.
+expect "the server's own backup is gone" "$(works on three timeout 20 systemctl start ink-restore.service)" no
+on three systemctl stop ink-restore.service
+# The copy goes to the new machine, and is the backup there: the same step puts it back.
+on home tar -C /root -c ink-copy | on three tar -C /var/cache -x
+printf 'RESTIC_REPOSITORY=/var/cache/ink-copy\nRESTIC_PASSWORD=%s\n' "$other" |
+    on three sh -c 'umask 077; cat >/etc/ink/backup.env'
+# What one that stopped halfway leaves.
+on three sh -c 'mkdir -p /var/lib/ink.restoring/keys && echo half >/var/lib/ink.restoring/keys/half'
+expect "the copy from home is put back" "$(works on three systemctl start ink-restore.service)" yes
+expect "nothing is left of a try that stopped halfway" "$(works on three test -e /var/lib/ink/keys/half)$(works on three test -e /var/lib/ink.restoring)" nono
+begin three
+expect "a post is up again from the copy at home" "$(built wren first)" 200
+expect "who was taken down stays so there too" "$(page crow bait) $(works send crow more.md '# more')" "404 no"
+expect "and so does who left" "$(page mira diary) $(works send mira more.md '# more')" "404 no"
+expect "ssh takes it for the same server" "$(works as wren status)" yes
+
+echo "== the server's key is stolen"
+before=$(print)
+on three systemctl stop ink.service
+on three rm /var/lib/ink/host_key
+on three systemctl start ink.service
+expect "the site is up with a new key" "$(built wren first)" 200
+expect "ssh refuses it until the writer looks" "$(works as wren status)" no
+now=$(print)
+expect "it is another key" "$([ -n "$before" ] && [ -n "$now" ] && [ "$before" != "$now" ] && echo yes)" yes
+# A `+` in a print may be written as an entity on a page.
+shown=$(on writer curl -sk https://uses.ink/docs/help/key/ | sed 's/&#43;/+/g; s/&#x2B;/+/g; s/&#47;/\//g; s/&#x2F;/\//g')
+expect "the docs show the new print, over https" "$(case $shown in *"$now"*) echo yes ;; *) echo no ;; esac)" yes
+expect "and no longer the old one" "$(case $shown in *"$before"*) echo yes ;; *) echo no ;; esac)" no
+trust
+expect "a writer who took the new key goes on" "$(works as wren status)" yes
+echo "== forty nights that failed"
+wait $forty || { cat "$work/forty.log"; exit 1; }
+# 60 days ago is out of the month before the newest of `ink`, and is the newest of `whole`.
+expect "the last good one outlives them and the expiry" "$(tail -n 1 "$work/forty.log")" "restored: good"
+echo "all of it went as said"

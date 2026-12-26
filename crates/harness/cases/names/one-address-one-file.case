@@ -1,0 +1,36 @@
+Nothing replaces anything: each address has one holder, and whoever comes second is told who has it.
+-- about.md --
+# About us
+Who we are. [Up](#about-us)
+-- about/2026-01-01-history.md --
+# History
+[back](../about.md) [and by title](../about.md#about-us)
+-- notes/a.md --
+# A
+-- 2026-01-02-notes.md --
+# Not the folder
+-- My Shelf/x.md --
+# X
+-- my-shelf/_readme.md --
+# The shelf
+-- my-shelf/y.md --
+# Y
+-- z.md --
+---
+aliases: [/about, /feed.xml/old, /z/index.html.gz, /before]
+---
+# Z
+-- @check --
+file about.md: section
+page /about/: has `h1` "About us"
+page /about/: has `.intro p` "Who we are."
+section /about/: posts "History"
+page /about/history/: attrs `main a` href "/about/", "/about/"
+file 2026-01-02-notes.md: post /2026-01-02-notes/
+file 2026-01-02-notes.md: ink.route.dated "notes"
+section /notes/: posts "A"
+section /my-shelf/: posts "X", "Y"
+page /my-shelf/: has `h1` "The shelf"
+menu: "Z", "About us", "The shelf", "notes"
+file z.md: codes ink.alias.taken, ink.alias.taken, ink.alias.taken
+alias /before/: /z/

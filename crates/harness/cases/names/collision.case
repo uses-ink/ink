@@ -1,0 +1,10 @@
+Two names that make one address: the one already shaped like its address keeps it.
+-- about.md --
+# About
+-- About.md --
+# About, again
+-- @check --
+file about.md: page /about/
+file About.md: skipped
+file About.md: ink.route.taken
+page /about/: has `h1` "About"

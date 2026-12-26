@@ -1,0 +1,26 @@
+[package]
+name = "ink-show"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+annotate-snippets.workspace = true
+anstream.workspace = true
+anstyle.workspace = true
+anstyle-hyperlink.workspace = true
+clap.workspace = true
+exn.workspace = true
+model.workspace = true
+terminal_size.workspace = true
+unicode-segmentation.workspace = true
+unicode-width.workspace = true
+
+[dev-dependencies]
+insta.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

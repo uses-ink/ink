@@ -1,0 +1,14 @@
+A wide picture gets AVIF copies and its size; pages offer them through <picture>.
+-- @host --
+widths = 16, 32
+-- 2026-01-01-ride.md --
+# Ride
+![the canal](pics/canal.png)
+-- @picture pics/canal.png 40x20 --
+-- @check --
+file pics/canal.png: picture /pics/canal.png
+route /pics/canal.png-16w.avif: avif
+route /pics/canal.png-32w.avif: avif
+page /ride/: attr `picture source` type "image/avif"
+page /ride/: attr `img` width "40"
+page /ride/: attr `img` height "20"

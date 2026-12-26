@@ -1,0 +1,63 @@
+[package]
+name = "ink-cli"
+description = "Makes a website of a folder of markdown"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "ink"
+path = "src/main.rs"
+
+[features]
+# Encodes pictures about a third faster, to the same bytes. Needs nasm to build for x86.
+asm = ["site/asm"]
+
+[dependencies]
+anstream.workspace = true
+axum.workspace = true
+camino.workspace = true
+clap.workspace = true
+clap_complete.workspace = true
+clap_complete_nushell.workspace = true
+clap_mangen.workspace = true
+disk.workspace = true
+etcetera.workspace = true
+exn.workspace = true
+git.workspace = true
+import.workspace = true
+gix-hash.workspace = true
+icu_locale.workspace = true
+headers.workspace = true
+jiff.workspace = true
+look.workspace = true
+model.workspace = true
+notify.workspace = true
+rayon.workspace = true
+rustix.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+serde_with.workspace = true
+show.workspace = true
+site.workspace = true
+store.workspace = true
+strum.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+unspliced.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+landlock.workspace = true
+libc.workspace = true
+seccompiler.workspace = true
+
+[dev-dependencies]
+image.workspace = true
+insta.workspace = true
+insta-cmd.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,9 @@
+A picture in the home page's words or in the footer is bounded as one in a post is.
+-- _readme.md --
+![a wall](wall.png)
+-- _footer.md --
+![a wall](wall.png)
+-- @picture wall.png 1600x2400 --
+-- @check --
+page /: has `.intro img[width="1600"]`
+page /: has `footer img`

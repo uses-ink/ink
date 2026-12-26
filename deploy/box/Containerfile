@@ -1,0 +1,21 @@
+# Two boxes to rehearse with, both as the machine would be: `server`, and the computer of a writer.
+FROM docker.io/library/debian:13 AS writer
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    openssh-client rsync git git-lfs sshfs curl ca-certificates && rm -rf /var/lib/apt/lists/*
+
+FROM docker.io/library/debian:13 AS server
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    systemd dbus caddy restic openssl ca-certificates && rm -rf /var/lib/apt/lists/*
+RUN useradd --system --home-dir /var/lib/ink --shell /usr/sbin/nologin ink \
+    && useradd --system --user-group --home-dir /nonexistent --shell /usr/sbin/nologin ink-backup
+RUN systemctl disable caddy.service
+STOPSIGNAL SIGRTMIN+3
+CMD ["/lib/systemd/systemd"]
+
+# The computers of writers with something else than a new `ssh`: what `clients` tries.
+FROM docker.io/library/debian:13 AS clients
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    openssh-client rsync putty-tools lftp rclone curl sshfs python3-paramiko python3-asyncssh && rm -rf /var/lib/apt/lists/*
+
+FROM docker.io/library/ubuntu:20.04 AS old
+RUN apt-get update && apt-get install -y --no-install-recommends openssh-client rsync && rm -rf /var/lib/apt/lists/*

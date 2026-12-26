@@ -1,0 +1,13 @@
+What is nested past the limit stays in the order it was written, and a box there ticks no other.
+-- @host --
+depth = 2
+-- a.md --
+- [ ] one
+  - two
+    - [x] three
+      - four
+-- @check --
+file a.md: codes ink.md.deep
+page /a/: texts `main li p` "two", "[x] three", "four"
+page /a/: count `main input` 1
+page /a/: no-attr `main input` checked

@@ -1,0 +1,11 @@
+A file nested too deep is skipped, and so makes no sections.
+-- @host --
+folders = 2
+-- a/b/c.md --
+ok
+-- a/b/c/d.md --
+too deep
+-- @check --
+file a/b/c/d.md: skipped
+file a/b/c/d.md: ink.file.deep
+route /a/b/c/: html

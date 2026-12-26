@@ -1,0 +1,30 @@
+What a screen reader needs: a heading on every page, a name for every box, where a note leads back to.
+-- _ink.toml --
+title = "wren"
+lang = "ar"
+-- 2026-01-01-x.md --
+# X
+
+- [x] flour
+- [ ] *rye*
+
+  from the mill
+
+Bread.[^1]
+
+[^1]: Sour.
+
+| a | b |
+|---|---|
+| 1 | 2 |
+-- @check --
+page /: texts `h1` "wren"
+page /x/: texts `h1` "X"
+page /x/: count `label > input` 2
+page /x/: has `label` "flour"
+page /x/: has `label > em` "rye"
+page /x/: attr `[aria-label]` aria-label "back to where note 1 is cited"
+# A list without marks is no list to Safari unless it says so.
+page /: attr `ol` role "list"
+page /x/: attr `html` dir "rtl"
+page /x/: has `div > table`

@@ -1,0 +1,25 @@
+---
+source: crates/show/src/listing/tests.rs
+expression: draw(&long(9))
+---
+  ./     1 page
+  a/     9 pages, 1 other, 1 private
+  b/     9 pages
+  日本/  9 pages
+
+  a/plan.md  draft
+  b/plan.md  draft
+
+note[ink.md.html]: raw html left out, ink writes no html of yours
+ ╭▸ a/0
+ ⸬  a/1
+ ⸬  a/2
+ ⸬  a/3
+ ⸬  a/4
+ ├ note: and in 22 more places
+ ╰ help: write it in markdown, or between backticks if it is not meant as html
+
+a/0 has no date, so it is a page and not in your feed;
+a name like yyyy-mm-dd-title.md, or date: in its front matter, makes it a post
+
+28 pages, 2 drafts, 1 private, 27 notes

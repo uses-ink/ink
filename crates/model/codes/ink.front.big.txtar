@@ -1,0 +1,12 @@
+-- @long bad/post.md 2000 --
+---
+tags:
+- one tag of very many
+...
+---
+Teeth.
+-- good/post.md --
+---
+tags: [bikes, bread]
+---
+Teeth.

@@ -1,0 +1,12 @@
+Two pictures that differ only in their extension keep their own copies.
+-- a.md --
+![one](canal.png) ![two](canal.webp)
+-- @picture canal.png 40x20 --
+-- @picture canal.webp 60x20 --
+-- @check --
+route /canal.png-16w.avif: avif
+route /canal.webp-16w.avif: avif
+picture canal.png: size 40x20
+picture canal.png: variants 16
+picture canal.webp: size 60x20
+picture canal.webp: variants 16

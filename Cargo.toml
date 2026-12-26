@@ -1,0 +1,201 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "fuzz"]
+# A fuzz target links only with the fuzzer, which `cargo fuzz` brings.
+default-members = ["crates/*"]
+
+[workspace.package]
+edition = "2024"
+publish = false
+license = "AGPL-3.0-or-later"
+repository = "https://github.com/uses-ink/ink"
+rust-version = "1.96"
+
+[workspace.dependencies]
+card = { package = "ink-card", path = "crates/card" }
+cli = { package = "ink-cli", path = "crates/cli" }
+model = { package = "ink-model", path = "crates/model" }
+import = { package = "ink-import", path = "crates/import" }
+site = { package = "ink-site", path = "crates/site" }
+math = { package = "ink-math", path = "crates/math" }
+look = { package = "ink-look", path = "crates/look" }
+disk = { package = "ink-disk", path = "crates/disk" }
+git = { package = "ink-git", path = "crates/git" }
+store = { package = "ink-store", path = "crates/store" }
+rsync = { package = "ink-rsync", path = "crates/rsync" }
+show = { package = "ink-show", path = "crates/show" }
+tui = { package = "ink-tui", path = "crates/tui" }
+home = { package = "ink-home", path = "crates/home" }
+harness = { package = "ink-harness", path = "crates/harness" }
+
+annotate-snippets = "0.12.18"
+ansi-to-tui = { version = "9.0.0", default-features = false }
+anstream = "1.0.1"
+anstyle = "1.0.15"
+anstyle-hyperlink = { version = "1.0.3", default-features = false }
+axum = { version = "0.8.9", default-features = false, features = ["http1", "tokio"] }
+bitflags = "2.13.2"
+base64 = "0.23"
+blake3 = "1.8.9"
+bytemuck = "1.25.0"
+bytes = "1"
+camino = "1.2.6"
+cap-std = "4.0.3"
+codex = { version = "0.3.0", default-features = false, features = ["styling"] }
+clap = { version = "4.6.10", features = ["derive", "env", "string"] }
+clap_complete = "4.6.12"
+clap_complete_nushell = "4.6.3"
+clap_mangen = "0.3.3"
+derive_more = { version = "2", features = ["display", "from"] }
+etcetera = "0.11.0"
+divan = { version = "0.1.21", default-features = false }
+exn = "0.4.0"
+# Else all sixteen kinds of pixel are compiled into `site`, twice: more than half of it.
+fast_image_resize = { version = "6.2.0", features = ["only_u8x4"] }
+flate2 = { version = "1.1.11", default-features = false, features = ["zlib-rs"] }
+futures-util = { version = "0.3.34", default-features = false }
+governor = { version = "0.10.4", default-features = false, features = ["std", "quanta"] }
+gix-hash = { version = "0.29.0", features = ["serde", "sha1"] }
+gix-lock = "27.0.0"
+gix-object = { version = "0.67.0", features = ["serde"] }
+gix-odb = { version = "0.88.0", features = ["sha1"] }
+gix-pack = { version = "0.78.0", default-features = false, features = ["sha1", "streaming-input"] }
+gix-packetline = { version = "0.24.2", features = ["blocking-io"] }
+gix-ref = { version = "0.70.0", features = ["sha1"] }
+gix-utils = { version = "0.5.3", features = ["progress"] }
+headers = "0.4.2"
+hickory-resolver = "0.26.4"
+idna = "1.1.0"
+heck = "0.5.0"
+icu_locale = "2.4.0"
+icu_properties = "2.4.0"
+icu_segmenter = { version = "2.4.0", default-features = false, features = ["compiled_data"] }
+gif = "0.14.2"
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp", "gif"] }
+include_dir = "0.7.4"
+jiff = { version = "1.1.1", features = ["serde", "tzdb-bundle-always"] }
+landlock = "0.4.8"
+libc = "0.2.178"
+libfuzzer-sys = { version = "0.4.13", default-features = false }
+md-5 = "0.11.0"
+md4 = "0.11.0"
+mbrotli = { version = "0.5.23", default-features = false, features = ["std", "compression"] }
+memchr = "2.8"
+crc32fast = "1.5"
+minijinja = { version = "3.1.0", default-features = false }
+mp4-atom = "0.17.1"
+notify = "9.0.1"
+parley = { version = "0.14.0", default-features = false, features = ["std", "bytemuck"] }
+percent-encoding = "2.3.2"
+prettyplease = "0.3.0"
+proc-macro2 = { version = "1.0.107", features = ["span-locations"] }
+pulldown-latex = { version = "0.8.0", default-features = false }
+pulldown-cmark = { version = "0.13.6", default-features = false, features = ["simd"] }
+png = "0.18.1"
+petname = { version = "3.2.0", default-features = false, features = ["default-words"] }
+procfs = { version = "0.18.0", default-features = false }
+quick-xml = "0.43.0"
+quote = "1.0.47"
+ratatui-core = { version = "0.1.2", default-features = false, features = ["std", "anstyle"] }
+regex-automata = "0.4.19"
+regex-syntax = "0.8.12"
+rand = "0.10.5"
+rayon = "1.12.0"
+rustix = { version = "1.1.6", features = ["event", "fs", "process", "thread", "time"] }
+seccompiler = "0.5.0"
+ravif = { version = "0.13.0", default-features = false }
+russh = { version = "0.66.2", default-features = false, features = ["ring", "cipher-aes-ctr", "cipher-aes-gcm", "kex-ecdh", "kex-mlkem", "key-ecdsa", "key-rsa"] }
+russh-sftp = { version = "4.0.0", features = ["raw-string"] }
+serde = { version = "1", features = ["derive"] }
+serde-saphyr = "3.1.0"
+serde_json = "1"
+serde_with = { version = "3.25.0", default-features = false, features = ["macros", "std"] }
+smol_str = "0.3.7"
+shlex = "2.0.1"
+ssh-key = { version = "0.7", default-features = false, features = ["serde"] }
+syn = { version = "3.0.10", features = ["full", "visit"] }
+strsim = "0.11.1"
+strum = { version = "0.28.0", features = ["derive"] }
+termina = "0.4.0"
+terminal_size = "0.4.4"
+thiserror = "2.0.21"
+tokio = { version = "1.54.2", features = ["rt", "macros", "net", "sync", "signal"] }
+tokio-io-timeout = "1.2.1"
+tokio-util = { version = "0.7.20", features = ["io", "rt"] }
+toml = "1.2.3"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3.24", default-features = false, features = ["ansi", "fmt", "json"] }
+unicode-ident = "1.0.27"
+unicode-math-class = "0.1.0"
+unicode-segmentation = "1.14.0"
+unicode-normalization = "0.1.26"
+unicode-width = "0.2.3"
+unspliced = "0.5.0"
+tui-input = { version = "0.15.6", default-features = false }
+typst-syntax = "0.15.1"
+two-face = { version = "0.5.3", default-features = false, features = ["syntect-fancy"] }
+unicase = "2"
+ureq = { version = "3.6.0", default-features = false, features = ["rustls"] }
+url = "2.5.9"
+vello_cpu = { version = "0.5.0", default-features = false, features = ["std", "text", "u8_pipeline"] }
+vt100 = "0.18.1"
+walkdir = "3.1.1"
+winnow = "1.0.5"
+wuff = { version = "0.2.10", default-features = false, features = ["brotli"] }
+xxhash-rust = { version = "0.8.21", features = ["xxh64"] }
+imagesize = "0.15.0"
+jpeg-encoder = "0.7.1"
+peak_alloc = "0.3.0"
+rgb = "0.8.53"
+zune-jpeg = "0.5.17"
+img-parts = "0.4.2"
+insta = "1"
+insta-cmd = "0.7.0"
+datatest-stable = "0.3.3"
+scraper = { version = "0.29.0", default-features = false, features = ["errors"] }
+# The one insta uses.
+similar = "2.7.0"
+svg-hush = "0.9.7"
+cssparser = "0.38.0"
+linkify = "0.12.0"
+moxcms = "0.8.2"
+syntect = { version = "5.3.0", default-features = false, features = ["parsing", "regex-fancy"] }
+sysinfo = { version = "0.40.5", default-features = false, features = ["system"] }
+tempfile = "3.27.0"
+proptest = "1.12.0"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+mod_module_files = "deny"
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+indexing_slicing = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+dbg_macro = "deny"
+disallowed_types = "deny"
+disallowed_methods = "deny"
+
+# What runs on a small machine: smaller and faster. A panic still unwinds, or one session's would end
+# the server.
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+
+# Tests build whole sites, so what they run is optimised a little, dependencies and our own alike. It is said here and
+# not for `package."*"`, which would optimise macros and build scripts too: a lint waits for those and for little else.
+# A backtrace has its lines; a debugger that wants the variables too is asked for with `CARGO_PROFILE_DEV_DEBUG=full`.
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false

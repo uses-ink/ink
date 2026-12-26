@@ -1,0 +1,17 @@
+---
+source: crates/cli/tests/replies.rs
+info:
+  program: ink
+  args:
+    - new
+    - notes
+---
+success: false
+exit_code: 2
+----- stdout -----
+
+----- stderr -----
+error[disk.taken]: notes is not empty
+ │
+ ├ note: so no site was started in notes
+ ╰ help: name a folder that is not there yet, or an empty one; nothing is written over

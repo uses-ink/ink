@@ -1,0 +1,8 @@
+-- bad/_ink.toml --
+look = "fancy"
+-- bad/post.md --
+Teeth.
+-- good/_ink.toml --
+look = "mono"
+-- good/post.md --
+Teeth.

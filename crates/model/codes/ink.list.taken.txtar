@@ -1,0 +1,13 @@
+-- @host list 1 --
+-- bad/2026-12-02-b.md --
+B
+-- bad/2026-12-01-a.md --
+A
+-- bad/page/2.md --
+Mine.
+-- good/2026-12-02-b.md --
+B
+-- good/2026-12-01-a.md --
+A
+-- good/more.md --
+Mine.

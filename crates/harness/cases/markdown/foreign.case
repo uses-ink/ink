@@ -1,0 +1,19 @@
+What markdown has no meaning for shows as written, and the writer hears of it.
+-- a.md --
+see [[gears]], %% nobody reads this %% and {{< figure src="a.png" >}}
+-- d.md --
+this is ==loud==
+-- e.md --
+if a == b == c
+-- b.md --
+```
+let a = 1;
+-- c.md --
+run `ink --last` or ink --last
+-- @check --
+file a.md: ink.md.foreign
+file d.md: ink.md.foreign
+file e.md: clean
+file b.md: ink.md.open
+page /a/: has `main` "[[gears]]"
+page /c/: has `main` "or ink --last"

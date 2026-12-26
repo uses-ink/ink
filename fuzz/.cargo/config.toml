@@ -1,0 +1,3 @@
+# With the checks of a fuzz build, this one takes more than 4.5 GB to compile at full optimization.
+[profile.release.package.mbrotli]
+opt-level = 1

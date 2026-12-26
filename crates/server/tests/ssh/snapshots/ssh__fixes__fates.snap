@@ -1,0 +1,28 @@
+---
+source: crates/server/tests/ssh/fixes.rs
+expression: "seat.see(\"private key\")"
+---
+  site    files    stats    history    keys    invites
+──────────━━━━━─────────────────────────────────────────────────────────────────
+
+  files  all you sent
+  › broken.md   page         /broken/
+    gears.md    page         /gears/
+    id_ed25519  private key
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  enter open   r rename   d delete   / find   c copy link     ? keys   q leave

@@ -1,0 +1,41 @@
+# ink-server in an image of its own: `podman build -f deploy/Containerfile -t ink .` from the top of the repository.
+FROM docker.io/library/rust:1-trixie AS build
+# `dev` is faster to build, and slower to run.
+ARG PROFILE=release
+ENV CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0
+WORKDIR /src
+# The rust that ink is built with, which the image may be behind of.
+COPY rust-toolchain.toml .
+RUN rustup toolchain install
+COPY . .
+# What was compiled is kept for the next time, one folder for each profile.
+RUN --mount=type=cache,id=ink-$PROFILE,target=/src/target \
+    cargo build --locked --profile "$PROFILE" -p ink-server && cp target/*/ink-server /usr/local/bin/
+
+# What keeps a build to its folders, tried in a container by `cargo xtask image`.
+FROM build AS tests
+# Cargo writes down which programs it would run: without its crates, it cannot start them itself later.
+RUN --mount=type=cache,id=ink-tests,target=/src/target \
+    cargo test --locked --config "target.'cfg(all())'.runner = 'echo'" -p ink-cli --tests > /tests \
+    && cat /tests && test -s /tests && cp -a target /built
+RUN useradd --uid 1000 ink && rm -rf target && mv /built target && chown -R ink target
+WORKDIR /src/crates/cli
+ENV INSTA_WORKSPACE_ROOT=/src
+USER ink
+# Each in a process of its own, as nextest has them: a wall round one is there for good. A program that cannot say which
+# it has fails, and so does having none at all.
+CMD ["sh", "-euc", "ran=; while read -r of; do all=$($of --list --format terse </dev/null); for one in $(echo \"$all\" | sed -n 's/: test$//p'); do $of --exact \"$one\" </dev/null; ran=1; done; done </tests; test -n \"$ran\""]
+
+# Last, so that a build which names no stage makes this one.
+FROM docker.io/library/debian:13 AS server
+RUN useradd --uid 1000 --home-dir /var/lib/ink --shell /usr/sbin/nologin ink && install -d -m 700 -o ink -g ink /var/lib/ink
+COPY --from=build /usr/local/bin/ink-server /usr/local/bin/
+COPY LICENSE crates/look/fonts/OFL.txt crates/look/fonts/MIT.txt /usr/share/doc/ink-server/
+LABEL org.opencontainers.image.source="https://github.com/uses-ink/ink" org.opencontainers.image.licenses="AGPL-3.0-or-later"
+USER ink
+# Nothing else is in here to keep pages from; which of them are open to whom is said when it is started.
+ENV INK_HTTP_LISTEN=0.0.0.0:8080
+EXPOSE 2222 8080
+VOLUME /var/lib/ink
+ENTRYPOINT ["ink-server"]
+CMD ["run"]

@@ -1,0 +1,25 @@
+Folders whose names make one address are one section: the first folder's settings and readme are used, and a
+second one's say they are not.
+-- Notes/2026-01-01-a.md --
+# A
+-- notes/2026-01-02-b.md --
+# B
+-- Notes/_ink.toml --
+title = "First"
+look = "mono"
+-- notes/_ink.toml --
+title = "Second"
+look = "plain"
+-- notes/_readme.md --
+said once
+-- empty/_ink.toml --
+title = "Nothing here"
+-- @check --
+file Notes/_ink.toml: clean
+file notes/_ink.toml: ink.file.twice "Notes/_ink.toml"
+file notes/_readme.md: section
+file empty/_ink.toml: codes ink.settings.unused
+page /notes/: has `main h1` "First"
+page /notes/: has `main` "said once"
+page /notes/: has `main a[href="/notes/a/"]` "A"
+page /notes/: has `main a[href="/notes/b/"]` "B"

@@ -1,0 +1,282 @@
+#!/usr/bin/env python3
+"""What a writer was told is done is there after a power cut, and their site is built.
+
+`sudo deploy/box/cut <ink-server> [ext4] [btrfs]`. A whole server runs with its folder on a disk that logs what is
+written to it (dm-log-writes). Real clients change the folder in every way there is, and the log is marked at the moment
+each is told that it is done. Then the disk is made again as a cut would have left it, at every mark, at the first flush
+after it and at a sample of the other flushes; a server starts on it, and all that was told by then has to be there.
+
+It needs root, the dm-log-writes module, ssh, scp, rsync and git. It writes to files of its own in a folder of its own,
+and takes all of it away when it ends, also when it is interrupted.
+"""
+
+import atexit
+import ctypes
+import os
+import shutil
+import signal
+import socket
+import struct
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import urllib.request
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "cutting"))
+from clients import DIR, NO_DIR, Clients, changes  # noqa: E402
+
+# More than what a server keeps free of a disk. The files are sparse.
+SIZE = 3 << 30
+# How many flushes that no mark points at are looked at too.
+SAMPLE = 24
+# How long a site may take to be built after a start, in seconds.
+BUILT = 10
+FLUSH, DISCARD, MARK = 1, 4, 8
+libc = ctypes.CDLL(None, use_errno=True)
+
+
+def run(*words, **kw):
+    done = subprocess.run(words, capture_output=True, **kw)
+    if done.returncode:
+        raise SystemExit(f"failed: {' '.join(map(str, words))}\n{done.stderr.decode(errors='replace')}")
+    return done.stdout.decode().strip()
+
+
+class Kept:
+    """What has to be taken away again, the last one first."""
+
+    def __init__(self):
+        self.steps = []
+
+    def add(self, *step):
+        self.steps.append(step)
+
+    def undo(self, down_to=0):
+        while len(self.steps) > down_to:
+            step = self.steps.pop()
+            if callable(step[0]):
+                step[0](*step[1:])
+                continue
+            # A device may be held for a moment after what used it ended.
+            for _ in range(100):
+                if subprocess.run(step, capture_output=True).returncode == 0:
+                    break
+                time.sleep(0.05)
+
+
+kept = Kept()
+
+
+def loop(path, size=None):
+    if size:
+        with open(path, "wb") as file:
+            file.truncate(size)
+    device = run("losetup", "--show", "-f", path)
+    kept.add("losetup", "-d", device)
+    return device
+
+
+def mount(device, at):
+    run("mount", device, at)
+    kept.add("umount", at)
+
+
+def port():
+    with socket.socket() as taken:
+        taken.bind(("127.0.0.1", 0))
+        return taken.getsockname()[1]
+
+
+class Server:
+    def __init__(self, program, root, boot):
+        """One on the folder `root`, on a machine that was started as `boot` says."""
+        self.ssh, self.http = port(), port()
+        words = [program, "--root", root, "run", "--domain", "http://localhost"]
+        words += ["--ssh.listen", f"127.0.0.1:{self.ssh}", "--http.listen", f"127.0.0.1:{self.http}"]
+        # A server told that the machine was started anew believes nothing it had not synced.
+        hide = 'mount --bind "$0" /proc/sys/kernel/random/boot_id && exec "$@"'
+        self.log = tempfile.TemporaryFile()
+        self.child = subprocess.Popen(
+            ["unshare", "-m", "sh", "-c", hide, boot, *words],
+            stdout=self.log, stderr=self.log, start_new_session=True,
+        )
+        kept.add(self.stop)
+        for _ in range(1000):
+            if "ink is up" in self.said():
+                return
+            if self.child.poll() is not None:
+                break
+            time.sleep(0.01)
+        raise OSError("the server did not start:\n" + self.said()[-1500:])
+
+    def said(self):
+        self.log.seek(0)
+        return self.log.read().decode(errors="replace")
+
+    def stop(self):
+        if self.child.poll() is None:
+            os.killpg(self.child.pid, signal.SIGKILL)
+            self.child.wait()
+
+    def page(self, who, route, marker):
+        """Whether the page at `route` holds `marker`, or what it is once the builds after a start had their time."""
+        request = urllib.request.Request(f"http://127.0.0.1:{self.http}{route}", headers={"Host": f"{who}.localhost"})
+        until = time.monotonic() + BUILT
+        while True:
+            try:
+                with urllib.request.urlopen(request, timeout=BUILT) as answer:
+                    if marker in answer.read():
+                        return None
+                    found = "an older one"
+            except OSError as error:
+                found = str(error)
+            if time.monotonic() > until:
+                said = [line for line in self.said().splitlines() if "ERROR" in line or "WARN" in line]
+                return f"{found} {' | '.join(said[-3:])}"
+            time.sleep(0.05)
+
+
+def entries(path):
+    """The log as the kernel writes it: a sector that says what was written where, then what it was."""
+    with open(path, "rb") as log:
+        magic, _, count, sector = struct.unpack("<QQQI", log.read(28))
+        assert magic == 0x6A736677736872, "not a log of writes"
+        at = sector
+        for _ in range(count):
+            log.seek(at)
+            head = log.read(sector)
+            start, sectors, flags, length = struct.unpack_from("<QQQQ", head)
+            data = 0 if flags & DISCARD else sectors * sector
+            name = head[32 : 32 + length].rstrip(b"\0").decode() if flags & MARK else None
+            yield start * sector, sectors * sector, flags, name, at + sector
+            at += sector + data
+
+
+def check(program, work, image, boot, state, flight):
+    """What is wrong with the disk in `image`, given that all of `state` was told and `flight` was on its way."""
+    before = len(kept.steps)
+    copy, at = f"{work}/check.img", f"{work}/check"
+    run("cp", "--sparse=always", image, copy)
+    wrong = []
+    try:
+        mount(loop(copy), at)
+        server = Server(program, f"{at}/ink", boot)
+        clients = Clients(work, server)
+        for path, want in state.items():
+            if path in flight:
+                continue
+            if want is DIR or want is NO_DIR:
+                found = clients.ssh("wren", "ls", path).returncode == 0
+                if found != (want is DIR):
+                    wrong.append(f"the folder {path} {'is back' if found else 'is not there'}")
+                continue
+            read = clients.ssh("wren", "cat", path)
+            got = read.stdout if read.returncode == 0 else None
+            if got != want:
+                what = "is back" if want is None else "is not there" if got is None else "holds something else"
+                wrong.append(f"{path} {what}")
+            elif want is not None:
+                route = "/" + path.removesuffix(".md") + "/"
+                marker = want.split(b": ")[1].split(b".")[0]
+                found = server.page("wren", route, marker)
+                wrong += [f"the page of {path}: {found}"] if found else []
+    except (OSError, SystemExit) as error:
+        wrong.append(f"nothing works on this disk: {str(error)[:300]}")
+    finally:
+        kept.undo(before)
+        os.remove(copy)
+    return wrong
+
+
+def cut(program, fstype):
+    before = len(kept.steps)
+    work = tempfile.mkdtemp(prefix="ink-cut-")
+    kept.add(shutil.rmtree, work)
+    for name in ["disk", "check"]:
+        os.mkdir(f"{work}/{name}")
+    data, log = loop(f"{work}/data.img", SIZE), loop(f"{work}/log.img", 4 << 30)
+    name = f"ink-cut-{os.getpid()}"
+    run("dmsetup", "create", name, "--table", f"0 {SIZE // 512} log-writes {data} {log}")
+    kept.add("dmsetup", "remove", name)
+    disk = f"/dev/mapper/{name}"
+    run(f"mkfs.{fstype}", "-q", disk)
+    mount(disk, f"{work}/disk")
+    root = f"{work}/disk/ink"
+    os.mkdir(root)
+    run("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", f"{work}/wren")
+    run(program, "--root", root, "keys", "add", "wren", f"{work}/wren.pub")
+    boots = [f"{work}/boot-before", f"{work}/boot-after"]
+    for number, boot in enumerate(boots):
+        with open(boot, "w") as file:
+            file.write(f"00000000-0000-4000-8000-00000000000{number}\n")
+    server = Server(program, root, boots[0])
+    run("sync")
+    run("dmsetup", "message", name, "0", "mark", "base")
+    notes = []
+
+    def told(way, change):
+        run("dmsetup", "message", name, "0", "mark", f"told{len(notes)}")
+        notes.append((way, change))
+
+    changes(Clients(work, server), told)
+    server.stop()
+    # The mount and the device go, which ends the log; the loops and the files stay.
+    kept.undo(before + 3)
+
+    found = list(entries(f"{work}/log.img"))
+    base = next(n for n, entry in enumerate(found) if entry[3] == "base")
+    marks = [n for n, entry in enumerate(found) if entry[3] and entry[3].startswith("told")]
+    flushes = [n for n, entry in enumerate(found) if entry[2] & FLUSH and n > base]
+    after = [next((f for f in flushes if f > mark), None) for mark in marks]
+    rest = [f for f in flushes if f not in after]
+    sampled = rest[:: max(1, len(rest) // SAMPLE)]
+    points = sorted({*marks, *(f for f in after if f is not None), *sampled, len(found) - 1})
+
+    image = f"{work}/state.img"
+    with open(image, "wb") as file:
+        file.truncate(SIZE)
+    findings = {}
+    fd = os.open(image, os.O_WRONLY)
+    with open(f"{work}/log.img", "rb") as source:
+        for number, (offset, length, flags, _, at) in enumerate(found):
+            if flags & DISCARD:
+                libc.fallocate(fd, 3, ctypes.c_long(offset), ctypes.c_long(length))
+            elif length:
+                source.seek(at)
+                os.pwrite(fd, source.read(length), offset)
+            if number not in points:
+                continue
+            done = sum(mark <= number for mark in marks)
+            state = {}
+            for _, change in notes[:done]:
+                state.update(change)
+            flight = notes[done][1] if done < len(notes) else {}
+            for wrong in check(program, work, image, boots[1], state, flight):
+                last = notes[done - 1][0] if done else "nothing"
+                findings.setdefault(wrong, (number, last))
+    os.close(fd)
+    kept.undo(before)
+    print(f"{fstype}: {len(notes)} changes told, {len(flushes)} flushes, {len(points)} cuts looked at, "
+          f"{len(findings)} things wrong")
+    for wrong, (number, last) in list(findings.items())[:20]:
+        print(f"  {wrong}  (cut at entry {number} of the log, after `{last}` was told)")
+    return not findings
+
+
+def main():
+    if len(sys.argv) < 2 or os.geteuid() != 0:
+        sys.exit("usage, as root: deploy/box/cut <ink-server> [ext4] [btrfs]")
+    program = os.path.realpath(sys.argv[1])
+    for wanted in [signal.SIGINT, signal.SIGTERM, signal.SIGHUP]:
+        signal.signal(wanted, lambda number, _: sys.exit(128 + number))
+    atexit.register(kept.undo)
+    run("modprobe", "dm-log-writes")
+    good = [cut(program, fstype) for fstype in sys.argv[2:] or ["ext4", "btrfs"]]
+    sys.exit(0 if all(good) else 1)
+
+
+if __name__ == "__main__":
+    main()

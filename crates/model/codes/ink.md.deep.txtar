@@ -1,0 +1,7 @@
+-- @host depth 3 --
+-- bad/post.md --
+> > > > > Too deep.
+
+-- good/post.md --
+> > Quoted twice.
+

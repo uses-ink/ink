@@ -1,0 +1,12 @@
+A heading of pictures alone is a banner: it is no title, and stays where it is.
+-- _readme.md --
+# ![one](one.png) ![two](two.png)
+
+Words.
+-- @picture one.png 8x4 --
+-- @picture two.png 8x4 --
+-- @check --
+file _readme.md: codes
+page /: has `main img[alt="one"]`
+page /: has `main img[alt="two"]`
+page /: holds "Words."

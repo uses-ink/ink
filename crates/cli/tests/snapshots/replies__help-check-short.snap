@@ -1,0 +1,30 @@
+---
+source: crates/cli/tests/replies.rs
+info:
+  program: ink
+  args:
+    - check
+    - "-h"
+---
+success: true
+exit_code: 0
+----- stdout -----
+Say what a build would do with each file, without writing a site
+
+Usage: ink check [OPTIONS] [FOLDER]
+
+Arguments:
+  [FOLDER]  The folder to read [default: .]
+
+Options:
+      --json        Print the report to stdout as JSON, one object per line
+      --all         List every file, however many there are
+      --now <TIME>  Build as if it were this time, like `2027-01-01T00:00Z`: posts of a later day wait
+  -h, --help        Print help (see more with '--help')
+
+Cache:
+      --cache <FOLDER>  Where pictures are kept between builds [default: ink in your cache folder]
+
+Exit codes: 0 done, 1 the folder, 2 the command, 3 this machine, 4 a bug in ink.
+
+----- stderr -----

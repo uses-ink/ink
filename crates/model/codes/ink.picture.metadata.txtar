@@ -1,0 +1,6 @@
+-- bad/post.md --
+![a bike](bike.avif)
+-- @tagged bad/bike.avif --
+-- good/post.md --
+![a bike](bike.png)
+-- @picture good/bike.png 40x20 --

@@ -1,0 +1,9 @@
+A feed cannot say a year before 0, so it is no date.
+-- a.md --
+---
+date: -000001-01-01
+---
+# A
+-- @check --
+file a.md: ink.front.value
+file a.md: page /a/

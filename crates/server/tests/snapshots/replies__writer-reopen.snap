@@ -1,0 +1,17 @@
+---
+source: crates/server/tests/replies.rs
+info:
+  program: ink-server
+  args:
+    - writer
+    - reopen
+    - wren
+  env:
+    INK_ROOT: ink
+---
+success: true
+exit_code: 0
+----- stdout -----
+wren is back; a running server has their site up within a minute
+
+----- stderr -----

@@ -1,0 +1,49 @@
+Parts of a series lead to each other in the order they are read, whatever comes between them on the site.
+-- 2026-01-01-one.md --
+---
+series: Gears
+---
+# One
+-- 2026-01-02-between.md --
+# Between
+-- 2026-01-03-two.md --
+---
+series: " gears "
+---
+# Two
+-- more/2026-01-04-three.md --
+---
+series: Gears
+---
+# Three
+-- after.md --
+---
+series: Gears
+---
+# After
+-- 2026-01-05-draft.md --
+---
+series: Gears
+draft: true
+---
+# Draft
+-- 2026-01-06-alone.md --
+---
+series: Alone
+---
+# Alone
+-- @check --
+page /one/: text `.contents summary` "Part 1 of 4 in Gears"
+page /one/: texts `.contents li` "One", "Two", "Three", "After"
+page /one/: texts `.near a` "Next part Two"
+page /two/: text `.contents summary` "Part 2 of 4 in Gears"
+page /two/: text `.contents b` "Two"
+page /two/: attrs `.contents a` href "/one/", "/more/three/", "/after/"
+page /two/: texts `.near a` "Previous part One", "Next part Three"
+page /after/: texts `.near a` "Previous part Three"
+page /between/: lacks `.contents`
+near /between/: newer "Two"
+near /between/: older "One"
+page /alone/: lacks `.contents`
+near /alone/: older "Two"
+report: clean

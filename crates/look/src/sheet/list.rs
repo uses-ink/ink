@@ -1,0 +1,58 @@
+//! Lists of writings, and the ways from one to the next.
+
+use crate::scale::{gap, leading, text, until};
+
+unspliced::css! {
+    #[unscoped]
+    pub mod sheet;
+
+    .year {
+        margin: (gap::DEEP) 0 (gap::THIN);
+        font-family: var(--font-ui);
+        font-size: (text::SMALL);
+        font-weight: var(--title-weight);
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+    }
+    /* The days take the room the widest of them needs, in any language, and one year stands under another. */
+    .posts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: (gap::HAIR) (gap::EVEN); }
+    .posts li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; row-gap: 0; align-items: baseline; }
+    /* Its room is part of what is pressed. */
+    .posts li > a { padding-block: (gap::HAIR); line-height: (leading::CLOSE); }
+    .posts a, .posts li > p, .tiles a, .entries a, .entries p, .near a { min-width: 0; overflow-wrap: anywhere; }
+    .posts time, .posts li > span { font-family: var(--font-ui); font-size: (text::SMALL); color: var(--muted); font-variant-numeric: tabular-nums; }
+    .posts time { min-width: 6 ch; }
+    .posts li > p { grid-column: 2; margin: 0 0 (gap::HAIR); font-size: (text::SMALL); line-height: (leading::CLOSE); color: var(--muted); }
+
+    .tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: (gap::DEEP) (gap::WIDE); }
+    .tiles li { min-width: 0; }
+    .tiles a { display: grid; gap: (gap::THIN); color: var(--fg); font-weight: var(--title-weight); line-height: (leading::CLOSE); text-decoration: none; }
+    .tiles a:hover { color: var(--link); }
+    .tiles img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+    /* A post with no picture is a box of the same shape, so the wall has no holes. */
+    .tiles a:not(:has(img)) { grid-template-columns: minmax(0, 1fr); aspect-ratio: 4 / 3; align-content: end; padding: (gap::EVEN); font-size: (text::LARGE); line-height: (leading::TIGHT); background: var(--code-bg); }
+    .tiles time { font-size: (text::SMALL); color: var(--muted); }
+
+    .entries { list-style: none; margin: (gap::DEEP) 0 0; padding: 0; display: grid; gap: (gap::EVEN); }
+    .entries li { min-width: 0; }
+    .entries a { color: var(--fg); font-weight: var(--title-weight); line-height: (leading::CLOSE); text-decoration: none; }
+    .entries a:hover { color: var(--link); }
+    .entries p { margin: 0; font-size: (text::SMALL); line-height: (leading::CLOSE); color: var(--muted); }
+
+    .posts a { color: var(--fg); text-decoration: none; }
+    .posts a:hover { color: var(--link); }
+
+    .near { display: grid; grid-template-columns: 1fr 1fr; gap: (gap::WIDE); margin-top: (gap::DEEP); }
+    .near a { display: grid; align-content: start; gap: (gap::HAIR); line-height: (leading::CLOSE); color: var(--fg); text-decoration: none; }
+    .near a:hover { color: var(--link); }
+    .near a:only-child { grid-column: 1 / -1; }
+    .near small { font-family: var(--font-ui); font-size: (text::SMALL); color: var(--muted); }
+    .older { text-align: end; grid-column: 2; }
+    .near a { text-wrap: balance; }
+
+    /* Beside its day, a title would have room for a few letters only. */
+    @media (max-width: (until::SLIM)) {
+        .posts { row-gap: (gap::EVEN); }
+        .posts li > :is(time, span, a, p) { grid-column: 1 / -1; }
+    }
+}

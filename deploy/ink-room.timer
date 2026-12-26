@@ -1,0 +1,10 @@
+[Unit]
+Description=ink: the disk is looked at each hour
+
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=5min
+Persistent=yes
+
+[Install]
+WantedBy=timers.target

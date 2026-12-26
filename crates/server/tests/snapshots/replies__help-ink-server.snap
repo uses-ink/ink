@@ -1,0 +1,61 @@
+---
+source: crates/server/tests/replies.rs
+info:
+  program: ink-server
+  args:
+    - "--help"
+  env:
+    INK_ROOT: ink
+---
+success: true
+exit_code: 0
+----- stdout -----
+ink for many writers: folders come in over ssh, sites go out over http.
+
+Each setting has one key: `ssh.idle` is `--ssh.idle=5m`, `INK_SSH_IDLE=5m`, or `idle = "5m"` under `[ssh]` in the file that `--config` names. A flag wins over a variable, and that over the file.
+
+Usage: ink-server [OPTIONS] <COMMAND>
+
+Commands:
+  run      Takes folders over ssh and serves their sites until it is told to stop
+  init     Writes a file of settings with every one in it, if there is none: the file `--config` names, or `ink.toml`
+  check    Says what is wrong with this server, before it matters. It takes the settings `run` takes
+  status   Says what the server holds: writers, room, builds, and the last backup
+  health   Asks the server on this machine whether it answers
+  keys     Lists the ssh keys that may publish, and as whom; adds one, or removes one
+  invites  Lists the invites nobody has used, each of which lets one person sign up; makes and takes back
+  writers  Lists writers; closes one, lets one back in, gives one another room, or deletes one
+  domains  Lists writers' own domains; takes one back, or blocks one
+
+Options:
+      --config <FILE>
+          The TOML file with the settings [default: /etc/ink/ink.toml, when it is there]
+          
+          [env: INK_CONFIG=]
+
+      --root <FOLDER>
+          The folder the server keeps everything in
+          
+          [default: /var/lib/ink]
+
+      --no-color
+          Says everything without colour, as `NO_COLOR=1` does
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+  -V, --version
+          Print version
+
+log:
+      --log.level <LEVEL>
+          How much is logged: error, warn, info or debug, of everything or of one part, like `warn,ink_server=debug`; its variable is `INK_LOG`
+          
+          [default: info]
+
+      --log.form <FORM>
+          How the log is written [default: journal under systemd, else plain]
+          
+          [possible values: plain, journal, json]
+
+----- stderr -----

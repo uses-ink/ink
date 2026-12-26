@@ -1,0 +1,7 @@
+A root _ink.toml longer than any text may be stops the build as well.
+-- @host --
+text = 20
+-- _ink.toml --
+title = "a title longer than that"
+-- @check --
+build: fails site.settings.unread

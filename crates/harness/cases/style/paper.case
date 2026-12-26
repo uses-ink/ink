@@ -1,0 +1,18 @@
+On paper a page says where it is, and drops what only a screen can use.
+-- 2026-12-18-gears.md --
+# Gears
+
+By [Sheldon](https://example.com/gears/), at <https://example.org/>, and [gears](https://example.net/gears/) at [example.com/gears](https://example.com/gears/).
+-- 2026-12-19-later.md --
+---
+draft: true
+---
+# Later
+-- @check --
+page /gears/: has `body > .printed` "https://wren.uses.ink/gears/"
+page /gears/: has `.meta .length` "1 min read"
+page /gears/: has `a.bare` "https://example.org/"
+page /gears/: has `a.bare` "example.com/gears"
+page /gears/: lacks `a.bare[href*="example.net"]`
+page /: has `body > .printed` "https://wren.uses.ink/"
+page /404.html: lacks `.printed`

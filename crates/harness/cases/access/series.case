@@ -1,0 +1,30 @@
+The parts of a series are listed as the writing they stand on speaks: in Hebrew, which ink lacks, its own words say
+they are English, and a title that goes the other way says so. On that page the titles of the grid links have a box
+around what sets them apart.
+-- 2026-01-01-one.md --
+---
+series: bread
+---
+# One
+-- he/_ink.toml --
+lang = "he"
+-- he/2026-01-02-two.md --
+---
+series: bread
+---
+# Rust ו C?
+-- 2026-01-03-three.md --
+---
+series: bread
+---
+# Three
+-- @check --
+page /he/two/: attr `.contents summary > bdi` lang "en"
+page /he/two/: attr `.contents summary > bdi` dir "ltr"
+page /he/two/: attr `.contents b > bdi` dir "ltr"
+page /he/two/: attr `.contents a[href="/one/"] > bdi` dir "ltr"
+page /he/two/: attr `.near a[href="/one/"] > span > bdi` dir "ltr"
+page /one/: lacks `.contents summary > bdi`
+page /one/: attr `.contents b` aria-current "page"
+page /one/: count `[aria-current]` 1
+page /one/: lacks `.near a > bdi`

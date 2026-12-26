@@ -1,0 +1,20 @@
+A column keeps the side it was put on, and what is said of a link or a picture in quotes stays with it.
+-- a.md --
+---
+title: a
+---
+| one | two | three | four |
+|:----|:---:|------:|------|
+| 1 | 2 | 3 | 4 |
+
+[there](https://example.com "Why go") and ![dot](dot.png "A dot")
+-- @picture dot.png 8x8 --
+-- @check --
+report: clean
+page /a/: attr `th:nth-child(2)` class "center"
+page /a/: attr `td:nth-child(2)` class "center"
+page /a/: attr `td:nth-child(3)` class "right"
+page /a/: no-attr `td:nth-child(1)` class
+page /a/: no-attr `td:nth-child(4)` class
+page /a/: attr `main a[href="https://example.com"]` title "Why go"
+page /a/: attr `main img` title "A dot"

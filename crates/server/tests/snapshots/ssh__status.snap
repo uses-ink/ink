@@ -1,0 +1,15 @@
+---
+source: crates/server/tests/ssh.rs
+expression: status.out
+---
+
+   ╭──╯──╮
+   │ •‿• ├─▪━━▸  hi, wren
+   ╰─┬─┬─╯       http://wren.localhost/ is live
+     ╯ ╰         27 B of 976.5 KiB, 3 files and folders
+
+  2 pages
+
+  ask  ssh localhost …
+    history  what changed, and how to undo it
+    help     all you can do

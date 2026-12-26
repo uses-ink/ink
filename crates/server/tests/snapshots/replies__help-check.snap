@@ -1,0 +1,31 @@
+---
+source: crates/server/tests/replies.rs
+info:
+  program: ink-server
+  args:
+    - check
+    - "--help"
+  env:
+    INK_ROOT: ink
+---
+success: true
+exit_code: 0
+----- stdout -----
+Says what is wrong with this server, before it matters. It takes the settings `run` takes
+
+Usage: ink-server check [OPTIONS] --domain <URL>
+
+Options:
+      --config <FILE>  The TOML file with the settings [default: /etc/ink/ink.toml, when it is there] [env: INK_CONFIG=]
+      --offline        Asks nothing over the network. Without it, this machine's resolver is asked for the domain and a name under it, and both are asked for a page over https. Nothing else is asked
+      --root <FOLDER>  The folder the server keeps everything in [default: /var/lib/ink]
+      --no-color       Says everything without colour, as `NO_COLOR=1` does
+  -h, --help           Print help
+
+log:
+      --log.level <LEVEL>  How much is logged: error, warn, info or debug, of everything or of one part, like `warn,ink_server=debug`; its variable is `INK_LOG` [default: info]
+      --log.form <FORM>    How the log is written [default: journal under systemd, else plain] [possible values: plain, journal, json]
+
+ssh.idle is also INK_SSH_IDLE=5m, and idle = "5m" under [ssh] in the file that --config names.
+
+----- stderr -----

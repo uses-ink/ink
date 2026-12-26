@@ -1,0 +1,7 @@
+---
+source: crates/server/src/layout/shape.rs
+expression: written
+---
+{"from":"robin","invites":["oddly-calmly-tidy-otter"],"gone":null,"room":1073741824}
+{"from":"robin","invites":["oddly-calmly-tidy-otter"],"gone":"closed","room":1073741824}
+{"from":"robin","invites":["oddly-calmly-tidy-otter"],"gone":"left","room":1073741824}

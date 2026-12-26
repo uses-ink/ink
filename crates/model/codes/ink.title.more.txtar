@@ -1,0 +1,8 @@
+-- bad/post.md --
+# The [canal](https://example.com)
+
+Wet.
+-- good/post.md --
+# The canal
+
+See [a map](https://example.com).

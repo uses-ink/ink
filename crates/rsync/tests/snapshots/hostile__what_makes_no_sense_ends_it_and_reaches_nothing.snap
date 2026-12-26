@@ -1,0 +1,19 @@
+---
+source: crates/rsync/tests/hostile.rs
+expression: "ends.join(\"\\n\")"
+---
+a way out: ink does not understand this rsync: a name that leads out of the folder
+a way out below: ink does not understand this rsync: a name that leads out of the folder
+the top: ink does not understand this rsync: a name that starts at the top
+no kind: ink does not understand this rsync: a thing of no kind
+a size below zero: ink does not understand this rsync: a size below zero
+a file past the list: ink does not understand this rsync: a file that is not in the list
+a folder as a file: ink does not understand this rsync: a file that is not in the list
+a file below zero: ink does not understand this rsync: a file that is not in the list
+a block of no file: ink does not understand this rsync: blocks that ink did not name
+a block past the last: ink does not understand this rsync: blocks that ink did not name
+a block below zero: ink does not understand this rsync: a block that is no block
+a block without end: ink does not understand this rsync: blocks that ink did not name
+a file it was not asked for: ink does not understand this rsync: a file ink did not ask for
+a file without end: ink does not understand this rsync: a file that does not end
+an old version: your rsync speaks protocol 20, and ink needs 27 or later

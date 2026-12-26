@@ -1,0 +1,10 @@
+-- bad/post.md --
+---
+titel: Gears
+---
+Teeth.
+-- good/post.md --
+---
+title: Gears
+---
+Teeth.

@@ -1,0 +1,30 @@
+---
+source: crates/server/tests/replies.rs
+info:
+  program: ink-server
+  args:
+    - init
+    - "--help"
+  env:
+    INK_ROOT: ink
+---
+success: true
+exit_code: 0
+----- stdout -----
+Writes a file of settings with every one in it, if there is none: the file `--config` names, or `ink.toml`
+
+Usage: ink-server init [OPTIONS]
+
+Options:
+      --config <FILE>  The TOML file with the settings [default: /etc/ink/ink.toml, when it is there] [env: INK_CONFIG=]
+      --domain <URL>   The domain sites are to live under: `https://example.com`, or `http://localhost:8080` to try [env: INK_DOMAIN=]
+      --root <FOLDER>  The folder the server keeps everything in [default: /var/lib/ink]
+      --ssh <ADDRESS>  Where ssh is to listen: `[::]:22` on a machine whose own sshd has moved
+      --no-color       Says everything without colour, as `NO_COLOR=1` does
+  -h, --help           Print help
+
+log:
+      --log.level <LEVEL>  How much is logged: error, warn, info or debug, of everything or of one part, like `warn,ink_server=debug`; its variable is `INK_LOG` [default: info]
+      --log.form <FORM>    How the log is written [default: journal under systemd, else plain] [possible values: plain, journal, json]
+
+----- stderr -----

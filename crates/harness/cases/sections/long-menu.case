@@ -1,0 +1,37 @@
+A dozen pages fit the menu; one more and they are a list on the home page, not a header on every page.
+-- p01.md --
+# Page 01
+-- p02.md --
+# Page 02
+-- p03.md --
+# Page 03
+-- p04.md --
+# Page 04
+-- p05.md --
+# Page 05
+-- p06.md --
+# Page 06
+-- p07.md --
+# Page 07
+-- p08.md --
+# Page 08
+-- p09.md --
+# Page 09
+-- p10.md --
+# Page 10
+-- p11.md --
+# Page 11
+-- p12.md --
+# Page 12
+-- 2026-12-18-a.md --
+x
+-- @check --
+page /a/: count `header nav a[href^="/p"]` 12
+page /: lacks `main nav`
+-- @then --
+-- p13.md --
+# Page 13
+-- @check --
+page /a/: lacks `header nav a[href^="/p"]`
+page /: count `main nav a` 13
+page /: has `main nav a` "Page 13"

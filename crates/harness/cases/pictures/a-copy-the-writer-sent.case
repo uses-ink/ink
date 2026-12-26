@@ -1,0 +1,7 @@
+A smaller copy never replaces a file the writer sent under its name, and the report says it is missing.
+-- a.md --
+![one](canal.png)
+-- @picture canal.png 40x20 --
+-- @picture canal.png-16w.avif 8x8 --
+-- @check --
+file canal.png: ink.picture.copy

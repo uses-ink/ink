@@ -1,0 +1,28 @@
+---
+source: crates/tui/tests/tui/sizes.rs
+expression: screen
+---
+  site    files    help
+──────────━━━━━─────────────────────────────────────────────
+
+  keys  on this page
+    enter  open
+    r      rename
+    d      delete
+    /      find
+    c      copy
+
+  keys  to move
+    ↑ ↓  j k       a row
+    pgup  pgdn     a screen
+    home end  g G  start, end
+    ← →  tab       tabs, or a number
+
+  keys  in and out
+    enter           open
+    click, twice    pick, open
+    esc  backspace  back
+    ctrl-l          draw again
+    q Q  ctrl-c     leave
+
+  esc back                                        19 of 24

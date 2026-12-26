@@ -1,0 +1,62 @@
+[Unit]
+Description=ink: a backup of what cannot be made again
+# One missed while the machine was off runs as it starts.
+After=network-online.target
+Wants=network-online.target
+# However many failed before, the next is tried: a writer who is gone may wait for it (`ink-parted.timer`).
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+# A user of its own: another program of the same user could read what is below, and so could
+# whoever breaks out of a build. All it may do beside is read what belongs to others.
+User=ink-backup
+Group=ink-backup
+AmbientCapabilities=CAP_DAC_READ_SEARCH
+# RESTIC_REPOSITORY, RESTIC_PASSWORD and the keys of the bucket: the file is root's, who starts this.
+EnvironmentFile=/etc/ink/backup.env
+CacheDirectory=ink-backup
+Environment=RESTIC_CACHE_DIR=/var/cache/ink-backup
+# Who goes while this runs writes the mark anew, and gets a run of their own. As root, for the folder is ink's.
+ExecStartPre=+/bin/sh -c '[ ! -e /var/lib/ink/scratch/parted ] || mv --no-target-directory /var/lib/ink/scratch/parted /var/lib/ink/scratch/parted.taken'
+# One that was killed leaves a lock, after which every run fails: this takes away only those nobody holds.
+ExecStartPre=/usr/bin/restic unlock
+# All but what the next start makes again, so that what ink keeps one day is in it without a thought.
+# Caddy's folder holds the account of its certificates, which a CAA record may name. The certificates of writers' domains stay
+# out, for their keys are not ours to keep for months: Caddy orders them again.
+ExecStart=/usr/bin/restic backup --host ink --exclude=/var/lib/ink/scratch --exclude=/var/lib/caddy/.local/share/caddy/certificates /var/lib/ink /var/lib/caddy
+ExecStart=/usr/bin/restic check
+# One that could not read a file is kept, and ends this here. So a run that went well says so with a second snapshot of the
+# same files, by the name of `whole`, which is what a restore takes. A tag would delete the first, which the bucket refuses.
+ExecStart=/usr/bin/restic rewrite --host ink --new-host whole latest
+ExecStartPost=+/bin/rm -f /var/lib/ink/scratch/parted.taken
+# `ink-server status` and `check` read when the last one worked from this.
+ExecStartPost=/usr/bin/touch /var/cache/ink-backup/done
+UMask=0077
+# It may read what belongs to others, so what else holds a secret is not there for it. The variables above are read
+# before this counts.
+InaccessiblePaths=-/etc/ink -/etc/letsencrypt -/etc/ssh -/etc/shadow -/etc/gshadow
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RemoveIPC=yes
+PrivateDevices=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+SystemCallErrorNumber=EPERM

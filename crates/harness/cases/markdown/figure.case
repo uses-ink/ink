@@ -1,0 +1,20 @@
+A picture with a title that stands alone is a figure, and its title is read under it. One among words keeps a tooltip.
+-- a.md --
+# A
+
+![a boat](boat.png "Early, before the boats")
+
+[![a boat](boat.png "Linked")](https://example.com)
+
+Words ![a boat](boat.png "Among words") more.
+
+![a boat](boat.png)
+
+![gone](gone.png "Never there")
+-- @picture boat.png 20x10 --
+-- @check --
+page /a/: texts `figcaption` "Early, before the boats", "Linked"
+page /a/: count `figure > picture > img` 1
+page /a/: has `figure > a[href="https://example.com"] > picture > img`
+page /a/: attrs `img[title]` title "Among words"
+page /a/: count `p > picture > img` 2

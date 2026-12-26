@@ -1,0 +1,24 @@
+---
+source: crates/server/tests/replies/config.rs
+info:
+  program: ink-server
+  args:
+    - invite
+    - list
+    - "--config"
+    - ink.toml
+  env:
+    INK_ROOT: ink
+---
+success: false
+exit_code: 2
+----- stdout -----
+
+----- stderr -----
+error[server.value]: ssh.idle cannot be that
+  ╭▸ ink.toml:3:8
+  │
+3 │ idle = 5
+  │        ━ a time is a number with its unit, like 90s, 10m or 1h
+  │
+  ╰ help: set it right there; ink-server run --help shows every setting

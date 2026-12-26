@@ -1,0 +1,14 @@
+A link to a draft stays text, and the report says the draft is why.
+-- 2026-12-18-hello.md --
+# Hello
+See [later](later.md).
+-- later.md --
+---
+draft: true
+---
+not yet
+-- @check --
+file 2026-12-18-hello.md: ink.link.skipped line 2
+file later.md: draft
+page /hello/: lacks `main a[href="/later/"]`
+route /later/: none

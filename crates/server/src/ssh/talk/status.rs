@@ -1,0 +1,160 @@
+use std::sync::Arc;
+
+use model::{Size, Why};
+use russh::Error;
+use show::{Bars, Columns, Guy, Line, Page, Tone};
+use tokio::task::block_in_place;
+
+use super::Talk;
+use super::say::{End, Say};
+use crate::front::State;
+use crate::press::{Desk, Tell, Told};
+use crate::ssh::ask::Verb;
+use crate::writers::Invite;
+
+impl Talk {
+    /// Says how the site of a writer stands, with all there is to say of its files, and what else there is to see.
+    pub(super) async fn status(&self, desk: &Arc<Desk>) -> Result<End, Error> {
+        let (page, live) = self.stands(desk).await;
+        let mut asks = Vec::new();
+        // Not worth a failure here: `stats` says what is wrong.
+        if let Ok((count, today)) = block_in_place(|| self.press.reads(&desk.handle)) {
+            let days = count.days(today);
+            let lately: u64 = days.iter().sum();
+            if lately > 0 {
+                let bars = Tone::Note.say(Bars(&days).to_string());
+                asks.push(Say::ask(Verb::Stats, &[], Line::from(bars).and("  ").and(Self::reads(lately))));
+            }
+        }
+        // An empty folder too may have been a mistake.
+        if block_in_place(|| desk.inbox.history()).is_ok_and(|steps| !steps.is_empty()) {
+            asks.push(Say::ask(Verb::History, &[], "what changed, and how to undo it"));
+        }
+        if let Some(many) = self.unused(desk).map(|invites| invites.len()).filter(|many| *many > 0) {
+            asks.push(Say::ask(Verb::Invites, &[], format!("{many} to give")));
+        }
+        if self.press.proof().is_some() {
+            asks.push(Say::ask(Verb::Domain, &[], "a domain of your own"));
+        }
+        asks.push(Say::ask(Verb::Help, &[], "all you can do"));
+        let end = self.say.page(&self.say.asks(page, asks)).await?;
+        Ok(if live { end } else { End::Failed })
+    }
+
+    /// How it stands, as a page, and whether the site is the folder as sent.
+    pub(super) async fn stands(&self, desk: &Arc<Desk>) -> (Page, bool) {
+        let told = self.built(desk).await;
+        let page = self.greeting(desk, told.as_ref());
+        let page = match &told {
+            // Its end is what the little guy said, unless there is nothing else.
+            Some(told) if told.live || !told.report.is_empty() => page.drawn(told.report.trim_end_matches('\n')),
+            Some(told) => told.end.iter().cloned().fold(page, Page::line).gap(),
+            None => page.then(self.first_steps()),
+        };
+        let page = self.domain_line(desk).into_iter().fold(page, |page, line| page.line(line).gap());
+        let page = desk.photos.waiting().into_iter().fold(page, |page, waiting| page.line(waiting).gap());
+        (page, told.is_none_or(|told| told.live))
+    }
+
+    /// What there is to tell of the whole site as the folder is now; none when the folder is empty.
+    pub(super) async fn built(&self, desk: &Arc<Desk>) -> Option<Told> {
+        let tell = Tell { colour: self.say.colour, whole: true };
+        if block_in_place(|| desk.inbox.held()).files == 0 {
+            None
+        } else {
+            Some(self.press.publish(desk, tell).first().await)
+        }
+    }
+
+    /// The little guy, and how it stands in a few words.
+    pub(super) fn greeting(&self, desk: &Desk, told: Option<&Told>) -> Page {
+        let (held, room) = block_in_place(|| (desk.inbox.held(), desk.inbox.room()));
+        let holds = format!("{} of {}, {}", Size(held.bytes), Size(room.total_bytes), Self::things(held.files));
+        let site = Line::from(self.site(&desk.handle));
+        let (guy, first, second) = match told {
+            None => (Guy::Asleep, site.and(" is yours"), "nothing is in it yet".into()),
+            Some(told) if told.live => (Guy::Writing, site.and(" is live"), Tone::Quiet.say(holds).into()),
+            Some(_) => (Guy::Stuck, site.and(" is as it was"), Tone::Odd.say("your last change is not on it").into()),
+        };
+        let hi = Line::from("hi, ").and(Tone::Strong.say(desk.handle.to_string()));
+        Page::default().guy(guy, [hi, first, second])
+    }
+
+    /// The two ways in that a writer with nothing there is shown first.
+    pub(super) fn first_steps(&self) -> Page {
+        let gate = &self.say.gate;
+        let send = [
+            [gate.pipe("# hi", "hi.md").into(), Tone::Quiet.say("say hello").into()],
+            [gate.rsync("./blog/").into(), Tone::Quiet.say("send a folder").into()],
+        ];
+        Page::default().line(Tone::Ink.say("send")).under(Columns(send.into()))
+    }
+
+    /// What is to be said of a domain that is asked for and not there.
+    pub(super) fn domain_line(&self, desk: &Desk) -> Option<Line> {
+        let tie = block_in_place(|| self.press.proof()?.fronts.book(&desk.handle).ok()?.tie)?;
+        let name = tie.name.shown();
+        let (stands, says) = match tie.state {
+            State::Live => return None,
+            State::Waiting => (Tone::Quiet.say(format!("{name} waits for its record. ")), " says which"),
+            State::Quiet => (Tone::Odd.say(format!("{name} stopped pointing here. ")), " says why"),
+        };
+        let ask = Tone::Strong.say(self.say.gate.ssh(&["domain"]));
+        Some(Line::from(stands).and(ask).and(Tone::Quiet.say(says)))
+    }
+
+    /// Says a page, or that it is not their fault that there is none.
+    pub(super) async fn show(&self, page: Option<Page>) -> Result<End, Error> {
+        match page {
+            Some(page) => self.say.page(&page).await,
+            None => self.say.sorry().await,
+        }
+    }
+
+    /// Lists the invites a writer has to give.
+    pub(super) async fn invites(&self, desk: &Desk) -> Result<End, Error> {
+        self.show(self.unused(desk).map(|invites| self.gifts(&invites))).await
+    }
+
+    /// The same as a page.
+    pub(super) fn gifts(&self, invites: &[Invite]) -> Page {
+        if invites.is_empty() {
+            let more = "whoever runs this server can make more";
+            return Page::default()
+                .line(Say::head("invites", "you have given all of yours"))
+                .line(Tone::Quiet.say(more));
+        }
+        let head =
+            Say::head("invites", "each lets one friend in, who types ").and(Tone::Strong.say(self.say.gate.join()));
+        let row = |invite: &Invite| [Line::from(invite.to_string())];
+        Page::default().line(head).picks(Columns(invites.iter().map(row).collect()))
+    }
+
+    /// What one sends a friend with it.
+    pub(super) fn gift(&self, invite: &Invite) -> [String; 2] {
+        [self.say.gate.join(), format!("invite: {invite}")]
+    }
+
+    /// What else there is to see at once: who reads it, how to send more, and what changed.
+    pub(super) fn around(&self, desk: &Desk) -> [Option<Page>; 3] {
+        // Its own tab says what is wrong when it cannot be read.
+        let steps = block_in_place(|| desk.inbox.history()).unwrap_or_default();
+        // One with an empty folder has been told how to send already.
+        let send = (block_in_place(|| desk.inbox.held()).files > 0).then(|| self.send());
+        // What changed has a tab of its own, so it is what may end under the edge of a small screen.
+        [self.lately(desk), send, self.latest(&steps)]
+    }
+
+    pub(super) fn unused(&self, desk: &Desk) -> Option<Vec<Invite>> {
+        let unused = block_in_place(|| self.door.writers().unused(&desk.handle));
+        unused
+            .map_err(
+                |error| tracing::error!(handle = %desk.handle, error = %Why::of(&error), "invites could not be read"),
+            )
+            .ok()
+    }
+
+    fn things(count: usize) -> String {
+        if count == 1 { "1 file".to_owned() } else { format!("{count} files and folders") }
+    }
+}

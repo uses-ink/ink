@@ -1,0 +1,9 @@
+A drawing whose words are html loses them, and says so.
+-- a.md --
+![a plan](plan.svg)
+-- plan.svg --
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><path d="M0 0L9 9"/><foreignObject><p xmlns="http://www.w3.org/1999/xhtml">words</p></foreignObject></svg>
+-- @check --
+file plan.svg: codes ink.picture.part
+report: holds "without its foreignObject"
+page /a/: has `main img[alt="a plan"]`

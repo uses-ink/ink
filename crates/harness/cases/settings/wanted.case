@@ -1,0 +1,11 @@
+A value that cannot be read says what was wanted in its place.
+-- _ink.toml --
+lang = "not a tag"
+timezone = "Mars"
+mentions = "nowhere"
+title = ["a"]
+-- @check --
+report: holds "wanted a language tag, like en or fr-CH"
+report: holds "wanted a time zone, like Europe/Berlin"
+report: holds "wanted a whole address, like https://example.com/wren"
+report: holds "wanted text"

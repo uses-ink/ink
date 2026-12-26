@@ -1,0 +1,12 @@
+-- bad/post.md --
+[below](#part-to)
+
+## Part two
+
+More.
+-- good/post.md --
+[below](#part-two)
+
+## Part two
+
+More.

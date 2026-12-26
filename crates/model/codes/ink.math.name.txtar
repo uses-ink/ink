@@ -1,0 +1,8 @@
+-- bad/_ink.toml --
+math = "typst"
+-- bad/post.md --
+$speedd$
+-- good/_ink.toml --
+math = "typst"
+-- good/post.md --
+$"speed"$

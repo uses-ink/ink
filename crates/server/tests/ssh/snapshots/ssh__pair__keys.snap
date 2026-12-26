@@ -1,0 +1,13 @@
+---
+source: crates/server/tests/ssh/pair.rs
+expression: "town.ssh(\"wren\", &[\"keys\"], b\"\").out"
+---
+
+  keys  the computers that may come in
+    computer-1  you are here
+    computer-2  just now
+
+  ask  ssh localhost …
+    keys add                let another one in
+    keys name computer-1 …  give it another name
+    keys remove computer-2  when it is lost or given away

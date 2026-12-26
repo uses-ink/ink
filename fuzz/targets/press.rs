@@ -1,0 +1,47 @@
+//! A server's press over the folder of a target, whose builds never run.
+
+use std::num::{NonZeroU32, NonZeroUsize};
+use std::sync::Arc;
+use std::time::Duration;
+
+use ink_server::{Layout, Press, Program, Share, Web, Worker};
+use model::{Address, Confine};
+
+use super::within::{ROOM, Within};
+
+pub fn of(within: &Within) -> Arc<Press> {
+    let layout = Layout::new(within.path("ink"));
+    let domain: Address = "https://uses.ink".parse().unwrap();
+    let web = Arc::new(Web::new(layout.clone(), domain.clone(), || jiff::Timestamp::UNIX_EPOCH));
+    let worker = Worker {
+        program: "/bin/false".into(),
+        memory: 1 << 28,
+        time: Duration::from_secs(1),
+        threads: NonZeroUsize::MIN,
+        shrinks: NonZeroUsize::MIN,
+        output: 1 << 20,
+        cache: 1 << 20,
+        report: 1 << 12,
+        confine: Confine::Full,
+        remember: 1 << 20,
+        cards: false,
+        clock: || jiff::Timestamp::UNIX_EPOCH,
+    };
+    let share = Share {
+        memory: 1 << 30,
+        builds: NonZeroUsize::MIN,
+        push: Duration::from_secs(1),
+        silence: Duration::from_secs(1),
+        pace: NonZeroU32::MAX,
+        open: 4,
+        repo: 1 << 20,
+        said: 4096,
+        notes: 9,
+        ready: Duration::from_secs(1),
+        nap: Duration::from_secs(1),
+    };
+    let maker = Program { path: worker.program.clone(), hash: model::Hash::of(b"fuzz") };
+    let press = Press::new(layout, domain, web, worker, ROOM, share);
+    press.identify(&maker);
+    Arc::new(press)
+}

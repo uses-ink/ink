@@ -1,0 +1,75 @@
+[package]
+name = "ink-server"
+description = "Takes folders of markdown over ssh and serves the websites they make"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "ink-server"
+path = "src/main.rs"
+
+[features]
+# Encodes pictures about a third faster, to the same bytes. Needs nasm to build for x86.
+asm = ["cli/asm"]
+# Opens what reads a client's bytes to the targets in `fuzz/`.
+fuzz = []
+
+[dependencies]
+anstream.workspace = true
+axum.workspace = true
+bytes.workspace = true
+camino.workspace = true
+clap.workspace = true
+cli.workspace = true
+disk.workspace = true
+exn.workspace = true
+futures-util.workspace = true
+git.workspace = true
+governor.workspace = true
+gix-hash.workspace = true
+headers.workspace = true
+hickory-resolver.workspace = true
+home.workspace = true
+jiff.workspace = true
+model.workspace = true
+petname.workspace = true
+procfs.workspace = true
+rand.workspace = true
+rsync.workspace = true
+russh.workspace = true
+rustix.workspace = true
+russh-sftp.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+serde_with.workspace = true
+shlex.workspace = true
+show.workspace = true
+tui.workspace = true
+site.workspace = true
+ssh-key.workspace = true
+strum.workspace = true
+sysinfo.workspace = true
+tempfile.workspace = true
+thiserror.workspace = true
+toml.workspace = true
+tokio = { workspace = true, features = ["fs", "io-util", "process", "rt-multi-thread", "time"] }
+tokio-io-timeout.workspace = true
+tokio-util.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+ureq.workspace = true
+url.workspace = true
+winnow.workspace = true
+
+[dev-dependencies]
+vt100.workspace = true
+image.workspace = true
+insta.workspace = true
+insta-cmd.workspace = true
+tokio = { workspace = true, features = ["test-util"] }
+
+[lints]
+workspace = true

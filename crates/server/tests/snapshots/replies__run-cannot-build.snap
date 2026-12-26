@@ -1,0 +1,25 @@
+---
+source: crates/server/tests/replies.rs
+info:
+  program: ink-server
+  args:
+    - run
+    - "--domain"
+    - "http://localhost"
+    - "--ssh.listen"
+    - "127.0.0.1:0"
+    - "--http.listen"
+    - "127.0.0.1:0"
+    - "--build.program"
+    - ink-no
+  env:
+    INK_ROOT: ink
+---
+success: false
+exit_code: 3
+----- stdout -----
+
+----- stderr -----
+error[server.build]: a build failed: error[cli.confine]: no
+ │
+ ╰ help: what it said names the cause; where the system cannot confine builds, build.confine says what to do instead

@@ -1,0 +1,52 @@
+---
+source: crates/cli/tests/replies.rs
+info:
+  program: ink
+  args:
+    - build
+    - notes
+    - "--address"
+    - "https://wren.uses.ink"
+    - "--cache"
+    - cache
+    - "--out"
+    - mine
+---
+success: false
+exit_code: 2
+----- stdout -----
+
+----- stderr -----
+  2026-12-18-canal.md  post     /canal/
+  deck.docx            skipped
+  gears.md             page     /gears/
+  plan.md              draft
+
+warning[ink.file.kind]: ink has no use for this kind of file
+ ╭▸ deck.docx
+ ╰ help: leave it out, or start its name with _ to keep it private
+
+warning[ink.front.unknown]: titel means nothing to ink
+  ╭▸ gears.md:2:1
+  │
+2 │ titel: Gears
+  │ ━━━━━ did you mean title?
+  │
+  ╰ help: front matter takes title, date, updated, description, draft, look, math, image, contents, lang, series, tags and aliases
+
+warning[ink.link.missing]: geers.md is not in the folder
+  ╭▸ 2026-12-18-canal.md:3:5
+  │
+3 │ See [gears](geers.md).
+  │     ━━━━━━━━━━━━━━━━━ did you mean gears.md?
+  │
+  ╰ help: check the name, and that the file is in the folder
+
+gears.md has no date, so it is a page and not in your feed;
+a name like yyyy-mm-dd-title.md, or date: in its front matter, makes it a post
+
+1 post, 1 page, 1 draft, 1 skipped, 3 warnings
+error[disk.foreign]: mine holds letter.txt, which ink did not write
+ │
+ ├ note: so the site could not be written
+ ╰ help: move what is yours away, or pick an empty folder

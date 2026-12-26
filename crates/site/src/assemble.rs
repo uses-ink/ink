@@ -1,0 +1,164 @@
+mod alias;
+mod card;
+mod file;
+mod found;
+mod known;
+mod link;
+mod list;
+mod order;
+mod outputs;
+mod picture;
+mod said;
+mod section;
+mod series;
+mod tag;
+mod text;
+mod writing;
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use jiff::Timestamp;
+use model::math::Notation;
+use model::{Origins, Path, Report, Route, Site, Want};
+use store::{Shelf, Store};
+
+use crate::emit::Reserved;
+use crate::error::Error;
+use crate::host::Host;
+use crate::markdown::{Markdown, Reader};
+use crate::scan::Tree;
+use crate::settings::Resolved;
+
+use alias::Aliases;
+pub use card::Cards;
+use found::Found;
+pub use found::Key;
+pub use known::Known;
+use link::{Links, Names};
+use list::{Lists, Maker};
+use outputs::Outputs;
+use section::Sections;
+use tag::Tags;
+use writing::{Pending, Placed};
+
+/// A site assembled from a scanned folder, with what happened to each file and where each setting came from.
+#[derive(Debug)]
+pub struct Assembled {
+    /// The site, ready for emitters.
+    pub site: Site,
+    /// Every file's fate, in the order each was settled.
+    pub report: Report,
+    /// Where each root setting came from.
+    pub origins: Origins,
+    /// The server its writer sends it to, as the settings say.
+    pub server: Option<model::Gate>,
+    /// When the next post that waits is due.
+    pub next: Option<Timestamp>,
+    /// What is left for later, by the file it is for.
+    pub wants: BTreeMap<Path, Want>,
+}
+
+/// The assembly of one build: what each file is, then addresses, then links.
+pub struct Assembly<'a, S> {
+    tree: &'a Tree,
+    host: &'a Host,
+    shelf: &'a Shelf<S>,
+    known: Option<&'a mut Known>,
+}
+
+impl<'a, S: Store> Assembly<'a, S> {
+    /// Starts from a scanned folder; the scan's own report entries are kept.
+    #[must_use]
+    pub fn new(tree: &'a Tree, host: &'a Host, shelf: &'a Shelf<S>, known: Option<&'a mut Known>) -> Self {
+        Self { tree, host, shelf, known }
+    }
+
+    /// Assembles the site. Addresses are given in one order: ink's own files, sections, writings, pictures
+    /// and their copies, other files, aliases, tags, then the further pages of long lists.
+    ///
+    /// # Errors
+    /// When the root `_ink.toml` does not parse: the previous site stays.
+    pub fn run(mut self) -> exn::Result<Assembled, Error> {
+        let mut report = self.tree.report().clone();
+        let report = &mut report;
+        let limits = &self.host.limits;
+        let markdown =
+            Markdown { depth: limits.depth, code: limits.code, math: limits.math, notation: Notation::default() };
+        let reader = Reader {
+            markdown,
+            address: &self.host.address,
+            drafts: self.host.secret.is_some(),
+            front: limits.front,
+            text: limits.text,
+            cuts: self.shelf,
+        };
+        let found = Found::read(self.tree, reader, self.known.as_deref_mut(), report)?;
+
+        let title = found.home.as_ref().and_then(|home| Some((home.path.clone(), home.title.clone()?)));
+        let (root, line) = found.root.map_or((None, None), |(path, line, file)| (Some((path, file)), Some(line)));
+        let resolved = Resolved::of(self.host, root.as_ref().map(|(path, file)| (path, file.clone())), title);
+        if let Some(line) = line {
+            report.note(line, resolved.notes);
+        }
+        let settings = resolved.settings;
+        let server = settings.server.clone();
+
+        let mut outputs = Outputs::new();
+        let today = settings.timezone.day(self.host.now);
+        let (writings, next) = Pending::due(found.writings, today, report);
+        let next = next.and_then(|day| settings.timezone.start(day));
+        let (sections, writings) = Sections::collect(found.opening, writings, &mut outputs, report);
+        let placed = Placed::place(writings, &sections, settings.look, &mut outputs, report);
+        let hide = |secret| Placed::hide(found.drafts, secret, &sections, settings.look, &mut outputs, report);
+        let drafts = self.host.secret.map(hide).unwrap_or_default();
+        let sent: BTreeSet<Path> = self.tree.iter().map(|(path, _)| path.clone()).collect();
+        let shrinking = picture::Shrinking { shrink: &self.host.shrink, sent: &sent };
+        let known = self.known.as_deref_mut().map(|known| &mut known.pictures);
+        let picture::Gallery { pictures, mut wants } =
+            shrinking.place(found.pictures, &mut outputs, (self.shelf, known), report);
+        let files = file::place(found.files, &mut outputs, report);
+        let front = Route::home();
+        let pages = placed.iter().map(|writing| (&writing.route, &writing.text));
+        let pages = pages.chain(found.home.as_ref().map(|home| (&front, home)));
+        let pages = pages.chain(sections.iter().filter_map(|s| Some((&s.route, s.readme.as_ref()?))));
+        let aliases = Aliases::take(&settings.address, pages, &mut outputs, report);
+
+        let tags = Tags::take(&placed, &mut outputs, report);
+
+        let maker = Maker { writings: &placed, most: self.host.limits.list, outputs: &mut outputs };
+        let lists = Lists::make(&placed, &sections, &tags, maker, report);
+
+        let feed = settings.feed && placed.iter().any(|writing| matches!(writing.form, model::Form::Post(_)));
+        let names = Names::new(&settings, &placed, &sections, found.home.as_ref());
+        let links = Links::new(&placed, &sections, &pictures, found.home.as_ref(), &aliases, names, report)
+            .hiding(&drafts)
+            .carrying(&files)
+            .and(tags.index.iter().chain(lists.routes()).cloned())
+            .and(Reserved::linkable(feed))
+            .guessing(self.host.limits.notes);
+        let (home, footer, lost, style) = (found.home, found.footer, found.lost, found.style);
+        let parts = order::Parts {
+            settings,
+            feed,
+            placed,
+            drafts,
+            sections,
+            home,
+            footer,
+            lost,
+            style,
+            pictures,
+            files,
+            aliases,
+            tags,
+            lists,
+        };
+        let mut site = parts.order(&links, report);
+        if self.host.cards {
+            let known = self.known.map(|known| &mut known.cards);
+            let cards = Cards::place(&mut site, self.host.shrink.later, &mut outputs, self.shelf, known, report);
+            wants.extend(cards.into_iter().map(|want| (want.file.clone(), want)));
+        }
+        Ok(Assembled { site, report: std::mem::take(report), origins: resolved.origins, server, next, wants })
+    }
+}

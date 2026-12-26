@@ -1,0 +1,28 @@
+---
+source: crates/server/tests/ssh/visit.rs
+expression: "seat.see(\"all you sent\")"
+---
+  site    files    stats    history    keys    invites
+──────────━━━━━─────────────────────────────────────────────────────────────────
+
+  files  all you sent
+  › hi.md   page  /hi/
+    notes/
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  enter open   r rename   d delete   / find   c copy link     ? keys   q leave

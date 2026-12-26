@@ -1,0 +1,21 @@
+A card leaves out an emoji and draws the rest; a name the fonts have no letters for is told once.
+-- _ink.toml --
+title = "wren 🚲"
+-- gears.md --
+# Gears 🎉
+-- @host --
+cards = true
+-- @check --
+page /gears/: og image:width "1200"
+file gears.md: clean
+-- @then --
+-- _ink.toml --
+title = "すずめ"
+-- gears.md --
+# Gears
+-- boat.md --
+# Boat
+-- @check --
+page /gears/: lacks `meta[property="og:image"]`
+file _ink.toml: ink.card.name
+file gears.md: clean

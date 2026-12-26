@@ -1,0 +1,9 @@
+---
+source: crates/server/tests/ssh/pair.rs
+expression: "town.ssh(\"wren\", &[\"keys\", \"add\"], b\"\").out"
+---
+
+  let another computer in
+    1  there, type               ssh join@localhost
+    2  give your name            wren
+    3  here, type what it shows  ssh localhost keys add …

@@ -1,0 +1,17 @@
+A dated name makes a post, an undated one a page, a date that is no date a page with a note.
+-- 2026-12-18-gear-ratios.md --
+# Gear ratios
+-- about.md --
+# About
+-- 2026-13-45-oops.md --
+oops
+-- @check --
+file 2026-12-18-gear-ratios.md: post /gear-ratios/
+file 2026-12-18-gear-ratios.md: clean
+file about.md: page /about/
+file 2026-13-45-oops.md: page /2026-13-45-oops/
+file 2026-13-45-oops.md: ink.name.date
+page /gear-ratios/: has `article h1` "Gear ratios"
+page /gear-ratios/: has `time[datetime="2026-12-18"]`
+page /about/: lacks `time`
+menu: "2026 13 45 oops", "About"

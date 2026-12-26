@@ -1,0 +1,37 @@
+A long list goes on on further pages, each with a way to the next; a post's neighbours are those of the whole folder.
+-- @host --
+list = 2
+-- _readme.md --
+hello there
+-- 2026-12-05-e.md --
+# E
+-- 2026-12-04-d.md --
+# D
+-- 2026-12-03-c.md --
+# C
+-- 2026-12-02-b.md --
+# B
+-- 2025-12-01-a.md --
+# A
+-- notes/2026-12-02-y.md --
+# Y
+-- notes/2026-12-01-x.md --
+# X
+-- @check --
+home: posts "E", "D"
+section /page/2/: posts "C", "B"
+section /page/3/: posts "Y", "X"
+section /page/4/: posts "A"
+section /page/4/: years "2025"
+page /: lacks `main nav a:not(.older)`
+page /: has `main nav a.older[href="/page/2/"]`
+page /page/2/: has `main nav a[href="/"]`
+page /page/2/: has `main nav a.older[href="/page/3/"]`
+page /page/4/: lacks `main nav a.older`
+page /page/2/: lacks `.intro`
+page /page/2/: has `title` "Posts, page 2 | wren"
+near /d/: older "C"
+near /b/: older "A"
+near /notes/y/: older "X"
+section /notes/: posts "Y", "X"
+route /notes/page/2/: none

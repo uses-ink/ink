@@ -1,0 +1,28 @@
+# the backup
+
+each night restic packs up what ink cannot make again, encrypts it, and sends it away. people trusted you with their
+writing, so do this before the second person signs up.
+
+1. [a bucket](bucket.md) that the server can fill and cannot empty.
+2. [a second copy](copy.md) at home, which the server cannot reach at all.
+3. [a restore](../restore/README.md) on another machine, once. until then you do not know that it works.
+
+for ink in containers, there is [a file you copy yourself](container.md).
+
+## what is in it
+
+- every folder as it was sent, git repositories, names, keys, invites and counts.
+- the key of the server itself. without it, every writer's ssh warns of an attack.
+- caddy's account, for [domains of their own](../../domains/README.md).
+
+not in it: finished sites and small pictures, which ink builds again, and what `undo` goes back to.
+
+## for how long
+
+backups older than 30 days go once a month, so what somebody deleted is in there for about two months. that is what your
+writers read in the docs. if you do it another way, tell them.
+
+when somebody leaves, or you close or delete them, ink asks for a new backup, without them. it comes within ten minutes. to have it
+at once, type `systemctl start ink-backup.service`, which says when it is done.
+
+a backup that was reading somebody's folder just as they left may have part of it, until the next one.

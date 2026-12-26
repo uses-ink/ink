@@ -1,0 +1,7 @@
+-- bad/post.md --
+![a bike](bike.png)
+-- bad/bike.png --
+this is no picture
+-- good/post.md --
+![a bike](bike.png)
+-- @picture good/bike.png 40x20 --

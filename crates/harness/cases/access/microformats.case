@@ -1,0 +1,28 @@
+Other sites can read who wrote a page, when and what it says; a draft tells them nothing.
+-- @host --
+secret = 7
+-- 2026-12-01-gears.md --
+---
+tags: [bikes]
+---
+# Gears
+Teeth.
+-- about.md --
+Me.
+-- plan.md --
+---
+draft: true
+---
+# Plan
+Soon.
+-- @check --
+page /gears/: text `article.h-entry > h1.p-name` "Gears"
+page /gears/: attr `.h-entry time.dt-published` datetime "2026-12-01"
+page /gears/: text `.h-entry > .e-content` "Teeth."
+page /gears/: has `.h-entry a.p-category[href="/tags/bikes/"]` "bikes"
+page /gears/: attr `.h-entry > data.u-url` value "https://wren.uses.ink/gears/"
+page /gears/: attr `.h-entry > data.u-author` value "https://wren.uses.ink/"
+page /gears/: lacks `.h-card`
+page /about/: has `.h-entry .e-content` "Me."
+page /: count `.h-card[href="/"]` 1
+page /drafts/3242dfe0ecac43d01b5a59ff24e20bdd/: lacks `.h-entry, .u-url, .u-author`

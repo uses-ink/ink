@@ -1,0 +1,15 @@
+A term on a line and what it means after a colon are a list of definitions.
+-- a.md --
+# A
+
+Leaven
+: Flour and water left to **sour**.
+
+Crumb
+: The inside.
+: Also what falls off.
+-- @check --
+page /a/: texts `dl > dt` "Leaven", "Crumb"
+page /a/: count `dl > dd` 3
+page /a/: has `dd strong` "sour"
+file a.md: clean

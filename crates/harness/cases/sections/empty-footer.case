@@ -1,0 +1,10 @@
+A page with nothing under it has no footer, and no line where one would be.
+-- a.md --
+x
+-- @check --
+page /a/: lacks `footer`
+-- @then --
+-- _footer.md --
+bye
+-- @check --
+page /a/: has `footer` "bye"

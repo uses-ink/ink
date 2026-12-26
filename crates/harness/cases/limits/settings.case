@@ -1,0 +1,7 @@
+The settings of a whole site are not skipped when they are too long, as a page may be: the site would come out wrong.
+-- @host --
+front = 20
+-- _ink.toml --
+title = "a title longer than that"
+-- @check --
+build: fails site.limit.settings

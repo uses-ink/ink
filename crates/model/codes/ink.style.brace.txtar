@@ -1,0 +1,8 @@
+-- bad/_styles.css --
+body { color: teal
+-- bad/post.md --
+Teeth.
+-- good/_styles.css --
+body { color: teal }
+-- good/post.md --
+Teeth.

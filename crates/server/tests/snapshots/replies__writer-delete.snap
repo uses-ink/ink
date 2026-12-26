@@ -1,0 +1,17 @@
+---
+source: crates/server/tests/replies.rs
+info:
+  program: ink-server
+  args:
+    - writer
+    - delete
+    - wren
+  env:
+    INK_ROOT: ink
+---
+success: true
+exit_code: 0
+----- stdout -----
+all of wren is deleted; backups hold it until they age out
+
+----- stderr -----

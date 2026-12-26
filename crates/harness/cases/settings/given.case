@@ -1,0 +1,11 @@
+A site at another address than the one the host gave it: its links follow, and what a reader of the feed knows a
+post by stays.
+-- @host --
+address = https://blog.example.com
+given = https://wren.uses.ink
+-- 2026-12-01-gears.md --
+Teeth.
+-- @check --
+item "gears": id "https://wren.uses.ink/gears/"
+item "gears": link "https://blog.example.com/gears/"
+page /gears/: canonical "https://blog.example.com/gears/"

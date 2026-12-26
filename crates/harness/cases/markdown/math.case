@@ -1,0 +1,52 @@
+Math is drawn by the browser from MathML, with no script, style or picture; what ink cannot draw stays as written.
+-- a.md --
+# The $x^2$ law
+
+So $\frac{1}{\sqrt{x}} \le \sin y$, for $5 or $10.
+
+$$\sum_{i=0}^{n} \mathbf{v}_i$$
+
+$$
+\begin{align}
+a &= b \\
+c &= {\color{red} d}
+\end{align}
+$$
+
+![a $y$ graph](https://example.com/a.png)
+
+$\text{</mtext></math><script>alert(1)</script>}$
+-- wrong.md --
+One $\nope$.
+
+Two $x^2^3$.
+
+Three $\def\a{b}\a$.
+
+Four $x + \hspace{2}$.
+-- _footer.md --
+$e = mc^2$
+-- @check --
+file a.md: clean
+page /a/: title "The x^2 law | wren"
+page /a/: text `p math > mfrac > mn` "1"
+page /a/: has `mfrac > msqrt > mi` "x"
+page /a/: has `p` "for $5 or $10."
+page /a/: count `math[display=block]` = 2
+page /a/: has `munderover > mi` "n"
+page /a/: attr `mtable` displaystyle "true"
+page /a/: count `mtable mtr` = 2
+page /a/: count `mtable mtd` = 4
+page /a/: attr `mstyle` mathcolor "#ff0000"
+page /a/: attr `img` alt "a y graph"
+page /a/: has `mtext` "</mtext></math><script>alert(1)</script>"
+page /a/: lacks `script`
+page /a/: has `footer msup`
+file wrong.md: codes ink.math.command, ink.math.syntax, ink.math.command, ink.math.syntax
+file wrong.md: ink.math.command line 1 cols 5-10
+file wrong.md: ink.math.syntax line 3 cols 8-9
+file wrong.md: ink.math.syntax line 7 cols 17-20
+report: holds "there is one on this side already: put the first in brackets"
+report: holds "a length is a number and a unit, like 2em"
+page /wrong/: lacks `main math`
+page /wrong/: texts `main code` "\nope", "x^2^3", "\def\a{b}\a", "x + \hspace{2}"

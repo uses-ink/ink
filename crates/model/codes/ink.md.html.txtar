@@ -1,0 +1,4 @@
+-- bad/post.md --
+A <b>bold</b> word.
+-- good/post.md --
+A **bold** word.

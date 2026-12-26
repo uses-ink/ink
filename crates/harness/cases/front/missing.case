@@ -1,0 +1,41 @@
+An address that leads nowhere shows the newest posts to whoever came for one.
+-- 2026-01-01-a.md --
+# A
+-- 2026-01-02-b.md --
+# B
+-- 2026-01-03-c.md --
+# C
+-- 2026-01-04-d.md --
+# D
+-- 2026-01-05-e.md --
+# E
+-- notes/2026-01-06-f.md --
+---
+description: The sixth.
+---
+# F
+-- about.md --
+# About
+-- @check --
+route /404.html: html
+page /404.html: texts `.posts a` "F", "E", "D", "C", "B"
+page /404.html: has `.posts p` "The sixth."
+page /404.html: has `h2` "Newest posts"
+page /404.html: has `p a[href="/"]` "Back home"
+-- @then --
+-- _404.md --
+# Off the map
+
+Try [the bread](2026-01-01-a.md) instead.
+-- @check --
+file _404.md: kind 404 page
+page /404.html: texts `h1` "Off the map"
+page /404.html: title "Off the map | wren"
+page /404.html: has `.e-content a[href="/a/"]`
+page /404.html: lacks `p a[href="/"]`
+page /404.html: texts `.posts a` "F", "E", "D", "C", "B"
+-- @then --
+-- notes/_404.md --
+# Lost in the notes
+-- @check --
+file notes/_404.md: ink.file.root "_404.md works only at the top of the folder"

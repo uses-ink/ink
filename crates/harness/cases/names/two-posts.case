@@ -1,0 +1,13 @@
+Two posts of one name are both there: the later has its date in its address, and links find it.
+-- 2026-01-02-hello.md --
+# First
+
+[next](2026-03-04-hello.md)
+-- 2026-03-04-hello.md --
+# Second
+-- @check --
+file 2026-01-02-hello.md: post /hello/
+file 2026-01-02-hello.md: clean
+file 2026-03-04-hello.md: post /2026-03-04-hello/
+file 2026-03-04-hello.md: ink.route.dated
+page /hello/: attrs `main p a` href "/2026-03-04-hello/"

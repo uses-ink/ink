@@ -1,0 +1,10 @@
+-- bad/_readme.md --
+---
+date: 2026-12-01
+---
+Hello.
+-- good/_readme.md --
+---
+title: wren
+---
+Hello.

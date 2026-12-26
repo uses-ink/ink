@@ -1,0 +1,14 @@
+---
+source: crates/server/tests/ssh/undo.rs
+expression: "town.ssh(\"wren\", &[\"history\"], b\"\").out"
+---
+
+  history  what changed, the last first
+    1  just now  - b.md
+    2  just now  ~ a.md
+    3  just now  + b.md
+    4  just now  + a.md
+
+  ask  ssh localhost …
+    undo    take the last one back
+    undo 2  take the last two back

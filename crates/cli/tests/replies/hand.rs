@@ -1,0 +1,74 @@
+//! The program that builds for a server, as that sees it.
+
+use std::io::{BufRead as _, BufReader, Read as _, Write as _};
+use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
+
+use model::{Answer, Order};
+
+use crate::Place;
+
+pub const WORDS: [&str; 9] =
+    ["press", "notes", "--site", "site", "--address", "https://wren.uses.ink", "--cache", "cache", "--max-report"];
+
+/// One at work, killed with the test.
+pub struct Hand {
+    pub child: Child,
+    pub to: Option<ChildStdin>,
+    pub from: BufReader<ChildStdout>,
+}
+
+impl Hand {
+    pub fn of(mut ink: Command) -> Self {
+        let ink = ink.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+        let mut child = ink.spawn().unwrap();
+        let (to, from) = (child.stdin.take(), BufReader::new(child.stdout.take().unwrap()));
+        Self { child, to, from }
+    }
+
+    pub fn new(place: &Place, more: &[&str]) -> Self {
+        Self::of(place.ink(&[&WORDS[..], &["100000B", "--max-memory", "1000000000B"], more].concat()))
+    }
+
+    pub fn hear(&mut self) -> Option<Answer> {
+        let mut line = String::new();
+        self.from.read_line(&mut line).unwrap();
+        (!line.is_empty()).then(|| serde_json::from_str(&line).unwrap())
+    }
+
+    /// What it says to a build, all of it or only what is new.
+    pub fn build(&mut self, whole: bool) -> Option<[Answer; 2]> {
+        self.ask(&Self::order(whole))
+    }
+
+    pub fn order(whole: bool) -> Order {
+        Order {
+            front: None,
+            now: "2026-12-23T00:00Z".parse().unwrap(),
+            whole,
+            again: false,
+            after: None,
+            secret: None,
+            colour: false,
+        }
+    }
+
+    pub fn ask(&mut self, order: &Order) -> Option<[Answer; 2]> {
+        let _ = writeln!(self.to.as_mut().unwrap(), "{}", serde_json::to_string(order).unwrap());
+        Some([self.hear()?, self.hear()?])
+    }
+
+    /// The report of a build that went live and is safe.
+    pub fn live(&mut self, whole: bool) -> String {
+        let [live, settled] = self.build(whole).unwrap();
+        assert_eq!(settled, Answer::Settled { safe: true, trouble: None });
+        let Answer::Live { report, .. } = live else { panic!("{live:?}") };
+        report
+    }
+
+    /// Its exit code and what it says on stderr, once it ends.
+    pub fn ended(mut self) -> (Option<i32>, String) {
+        let mut said = String::new();
+        self.child.stderr.take().unwrap().read_to_string(&mut said).unwrap();
+        (self.child.wait().unwrap().code(), said)
+    }
+}

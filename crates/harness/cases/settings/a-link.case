@@ -1,0 +1,6 @@
+A root _ink.toml that is a link is not read, and a site without its settings would come out wrong.
+-- mine.toml --
+title = "Mine"
+-- @link _ink.toml mine.toml --
+-- @check --
+build: fails site.settings.unread

@@ -1,0 +1,11 @@
+---
+source: crates/server/tests/ssh/pair.rs
+expression: answered.out
+---
+
+   ╭──╯──╮
+  ╰┤ ^‿^ ├╯  computer-2 is in
+   ╰─┬─┬─╯   it can do all this one can
+    ╶╯ ╰╴
+
+  ssh localhost keys name computer-2 …  gives it a better name

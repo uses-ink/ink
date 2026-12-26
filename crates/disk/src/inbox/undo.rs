@@ -1,0 +1,99 @@
+use std::num::NonZeroUsize;
+use std::sync::PoisonError;
+use std::sync::atomic::Ordering;
+
+use cap_std::ambient_authority;
+use cap_std::fs::Dir;
+use exn::ResultExt;
+
+use super::Inbox;
+use super::contents::Contents;
+use super::history::Step;
+use super::names::Names;
+use super::places::{Hold, Places};
+use super::room::Held;
+use crate::error::Error;
+
+/// The folder as it was before the last changes, all that came between two builds. It is a folder of links to the same
+/// files, which costs no room as long as they are there: a file is never changed in place, only replaced.
+impl Inbox {
+    /// Puts the folder back to what it was so many changes ago, and keeps what it was until now as the one before, so that
+    /// to go one step back after that takes it back. `false` when there were not as many changes.
+    ///
+    /// # Errors
+    /// When that is what it holds already, or either cannot be read or moved; the folder is then one or the other, whole.
+    pub fn undo(&self, steps: NonZeroUsize) -> exn::Result<bool, Error> {
+        self.back(&mut self.lock(), steps)
+    }
+
+    /// The same for all of these changes, as [`Self::history`] told them; `false` when they are not the last ones any more.
+    ///
+    /// # Errors
+    /// As [`Self::undo`], and when it cannot be read when they were.
+    pub fn revert(&self, shown: &[Step]) -> exn::Result<bool, Error> {
+        let mut held = self.lock();
+        let Some(steps) = NonZeroUsize::new(shown.len()) else { return Ok(false) };
+        if self.steps()?.starts_with(shown) { self.back(&mut held, steps) } else { Ok(false) }
+    }
+
+    /// The right to move the files, if they are there still: the host may have deleted them from another program.
+    pub(super) fn hold(&self) -> exn::Result<Hold, Error> {
+        let Places { files, aside, .. } = &self.places;
+        let hold = self.places.hold();
+        if ![files, aside].into_iter().any(|place| place.exists()) {
+            exn::bail!(Error::Shut { path: Self::ROOT.into() });
+        }
+        hold.or_raise(|| Error::Write { path: Self::ROOT.into() })
+    }
+
+    fn back(&self, held: &mut Held, steps: NonZeroUsize) -> exn::Result<bool, Error> {
+        self.open_still(Self::ROOT)?;
+        let _hold = self.hold()?;
+        let places = &self.places;
+        let failed = || Error::Write { path: Self::ROOT.into() };
+        self.past.mend(&places.files).or_raise(failed)?;
+        let all = self.past.all().or_raise(failed)?;
+        let Some(back) = all.get(steps.get() - 1) else { return Ok(false) };
+        if Contents::same(&places.files, back).or_raise(failed)? {
+            exn::bail!(Error::Same { path: Self::ROOT.into() });
+        }
+        let further = steps > NonZeroUsize::MIN;
+        // All that can fail comes before the swap, but to wait for the disk.
+        let old = self.count()?;
+        let files = if further {
+            self.past.copy(&places.files, &Dir::open_ambient_dir(back, ambient_authority()).or_raise(failed)?)?
+        } else {
+            self.past.open().or_raise(failed)?
+        };
+        let (new, largest) = Held::sized(&files, Self::ROOT.into())?;
+        self.largest.fetch_max(largest, Ordering::Relaxed);
+        let folders = Names::within(&files).or_raise(failed)?;
+        self.raise().or_raise(failed)?;
+        if further {
+            self.past.end().or_raise(failed)?;
+        }
+        if let Err(error) = self.past.swap(&places.files) {
+            // The copy is no change anyone made: without it, what is kept is what was.
+            if further {
+                self.past.forget(&places.files).or_raise(failed)?;
+            }
+            return Err(error.raise(failed()));
+        }
+        // What is still being sent is counted too, and stays.
+        held.files = held.files.saturating_sub(old.files) + new.files;
+        held.bytes = held.bytes.saturating_sub(old.bytes) + new.bytes;
+        *self.files.write().unwrap_or_else(PoisonError::into_inner) = files;
+        self.names.renew(folders);
+        self.past.settle(&places.files).or_raise(failed)?;
+        // What it went back to is still among the states before, from where it was copied.
+        if let Err(error) = self.past.tidy(&places.files) {
+            tracing::error!(%error, "a state that is the folder as it is now is left in its history");
+        }
+        Ok(true)
+    }
+
+    /// Keeps the folder as it is, before the first change since a build began to read it.
+    pub(super) fn keep(&self) -> exn::Result<(), Error> {
+        self.past.keep(&self.places.files, &self.files())
+    }
+}

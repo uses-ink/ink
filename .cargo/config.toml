@@ -1,0 +1,8 @@
+[alias]
+xtask = "run --locked --quiet --package ink-xtask --"
+
+[env]
+# Told, insta need not ask cargo, which waits for whatever else is building.
+INSTA_WORKSPACE_ROOT = { value = "", relative = true }
+# Folders tried by `tests/properties.rs`; more on a build host: `PROPTEST_CASES=100000 cargo test --test properties`.
+PROPTEST_CASES = "48"

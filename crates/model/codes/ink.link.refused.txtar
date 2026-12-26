@@ -1,0 +1,4 @@
+-- bad/post.md --
+[press](javascript:alert)
+-- good/post.md --
+[press](https://example.com)

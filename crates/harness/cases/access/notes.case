@@ -1,0 +1,34 @@
+What a page would keep from those who cannot see it is said.
+-- a.md --
+# A
+
+![](bike.png) and ![a red bike](bike.png)
+
+## Wheels
+
+#### Spokes
+
+### Hubs
+
+## Chain
+-- b.md --
+# B
+
+### Too deep
+-- c.md --
+> # Quoted
+
+### Under it
+
+#### Deeper[^n] \[^x]
+
+[^n]: ## In a note
+
+##### Deepest
+-- @picture bike.png 8x8 --
+-- @check --
+file a.md: codes ink.picture.alt, ink.heading.skip
+file a.md: ink.picture.alt line 3
+file a.md: ink.heading.skip line 7 "### is the next one down"
+file b.md: ink.heading.skip line 3 "## is the next one down"
+file c.md: clean

@@ -1,0 +1,9 @@
+[Unit]
+Description=ink: looks whether a backup is owed for a writer who is gone
+
+[Timer]
+OnBootSec=10min
+OnUnitInactiveSec=10min
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,34 @@
+---
+source: crates/server/tests/replies.rs
+info:
+  program: ink-server
+  args:
+    - writers
+    - "--help"
+  env:
+    INK_ROOT: ink
+---
+success: true
+exit_code: 0
+----- stdout -----
+Lists writers; closes one, lets one back in, gives one another room, or deletes one
+
+Usage: ink-server writers [OPTIONS] [COMMAND]
+
+Commands:
+  close   Shuts a writer out and takes their site down. What they sent and their keys stay, and nobody else gets the name
+  reopen  Undoes `close`. One who has left gets their name back, and a key with `keys add`
+  delete  Deletes a closed writer for good: what they sent, their invites and their keys. Nobody else gets the name. If it stops halfway, run it again
+  room    Gives one writer more room or less than everyone has: the most their folder may hold. With no size, the same as everyone again. What a folder holds already stays on its site
+
+Options:
+      --config <FILE>  The TOML file with the settings [default: /etc/ink/ink.toml, when it is there] [env: INK_CONFIG=]
+      --root <FOLDER>  The folder the server keeps everything in [default: /var/lib/ink]
+      --no-color       Says everything without colour, as `NO_COLOR=1` does
+  -h, --help           Print help
+
+log:
+      --log.level <LEVEL>  How much is logged: error, warn, info or debug, of everything or of one part, like `warn,ink_server=debug`; its variable is `INK_LOG` [default: info]
+      --log.form <FORM>    How the log is written [default: journal under systemd, else plain] [possible values: plain, journal, json]
+
+----- stderr -----

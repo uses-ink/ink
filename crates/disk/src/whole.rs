@@ -1,0 +1,132 @@
+use std::fs::{File, TryLockError};
+use std::io::{ErrorKind, Result, Write as _};
+
+use camino::Utf8Path;
+use exn::{IteratorExt as _, ResultExt};
+use rustix::fs::{CWD, RenameFlags, renameat_with};
+use rustix::io::Errno;
+use tempfile::NamedTempFile;
+
+use crate::error::Error;
+
+/// What the name of a file begins with until it is whole. One that is there still was left by a stop.
+pub const HALF: &str = ".half-";
+
+/// Deletes what stops left in a folder of files that were never whole, and of folders that were to be deleted. A file
+/// that somebody writes now, in this program or another, is locked and stays.
+///
+/// # Errors
+/// When the folder cannot be read, or one cannot be deleted; the others are deleted all the same.
+pub fn sweep(folder: &Utf8Path) -> Result<()> {
+    let entries = match folder.read_dir_utf8() {
+        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(()),
+        entries => entries?,
+    };
+    let mut swept = Ok(());
+    for entry in entries {
+        let entry = match entry {
+            // Its name is no text, so it is not of these.
+            Err(error) if error.kind() == ErrorKind::InvalidData => continue,
+            entry => entry?,
+        };
+        if !half(entry.file_name()) {
+            continue;
+        }
+        let gone = File::open(entry.path()).and_then(|file| match file.try_lock() {
+            Ok(()) if file.metadata()?.is_dir() => std::fs::remove_dir_all(entry.path()),
+            Ok(()) => std::fs::remove_file(entry.path()),
+            Err(TryLockError::WouldBlock) => Ok(()),
+            Err(TryLockError::Error(error)) => Err(error),
+        });
+        // Whole by now, under its own name.
+        let gone = gone.or_else(|error| if error.kind() == ErrorKind::NotFound { Ok(()) } else { Err(error) });
+        swept = swept.and(gone);
+    }
+    swept
+}
+
+/// Whether a file of this name was never whole.
+#[must_use]
+pub fn half(name: &str) -> bool {
+    name.starts_with(HALF)
+}
+
+/// Puts `text` at `path` in place of what is there, whole or not at all, and waits until it is safe on the disk.
+///
+/// # Errors
+/// When it cannot be written; what was there is still there then.
+pub fn replace(path: &Utf8Path, text: &[u8]) -> Result<()> {
+    written(path, text)?.persist(path)?;
+    settle(path)
+}
+
+/// A file that holds `text`, safe on the disk, to be put at `path`.
+///
+/// # Errors
+/// When it cannot be written.
+pub fn written(path: &Utf8Path, text: &[u8]) -> Result<NamedTempFile> {
+    let mut file = tempfile::Builder::new().prefix(HALF).tempfile_in(folder(path))?;
+    // Until it is dropped, which is after it got its name.
+    file.as_file().lock()?;
+    file.write_all(text)?;
+    file.as_file().sync_all()?;
+    Ok(file)
+}
+
+/// Makes sure that what became of the name at `path` outlasts a power cut: a key taken off must not come back.
+///
+/// # Errors
+/// When the folder it is in cannot be read.
+pub fn settle(path: &Utf8Path) -> Result<()> {
+    File::open(folder(path))?.sync_all()
+}
+
+/// Puts `next` at `root` in one step; what was there, if anything, is then at `next`. Where the file
+/// system cannot swap two folders, it goes through `old`, and is put back if the second step fails.
+pub(crate) fn swap(root: &Utf8Path, next: &Utf8Path, old: &Utf8Path) -> exn::Result<(), Error> {
+    let failed = || Error::Write { path: root.to_owned() };
+    if !root.exists() {
+        return std::fs::rename(next, root).or_raise(failed);
+    }
+    let paths = (next.as_std_path(), root.as_std_path());
+    match renameat_with(CWD, paths.0, CWD, paths.1, RenameFlags::EXCHANGE) {
+        Err(Errno::INVAL | Errno::NOSYS | Errno::OPNOTSUPP) => {}
+        done => return done.map_err(std::io::Error::from).or_raise(failed),
+    }
+    std::fs::rename(root, old).or_raise(failed)?;
+    if let Err(error) = std::fs::rename(next, root) {
+        let stuck = std::fs::rename(old, root).err();
+        return Err([error].into_iter().chain(stuck).raise(failed()));
+    }
+    std::fs::rename(old, next).or_raise(failed)
+}
+
+/// The folder a path is in.
+pub(crate) fn folder(path: &Utf8Path) -> &Utf8Path {
+    path.parent().filter(|folder| !folder.as_str().is_empty()).unwrap_or(Utf8Path::new("."))
+}
+
+#[cfg(test)]
+mod tests {
+    use camino::Utf8PathBuf;
+
+    use super::{sweep, written};
+
+    #[test]
+    fn what_a_stop_left_is_swept_and_what_is_being_written_is_not() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = Utf8PathBuf::from_path_buf(temp.path().to_owned()).unwrap();
+        for name in [".half-left", "about"] {
+            std::fs::write(root.join(name), "text").unwrap();
+        }
+        std::fs::create_dir_all(root.join(".half-folder/in")).unwrap();
+        std::fs::write(root.join(".half-folder/in/a"), "text").unwrap();
+        let half = written(&root.join("reads"), b"text").unwrap();
+        sweep(&root).unwrap();
+        assert!(![".half-left", ".half-folder"].iter().any(|name| root.join(name).exists()));
+        assert!(root.join("about").exists() && half.path().exists());
+        half.persist(root.join("reads")).unwrap();
+        assert_eq!(std::fs::read_to_string(root.join("reads")).unwrap(), "text");
+        sweep(&root.join("gone")).unwrap();
+    }
+}

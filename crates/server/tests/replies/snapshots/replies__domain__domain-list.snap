@@ -1,0 +1,16 @@
+---
+source: crates/server/tests/replies/domain.rs
+info:
+  program: ink-server
+  args:
+    - domain
+    - list
+  env:
+    INK_ROOT: ink
+---
+success: true
+exit_code: 0
+----- stdout -----
+example.com    blocked
+
+----- stderr -----

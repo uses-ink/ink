@@ -1,0 +1,7 @@
+A folder with more in it than the host takes is not built.
+-- @host --
+total_bytes = 20
+-- a.md --
+more than twenty bytes of text
+-- @check --
+build: fails site.limit.bytes

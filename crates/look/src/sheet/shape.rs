@@ -1,0 +1,75 @@
+//! The page every look shares: its ground, its header and its footer.
+
+use crate::scale::{gap, leading, line, text, until};
+
+unspliced::css! {
+    #[unscoped]
+    pub mod sheet;
+
+    @view-transition { navigation: auto; }
+    *, ::before, ::after { box-sizing: border-box; }
+    html {
+        color-scheme: light dark;
+        background: var(--bg);
+        color: var(--fg);
+        font-family: var(--font-body);
+        font-size: var(--size);
+        line-height: (leading::LOOSE);
+        text-rendering: optimizeLegibility;
+        overflow-wrap: break-word;
+    }
+    body { max-width: var(--measure); margin: 0 auto; padding-block: (gap::DEEP); padding-inline: (gap::WIDE); }
+    a {
+        color: var(--link);
+        text-decoration-color: color-mix(in srgb, var(--link) 70%, transparent);
+        text-decoration-thickness: (line::HAIR);
+        text-underline-offset: 0.2 em;
+    }
+    a:hover { text-decoration-color: currentColor; }
+    :focus-visible { outline: (line::RULE) solid var(--link); outline-offset: (line::RULE); border-radius: (line::CORNER); }
+
+    .top {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: (gap::THIN) (gap::WIDE);
+        margin-bottom: (gap::DEEP);
+        font-family: var(--font-ui);
+        font-size: (text::SMALL);
+    }
+    .name, .top nav, .end nav, .top nav a, .end nav a { min-width: 0; overflow-wrap: anywhere; }
+    .name { color: var(--fg); font-weight: var(--title-weight); font-size: (text::BODY); text-decoration: none; }
+    h1.name { margin: 0; line-height: inherit; }
+    .name a { color: inherit; text-decoration: none; }
+    .top nav, .end nav { display: flex; flex-wrap: wrap; gap: (gap::HAIR) (gap::WIDE); }
+    /* A finger needs more than the letters; the room around them stays. */
+    .top nav a, .end nav a { margin-block: calc(-1 * (gap::THIN)); padding-block: (gap::THIN); color: var(--muted); text-decoration: none; }
+    .top nav a:hover, .end nav a:hover { color: var(--fg); }
+    .end nav { flex: 1 0 100%; align-items: baseline; }
+    .end a { color: inherit; }
+    .end .credit { margin-inline-start: auto; }
+    .credit strong { font-weight: var(--title-weight); color: var(--fg); }
+
+    .end {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: (gap::THIN) (gap::WIDE);
+        margin-top: (gap::DEEP);
+        padding-top: (gap::EVEN);
+        border-top: (line::HAIR) solid var(--rule);
+        font-family: var(--font-ui);
+        font-size: (text::SMALL);
+        color: var(--muted);
+    }
+    .end p { margin: 0; }
+
+    @media (max-width: (until::PHONE)) {
+        body { padding: (gap::EVEN); }
+        .top { margin-bottom: (gap::WIDE); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        @view-transition { navigation: none; }
+    }
+}

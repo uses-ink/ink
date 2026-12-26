@@ -1,0 +1,122 @@
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: taiki-e/install-action@fa9a24974447b01f323a039fb99616ba813a2037 # v2.91.10
+        with:
+          tool: cargo-nextest
+      # The other programs that tests talk to; not every runner has them all.
+      - run: sudo apt-get update && sudo apt-get install -y openssh-client rsync git python3 strace
+      # A test mounts a second file system in a user namespace, which Ubuntu keeps from programs it does not know.
+      - run: sudo sysctl kernel.apparmor_restrict_unprivileged_userns=0
+      - run: cargo xtask check
+
+  fresh:
+    # What the readme says is all it takes, on a machine that has nothing else.
+    runs-on: ubuntu-24.04
+    container: docker.io/library/debian:13
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - run: apt-get update && apt-get install -y --no-install-recommends git ca-certificates curl gcc libc6-dev
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: curl -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain none
+      - run: ~/.cargo/bin/cargo build --locked
+      - run: |
+          mkdir blog && echo '# hello' > blog/hello.md
+          target/debug/ink check blog
+
+  oldest:
+    # The oldest rust that Cargo.toml says builds ink.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          oldest=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].rust_version')
+          rustup toolchain install "$oldest" --profile minimal
+          cargo "+$oldest" check --workspace --locked
+
+  apple:
+    # `ink` alone: the server is for linux.
+    runs-on: macos-15
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: cargo build --locked -p ink-cli
+
+  scripts:
+    # The workflows themselves, and what is written for the shell.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@fa9a24974447b01f323a039fb99616ba813a2037 # v2.91.10
+        with:
+          tool: zizmor,shellcheck
+      - run: zizmor --offline .github
+      # It does not know `$/`, which GitHub has for actions of the same repository, yet.
+      - uses: docker://docker.io/rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 # v1.7.12
+        with:
+          args: -color=false -ignore 'specifying action "\$/.+" in invalid format'
+      - run: grep -rlE '^#!.*sh$' crates deploy | xargs shellcheck --severity=warning
+
+  passed:
+    # The one check that main asks for, so that a new job needs no change of the settings.
+    if: always()
+    needs: [check, fresh, oldest, apple, scripts]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do test "$result" = success; done

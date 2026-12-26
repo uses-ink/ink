@@ -1,0 +1,9 @@
+A host draws so much math in one file; the rest is shown as written.
+-- @host --
+math = 100
+-- a.md --
+$a$ and $b$.
+-- @check --
+file a.md: codes ink.math.big
+page /a/: count `math` = 1
+page /a/: text `main code` "b"

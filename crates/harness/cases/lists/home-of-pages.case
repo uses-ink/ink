@@ -1,0 +1,14 @@
+A home page with no post and no readme lists the pages and sections, and not a second time at the top.
+-- about.md --
+---
+description: who is this
+---
+# About
+-- notes/shelf.md --
+# Shelf
+-- @check --
+page /: has `main nav a` "About"
+page /: has `main nav p` "who is this"
+page /: has `main nav a` "notes"
+page /: lacks `header nav`
+page /about/: has `header nav a` "notes"

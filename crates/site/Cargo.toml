@@ -1,0 +1,70 @@
+[package]
+name = "ink-site"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[features]
+# Encodes pictures about a third faster, to the same bytes. Needs nasm to build for x86.
+asm = ["ravif/asm"]
+
+[dependencies]
+base64.workspace = true
+bytes.workspace = true
+card.workspace = true
+cssparser.workspace = true
+exn.workspace = true
+fast_image_resize.workspace = true
+gif.workspace = true
+icu_locale.workspace = true
+icu_properties.workspace = true
+image.workspace = true
+imagesize.workspace = true
+img-parts.workspace = true
+jiff.workspace = true
+linkify.workspace = true
+look.workspace = true
+math.workspace = true
+memchr.workspace = true
+crc32fast.workspace = true
+model.workspace = true
+moxcms.workspace = true
+mp4-atom.workspace = true
+pulldown-cmark.workspace = true
+quick-xml.workspace = true
+ravif.workspace = true
+rayon.workspace = true
+rgb.workspace = true
+serde-saphyr.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+store.workspace = true
+strum.workspace = true
+svg-hush.workspace = true
+syntect.workspace = true
+thiserror.workspace = true
+toml.workspace = true
+two-face.workspace = true
+unicase.workspace = true
+unspliced.workspace = true
+url.workspace = true
+winnow.workspace = true
+zune-jpeg.workspace = true
+
+[dev-dependencies]
+divan.workspace = true
+insta.workspace = true
+jpeg-encoder.workspace = true
+peak_alloc.workspace = true
+percent-encoding.workspace = true
+proptest.workspace = true
+rustix.workspace = true
+
+[[bench]]
+name = "build"
+harness = false
+
+[lints]
+workspace = true

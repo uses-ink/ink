@@ -1,0 +1,23 @@
+A writer's other pages are named on the home page, and what takes in mentions on every page that can be mentioned.
+-- @host --
+secret = 7
+-- _ink.toml --
+me = ["https://social.example/@wren", "social.example/@wren"]
+mentions = "https://mentions.example/wren"
+-- about.md --
+Me.
+-- plan.md --
+---
+draft: true
+---
+# Plan
+Soon.
+-- @check --
+file _ink.toml: codes ink.settings.value
+origin me: file _ink.toml
+page /: attrs `link[rel=me]` href "https://social.example/@wren"
+page /about/: lacks `link[rel=me]`
+page /: has `link[rel=webmention][href="https://mentions.example/wren"]`
+page /about/: has `link[rel=webmention]`
+page /404.html: lacks `link[rel=webmention]`
+page /drafts/3242dfe0ecac43d01b5a59ff24e20bdd/: lacks `link[rel=webmention]`

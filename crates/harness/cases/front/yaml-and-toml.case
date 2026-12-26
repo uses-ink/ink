@@ -1,0 +1,22 @@
+Front matter in YAML or TOML sets title, date and description; unknown keys are noted, not fatal.
+-- one.md --
+---
+title: From YAML
+date: 2026-03-04
+description: The first.
+titel: typo
+---
+body
+-- two.md --
++++
+title = "From TOML"
+date = 2026-03-05
++++
+body
+-- @check --
+file one.md: post /one/
+file one.md: ink.front.unknown
+file two.md: post /two/
+page /one/: has `h1` "From YAML"
+page /one/: attr `meta[name=description]` content "The first."
+feed: "From TOML", "From YAML"

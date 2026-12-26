@@ -1,0 +1,17 @@
+---
+source: crates/server/tests/replies.rs
+info:
+  program: ink-server
+  args:
+    - writers
+    - reopen
+    - wren
+  env:
+    INK_ROOT: ink
+---
+success: true
+exit_code: 0
+----- stdout -----
+wren may come back: ink-server keys add wren wren.pub
+
+----- stderr -----

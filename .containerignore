@@ -1,0 +1,13 @@
+# Only what is built goes in, so nothing that lies around here does.
+*
+!.cargo
+!Cargo.toml
+!Cargo.lock
+!LICENSE
+!rust-toolchain.toml
+!clippy.toml
+!crates
+!docs
+!fuzz
+**/target
+**/node_modules

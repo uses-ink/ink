@@ -1,0 +1,12 @@
+-- bad/post.md --
+---
+date: 2026-01-01
+updated: 2025-12-01
+---
+Teeth.
+-- good/post.md --
+---
+date: 2026-01-01
+updated: 2026-02-01
+---
+Teeth.

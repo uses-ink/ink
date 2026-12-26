@@ -1,0 +1,17 @@
+What Hugo calls `_index.md` or `index.md` opens its folder, and a readme goes over both.
+-- index.md --
+home words
+-- notes/_index.md --
+---
+title: my notes
+---
+section words
+-- notes/index.md --
+other words
+-- notes/a.md --
+hi
+-- @check --
+page /: has `main` "home words"
+page /notes/: has `main` "section words"
+file notes/index.md: ink.file.twice
+route /index/: none

@@ -1,0 +1,17 @@
+A tag is one tag however its accents are stored, and what XML forbids stays out of the feed.
+-- 2026-12-02-a.md --
+---
+tags: ["\u00e9t\u00e9", "a\u0001b"]
+---
+# A
+-- 2026-12-01-b.md --
+---
+tags: ["e\u0301te\u0301"]
+---
+# B
+-- @check --
+file 2026-12-02-a.md: clean
+file 2026-12-01-b.md: clean
+page /tags/été/: count `.posts a` 2
+route /feed.xml: header content-type holds "xml"
+route /feed.xml: starts "<?xml"

@@ -1,0 +1,8 @@
+-- @host widths 640 --
+-- bad/post.md --
+![a canal](canal.png)
+-- @picture bad/canal.png 800x400 --
+-- @picture bad/canal.png-640w.avif 8x8 --
+-- good/post.md --
+![a canal](canal.png)
+-- @picture good/canal.png 800x400 --

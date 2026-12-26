@@ -1,0 +1,9 @@
+A dated post never takes the address a page has, though its name sorts first: it has its date in its own.
+-- gears.md --
+# Gears
+-- 2026-12-18-gears.md --
+# Gears, again
+-- @check --
+file gears.md: page /gears/
+file 2026-12-18-gears.md: post /2026-12-18-gears/
+file 2026-12-18-gears.md: ink.route.dated

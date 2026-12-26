@@ -1,0 +1,74 @@
+A link that holds only a picture without words is called as what it leads to, and its writer is told so. One with words
+anywhere in it says those, the title of the picture too, and two that differ in what they ask are told apart.
+-- _ink.toml --
+title = "wren"
+lang = "en"
+-- 2026-01-01-a.md --
+# A
+
+[![](bike.png)](about.md)
+
+[![](bike.png "one summer")](notes/)
+
+[![](bike.png) ![](bike.png)](https://www.example.org/an%20album/?page=2#top)
+
+[![](bike.png)](bike.png)
+
+[![](bike.png)](mailto:me@example.org)
+
+[![](bike.png)](/)
+
+[![](bike.png)](#b)
+
+[![](bike.png)](https://xn--mnchen-3ya.de/)
+
+[![](bike.png)](nl/)
+
+[![](bike.png)](nl/fiets.md)
+
+Beside words [![](bike.png "Go home")](/a-page/)
+
+## B
+
+[![](bike.png) see](about.md)
+
+[![a bike](bike.png)](about.md)
+
+[![](bike.png)](about.md "who I am")
+
+![](bike.png)
+-- about.md --
+# About *me*
+-- notes/2026-01-02-n.md --
+# N
+-- a-page.md --
+# A page
+-- nl/_ink.toml --
+title = "Hier"
+lang = "nl"
+-- nl/fiets.md --
+# Het tandwiel
+-- @picture bike.png 40x20 --
+-- @check --
+page /a/: attr `a[href="/about/"][aria-label]` aria-label "About me"
+page /a/: count `a[href="/about/"][aria-label]` 1
+page /a/: attr `figure a` aria-label "one summer"
+page /a/: attr `a[href^="https://www.example.org"]` aria-label "www.example.org/an album?page=2"
+page /a/: attr `a[href="/bike.png"]` aria-label "wren.uses.ink/bike.png"
+page /a/: attr `a[href^="mailto:"]` aria-label "me@example.org"
+page /a/: attr `.e-content a[href="/"]` aria-label "wren"
+page /a/: attr `.e-content p > a[href="#b"]` aria-label "B"
+page /a/: attr `a[href^="https://xn--"]` aria-label "münchen.de"
+page /a/: attr `a[href="/a-page/"]` aria-label "Go home"
+page /a/: attr `a[href="/nl/"]` lang "nl"
+page /a/: attr `a[href="/nl/fiets/"]` aria-label "Het tandwiel"
+page /a/: attr `a[href="/nl/fiets/"]` lang "nl"
+page /a/: count `.e-content a[lang]` 2
+file 2026-01-01-a.md: ink.picture.alt line 3
+report: holds "so its link is read out as About me"
+report: holds "so its link is read out as Go home"
+-- @then --
+-- about.md --
+# Me
+-- @check --
+page /a/: attr `a[href="/about/"][aria-label]` aria-label "Me"

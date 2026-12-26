@@ -1,0 +1,37 @@
+{
+	admin off
+	auto_https disable_certs
+	email abuse@{$DOMAIN}
+	# Writers' own domains, when they may have them: see domains.global and domains.site.
+	import /etc/caddy/ink/*.global
+	# Caddy's errors carry the whole request, and what it says of a certificate names whoever asked for it first, so the log
+	# would keep who read what.
+	log default {
+		format filter {
+			wrap json
+			fields {
+				request delete
+				remote delete
+				remote_addr delete
+				remote_ip delete
+				remote_port delete
+			}
+		}
+	}
+}
+
+(certificate) {
+	tls /etc/ink/tls/fullchain.pem /etc/ink/tls/privkey.pem
+}
+
+www.{$DOMAIN} {
+	import certificate
+	redir https://{$DOMAIN}{uri} permanent
+}
+
+{$DOMAIN}, *.{$DOMAIN} {
+	import certificate
+	reverse_proxy {$UPSTREAM:127.0.0.1:8080}
+}
+
+import /etc/caddy/ink/*.site

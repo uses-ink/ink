@@ -1,0 +1,17 @@
+---
+source: crates/cli/tests/replies.rs
+info:
+  program: ink
+  args:
+    - import
+    - notes
+    - other
+---
+success: false
+exit_code: 2
+----- stdout -----
+
+----- stderr -----
+error[cli.engine]: could not tell what notes was made for
+ │
+ ╰ help: say it with --as: hugo, jekyll or obsidian

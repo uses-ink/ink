@@ -1,0 +1,19 @@
+Posts in folders are on the home page too, newest first among the others. Their pages are not.
+-- 2026-02-01-shelves.md --
+# Shelves
+-- posts/2026-03-01-bread.md --
+# Bread
+-- posts/deep/2026-01-01-soup.md --
+# Soup
+-- posts/about.md --
+# About bread
+-- @check --
+page /: has `main time[datetime="2026-03-01"]`
+page /: has `main time[datetime="2026-02-01"]`
+page /: has `main time[datetime="2026-01-01"]`
+page /: has `main a` "Bread"
+page /: has `main a` "Soup"
+page /: lacks `main a[href="/posts/about/"]`
+page /posts/: has `main a` "Bread"
+page /posts/: has `main a` "About bread"
+page /posts/: lacks `main a[href="/posts/deep/soup/"]`

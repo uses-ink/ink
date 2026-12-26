@@ -1,0 +1,8 @@
+-- bad/_styles.css --
+@import url(https://fonts.example/a.css);
+-- bad/post.md --
+Teeth.
+-- good/_styles.css --
+body { color: teal }
+-- good/post.md --
+Teeth.

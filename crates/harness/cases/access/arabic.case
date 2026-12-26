@@ -1,0 +1,47 @@
+A site in Arabic: its pages read from the right, a block in English says it does not, and what ink writes in English,
+which is all it has, is set apart.
+-- _ink.toml --
+lang = "ar"
+title = "مدونة"
+-- 2026-01-02-a.md --
+---
+tags: [خبز]
+---
+# الأول
+
+نص[^1].
+
+```sh title="run.sh"
+ls
+```
+
+[^1]: حاشية.
+-- 2026-01-03-b.md --
+---
+updated: 2026-01-04
+---
+# A title in English (really)!
+
+A paragraph in English.
+-- @check --
+page /a/: lang "ar"
+page /a/: attr `html` dir "rtl"
+page /a/: lacks `header[dir]`
+page /a/: lacks `article p[dir]`
+page /a/: lacks `article h1[dir]`
+page /a/: attr `.meta > bdi` lang "en"
+page /a/: attr `.meta > bdi` dir "ltr"
+page /a/: attr `.tags > bdi` lang "en"
+# The number of a note is read as it is, and not named in a language the voice does not speak.
+page /a/: lacks `sup a[aria-label]`
+page /a/: attr `.notes a[aria-label] > bdi` dir "ltr"
+page /a/: attr `nav a small > bdi` dir "ltr"
+page /a/: attr `nav a[href="/b/"] > span > bdi` dir "ltr"
+page /: attr `.posts a[href="/b/"] > bdi` dir "ltr"
+page /: lacks `.posts a[href="/a/"] > bdi`
+page /b/: attr `article h1` dir "ltr"
+page /b/: attr `.e-content > p` dir "ltr"
+page /404.html: attr `h1 > bdi` lang "en"
+page /404.html: attr `article p > bdi` dir "ltr"
+page /404.html: attr `h2 > bdi` dir "ltr"
+route /feed.xml: holds `dir=&quot;ltr&quot;`

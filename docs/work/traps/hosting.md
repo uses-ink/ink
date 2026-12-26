@@ -1,0 +1,4 @@
+# traps in hosting
+
+- caddy's `http.log.error` holds the whole request, with readers' addresses. the caddyfile deletes that field.
+- restic keeps owners as numbers, so what it restores belongs to whoever has that number on the new machine. `ink-restore` ends in a `chown` for that.

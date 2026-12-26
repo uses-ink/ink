@@ -1,0 +1,6 @@
+-- bad/post.md --
+![](bike.png)
+-- @picture bad/bike.png 40x20 --
+-- good/post.md --
+![a red bike](bike.png)
+-- @picture good/bike.png 40x20 --

@@ -1,0 +1,8 @@
+-- bad/_ink.toml --
+titel = "wren"
+-- bad/post.md --
+Teeth.
+-- good/_ink.toml --
+title = "wren"
+-- good/post.md --
+Teeth.

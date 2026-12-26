@@ -1,0 +1,15 @@
+A link that starts with / is checked like any other, and ../ from a folder is home.
+-- _readme.md --
+# Wren
+-- @picture pics/a.png 40x20 --
+-- notes/2026-01-01-a.md --
+# A
+![ok](/pics/a.png) [home](../) [also](/) [page](/b) [file](/b.md) [feed](/feed.xml) [cdn](//x.test/y)
+[gone](/gone/) ![lost](/pics/lost.png) [été](#%C3%A9t%C3%A9)
+## Été
+-- b.md --
+# B
+-- @check --
+picture pics/a.png: size 40x20
+page /notes/a/: attrs `main p a` href "/", "/", "/b/", "/b/", "/feed.xml", "//x.test/y", "#été"
+file notes/2026-01-01-a.md: codes ink.link.missing, ink.picture.missing

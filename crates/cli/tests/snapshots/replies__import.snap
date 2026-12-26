@@ -1,0 +1,24 @@
+---
+source: crates/cli/tests/replies.rs
+info:
+  program: ink
+  args:
+    - import
+    - old
+    - blog
+---
+success: true
+exit_code: 0
+----- stdout -----
+
+----- stderr -----
+
+  ✓ blog  1 writing and 1 other file, from jekyll
+
+  left behind
+  front matter  layout
+
+  next
+    ink serve blog             look at it
+    ink check blog             what needs a hand
+    rsync -r blog/ <server>:/  send it to your ink server

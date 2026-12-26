@@ -1,0 +1,75 @@
+Math is typed in the language of Typst where a site, a section or a page says so; the nearest one wins.
+-- _ink.toml --
+math = "typst"
+-- a.md --
+So $1/sqrt(x) <= sin(y)$, for $5 or $10.
+
+$$ sum_(i=0)^n bold(v)_i $$
+
+$$
+a &= b \
+c &= mat(1, 2; 3, 4)
+$$
+-- latex.md --
+---
+math: latex
+---
+$\frac{a}{b}$
+-- notes/_ink.toml --
+math = "latex"
+-- notes/_readme.md --
+---
+math: typst
+---
+$1/sqrt(x)$
+-- plain/_readme.md --
+$1/sqrt(x)$
+-- notes/a.md --
+$\frac{a}{b}$
+-- notes/deep/b.md --
+$\frac{a}{b}$
+-- notes/deep/c.md --
+---
+math: typst
+---
+$a/b$
+-- _footer.md --
+---
+math: latex
+---
+$\frac{m}{c}$
+-- wrong.md --
+One $a + ab$.
+
+Two $x^$.
+
+Three $#import "x"$.
+-- odd.md --
+---
+math: asciimath
+---
+$a/b$
+-- @check --
+file a.md: clean
+page /a/: has `mfrac > msqrt > mi` "x"
+page /a/: has `p` "for $5 or $10."
+page /a/: count `math[display=block]` = 2
+page /a/: has `munderover > mi` "n"
+page /a/: attr `math > mtable` displaystyle "true"
+file latex.md: clean
+page /latex/: has `mfrac > mi` "a"
+file notes/a.md: clean
+page /notes/a/: has `mfrac > mi` "a"
+file notes/deep/b.md: clean
+file notes/deep/c.md: clean
+page /notes/deep/c/: has `mfrac > mi` "a"
+page /a/: has `footer mfrac > mi` "m"
+page /plain/: has `mfrac > msqrt`
+page /notes/: has `mfrac > msqrt`
+file wrong.md: codes ink.math.name, ink.math.syntax, ink.math.syntax
+file wrong.md: ink.math.name line 1 cols 9-11
+file wrong.md: ink.math.syntax line 3 cols 7-8
+file wrong.md: ink.math.syntax line 5 cols 7-8
+page /wrong/: lacks `main math`
+file odd.md: codes ink.front.value
+page /odd/: has `mfrac`

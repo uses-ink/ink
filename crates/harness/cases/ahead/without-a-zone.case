@@ -1,0 +1,10 @@
+Without a time zone days are those of UTC, and one that is none is a note.
+-- @host --
+now = 2026-12-24T23:30:00Z
+-- _ink.toml --
+timezone = "Berlin"
+-- 2026-12-25-day.md --
+# Day
+-- @check --
+file _ink.toml: ink.settings.value line 1
+file 2026-12-25-day.md: ahead 2026-12-25

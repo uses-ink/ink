@@ -1,0 +1,23 @@
+---
+source: crates/cli/tests/replies.rs
+info:
+  program: ink
+  args:
+    - check
+    - notes
+    - "--cache"
+    - cache
+---
+success: false
+exit_code: 1
+----- stdout -----
+
+----- stderr -----
+error[site.settings]: _ink.toml does not parse
+  ╭▸ _ink.toml:1:9
+  │
+1 │ title = 
+  │         ━ string values must be quoted, expected literal string
+  │
+  ├ note: so the site could not be built
+  ╰ help: fix it there; nothing was replaced

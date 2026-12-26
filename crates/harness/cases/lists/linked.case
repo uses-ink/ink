@@ -1,0 +1,22 @@
+The further pages of a list can be linked to, those of a section and a tag as well.
+-- @host --
+list = 1
+-- _readme.md --
+[more](/page/2/), [notes](/notes/page/2/), [tagged](/tags/x/page/2/), [none](/page/3/)
+-- 2026-12-02-b.md --
+---
+tags: [x]
+---
+# B
+-- 2026-12-01-a.md --
+---
+tags: [x]
+---
+# A
+-- notes/c.md --
+# C
+-- notes/d.md --
+# D
+-- @check --
+file _readme.md: codes ink.link.missing
+page /: links "/page/2/", "/notes/page/2/", "/tags/x/page/2/", "/b/", "/page/2/"

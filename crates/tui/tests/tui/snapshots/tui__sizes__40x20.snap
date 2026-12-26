@@ -1,0 +1,24 @@
+---
+source: crates/tui/tests/tui/sizes.rs
+expression: screen
+---
+  site    files    help
+──────────━━━━━─────────────────────────
+
+  files
+  › about.md  page  /about/
+    notes/a-rather-lo…f-a-post.md  post
+      /notes/a-rather-long/
+
+
+
+
+
+
+
+
+
+
+
+
+  enter open   r rename         ? keys

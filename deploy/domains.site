@@ -1,0 +1,9 @@
+# /etc/caddy/ink/domains.site: every name that is none of the others, one certificate each, from one authority so that
+# one CAA record holds.
+https:// {
+	tls {
+		on_demand
+		issuer acme
+	}
+	reverse_proxy 127.0.0.1:8080
+}

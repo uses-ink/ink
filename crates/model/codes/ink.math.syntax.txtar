@@ -1,0 +1,4 @@
+-- bad/post.md --
+$x^$
+-- good/post.md --
+$x^2$

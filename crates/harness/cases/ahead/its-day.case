@@ -1,0 +1,15 @@
+A second later it is the next day in Berlin, and what waited for it is on the site.
+-- @host --
+now = 2026-12-24T23:00:00Z
+-- _ink.toml --
+timezone = "Europe/Berlin"
+-- 2026-12-24-eve.md --
+# Eve
+See [tomorrow](2026-12-25-day.md).
+-- 2026-12-25-day.md --
+# Day
+-- @check --
+file 2026-12-25-day.md: post /day/
+page /eve/: has `main a[href="/day/"]`
+feed: "Day", "Eve"
+item "Day": published "2026-12-25T00:00:00+01:00"

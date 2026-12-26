@@ -1,0 +1,28 @@
+---
+source: crates/cli/tests/replies.rs
+info:
+  program: ink
+  args:
+    - explain
+    - ink.code.big
+---
+success: true
+exit_code: 0
+----- stdout -----
+  note[ink.code.big]
+  More code than the host colours in one file; what is past that is shown plain.
+
+  noted
+    post.md  ```rust
+             let teeth = 30;
+             (that line 3000 times)
+             ```
+
+  put right
+    post.md  ```rust
+             let teeth = 30;
+             ```
+
+  help  nothing to do, or split the file
+
+----- stderr -----

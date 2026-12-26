@@ -1,0 +1,61 @@
+The words ink adds to a page follow the page's language: the file's, its folder's or the site's.
+-- @host --
+ink = https://uses.ink
+-- _ink.toml --
+lang = "fr"
+-- 2026-12-01-un.md --
+---
+tags: [pain]
+aliases: [/ancien]
+---
+# Un
+
+> [!WARNING]
+> La marche.
+
+Du pain.[^1]
+
+$$a + b + c + d + e + f + g$$
+
+[^1]: Du seigle.
+-- de/_ink.toml --
+lang = "de"
+-- de/2026-01-02-eins.md --
+# Eins
+-- de/2026-01-03-two.md --
+---
+lang: en
+---
+# Two
+-- 2026-01-04-ja.md --
+---
+lang: ja
+---
+# Ichi
+-- @check --
+page /un/: lang "fr"
+page /un/: has `.meta time` "1er décembre 2026"
+page /un/: has `.meta` "1 min de lecture"
+page /un/: has `blockquote strong` "Attention"
+page /un/: has `.tags` "Mots-clés"
+page /un/: attr `sup a` aria-label "note 1"
+page /un/: attr `.formula` tabindex "0"
+page /un/: attr `.formula` aria-label "Formule"
+page /un/: attr `.formula` role "group"
+page /un/: attr `.notes a` aria-label "retour à l’appel de la note 1"
+page /: has `.posts time` "1er déc."
+page /404.html: has `h1` "Rien ici"
+page /de/: lang "de"
+page /de/: has `.posts time` "2. Jan."
+page /de/: attr `.posts a > bdi` lang "en"
+page /de/: attr `header` lang "fr"
+page /de/eins/: lang "de"
+page /de/eins/: has `.near small` "Neuer"
+page /de/two/: lang "en"
+page /de/two/: has `.meta time` "January 3, 2026"
+page /de/two/: has `footer[lang="fr"]` "fait avec"
+page /ja/: lang "ja"
+page /ja/: has `.meta` "1 min read"
+page /ancien/: has `p` "Cette page est maintenant à"
+file de/2026-01-03-two.md: clean
+page /ancien/: lacks `meta[name=robots]`

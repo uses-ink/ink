@@ -1,0 +1,20 @@
+---
+source: crates/tui/tests/tui/looks.rs
+expression: seat.see()
+---
+  site    files    help
+──────────━━━━━───────────────────
+
+  red words that go on for longer 
+  than there is room
+
+  › a paragraph as writers send 
+    them, all of it on one line
+    xxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+    xxxxxxxxxxx
+
+
+
+
+
+                          ? keys

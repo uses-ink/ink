@@ -1,0 +1,88 @@
+use axum::body::Body;
+use axum::http::{HeaderMap, HeaderName, HeaderValue, StatusCode, Uri, header};
+use axum::response::Response;
+use headers::{HeaderMapExt, Host};
+use model::{Artifact, Keep, Lead, Media, Route};
+use tokio::sync::watch;
+
+use super::Serve;
+use super::live::Live;
+
+impl Serve {
+    /// That a browser keeps nothing of it.
+    const NOT: &str = "no-store";
+
+    /// The file at the request's path, a redirect to the page it names without its slash, or the 404 page.
+    /// A request naming another host is refused, so a page elsewhere cannot read the preview through DNS
+    /// rebinding.
+    pub(super) async fn answer(site: watch::Receiver<Live>, port: u16, headers: &HeaderMap, uri: &Uri) -> Response {
+        let ours = headers.typed_get::<Host>().is_some_and(|host| {
+            // A browser leaves the port out when it is the one of plain HTTP.
+            matches!(host.hostname(), "localhost" | "127.0.0.1" | "[::1]") && host.port().unwrap_or(80) == port
+        });
+        if !ours {
+            return Self::plain(StatusCode::MISDIRECTED_REQUEST, "ink serves this preview to localhost only");
+        }
+        if let Some(own) = Live::answer(site.clone(), headers, uri).await {
+            return own;
+        }
+        let live = site.borrow().clone();
+        let site = &live.site;
+        match Route::lead(uri.path(), |route| site.get(route).is_some()) {
+            Some(Lead::Here(route)) if route != site::Missing::route() => {
+                if let Some(artifact) = site.get(&route) {
+                    return Self::file(StatusCode::OK, artifact, &live);
+                }
+            }
+            Some(Lead::Page(page)) => {
+                if let Ok(location) = HeaderValue::from_str(page.href()) {
+                    let mut response = Self::plain(StatusCode::TEMPORARY_REDIRECT, "");
+                    response.headers_mut().insert(header::LOCATION, location);
+                    return response;
+                }
+            }
+            _ => {}
+        }
+        // Nothing was ever built: what is wrong is all there is to show.
+        if site.is_empty() && !live.wrong.is_empty() {
+            return Self::html(StatusCode::OK, live.page(b"<!doctype html><title>ink serve</title>"));
+        }
+        match site.get(&site::Missing::route()) {
+            Some(missing) => Self::file(StatusCode::NOT_FOUND, missing, &live),
+            None => Self::plain(StatusCode::NOT_FOUND, "nothing here"),
+        }
+    }
+
+    pub(super) fn plain(status: StatusCode, text: &'static str) -> Response {
+        let mut response = Response::new(Body::from(text));
+        *response.status_mut() = status;
+        response
+    }
+
+    fn file(status: StatusCode, artifact: &Artifact, live: &Live) -> Response {
+        if artifact.media == Media::Html {
+            return Self::html(status, live.page(&artifact.bytes));
+        }
+        // A page is asked for again after each save, but not what its name says is the same.
+        let kept = match artifact.keep {
+            Keep::Ask => Self::NOT,
+            Keep::Forever => "max-age=31536000, immutable",
+        };
+        Self::sent(status, artifact.media, kept, artifact.bytes.to_vec())
+    }
+
+    fn html(status: StatusCode, page: Vec<u8>) -> Response {
+        Self::sent(status, Media::Html, Self::NOT, page)
+    }
+
+    fn sent(status: StatusCode, media: Media, kept: &'static str, bytes: Vec<u8>) -> Response {
+        let mut response = Response::new(Body::from(bytes));
+        *response.status_mut() = status;
+        let headers = response.headers_mut();
+        headers.insert(header::CACHE_CONTROL, HeaderValue::from_static(kept));
+        for (name, value) in site::Headers::preview(media) {
+            headers.insert(HeaderName::from_static(name), HeaderValue::from_static(value));
+        }
+        response
+    }
+}

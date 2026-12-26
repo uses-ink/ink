@@ -1,0 +1,21 @@
+Only what holds its own kind counts against the depth, and marks past it are dropped without moving those around them.
+-- @host --
+depth = 2
+-- a.md --
+---
+title: a
+---
+> *quoted*
+-- b.md --
+---
+title: b
+---
+**a _b ~~c~~ d_ e** and *f*
+-- @check --
+file a.md: clean
+page /a/: text `blockquote p em` "quoted"
+file b.md: codes ink.md.deep
+page /b/: text `main strong em` "b c d"
+page /b/: text `main strong` "a b c d e"
+page /b/: texts `main p em` "b c d", "f"
+page /b/: lacks `main del`

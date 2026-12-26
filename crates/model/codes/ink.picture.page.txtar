@@ -1,0 +1,8 @@
+-- bad/post.md --
+![the gears](gears.md)
+-- bad/gears.md --
+Teeth.
+-- good/post.md --
+[the gears](gears.md)
+-- good/gears.md --
+Teeth.

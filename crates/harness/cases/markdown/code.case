@@ -1,0 +1,29 @@
+Code is coloured by class, with no script and no style of its own; an unknown language is shown plain.
+-- @host --
+code = 150
+-- a.md --
+```rust,ignore
+// teeth
+let a = "<b>";
+```
+
+```rsut
+let b = 1;
+```
+
+```
+let c = 1;
+```
+
+```js
+const long = "more than this host colours in one file";
+```
+-- @check --
+page /a/: text `pre:first-of-type .comment` "// teeth"
+page /a/: has `pre:first-of-type .string` "<b>"
+page /a/: has `code[data-lang=rust] .keyword` "let"
+page /a/: lacks `code[data-lang=rsut] span`
+page /a/: lacks `code[data-lang=js] span`
+page /a/: holds "let c = 1;"
+file a.md: codes ink.code.lang, ink.code.big
+file a.md: ink.code.lang line 6 "did you mean rust?"

@@ -1,0 +1,20 @@
+---
+source: crates/cli/tests/replies.rs
+info:
+  program: ink
+  args:
+    - build
+    - notes
+    - "--address"
+    - wren
+    - "--cache"
+    - cache
+---
+success: false
+exit_code: 2
+----- stdout -----
+
+----- stderr -----
+error: invalid value 'wren' for '--address <URL>': it is no web address, which starts with https://
+
+For more information, try '--help'.

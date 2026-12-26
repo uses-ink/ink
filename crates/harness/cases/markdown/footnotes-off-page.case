@@ -1,0 +1,18 @@
+Only a citation that reaches the page counts: not one in the title or in a footnote left out.
+-- 2026-01-01-a.md --
+# A title[^title]
+Text[^kept].
+
+[^title]: Cited by the title.
+[^lost]: Never cited, and cites[^inner].
+[^inner]: Cited by a lost one.
+[^kept]: Kept, and cites[^deep].
+[^deep]: Reached through a kept one.
+[^deep]: A second one.
+-- @check --
+file 2026-01-01-a.md: ink.title.more line 1
+file 2026-01-01-a.md: ink.footnote.unused "lost"
+file 2026-01-01-a.md: ink.footnote.unused "inner"
+file 2026-01-01-a.md: ink.footnote.twice "deep"
+page /a/: attrs `.notes li` id "note:1", "note:2"
+page /a/: texts `sup` "1", "2"

@@ -1,0 +1,10 @@
+-- bad/post.md --
+---
+date: yesterday
+---
+Teeth.
+-- good/post.md --
+---
+date: 2026-12-01
+---
+Teeth.

@@ -1,0 +1,16 @@
+---
+source: crates/server/src/layout/shape.rs
+expression: written
+---
+{"tie":{"name":"blog.wren.test","state":"waiting","since":"2026-12-26T12:00:00Z","wrong":"2026-12-26T12:00:00Z","found":null},"served":[{"name":"blog.wren.test","at":"2026-12-26T12:00:00Z"}]}
+{"tie":{"name":"blog.wren.test","state":"live","since":"2026-12-26T12:00:00Z","wrong":"2026-12-26T12:00:00Z","found":null},"served":[{"name":"blog.wren.test","at":"2026-12-26T12:00:00Z"}]}
+{"tie":{"name":"blog.wren.test","state":"quiet","since":"2026-12-26T12:00:00Z","wrong":"2026-12-26T12:00:00Z","found":"theirs"},"served":[{"name":"blog.wren.test","at":"2026-12-26T12:00:00Z"}]}
+{"tie":{"name":"blog.wren.test","state":"quiet","since":"2026-12-26T12:00:00Z","wrong":"2026-12-26T12:00:00Z","found":"nothing"},"served":[{"name":"blog.wren.test","at":"2026-12-26T12:00:00Z"}]}
+{"tie":{"name":"blog.wren.test","state":"quiet","since":"2026-12-26T12:00:00Z","wrong":"2026-12-26T12:00:00Z","found":"address"},"served":[{"name":"blog.wren.test","at":"2026-12-26T12:00:00Z"}]}
+{"tie":{"name":"blog.wren.test","state":"quiet","since":"2026-12-26T12:00:00Z","wrong":"2026-12-26T12:00:00Z","found":{"elsewhere":"pages.test"}},"served":[{"name":"blog.wren.test","at":"2026-12-26T12:00:00Z"}]}
+{"tie":{"name":"blog.wren.test","state":"quiet","since":"2026-12-26T12:00:00Z","wrong":"2026-12-26T12:00:00Z","found":{"another":"robin"}},"served":[{"name":"blog.wren.test","at":"2026-12-26T12:00:00Z"}]}
+{"tie":{"name":"blog.wren.test","state":"quiet","since":"2026-12-26T12:00:00Z","wrong":"2026-12-26T12:00:00Z","found":{"forbidden":"wren.test"}},"served":[{"name":"blog.wren.test","at":"2026-12-26T12:00:00Z"}]}
+{"tie":{"name":"blog.wren.test","state":"quiet","since":"2026-12-26T12:00:00Z","wrong":"2026-12-26T12:00:00Z","found":"often"},"served":[{"name":"blog.wren.test","at":"2026-12-26T12:00:00Z"}]}
+{"tie":{"name":"blog.wren.test","state":"quiet","since":"2026-12-26T12:00:00Z","wrong":"2026-12-26T12:00:00Z","found":"full"},"served":[{"name":"blog.wren.test","at":"2026-12-26T12:00:00Z"}]}
+{"tie":{"name":"blog.wren.test","state":"quiet","since":"2026-12-26T12:00:00Z","wrong":"2026-12-26T12:00:00Z","found":"blocked"},"served":[{"name":"blog.wren.test","at":"2026-12-26T12:00:00Z"}]}
+{"tie":{"name":"blog.wren.test","state":"quiet","since":"2026-12-26T12:00:00Z","wrong":"2026-12-26T12:00:00Z","found":"silent"},"served":[{"name":"blog.wren.test","at":"2026-12-26T12:00:00Z"}]}

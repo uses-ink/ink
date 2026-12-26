@@ -1,0 +1,64 @@
+---
+source: crates/tui/tests/tui/sizes.rs
+expression: screen
+---
+  site    files    help
+──────────━━━━━──────────────────────────────────────────────────────────┬──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                         │
+  files                                                                  │  about.md
+  › about.md                               page  /about/                 │  line 0 of it
+    notes/a-rather-long-name-of-a-post.md  post  /notes/a-rather-long/   │  line 1 of it
+                                                                         │  line 2 of it
+                                                                         │  line 3 of it
+                                                                         │  line 4 of it
+                                                                         │  line 5 of it
+                                                                         │  line 6 of it
+                                                                         │  line 7 of it
+                                                                         │  line 8 of it
+                                                                         │  line 9 of it
+                                                                         │  line 10 of it
+                                                                         │  line 11 of it
+                                                                         │  line 12 of it
+                                                                         │  line 13 of it
+                                                                         │  line 14 of it
+                                                                         │  line 15 of it
+                                                                         │  line 16 of it
+                                                                         │  line 17 of it
+                                                                         │  line 18 of it
+                                                                         │  line 19 of it
+                                                                         │  line 20 of it
+                                                                         │  line 21 of it
+                                                                         │  line 22 of it
+                                                                         │  line 23 of it
+                                                                         │  line 24 of it
+                                                                         │  line 25 of it
+                                                                         │  line 26 of it
+                                                                         │  line 27 of it
+                                                                         │  line 28 of it
+                                                                         │  line 29 of it
+                                                                         │  line 30 of it
+                                                                         │  line 31 of it
+                                                                         │  line 32 of it
+                                                                         │  line 33 of it
+                                                                         │  line 34 of it
+                                                                         │  line 35 of it
+                                                                         │  line 36 of it
+                                                                         │  line 37 of it
+                                                                         │  line 38 of it
+                                                                         │  line 39 of it
+                                                                         │
+                                                                         │
+                                                                         │
+                                                                         │
+                                                                         │
+                                                                         │
+                                                                         │
+                                                                         │
+                                                                         │
+                                                                         │
+                                                                         │
+                                                                         │
+                                                                         │
+                                                                         │
+
+  enter open   r rename   d delete   / find   c copy                                                                                                                                  ? keys   q leave

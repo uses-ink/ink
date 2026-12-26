@@ -1,0 +1,5 @@
+A site without tags has no page for them.
+-- 2026-12-18-gears.md --
+# Gears
+-- @check --
+route /tags/: none

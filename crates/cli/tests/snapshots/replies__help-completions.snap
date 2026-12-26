@@ -1,0 +1,35 @@
+---
+source: crates/cli/tests/replies.rs
+info:
+  program: ink
+  args:
+    - completions
+    - "--help"
+---
+success: true
+exit_code: 0
+----- stdout -----
+Print what completes ink's commands in a shell
+
+Usage: ink completions [OPTIONS] <SHELL>
+
+Arguments:
+  <SHELL>
+          The shell they are for
+          
+          [possible values: bash, zsh, fish, nushell, elvish, powershell]
+
+Options:
+      --no-color
+          No colour, as with `NO_COLOR` set
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+Install them where your shell looks, like:
+  ink completions bash > ~/.local/share/bash-completion/completions/ink
+  ink completions zsh > ~/.zfunc/_ink
+  ink completions fish > ~/.config/fish/completions/ink.fish
+  ink completions nushell | save -f ~/.config/nushell/completions/ink.nu
+
+----- stderr -----

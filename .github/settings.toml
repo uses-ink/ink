@@ -1,0 +1,64 @@
+# What this repository should be set to on GitHub. `cargo xtask github` says what is not so there, and changes nothing.
+# Each table is an address of GitHub's api under `repos/<repository>`, and the least that it has to answer.
+
+[repository]
+default_branch = "main"
+description = "a little website for your words, published over ssh"
+topics = ["blog", "markdown", "rust", "ssh", "static-site-generator"]
+has_discussions = true
+has_issues = true
+has_projects = false
+has_wiki = false
+allow_merge_commit = false
+allow_rebase_merge = true
+allow_squash_merge = true
+delete_branch_on_merge = true
+
+[repository.security_and_analysis]
+dependabot_security_updates.status = "enabled"
+secret_scanning.status = "enabled"
+secret_scanning_push_protection.status = "enabled"
+
+# SECURITY.md sends people there.
+[private-vulnerability-reporting]
+enabled = true
+
+# A release that was published keeps its files and its tag.
+[immutable-releases]
+enabled = true
+
+# Each action is named by its commit, for a tag can be moved.
+["actions/permissions"]
+enabled = true
+sha_pinning_required = true
+
+["actions/permissions/workflow"]
+default_workflow_permissions = "read"
+can_approve_pull_request_reviews = false
+
+# A workflow that a stranger sends runs once somebody has looked at it.
+["actions/permissions/fork-pr-contributor-approval"]
+approval_policy = "all_external_contributors"
+
+# One set of rules for the branch, below, and one for the tags `v*`, which nobody moves or takes away.
+[[rulesets]]
+target = "branch"
+enforcement = "active"
+
+[[rulesets]]
+target = "tag"
+enforcement = "active"
+
+# `main` cannot be deleted, rewritten or merged into, and takes only what passed.
+[["rules/branches/main"]]
+type = "deletion"
+
+[["rules/branches/main"]]
+type = "non_fast_forward"
+
+[["rules/branches/main"]]
+type = "required_linear_history"
+
+[["rules/branches/main"]]
+type = "required_status_checks"
+parameters.required_status_checks = [{ context = "passed" }]

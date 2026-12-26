@@ -1,0 +1,20 @@
+The footer is a second document on every page: its headings, footnotes and own anchors are scoped, so they
+never share an id with the page's text.
+-- _footer.md --
+## Notes
+Written in a shed[^n]. [Up](#notes).
+
+[^n]: A real shed.
+-- 2026-01-01-a.md --
+# A
+## Notes
+Text[^n].
+
+[^n]: A note.
+-- @check --
+page /a/: attrs `main h2` id "notes"
+page /a/: attrs `footer h2` id "end:notes"
+page /a/: attrs `main sup` id "ref:1"
+page /a/: attrs `footer sup` id "end:ref:1"
+page /a/: attrs `footer .notes li` id "end:note:1"
+page /a/: attr `footer a` href "#end:notes"

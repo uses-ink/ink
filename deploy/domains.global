@@ -1,0 +1,5 @@
+# /etc/caddy/ink/domains.global: before Caddy gets a certificate for a name it does not know, it asks ink. The address
+# is `listen` under `[domains]` in ink.toml.
+on_demand_tls {
+	ask http://127.0.0.1:8081/
+}

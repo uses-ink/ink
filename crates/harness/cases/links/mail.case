@@ -1,0 +1,8 @@
+A mail address between brackets is a link to write to it, and no file of that name.
+-- a.md --
+# A
+
+Write to <wren@example.com>.
+-- @check --
+file a.md: clean
+page /a/: attrs `main p a` href "mailto:wren@example.com"

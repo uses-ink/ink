@@ -1,0 +1,9 @@
+---
+source: crates/server/tests/ssh/domain.rs
+expression: added.out
+---
+
+  domain  add this where you manage blog.example.com
+    blog.example.com  CNAME  wren.localhost
+
+  ssh localhost domain  checks it

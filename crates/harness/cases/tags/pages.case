@@ -1,0 +1,32 @@
+Each tag has a page of what carries it, however it is spelled, and one page lists them all.
+-- 2026-12-18-gears.md --
+---
+tags: [Bikes, maths, bikes]
+---
+# Gears
+All [about bikes](/tags/bikes/).
+-- 2026-12-01-chain.md --
+---
+tags: [bikes]
+---
+# Chain
+-- map.md --
+---
+tags: [Bikes]
+---
+# Map
+-- plain.md --
+# Plain
+-- @check --
+section /tags/bikes/: posts "Gears", "Chain", "Map"
+section /tags/bikes/: years "2026"
+section /tags/maths/: posts "Gears"
+section /tags/: posts "Bikes", "maths"
+page /tags/bikes/: has `h1` "Bikes"
+page /tags/bikes/: title "Bikes | wren"
+page /tags/: title "Tags | wren"
+page /gears/: count `.tags a` 2
+page /gears/: has `.tags a[href="/tags/maths/"]` "maths"
+page /gears/: has `article p a[href="/tags/bikes/"]` "about bikes"
+page /plain/: lacks `.tags`
+sitemap: "/", "/tags/bikes/", "/tags/maths/", "/tags/", "/map/", "/plain/", "/chain/", "/gears/"

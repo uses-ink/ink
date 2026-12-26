@@ -1,0 +1,48 @@
+The picture shown beside a link to a page is the one its writer chose, or the first in it that others can show.
+-- chosen.md --
+---
+image: pics/a.png
+---
+![b](pics/b.png)
+-- first.md --
+![drawing](pics/d.svg) then ![b](pics/b.png) and ![a](pics/a.png)
+-- none.md --
+words
+-- wrong.md --
+---
+image: pics/aa.png
+---
+-- drawn.md --
+---
+image: pics/d.svg
+---
+-- web.md --
+---
+image: https://example.com/a.png
+---
+-- notes/_readme.md --
+---
+image: ../pics/a.png
+---
+-- _readme.md --
+![b](pics/b.png)
+-- pics/d.svg --
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><rect width="9" height="9"/></svg>
+-- @picture pics/a.png 40x20 --
+-- @picture pics/b.png 20x10 --
+-- @host --
+address = https://wren.uses.ink
+-- @check --
+page /chosen/: og image "https://wren.uses.ink/pics/a.png"
+page /chosen/: og image:width "40"
+page /chosen/: attr `meta[name="twitter:card"]` content "summary_large_image"
+page /first/: og image "https://wren.uses.ink/pics/b.png"
+page /none/: lacks `meta[property="og:image"]`
+page /none/: lacks `meta[name="twitter:card"]`
+page /notes/: og image "https://wren.uses.ink/pics/a.png"
+page /: og image "https://wren.uses.ink/pics/b.png"
+file chosen.md: clean
+file wrong.md: ink.picture.missing "pics/aa.png"
+file drawn.md: codes ink.front.value
+file web.md: codes ink.front.value
+page /wrong/: lacks `meta[property="og:image"]`

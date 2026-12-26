@@ -1,0 +1,35 @@
+private-key.case
+A private key is never on the site, whatever its name, and is said to be one. None of these is a key: each
+body is a sentence in base64 that says so.
+-- a.md --
+hello
+-- id_ed25519 --
+-----BEGIN OPENSSH PRIVATE KEY-----
+VGhpcyBpcyBubyBrZXkuIEl0IGlzIG1hZGUgdXAsIGZvciBhIHRlc3Qgb2YgaW5rLg==
+-----END OPENSSH PRIVATE KEY-----
+-- backup.pdf --
+-----BEGIN RSA PRIVATE KEY-----
+VGhpcyBpcyBubyBrZXkuIEl0IGlzIG1hZGUgdXAsIGZvciBhIHRlc3Qgb2YgaW5rLg==
+-----END RSA PRIVATE KEY-----
+-- id_ed25519.md --
+how keys look: -----BEGIN OPENSSH PRIVATE KEY-----
+-- pasted.md --
+mine, do not look:
+
+```
+-----BEGIN PRIVATE KEY-----
+VGhpcyBpcyBubyBrZXkuIEl0IGlzIG1hZGUgdXAsIGZvciBhIHRlc3Qgb2YgaW5rLg==
+-----END PRIVATE KEY-----
+```
+-- about-keys.md --
+a key file looks so:
+
+-----BEGIN PRIVATE KEY-----
+(your base64 here)
+-----END PRIVATE KEY-----
+-- @check --
+file id_ed25519: ink.file.key
+file backup.pdf: ink.file.key
+file id_ed25519.md: kind page
+file pasted.md: ink.file.key
+file about-keys.md: kind page

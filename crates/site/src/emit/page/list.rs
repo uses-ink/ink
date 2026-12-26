@@ -1,0 +1,180 @@
+use look::{Sheets, structure};
+use model::{Lang, List, Look, Route, Site, Writing, WritingId};
+use unspliced::image::Sizes;
+use unspliced::{Class, DateTime, Render, Renderable, html};
+
+use super::body::Tile;
+use super::entry::{Entries, Entry};
+use super::micro;
+use crate::emit::flow::Voice;
+use crate::emit::words::Words;
+
+/// One page of a list, with the way to those before and after it. Dated writings are grouped by year, newest first,
+/// then come the others.
+#[derive(Clone, Copy)]
+pub struct Page<'a> {
+    site: &'a Site,
+    list: &'a List,
+    look: Look,
+    /// The language of the list, which may not be that of all in it.
+    lang: Option<&'a Lang>,
+    ids: &'a [WritingId],
+    route: &'a Route,
+    /// Its place among them, from 0.
+    at: usize,
+}
+
+impl<'a> Page<'a> {
+    /// Every page of a list.
+    pub fn all(site: &'a Site, list: &'a List, look: Look, lang: Option<&'a Lang>) -> impl Iterator<Item = Self> {
+        let leaves = list.leaves.iter().enumerate();
+        leaves.map(move |(at, leaf)| Self { site, list, look, lang, ids: &leaf.ids, route: &leaf.route, at })
+    }
+
+    /// Where it lives.
+    pub fn route(self) -> &'a Route {
+        self.route
+    }
+
+    /// Whether nothing is on it.
+    pub fn empty(self) -> bool {
+        self.ids.is_empty()
+    }
+
+    /// Whether the list starts here.
+    pub fn first(self) -> bool {
+        self.at == 0
+    }
+
+    /// The title of this page of a list that is called `name`.
+    pub fn title(self, name: &str) -> String {
+        if self.first() { name.to_owned() } else { (Words::of(self.lang).titled)(name, self.at + 1) }
+    }
+
+    /// The page before this one and the one after, each with its number.
+    fn near(self) -> [Option<(usize, &'a Route)>; 2] {
+        let to = |at: Option<usize>| at.and_then(|at| Some((at + 1, &self.list.leaves.get(at)?.route)));
+        [to(self.at.checked_sub(1)), to(self.at.checked_add(1))]
+    }
+}
+
+impl Renderable for Page<'_> {
+    fn render_to(&self, out: &mut unspliced::Out<'_>) -> Result<(), unspliced::Halt> {
+        let words = Words::of(self.lang);
+        let voice = Voice::of(self.lang);
+        let writings: Vec<_> = self.ids.iter().filter_map(|id| self.site.writings.get(id.0)).collect();
+        let [newer, older] = self.near();
+        let mut years: Vec<(i16, Vec<&Writing>)> = Vec::new();
+        let mut undated = Vec::new();
+        for writing in writings {
+            match writing.date() {
+                Some(date) => match years.last_mut() {
+                    Some((year, group)) if *year == date.year() => group.push(writing),
+                    _ => years.push((date.year(), vec![writing])),
+                },
+                None => undated.push(Entry {
+                    title: &writing.title,
+                    route: &writing.route,
+                    description: writing.description.as_deref(),
+                    lang: writing.lang.as_ref(),
+                }),
+            }
+        }
+        let (undated, tiles) = (Entries(undated, Voice::of(self.lang)), Sheets::tiles(self.look));
+        html! {
+            @for (year, group) in &years {
+                h2.structure::YEAR { (*year) }
+                @if let Some(sizes) = &tiles {
+                    ol.structure::TILES role="list" { @for writing in group { li { (self.tile(writing, sizes)) (When(writing.date(), words)) } } }
+                } @else {
+                    (Posts { writings: group, look: self.look, lang: self.lang })
+                }
+            }
+            (undated)
+            @if newer.is_some() || older.is_some() {
+                @let (said, within) = voice.labelled(words);
+                nav.structure::NEAR lang=[said] aria-label=(words.nearby) {
+                    @if let Some((n, route)) = newer { a href=(route) { small { (within.ink(words, words.newer)) } " " span { (within.ink(words, (words.page)(n))) } } }
+                    @if let Some((n, route)) = older { a.structure::OLDER href=(route) { small { (within.ink(words, words.older)) } " " span { (within.ink(words, (words.page)(n))) } } }
+                }
+            }
+        }
+        .render_to(out)
+    }
+}
+
+impl<'a> Page<'a> {
+    /// A post as its picture and its title.
+    fn tile(self, writing: &'a Writing, sizes: &Sizes<2>) -> impl Render + use<'a> {
+        let picture = self.site.preview(writing.image.as_ref(), Some(&writing.doc));
+        let tile = picture.map(|picture| Tile { site: self.site, picture, sizes: *sizes });
+        let voice = Voice::of(self.lang);
+        let said = voice.writer(&writing.title, writing.lang.as_ref(), writing.title.as_str());
+        // The link is a grid, so the words have a box of their own around what sets them apart.
+        html! { a href=(&writing.route) { (tile) span { (said) } } }
+    }
+}
+
+/// Posts under each other: the day, the title, and in looks with room for it what each says of itself.
+pub struct Posts<'a> {
+    pub writings: &'a [&'a Writing],
+    pub look: Look,
+    /// The language of the list.
+    pub lang: Option<&'a Lang>,
+}
+
+impl Renderable for Posts<'_> {
+    fn render_to(&self, out: &mut unspliced::Out<'_>) -> Result<(), unspliced::Halt> {
+        let Self { writings, look, lang } = *self;
+        let (words, summaries) = (Words::of(lang), Sheets::summaries(look));
+        let voice = Voice::of(lang);
+        html! {
+            ol.structure::POSTS role="list" {
+                @for writing in writings {
+                    li {
+                        (When(writing.date(), words)) " "
+                        a href=(&writing.route) { (voice.writer(&writing.title, writing.lang.as_ref(), writing.title.as_str())) }
+                        @if let Some(description) = writing.description.as_deref().filter(|_| summaries) {
+                            p { (voice.writer(description, writing.lang.as_ref(), description)) }
+                        }
+                    }
+                }
+            }
+        }
+        .render_to(out)
+    }
+}
+
+/// A date as a `<time>`: short in lists (`Dec 18`), in the words of the list.
+pub struct When(pub Option<jiff::civil::Date>, pub &'static Words);
+
+impl Renderable for When {
+    fn render_to(&self, out: &mut unspliced::Out<'_>) -> Result<(), unspliced::Halt> {
+        let Some(date) = self.0 else { return Ok(()) };
+        let iso = date.to_string();
+        let short = self.1.brief(date);
+        Self::time(&iso, short, None).render_to(out)
+    }
+}
+
+impl When {
+    /// The day a page came out, on the page itself.
+    pub fn published(iso: &str, text: String) -> impl Render + '_ {
+        Self::time(iso, text, Some(micro::PUBLISHED))
+    }
+
+    /// The day it last changed.
+    pub fn updated(iso: &str, text: String) -> impl Render + '_ {
+        Self::time(iso, text, Some(micro::UPDATED))
+    }
+
+    /// A `<time>` with `text`, whose `datetime` is the ISO date (always a date unspliced accepts).
+    fn time(iso: &str, text: String, class: Option<Class>) -> impl Render + '_ {
+        html! {
+            @match DateTime::checked(iso) {
+                Ok(stamp) => { time class=(class) datetime=(stamp) { (text) } },
+                Err(_) => { span { (text) } },
+            }
+        }
+    }
+}

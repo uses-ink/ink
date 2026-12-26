@@ -1,0 +1,26 @@
+# what people may use
+
+these hold for everyone. to give one person more or less room, see [writers](../people/writers.md).
+
+| under `[writer]` | what | if you say nothing |
+|---|---|---|
+| `folder` | the most their folder may hold | 250MiB |
+| `files` | the most files and folders | 10000 |
+| `file` | the most one file may hold | 50MiB |
+| `site` | the most their finished site may hold | 500MiB |
+| `cache` | the most kept of their pictures between builds | 250MiB |
+| `repo` | the most kept of what they push with git | 500MiB |
+| `undo` | how many changes they can take back | 10 |
+| `keys` | how many keys they may have | 20 |
+| `invites` | how many invites a new writer gets | 3 |
+| `builds` | how often their site is built, the rest waits | 30/m |
+
+somebody who fills all of that takes about 2 GB, since ink keeps older states for `undo` too. you can raise a limit at any time. when you lower
+`folder`, what is there stays, and that person can send nothing more until they are below it.
+
+`invites = 0` under `[writer]` leaves inviting to you.
+
+## people nobody knows yet
+
+`[ssh.address]` and `[join.address]` say how often one address may connect and try a name or an invite. what comes with ink is
+enough for a classroom behind one address. for a larger group that signs up at the same time, raise them for that day.

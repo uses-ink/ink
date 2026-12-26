@@ -1,0 +1,26 @@
+name: something is wrong
+description: ink did something you did not expect
+labels: [bug]
+body:
+  - type: textarea
+    id: did
+    attributes:
+      label: what did you do?
+      description: the commands, and the smallest folder or file that shows it.
+    validations:
+      required: true
+  - type: textarea
+    id: got
+    attributes:
+      label: what did you get, and what did you expect?
+      description: paste what ink said, whole. leave out keys and invites.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: version and system
+      placeholder: ink 0.1.0, debian 13, x86_64
+    validations:
+      required: true

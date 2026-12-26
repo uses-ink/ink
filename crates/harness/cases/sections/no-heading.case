@@ -1,0 +1,9 @@
+A page without a heading that opens a folder leaves it the name it has.
+-- My Trips/a.md --
+# A
+-- my-trips.md --
+no heading here
+-- @check --
+file my-trips.md: section
+menu: "My Trips"
+page /my-trips/: text `h1` "My Trips"

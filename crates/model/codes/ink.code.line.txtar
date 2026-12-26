@@ -1,0 +1,8 @@
+-- bad/post.md --
+```rust {1,9}
+fn main() {}
+```
+-- good/post.md --
+```rust {1}
+fn main() {}
+```

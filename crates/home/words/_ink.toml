@@ -1,0 +1,4 @@
+title = "ink"
+description = "a little website for your words. write markdown, send the folder over ssh, and it is live."
+look = "crayon"
+lang = "en"

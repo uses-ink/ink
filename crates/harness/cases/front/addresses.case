@@ -1,0 +1,33 @@
+What other sites and feed readers are told of a page: where it lives, what it is about, what came before and after.
+-- _ink.toml --
+title = "wren"
+-- 2025-05-01-old.md --
+---
+description: Where it began.
+---
+# Old
+
+One *word*.
+-- 2026-01-01-new.md --
+# New
+
+![a heron](https://example.com/heron.png)
+
+Two,
+and a *half*.
+-- @check --
+page /new/: canonical "https://wren.uses.ink/new/"
+page /old/: description "Where it began."
+page /new/: description "Two, and a half."
+page /new/: bytes < 4000
+home: posts "New", "Old"
+home: years "2026", "2025"
+near /new/: older "Old"
+near /new/: newer none
+near /old/: newer "New"
+item "Old": link "https://wren.uses.ink/old/"
+item "Old": published "2025-05-01T00:00:00Z"
+item "Old": holds "<em>word</em>"
+robots: holds "Sitemap: https://wren.uses.ink/sitemap.xml"
+route /new/: header content-security-policy holds "script-src 'none'"
+route /feed.xml: header content-type "application/xml"

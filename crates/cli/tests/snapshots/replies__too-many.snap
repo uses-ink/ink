@@ -1,0 +1,20 @@
+---
+source: crates/cli/tests/replies.rs
+info:
+  program: ink
+  args:
+    - check
+    - notes
+    - "--cache"
+    - cache
+---
+success: false
+exit_code: 1
+----- stdout -----
+
+----- stderr -----
+error[site.limit.files]: the folder holds more than 10000 files
+ │
+ ├ note: so notes was not read to the end
+ ├ note: so the site could not be built
+ ╰ help: leave some out

@@ -1,0 +1,14 @@
+A folder is a section: its readme is its intro, its _ink.toml its title and look.
+-- notes/_readme.md --
+# Shop notes
+Short things.
+-- notes/_ink.toml --
+look = "mono"
+-- notes/2026-02-01-shelves.md --
+# Shelves
+-- @check --
+file notes/_readme.md: section
+page /notes/: has `h1` "Shop notes"
+page /notes/: has `.intro p` "Short things."
+page /notes/shelves/: look mono
+menu: "Shop notes"

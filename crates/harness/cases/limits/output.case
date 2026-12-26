@@ -1,0 +1,7 @@
+A small folder that makes a huge site is refused.
+-- @host --
+output = 200000
+-- _footer.md --
+bye
+-- @check --
+build: fails site.limit.output

@@ -1,0 +1,15 @@
+A value of nothing but space is as good as none.
+-- _ink.toml --
+title = " "
+author = ""
+-- 2026-12-18-a.md --
+---
+title: ""
+date: "  "
+description: ''
+---
+# From the heading
+-- @check --
+file _ink.toml: clean
+file 2026-12-18-a.md: clean
+page /a/: title "From the heading | wren"

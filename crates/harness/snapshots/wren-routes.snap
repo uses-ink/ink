@@ -1,0 +1,34 @@
+---
+source: crates/harness/src/outcome/snapshot.rs
+---
+/ text/html; charset=utf-8
+/2026-13-45-oops/ text/html; charset=utf-8
+/404.html text/html; charset=utf-8
+/about/ text/html; charset=utf-8
+/bread/ text/html; charset=utf-8
+/deck.pdf application/pdf
+/favicon.ico image/svg+xml
+/feed.xml application/atom+xml
+/gear-ratios/ text/html; charset=utf-8
+/ink/feed.87341bbf755c.css text/css; charset=utf-8
+/ink/fonts.txt text/plain; charset=utf-8
+/ink/literata-english.e2ee7811751d.woff2 font/woff2
+/ink/literata-italic-english.b743f7227dd5.woff2 font/woff2
+/ink/literata-italic-rest.f61c62f6e618.woff2 font/woff2
+/ink/literata-italic.f9936cf140d9.woff2 font/woff2
+/ink/literata-rest.e3f231aee3a8.woff2 font/woff2
+/ink/literata.e663dfe7228b.woff2 font/woff2
+/ink/mono.ce43231dad6e.css text/css; charset=utf-8
+/ink/quiet.cf1d8a7e9d45.css text/css; charset=utf-8
+/ink/rules.json application/speculationrules+json
+/ink/structure.3f559d6e4576.css text/css; charset=utf-8
+/notes/ text/html; charset=utf-8
+/notes/shelves/ text/html; charset=utf-8
+/old/gears/ text/html; charset=utf-8
+/pics/canal.png image/png
+/pics/canal.png-16w.avif image/avif
+/robots.txt text/plain; charset=utf-8
+/sitemap.xml application/xml
+/style.css text/css; charset=utf-8
+/tags/ text/html; charset=utf-8
+/tags/bikes/ text/html; charset=utf-8

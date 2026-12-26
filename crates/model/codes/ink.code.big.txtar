@@ -1,0 +1,9 @@
+-- @long bad/post.md 3000 --
+```rust
+let teeth = 30;
+...
+```
+-- good/post.md --
+```rust
+let teeth = 30;
+```

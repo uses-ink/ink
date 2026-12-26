@@ -1,0 +1,8 @@
+A citation finds its footnote whatever the case of either.
+-- a.md --
+Teeth[^Gear] and more teeth[^gear].
+
+[^gEAR]: The big one.
+-- @check --
+file a.md: clean
+page /a/: holds "The big one."

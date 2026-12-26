@@ -1,0 +1,31 @@
+Two files that mean the same thing to ink: the one named as ink writes it is used, the other says so. A draft
+leaves room for the next.
+-- _ink.toml --
+title = "Kept"
+-- _INK.toml --
+title = "Dropped"
+-- _footer.md --
+kept
+-- _Footer.md --
+dropped
+-- _readme.md --
+---
+draft: true
+---
+not yet
+-- README.md --
+shown
+-- readme.md --
+dropped
+-- 2026-01-01-a.md --
+# A
+-- @check --
+file _ink.toml: settings
+file _INK.toml: codes ink.file.twice
+file _footer.md: footer
+file _Footer.md: ink.file.twice "_footer.md is used instead"
+file _readme.md: draft
+file README.md: home
+file readme.md: codes ink.file.twice
+page /: has `main` "shown"
+page /: has `footer` "kept"

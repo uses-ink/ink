@@ -1,0 +1,27 @@
+---
+source: crates/harness/src/outcome/snapshot.rs
+---
+.cache/                      hidden
+2026-11-30-bread.md          post at /bread/
+                               line 6: draft.md is a draft, so this link is kept as text [ink.link.skipped]
+2026-12-18-gear-ratios.md    post at /gear-ratios/
+                               line 14: pics/broken.jpg is skipped, so this link is kept as text [ink.link.skipped]
+                               line 16: gone.md is not in the folder [ink.link.missing]
+                               line 18: raw html left out, ink writes no html of yours [ink.md.html]
+2026-13-45-oops.md           page at /2026-13-45-oops/
+                               2026-13-45 is not a date, so this is not a post [ink.name.date]
+About.md                     skipped
+                               about.md has the same address [ink.route.taken]
+_footer.md                   footer
+_ink.toml                    settings
+_readme.md                   home
+_styles.css                  style
+about.md                     page at /about/
+deck.pdf                     file at /deck.pdf
+draft.md                     hidden, draft: true
+notes/2026-10-01-shelves.md  post at /notes/shelves/
+notes/_ink.toml              settings
+notes/_readme.md             section
+pics/broken.jpg              skipped
+                               ink cannot read this picture, so it is left out; Format error decoding Jpeg: I/O errors Not enough bytes, expected 4096 but found 6 [ink.picture.broken]
+pics/canal.png               picture at /pics/canal.png

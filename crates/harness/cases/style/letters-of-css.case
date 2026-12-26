@@ -1,0 +1,8 @@
+The letters that a writer's own CSS puts into a page are letters of the page.
+-- words.md --
+# Words
+Only words.
+-- _styles.css --
+h1::before { content: "é " }
+-- @check --
+page /words/: has `html.latin link[href*="literata."]`

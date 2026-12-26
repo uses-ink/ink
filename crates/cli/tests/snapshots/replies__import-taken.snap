@@ -1,0 +1,18 @@
+---
+source: crates/cli/tests/replies.rs
+info:
+  program: ink
+  args:
+    - import
+    - old
+    - blog
+---
+success: false
+exit_code: 2
+----- stdout -----
+
+----- stderr -----
+error[disk.taken]: blog is not empty
+ │
+ ├ note: so the folder could not be imported
+ ╰ help: name a folder that is not there yet, or an empty one; nothing is written over

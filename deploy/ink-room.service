@@ -1,0 +1,13 @@
+[Unit]
+Description=ink: a word outside while the disk has room
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+# PING_ROOM: the address that waits for the word, and sends a mail at /fail or when none comes.
+EnvironmentFile=/etc/ink/watch.env
+# Per cent of the disk from which it is too full.
+Environment=FULL=80
+ExecStart=/bin/sh -c 'used=$$(df --output=pcent /var/lib/ink | tail -n 1 | tr -dc 0-9); if [ "$$used" -lt "$$FULL" ]; then end=; else end=/fail; fi; exec curl --fail --silent --show-error --max-time 10 --retry 3 "$$PING_ROOM$$end"'

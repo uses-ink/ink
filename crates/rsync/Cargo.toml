@@ -1,0 +1,32 @@
+[package]
+name = "ink-rsync"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+bitflags.workspace = true
+clap.workspace = true
+disk.workspace = true
+exn.workspace = true
+flate2.workspace = true
+md-5.workspace = true
+md4.workspace = true
+model.workspace = true
+regex-automata.workspace = true
+regex-syntax.workspace = true
+strum.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["io-util", "rt-multi-thread"] }
+xxhash-rust.workspace = true
+
+[dev-dependencies]
+insta.workspace = true
+camino.workspace = true
+proptest.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

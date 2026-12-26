@@ -1,0 +1,19 @@
+---
+source: crates/server/tests/replies/config.rs
+info:
+  program: ink-server
+  args:
+    - invites
+    - "--config"
+    - gone.toml
+  env:
+    INK_ROOT: ink
+---
+success: false
+exit_code: 2
+----- stdout -----
+
+----- stderr -----
+error[server.unread]: could not read gone.toml: there is no such file or folder
+ │
+ ╰ help: check its name, and run this as one who may read it, or as root

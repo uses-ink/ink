@@ -1,0 +1,6 @@
+A home page with nothing of its own but posts does not say that nothing is there.
+-- 2026-01-01-a.md --
+# A
+-- @check --
+home: posts "A"
+page /: holds !"Nothing here yet"

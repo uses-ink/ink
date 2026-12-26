@@ -1,0 +1,67 @@
+//! What is in the history once an undo, or a stop, is through with it.
+
+use std::num::NonZeroUsize;
+use std::sync::Arc;
+
+use super::{Desk, ROOM, path};
+use crate::{Error, Inbox, Places};
+
+fn built(desk: &Desk) {
+    let _ = desk.inbox.begin();
+    desk.inbox.built().unwrap();
+}
+
+/// What the file says now, and what it said before each change.
+fn says(desk: &Desk) -> Vec<String> {
+    let folders = [desk.root.join("files")].into_iter().chain(desk.inbox.past.all().unwrap());
+    folders.map(|folder| std::fs::read_to_string(folder.join("a.md")).unwrap_or_default()).collect()
+}
+
+#[test]
+fn an_undo_of_several_changes_leaves_no_second_copy_in_the_history() {
+    let desk = Desk::new();
+    let steps = |n| NonZeroUsize::new(n).unwrap();
+    for text in ["one", "two", "three"] {
+        desk.send("a.md", text).unwrap();
+        built(&desk);
+    }
+    assert!(desk.inbox.undo(steps(2)).unwrap());
+    assert_eq!(says(&desk), ["one", "three", "two", ""]);
+    assert!(desk.inbox.undo(steps(3)).unwrap());
+    assert_eq!(says(&desk), ["", "one", "three", "two"], "each is there once, and none is lost");
+}
+
+#[test]
+fn changes_that_took_each_other_back_are_not_said_to_be_undone() {
+    let desk = Desk::new();
+    for text in ["one", "two", "one"] {
+        desk.send("a.md", text).unwrap();
+        built(&desk);
+    }
+    let refused = desk.inbox.undo(NonZeroUsize::new(2).unwrap()).unwrap_err();
+    assert!(matches!(*refused, Error::Same { .. }));
+    assert!(!desk.inbox.due().unwrap());
+    assert_eq!(says(&desk), ["one", "two", "one", ""]);
+}
+
+#[test]
+fn a_change_that_a_stop_kept_from_coming_is_no_step() {
+    let mut desk = Desk::new();
+    for text in ["one", "two"] {
+        desk.send("a.md", text).unwrap();
+        built(&desk);
+    }
+    // As the first change after a build does, and then nothing.
+    desk.inbox.keep().unwrap();
+    assert_eq!(says(&desk), ["two", "two", "one", ""]);
+    let half = desk.root.join("before/older/gone");
+    std::fs::create_dir(&half).unwrap();
+    desk.inbox = Arc::new(Inbox::open(Places::under(&desk.root), ROOM).unwrap());
+    assert_eq!(says(&desk), ["two", "one", ""]);
+    assert!(!half.exists());
+    // A folder with nothing in it is a change all the same.
+    desk.inbox.folder(&path("notes")).unwrap();
+    built(&desk);
+    desk.inbox = Arc::new(Inbox::open(Places::under(&desk.root), ROOM).unwrap());
+    assert_eq!(says(&desk), ["two", "two", "one", ""]);
+}

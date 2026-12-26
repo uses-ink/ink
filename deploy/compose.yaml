@@ -1,0 +1,49 @@
+# The server with Caddy before it, for a host who likes containers: `podman-compose up -d` in this folder. What it needs
+# to be told goes in `.env` beside it, `DOMAIN=example.com` first, and Caddy's certificate in `tls/`.
+services:
+  ink:
+    build:
+      context: ..
+      dockerfile: deploy/Containerfile
+    image: ${INK_IMAGE:-localhost/ink}
+    container_name: ink
+    restart: unless-stopped
+    # The log of ink holds the addresses of whoever connects: old lines go.
+    logging: &log
+      driver: json-file
+      options:
+        max-size: 10m
+    stop_grace_period: 60s
+    mem_limit: ${MEMORY:-1g}
+    # Every setting a host writes there as `INK_...` reaches the server.
+    env_file: .env
+    environment:
+      INK_DOMAIN: https://${DOMAIN:?say your domain in .env}
+      INK_SSH_PORT: ${SSH_PORT:-22}
+      INK_BACKUP_MARK: /var/lib/ink/backed-up
+    ports:
+      - ${SSH_PORT:-22}:2222
+    volumes:
+      - ink:/var/lib/ink
+    healthcheck:
+      test: ["CMD", "ink-server", "health"]
+      interval: 30s
+  caddy:
+    image: docker.io/library/caddy:2
+    container_name: ink-caddy
+    restart: unless-stopped
+    logging: *log
+    environment:
+      DOMAIN: ${DOMAIN}
+      UPSTREAM: ink:8080
+    ports:
+      - ${HTTP_PORT:-80}:80
+      - ${HTTPS_PORT:-443}:443
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro,z
+      - ./tls:/etc/ink/tls:ro,z
+      - caddy:/data
+volumes:
+  ink:
+    name: ink
+  caddy:

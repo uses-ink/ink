@@ -1,0 +1,23 @@
+A name starting with _ keeps a file off the site, and a folder everything under it, however deep.
+-- _drafts/2026-01-01-a.md --
+# Secret
+-- _drafts/deep/b.md --
+# Secret too
+-- @picture _drafts/pic.png 8x8 --
+-- @picture pics/_later.png 8x8 --
+-- _note.md --
+# Not yet
+-- c.md --
+[a](_drafts/2026-01-01-a.md)
+-- @check --
+file _drafts/2026-01-01-a.md: private
+file _drafts/deep/b.md: private
+file _drafts/pic.png: private
+file pics/_later.png: private
+file _note.md: private
+route /pics/_later.png: none
+route /note/: none
+file c.md: ink.link.skipped
+route /_drafts/pic.png: none
+route /drafts/: none
+route /drafts/a/: none

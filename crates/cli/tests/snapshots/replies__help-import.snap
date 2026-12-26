@@ -1,0 +1,37 @@
+---
+source: crates/cli/tests/replies.rs
+info:
+  program: ink
+  args:
+    - import
+    - "--help"
+---
+success: true
+exit_code: 0
+----- stdout -----
+Make a folder for ink out of a site of Hugo or Jekyll or a vault of Obsidian
+
+Usage: ink import [OPTIONS] <FROM> <TO>
+
+Arguments:
+  <FROM>
+          The folder to import; it stays as it is
+
+  <TO>
+          The folder to make
+
+Options:
+      --as <PROGRAM>
+          What it was made for, if ink cannot tell
+          
+          [possible values: hugo, jekyll, obsidian]
+
+      --no-color
+          No colour, as with `NO_COLOR` set
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+Exit codes: 0 done, 1 the folder, 2 the command, 3 this machine, 4 a bug in ink.
+
+----- stderr -----

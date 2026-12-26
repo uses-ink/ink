@@ -1,0 +1,7 @@
+A token that is written out is noted on its line, and the text is published as it stands.
+-- notes.md --
+The key was
+`AKIAMADEUPFORTHISEX2`, which is made up.
+-- @check --
+file notes.md: codes ink.text.token
+file notes.md: ink.text.token line 2 "AWS"

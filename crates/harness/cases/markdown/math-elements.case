@@ -1,0 +1,73 @@
+Each part of a formula is the element browsers have for it, and what a browser would not do by itself is said.
+-- a.md --
+---
+title: a
+---
+$\mathrm{x} + y$ and $\text{if } a$ and $a\,b$ and $\mathstrut \Space{1em}{1em}{1em}$
+
+$\binom{n}{k} \sqrt[3]{x}$
+
+$x_1 y^2 z_3^4 \sum_a^b \lim_{n}$
+
+$$\sum_a^b \lim_{n} \hat{x} \sum^k$$
+
+$\color{red}{r} \colorbox{blue}{p} \cancel{u} \bcancel{d} \xcancel{c} \boxed{f} \overline{o} \underline{v} \scriptstyle s$
+
+$$\begin{aligned} a &= b \end{aligned}$$
+
+$\begin{subarray}{c} 1 \end{subarray}$
+
+$$\begin{array}{|l|cr} \hline 1 & 2 & 3 \\[4pt] \hline \end{array}$$
+-- b.md --
+---
+title: b
+---
+$\left( a \right) \bigl| b \bigr| + \smallint c + \sum d$
+
+$\left\lbrace e \right. \left. f \right\rbrace \left. g \middle| h \right. \bigl/ \bigr\backslash$
+-- c.md --
+---
+title: c
+---
+$\left| i \right| + \left\Vert k \right\Vert + (j)$
+-- @check --
+report: clean
+page /a/: text `mi[mathvariant=normal]` "x"
+page /a/: has `mtext` "if"
+page /a/: has `mspace[width]`
+page /a/: has `mspace[height][depth]`
+page /a/: attr `mfrac` linethickness "0em"
+page /a/: texts `mroot > mn` "3"
+page /a/: text `msub > mi` "x"
+page /a/: text `msup > mi` "y"
+page /a/: text `msubsup > mi` "z"
+page /a/: count `msubsup` = 2
+page /a/: count `munderover` = 1
+page /a/: count `munder` = 1
+page /a/: count `mover` = 2
+page /a/: count `.formula` = 3
+page /a/: attr `mstyle[mathcolor]` mathcolor "#ff0000"
+page /a/: has `mstyle[mathbackground]`
+page /a/: count `mrow.struck-up` = 2
+page /a/: count `mrow.struck-down` = 2
+page /a/: count `mrow.struck-up > mrow.struck-down` = 1
+page /a/: has `mrow.framed`
+page /a/: has `mrow.line-above`
+page /a/: has `mrow.line-below`
+page /a/: attr `mstyle[scriptlevel]` scriptlevel "1"
+page /a/: attr `mtable.pairs` displaystyle "true"
+page /a/: no-attr `mtable.tight` displaystyle
+page /a/: count `mtd.line-start` >= 1
+page /a/: has `mtd.line-end`
+page /a/: has `mtd.line-above`
+page /a/: has `mtd.left`
+page /a/: has `mtd.right`
+page /a/: has `mtd mspace[depth]`
+# Brackets around what is small stay small; a size that was asked for is kept.
+page /b/: texts `mo[stretchy=false]` "(", ")", "{", "}"
+page /b/: texts `mo[minsize="1.2em"]` "|", "|", "/", "\"
+# A bar or a stroke does not show which side it is on, so it is said.
+page /c/: texts `mo[form="prefix"]` "|", "‖"
+page /c/: texts `mo[form="postfix"]` "|", "‖"
+page /b/: texts `mo[largeop=false]` "∫"
+page /b/: texts `mo[movablelimits=false]` "∫", "∑"

@@ -1,0 +1,17 @@
+A document is served as it was sent, and links to it work; no page is made of it, and it is no picture.
+-- a.md --
+[the paper](docs/paper.pdf), [the log](log.txt)
+
+![paper](docs/paper.pdf)
+-- docs/paper.pdf --
+%PDF-1.7
+-- log.txt --
+hello
+-- deck.docx --
+x
+-- @check --
+file docs/paper.pdf: file /docs/paper.pdf
+file log.txt: file /log.txt
+file deck.docx: ink.file.kind
+file a.md: ink.picture.page
+page /a/: attrs `main p a` href "/docs/paper.pdf", "/log.txt"

@@ -1,0 +1,24 @@
+Rebuilds report what changed and drop what is gone; the laws prove the cached rebuild equals a fresh one.
+-- 2026-01-01-a.md --
+# A
+-- b.md --
+# B
+-- @picture pics/p.png 40x20 --
+-- @check --
+file 2026-01-01-a.md: change new
+-- @then --
+-- 2026-01-01-a.md --
+# A, edited
+-- @remove b.md --
+-- @check --
+file 2026-01-01-a.md: change changed
+file pics/p.png: change same
+file b.md: removed
+route /b/: none
+page /a/: has `h1` "A, edited"
+-- @then --
+-- c.md --
+# C
+-- @check --
+file c.md: change new
+file b.md: none

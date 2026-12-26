@@ -1,0 +1,29 @@
+[package]
+name = "ink-math"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+codex.workspace = true
+model.workspace = true
+smol_str.workspace = true
+unicode-ident.workspace = true
+unicode-math-class.workspace = true
+unicode-segmentation.workspace = true
+unspliced.workspace = true
+
+[dev-dependencies]
+divan.workspace = true
+proptest.workspace = true
+pulldown-latex.workspace = true
+typst-syntax.workspace = true
+
+[[bench]]
+name = "read"
+harness = false
+
+[lints]
+workspace = true

@@ -1,0 +1,6 @@
+# The same bytes on every system: tests compare them, and pages are built from them.
+* text=auto eol=lf
+
+# Written by a program: folded away in a pull request, and not counted as a language.
+*.snap linguist-generated
+crates/home/src/generated/** linguist-generated

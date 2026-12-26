@@ -1,0 +1,16 @@
+---
+source: crates/server/tests/ssh.rs
+expression: "Town::new().ssh(\"wren\", &[], b\"\").out"
+---
+
+   ╭──╯──╮
+   │ -‿- │ z     hi, wren
+   ╰─┬─┬─╯       http://wren.localhost/ is yours
+     ╯ ╰   ▪━━▸  nothing is in it yet
+
+  send
+    echo '# hi' | ssh localhost hi.md  say hello
+    rsync -r ./blog/ localhost:/       send a folder
+
+  ask  ssh localhost …
+    help  all you can do

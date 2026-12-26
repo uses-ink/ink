@@ -1,0 +1,30 @@
+A link, an anchor, a picture or a key with a slip in it gets the name that was probably meant.
+-- a.md --
+---
+titel: A
+---
+## Counting teeth
+
+[one](geers.md) [two](2026-12-18-rides.md) [three](rides.md) [four](notes/shelf.md) [five](#counting-teh)
+[six](notes/shelves.md#wood) [seven](nothing-like-it.md)
+
+![pic](pics/cannal.png)
+-- gears.md --
+x
+-- 2026-12-18-ride.md --
+x
+-- 2026-10-02-rides.md --
+x
+-- notes/shelves.md --
+## Woods
+-- @picture pics/canal.png 8x8 --
+-- @check --
+file a.md: ink.front.unknown "did you mean title?"
+file a.md: ink.link.missing "geers.md is not in the folder; did you mean gears.md?"
+file a.md: ink.link.missing "did you mean 2026-12-18-ride.md?"
+file a.md: ink.link.missing "rides.md is not in the folder; did you mean 2026-10-02-rides.md?"
+file a.md: ink.link.missing "did you mean /notes/shelves.md?"
+file a.md: ink.link.anchor "did you mean #counting-teeth?"
+file a.md: ink.link.anchor "did you mean #woods?"
+file a.md: ink.picture.missing "did you mean /pics/canal.png?"
+report: holds "nothing-like-it.md is not in the folder ["

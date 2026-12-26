@@ -1,0 +1,38 @@
+# install
+
+## build the server
+
+a small machine takes long to build it, so do this on another one, from the top of the repository:
+
+```sh
+podman build -f deploy/Containerfile -t ink .
+podman run --rm --entrypoint cat ink /usr/local/bin/ink-server > ink-server
+chmod +x ink-server
+```
+
+then copy the folder `deploy` to the machine, with `ink-server` in it:
+
+```sh
+cp ink-server deploy/
+scp -r deploy <you>@<address>:ink
+```
+
+## prepare the machine
+
+on the machine:
+
+```sh
+DOMAIN=example.com ADMIN_PORT=2200 ADMIN_FROM=<your address>/32 sh ~<you>/ink/prepare
+```
+
+`~<you>` is your folder on the machine, where the copy went. `ADMIN_PORT` is where your own ssh will listen, and `ADMIN_FROM` says from which addresses. the script ends with `ready`. what it
+does:
+
+- installs caddy, restic, certbot and nftables.
+- makes two users, `ink` and `ink-backup`. what runs as `ink` cannot read the password of the backup.
+- puts the units, the caddyfile and a firewall in place, and writes `/etc/ink/ink.toml`.
+- keeps logs for two weeks, installs updates by itself, and restarts the machine at 04:30 when an update needs it.
+- adds 1 GB of swap.
+
+it replaces `/etc/caddy/Caddyfile` and `/etc/nftables.conf`. it starts neither ink nor the firewall, because port 22 is still
+yours. you can run it again: your settings stay as they are.

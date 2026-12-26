@@ -1,0 +1,9 @@
+Whoever would rather not say so need not, and then there is no empty footer.
+-- @host --
+ink = https://uses.ink
+-- _ink.toml --
+credit = false
+-- about.md --
+Me.
+-- @check --
+page /about/: lacks `footer`

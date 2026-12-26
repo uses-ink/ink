@@ -1,0 +1,298 @@
+mod code;
+mod detail;
+mod fact;
+mod text;
+use crate::{Key, Level, Off, Path, Route, Size, Special};
+pub use code::Severity;
+pub use fact::{Barred, Credential, Flaw, Foreign, Guess, Holder, Maker, Misfit, Reason};
+use jiff::civil::Date;
+use strum::{Display, EnumDiscriminants, EnumMessage, EnumString, VariantArray};
+
+/// Something wrong or odd in one file, with its facts. Its [`Code`] is its stable name, documented in
+/// `docs/reference/codes.md`; its text is for the writer.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, EnumDiscriminants)]
+#[strum_discriminants(name(Code), doc = "The stable name of a [`Problem`], as reports write it: `ink.link.missing`.")]
+#[strum_discriminants(derive(PartialOrd, Ord, Hash, Display, EnumString, VariantArray, EnumMessage))]
+#[non_exhaustive]
+pub enum Problem {
+    /// A file larger than the host allows; skipped.
+    #[strum_discriminants(strum(serialize = "ink.file.big"))]
+    FileBig {
+        /// Its size.
+        size: Size,
+        /// The host's limit.
+        limit: Size,
+    },
+    /// A symbolic link; not followed.
+    #[strum_discriminants(strum(serialize = "ink.file.link"))]
+    FileLink,
+    /// A name that is not UTF-8, or holds a backslash or a control character; skipped.
+    #[strum_discriminants(strum(serialize = "ink.file.name"))]
+    FileName,
+    /// A text file whose bytes are not UTF-8; skipped.
+    #[strum_discriminants(strum(serialize = "ink.file.text"))]
+    FileText,
+    /// A second file of one meaning: a readme, footer, style or settings file beside another, or a name that differs only in how accents are stored; skipped.
+    #[strum_discriminants(strum(serialize = "ink.file.twice"))]
+    FileTwice(Path),
+    /// A footer, a 404 page or a style sheet in a folder, where it does nothing: only the top of the folder has these.
+    #[strum_discriminants(strum(serialize = "ink.file.root"))]
+    FileRoot(Special),
+    /// A file ink has no use for; skipped.
+    #[strum_discriminants(strum(serialize = "ink.file.kind"))]
+    FileKind,
+    /// A file that holds a private key; skipped.
+    #[strum_discriminants(strum(serialize = "ink.file.key"))]
+    FileKey,
+    /// What looks like an access token (GitHub, GitLab, npm, AWS, Slack, Stripe) in a text; it stays, as an example may.
+    #[strum_discriminants(strum(serialize = "ink.text.token"))]
+    Token(Credential),
+    /// A file nested deeper than the host allows; skipped.
+    #[strum_discriminants(strum(serialize = "ink.file.deep"))]
+    FileDeep(usize),
+    /// A name with no letters or digits, which makes no address; left out.
+    #[strum_discriminants(strum(serialize = "ink.name.empty"))]
+    NameEmpty {
+        /// The name.
+        name: String,
+    },
+    /// A name that starts like a date but is not one; a page, not a post.
+    #[strum_discriminants(strum(serialize = "ink.name.date"))]
+    NameDate {
+        /// What looks like a date.
+        text: String,
+    },
+    /// A name too long for its address; left out.
+    #[strum_discriminants(strum(serialize = "ink.name.long"))]
+    NameLong(Route),
+    /// A front matter key that does nothing in this kind of file.
+    #[strum_discriminants(strum(serialize = "ink.front.unused"))]
+    FrontUnused {
+        /// The key.
+        key: Key,
+    },
+    /// Front matter that does not parse; the file is left out, since it may be a draft.
+    #[strum_discriminants(strum(serialize = "ink.front.syntax"))]
+    FrontSyntax(Reason),
+    /// Front matter that nothing closes, with what would; the file is left out, since it may be a draft.
+    #[strum_discriminants(strum(serialize = "ink.front.open"))]
+    FrontOpen(Option<&'static str>),
+    /// More front matter or settings than the host reads; the file is left out, since it may be a draft.
+    #[strum_discriminants(strum(serialize = "ink.front.big"))]
+    FrontBig {
+        /// How much it is.
+        size: Size,
+        /// The host's limit.
+        limit: Size,
+    },
+    /// A front matter key ink does not know.
+    #[strum_discriminants(strum(serialize = "ink.front.unknown"))]
+    FrontUnknown(Guess),
+    /// A front matter value of the wrong kind; it counts as not given.
+    #[strum_discriminants(strum(serialize = "ink.front.value"))]
+    FrontValue(Misfit),
+    /// A settings key ink does not know.
+    #[strum_discriminants(strum(serialize = "ink.settings.unknown"))]
+    SettingsUnknown(Guess),
+    /// Settings in a folder that is no section.
+    #[strum_discriminants(strum(serialize = "ink.settings.unused"))]
+    SettingsUnused,
+    /// A key that does nothing in this settings file: it is for the root one, or for front matter.
+    #[strum_discriminants(strum(serialize = "ink.settings.idle"))]
+    SettingsIdle {
+        /// The key.
+        key: Key,
+    },
+    /// A setting of the wrong kind; it counts as not given.
+    #[strum_discriminants(strum(serialize = "ink.settings.value"))]
+    SettingsValue(Misfit),
+    /// A section's settings file that does not parse; it counts as empty.
+    #[strum_discriminants(strum(serialize = "ink.settings.syntax"))]
+    SettingsSyntax(Reason),
+    /// Raw HTML in markdown; left out.
+    #[strum_discriminants(strum(serialize = "ink.md.html"))]
+    MarkdownHtml,
+    /// Something of another program that markdown takes for text; shown as written.
+    #[strum_discriminants(strum(serialize = "ink.md.foreign"))]
+    MarkdownForeign(Foreign),
+    /// A block of code that is never closed, so the rest of the file is in it.
+    #[strum_discriminants(strum(serialize = "ink.md.open"))]
+    MarkdownOpen,
+    /// Markdown nested deeper than the host allows; the deeper levels are flattened.
+    #[strum_discriminants(strum(serialize = "ink.md.deep"))]
+    MarkdownDeep {
+        /// How deep markdown may nest.
+        limit: usize,
+    },
+    /// A footnote defined but never cited; left out.
+    #[strum_discriminants(strum(serialize = "ink.footnote.unused"))]
+    FootnoteUnused {
+        /// Its label.
+        label: String,
+    },
+    /// Two footnotes with one label; the first is kept.
+    #[strum_discriminants(strum(serialize = "ink.footnote.twice"))]
+    FootnoteTwice {
+        /// Their label.
+        label: String,
+    },
+    /// A footnote cited but never defined; the citation stays as text.
+    #[strum_discriminants(strum(serialize = "ink.footnote.missing"))]
+    FootnoteMissing {
+        /// Its label.
+        label: String,
+    },
+    /// A link with a scheme ink does not allow (`javascript:`), or no link at all; kept as text.
+    #[strum_discriminants(strum(serialize = "ink.link.refused"))]
+    LinkRefused {
+        /// The link as written.
+        link: String,
+    },
+    /// A picture of another site over plain http, which no browser shows on a site over https; its words are kept.
+    #[strum_discriminants(strum(serialize = "ink.picture.http"))]
+    PictureHttp {
+        /// Where it is, as written.
+        link: String,
+    },
+    /// A picture whose place is a page, a folder or a heading; its words are kept.
+    #[strum_discriminants(strum(serialize = "ink.picture.page"))]
+    PicturePage {
+        /// The place, as written.
+        link: String,
+    },
+    /// A link or picture with no address; its words are kept.
+    #[strum_discriminants(strum(serialize = "ink.link.empty"))]
+    LinkEmpty,
+    /// A link to a file that is not in the folder; kept as text.
+    #[strum_discriminants(strum(serialize = "ink.link.missing"))]
+    LinkMissing(Guess),
+    /// A link to a file of the folder that is not on the site (skipped, a draft); kept as text.
+    #[strum_discriminants(strum(serialize = "ink.link.skipped"))]
+    LinkSkipped {
+        /// The link as written.
+        link: String,
+        /// Why the file has no address.
+        off: Off,
+    },
+    /// A link to an anchor no heading of its page has; same page: text, other page: the page itself.
+    #[strum_discriminants(strum(serialize = "ink.link.anchor"))]
+    LinkAnchor(Guess),
+    /// A picture ink could not read, so its size is unknown; left out.
+    #[strum_discriminants(strum(serialize = "ink.picture.broken"))]
+    PictureBroken {
+        /// What the decoder says.
+        reason: Reason,
+    },
+    /// An AVIF that carries camera data ink cannot remove; left out.
+    #[strum_discriminants(strum(serialize = "ink.picture.metadata"))]
+    PictureMetadata,
+    /// A drawing with an element that ink does not serve, or that shows a file from elsewhere; it is left out of it.
+    #[strum_discriminants(strum(serialize = "ink.picture.part"))]
+    PicturePart {
+        /// The first such element.
+        name: String,
+    },
+    /// A picture with more pixels than the host serves; left out.
+    #[strum_discriminants(strum(serialize = "ink.picture.big"))]
+    PictureBig {
+        /// Its width in pixels.
+        width: u32,
+        /// Its height in pixels.
+        height: u32,
+        /// The most pixels a picture may have.
+        limit: u64,
+    },
+    /// A picture that takes more memory to make smaller than the host gives; left out.
+    #[strum_discriminants(strum(serialize = "ink.picture.heavy"))]
+    PictureHeavy {
+        /// The memory the host gives.
+        limit: Size,
+    },
+    /// A picture that is not in the folder; its alt text stays.
+    #[strum_discriminants(strum(serialize = "ink.picture.missing"))]
+    PictureMissing(Guess),
+    /// A picture with nothing between its brackets, so those who cannot see it miss it.
+    #[strum_discriminants(strum(serialize = "ink.picture.alt"))]
+    PictureAlt(Option<String>),
+    /// Code in a language ink has no colours for; shown plain.
+    #[strum_discriminants(strum(serialize = "ink.code.lang"))]
+    CodeLang(Guess),
+    /// More code than the host colours in one file; what is past that is shown plain.
+    #[strum_discriminants(strum(serialize = "ink.code.big"))]
+    CodeBig,
+    /// A line a writer points at that the code does not have, or a range that ends before it starts: the lines as
+    /// written, and how many the code has.
+    #[strum_discriminants(strum(serialize = "ink.code.line"))]
+    CodeLine(String, usize),
+    /// Titles with letters no card can be drawn with, and how many: links to their pages show no picture.
+    #[strum_discriminants(strum(serialize = "ink.card.letters"))]
+    CardLetters(usize),
+    /// A name of the site with such letters, which every card would have.
+    #[strum_discriminants(strum(serialize = "ink.card.name"))]
+    CardName,
+    /// A day of change before the post came out, or still to come; left out.
+    #[strum_discriminants(strum(serialize = "ink.date.updated"))]
+    Updated(Date),
+    /// A command of `LaTeX` that ink does not have; the formula is shown as written.
+    #[strum_discriminants(strum(serialize = "ink.math.command"))]
+    MathCommand {
+        /// Its name, as typed.
+        name: String,
+    },
+    /// A name in the math of Typst that means nothing; the formula is shown as written.
+    #[strum_discriminants(strum(serialize = "ink.math.name"))]
+    MathName(String),
+    /// A formula that is not whole or not well formed; shown as written.
+    #[strum_discriminants(strum(serialize = "ink.math.syntax"))]
+    MathSyntax(Flaw),
+    /// A formula nested too deep, or past the math the host draws in one file; shown as written.
+    #[strum_discriminants(strum(serialize = "ink.math.big"))]
+    MathBig,
+    /// A link, picture or footnote in the heading that is the title, of which only the words are kept.
+    #[strum_discriminants(strum(serialize = "ink.title.more"))]
+    TitleMore,
+    /// A heading more than one level below the one before it: whoever moves by headings looks for one missing.
+    #[strum_discriminants(strum(serialize = "ink.heading.skip"))]
+    HeadingSkip {
+        /// The deepest it could be.
+        next: Level,
+    },
+    /// A smaller copy of a picture that has no address of its own.
+    #[strum_discriminants(strum(serialize = "ink.picture.copy"))]
+    PictureCopy {
+        /// The width of the copy.
+        width: u32,
+    },
+    /// Two files that want the same address; the second is left out.
+    #[strum_discriminants(strum(serialize = "ink.route.taken"))]
+    RouteTaken {
+        /// What has it.
+        by: Holder,
+    },
+    /// Two posts that want the same address; the later one has its date in its own.
+    #[strum_discriminants(strum(serialize = "ink.route.dated"))]
+    RouteDated {
+        /// What has it.
+        by: Holder,
+    },
+    /// An alias whose address something else has; left out.
+    #[strum_discriminants(strum(serialize = "ink.alias.taken"))]
+    AliasTaken {
+        /// The alias as written.
+        alias: String,
+        /// What has it.
+        by: Holder,
+    },
+    /// A tag whose address something else has, and what has it; it has no page.
+    #[strum_discriminants(strum(serialize = "ink.tag.taken"))]
+    TagTaken(String, Holder),
+    /// CSS that asks for a style or a font from elsewhere, which no site loads.
+    #[strum_discriminants(strum(serialize = "ink.style.barred"))]
+    StyleBarred(Barred),
+    /// A brace in CSS that is never closed, or closes nothing; browsers drop what is around it.
+    #[strum_discriminants(strum(serialize = "ink.style.brace"))]
+    StyleBrace,
+    /// A file where a long list would go on, so the list stays on one page.
+    #[strum_discriminants(strum(serialize = "ink.list.taken"))]
+    ListTaken(Route),
+}

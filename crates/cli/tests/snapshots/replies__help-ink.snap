@@ -1,0 +1,35 @@
+---
+source: crates/cli/tests/replies.rs
+info:
+  program: ink
+  args:
+    - "--help"
+---
+success: true
+exit_code: 0
+----- stdout -----
+A little website for your words: a folder of markdown becomes a site
+
+Usage: ink [OPTIONS] <COMMAND>
+
+Commands:
+  new      Start a site: a folder with a first post and its settings
+  build    Build a folder into a site, to host yourself
+  check    Say what a build would do with each file, without writing a site
+  serve    Preview a folder on this machine; open pages follow your changes
+  import   Make a folder for ink out of a site of Hugo or Jekyll or a vault of Obsidian
+  explain  Say what a code in a report means and what to do about it
+
+Options:
+      --no-color
+          No colour, as with `NO_COLOR` set
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+  -V, --version
+          Print version
+
+Exit codes: 0 done, 1 the folder, 2 the command, 3 this machine, 4 a bug in ink.
+
+----- stderr -----

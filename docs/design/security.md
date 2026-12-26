@@ -1,0 +1,101 @@
+# security
+
+ink takes folders from people it does not know and shows them to everybody. this page says what it protects, and which code does it. if you change one of those places,
+change this page too, and add a test that fails without your change.
+
+to report a hole, see [SECURITY.md](../../SECURITY.md).
+
+## who may be hostile
+
+| who | has | may want |
+|---|---|---|
+| a writer | a folder: names, markdown, settings, css, pictures | script on a page, files of others, a crash, work without end |
+| a stranger | the ssh port | an account, someone's folder, the server's time |
+| a web page | the browser of someone who runs `ink serve` | to read their preview |
+
+## what a page can hold
+
+| what holds | where |
+|---|---|
+| no script. the tree of a page has no raw html, every value is escaped, svg is written again without its script. the `script-src 'none'` header is there in case all that fails | `Doc`, unspliced, `svg-hush`, `Headers`, and the law `Inert` in every case |
+| links only lead to safe schemes, read as a browser reads them | the `url` crate, unspliced |
+| pictures do not tell where, when or by whom they were taken. for each format there is a list of the parts that are kept, and a format ink cannot clean is left out | `crates/site`, fuzz target `media` |
+| a formula cannot run for ever: nesting has a limit, and no command defines another | `crates/math`, fuzz target `math` |
+
+## files
+
+| what holds | where |
+|---|---|
+| nothing outside the folder is read. files are opened from the folder's own handle, and symbolic links are refused | `cap-std` in `crates/disk` |
+| nothing outside the output is written or deleted | `Path` has no `..`, and ink only replaces what it wrote itself |
+| a writer reaches their own folder and no other, whichever way they send | `Inbox` |
+| an upload has an end: files and bytes are counted before they are written, and some of the disk is kept free for builds | `Room`, `Pace`, `Lane` |
+
+## private keys
+
+a file that holds a private key is not published, whatever it is called (`ink.file.key`, `crates/site/src/assemble/found/key.rs`). the file stays in the folder. this is a help and
+not a promise: a key that was ever sent is best made anew.
+
+a key is told by its two lines with nothing but base64 between them, whatever kind it is; where the last line is missing, or something stands on every line, by how a known kind
+begins. the table in `key/tests` has every way that was tried. what ink does not find:
+
+- a key inside something compressed: a pdf's streams, an epub, a zip, a compressed comment of a picture;
+- a picture of a key;
+- a key whose first line is missing, or whose letters are spelled out apart;
+- a key without its last line of a kind ink does not know, and a short one wrapped narrower than 36 letters a line with something on every line;
+- utf-16 without a byte order mark, unless the file starts with two letters of latin;
+- base64 of a key that was put in base64 twice.
+
+## getting in
+
+| what holds | where |
+|---|---|
+| only a key that is known can write. anyone else may sign up, and is told how | `Keys` |
+| nobody gets in without an invite or takes another's name. guesses have a rate for each address | `Door` |
+| nobody comes in with a forged signature: RSA keys sign with SHA-2 here, and SHA-1 is refused | `Shown` |
+| a second computer gets in only when both sides said so | `Pairs` |
+| a key that was removed is out, also on a connection that is open: before each change ink asks whether it is still theirs, with the folder or the writer locked. so what it had half sent does not come in, no branch moves, and it cannot delete the site by leaving. a change that was let in some microseconds before the removal is done. what came in whole before it stays, and the site is built from it | `Inbox`, `Still`, `Writers` |
+| the connection of a removed key ends at once, or within a second when the host removed it with a command | `Stay` |
+| the server's own key is made on the first run, and only the server's user can read it | `Keys` |
+| nobody takes every seat: connections are counted in all and by address, and an ipv6 /64 is one address | `Crowd` |
+| names and texts of strangers cannot steer a terminal (one exception is under *known, and accepted*) | `Visible` |
+| no other web page can read the preview of `ink serve`. it answers to `localhost` only, by the `Host` header, and its own addresses also look at `Sec-Fetch-Site` | `crates/cli/src/command/serve.rs` |
+
+## builds
+
+a build reads what a stranger wrote, so it runs as if it had been taken over already. it has a process of its own, with a limit on memory and time.
+
+- **landlock** leaves it one writer's folder to read, and their site and cache to change.
+- **seccomp** takes away what a build has no need of: starting programs, opening sockets, signalling others, raising its own limits.
+
+pictures are shrunk and git pushes are read the same way. the server tries this out when it starts, and does not run if it fails. a host whose kernel is too old (before 5.19) can ask for less with `build.confine`, and
+the log warns of it. rsync is read in the server itself, so what a client says there is counted as it comes in (`crates/rsync/tests/hostile.rs`).
+
+## domains of a writer's own
+
+off unless the host turns it on.
+
+- a name is served only while its cname leads to the writer's handle. a handle is never given to a second person, so an old record cannot lead to a stranger.
+- ink's own names, and names that read like them, are refused. a name like `xn--...` is shown in both spellings.
+- caddy asks ink before it orders a certificate, and ink says yes only for a name it serves. there is a limit for each week.
+- a name that leads elsewhere, or is gone, is served no more after `domains.patience` (3 hours). when dns gives no answer at all, nothing changes.
+- ink never connects to an address it was given.
+- a name without a cname of its own (`example.com` alone) is not taken yet.
+- the host can take a name away (`ink-server domains remove`), or block it with all under it (`ink-server domains block`).
+
+## known, and accepted
+
+- anyone who has a public key can ask an ssh server whether that key has an account there, and ink answers as every ssh server does: `ssh` needs the
+  answer to pick a key. it does not say whose it is.
+- a page may show a picture from any https address, which tells that site who reads. a writer may link anywhere.
+- a writer's css can make their own site look like anything. it cannot run, and all it can fetch from elsewhere is a picture over https.
+- a build that was taken over can fill the disk until its time is up. the space ink keeps free holds for uploads only, and nothing holds back what a build writes.
+- it can also write anything to the terminal of its own writer, since the server passes on the report as the build drew it.
+- it also runs on the server's own kernel. a hole in a system call it may use is a way out, so please do not run anything else on that machine.
+- whoever can write to the cache can put wrong pictures in it. on the server that is the builder of that one writer.
+
+if you think one of these should not be accepted, open an issue.
+
+## dependencies
+
+ink's own crates forbid `unsafe`. `cargo xtask audit` looks up known holes, licences and sources of the others.

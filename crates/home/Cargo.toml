@@ -1,0 +1,31 @@
+[package]
+name = "ink-home"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+card.workspace = true
+exn.workspace = true
+include_dir.workspace = true
+jiff.workspace = true
+look.workspace = true
+minijinja.workspace = true
+model.workspace = true
+rayon.workspace = true
+serde.workspace = true
+serde_with.workspace = true
+show.workspace = true
+site.workspace = true
+strum.workspace = true
+thiserror.workspace = true
+unspliced.workspace = true
+
+[dev-dependencies]
+scraper.workspace = true
+
+[lints]
+workspace = true

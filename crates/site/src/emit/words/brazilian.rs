@@ -1,0 +1,13 @@
+//! Portuguese as Brazil writes it, where that differs.
+
+use super::{Tongue, Words, portuguese};
+
+pub const WORDS: Words = Words {
+    tongue: Tongue::Brazilian,
+    next_part: "Próxima parte",
+    anchor: "link para esta parte",
+    nearby: "Continue lendo",
+    sections: "Seções",
+    feed: "Isto é um feed. Coloque o endereço num leitor de feeds para saber das novas publicações.",
+    ..portuguese::WORDS
+};

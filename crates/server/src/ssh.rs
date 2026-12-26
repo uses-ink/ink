@@ -1,0 +1,168 @@
+mod ask;
+mod denied;
+#[cfg(feature = "fuzz")]
+pub mod fuzz;
+mod pace;
+mod part;
+mod scp;
+mod session;
+mod sftp;
+mod stay;
+mod talk;
+mod typing;
+
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Duration;
+
+use model::Gate;
+use russh::keys::PrivateKey;
+use russh::{Disconnect, MethodKind, MethodSet, Preferred, SshId};
+use tokio::net::{TcpListener, TcpStream};
+use tokio::task::JoinSet;
+use tokio::time::{interval, sleep};
+use tokio_util::sync::CancellationToken;
+use tracing::Instrument as _;
+
+use crate::crowd::{Crowd, Place};
+use crate::door::Door;
+use crate::keys::Keys;
+use crate::press::Press;
+pub use pace::Pace;
+
+/// What one is told when the server stops while they are on it.
+const STOPPING: &str = "ink is stopping for a moment";
+
+use session::{Session, Shown};
+use stay::Stay;
+
+/// The ssh server: the only way in. The key someone connects with is their account.
+#[derive(Debug)]
+pub struct Ssh {
+    press: Arc<Press>,
+    door: Arc<Door>,
+    keys: Keys,
+    gate: Arc<Gate>,
+    pace: Pace,
+    /// Those signing up, who may stay longer than other strangers, and so are fewer.
+    guests: Arc<Crowd>,
+    config: Arc<russh::server::Config>,
+    /// How many connections there were, for the log to tell them apart.
+    visits: AtomicU64,
+    /// Done once the server stops, for those who would stay otherwise.
+    stop: CancellationToken,
+}
+
+impl Ssh {
+    /// A server that lets in the owners of `keys`, sends others through `door`, publishes through `press`, is
+    /// reached at `gate`, and shows itself by `host`.
+    #[must_use]
+    pub fn new(press: Arc<Press>, door: Arc<Door>, keys: Keys, gate: Gate, pace: Pace, host: PrivateKey) -> Self {
+        let mut preferred = Preferred::DEFAULT;
+        preferred.key.to_mut().retain(|algorithm| !Shown::forged(algorithm));
+        let config = russh::server::Config {
+            preferred,
+            server_id: SshId::Standard("SSH-2.0-ink".into()),
+            methods: MethodSet::from([MethodKind::PublicKey, MethodKind::KeyboardInteractive].as_slice()),
+            // There is no secret to guess, so nothing is gained by making those with several keys wait.
+            auth_rejection_time: Duration::ZERO,
+            max_auth_attempts: pace.keys,
+            inactivity_timeout: Some(pace.idle),
+            keepalive_interval: Some(pace.idle / 4),
+            nodelay: true,
+            keys: vec![host],
+            ..Default::default()
+        };
+        let guests = Crowd::new(pace.guests, pace.guests_each, pace.arrivals);
+        Self {
+            press,
+            door,
+            keys,
+            gate: Arc::new(gate),
+            pace,
+            guests,
+            config: Arc::new(config),
+            visits: AtomicU64::new(1),
+            stop: CancellationToken::new(),
+        }
+    }
+
+    /// Takes connections on `listener` until `stop` is done, then waits a little for those there to finish.
+    pub async fn serve(self: Arc<Self>, listener: TcpListener, stop: impl Future<Output = ()> + Send) {
+        let crowd = Crowd::new(self.pace.connections, self.pace.each, self.pace.arrivals);
+        let mut open = JoinSet::new();
+        tokio::pin!(stop);
+        loop {
+            tokio::select! {
+                () = &mut stop => break,
+                Some(_) = open.join_next() => {}
+                accepted = listener.accept() => match accepted {
+                    Ok((stream, peer)) => {
+                        let from = Place::from(peer.ip());
+                        let Some(seat) = crowd.seat(from) else {
+                            // One address that keeps knocking is no trouble of the host's; a server with no seat left is.
+                            if crowd.full() {
+                                tracing::warn!("turned away: every seat for a connection is taken");
+                            } else {
+                                tracing::debug!(peer = %peer.ip(), "turned away: too many from one address");
+                            }
+                            continue;
+                        };
+                        let ssh = Arc::clone(&self);
+                        // On every line about it, however few are logged, and about the builds of what it sent.
+                        let id = self.visits.fetch_add(1, Ordering::Relaxed);
+                        let visit = tracing::error_span!("visit", id, peer = %peer.ip());
+                        let host = async move {
+                            if let Err(error) = ssh.host(stream, from).await {
+                                tracing::debug!(%error, "a connection ended badly");
+                            }
+                            drop(seat);
+                        };
+                        open.spawn(host.instrument(visit));
+                    }
+                    Err(error) => {
+                        // Out of files, most likely: the next try would fail the same way right now.
+                        tracing::error!(%error, "could not take a connection");
+                        sleep(Duration::from_millis(100)).await;
+                    }
+                }
+            }
+        }
+        drop(listener);
+        self.stop.cancel();
+        let _ = tokio::time::timeout(self.pace.stop, async { while open.join_next().await.is_some() {} }).await;
+        // What was sent over those cut off now is still built.
+        open.shutdown().await;
+        self.press.finish(self.pace.stop).await;
+    }
+
+    /// One connection, from its first byte to its last.
+    async fn host(self: Arc<Self>, stream: TcpStream, from: Place) -> Result<(), russh::Error> {
+        let _ = stream.set_nodelay(true);
+        let session = Session::new(Arc::clone(&self), from);
+        let (mut stay, room) = (Stay::new(session.known()), Arc::clone(&session.room));
+        let started = russh::server::start_stream(Arc::clone(&self.config), stream, session);
+        // It runs here and not on its own, so that it ends with this, whatever it waits for.
+        let (line, running) = tokio::time::timeout(self.pace.greeting, started).await.map_err(russh::Error::from)??;
+        tokio::pin!(running);
+        let mut rounds = interval(Stay::LOOK.min(self.pace.greeting));
+        let parted = self.parted(&room);
+        tokio::pin!(parted);
+        let why = loop {
+            tokio::select! {
+                done = &mut running => return done,
+                () = &mut parted => break STOPPING.to_owned(),
+                _ = rounds.tick() => {}
+                () = self.door.removed() => {}
+            }
+            if let Err(why) = stay.look(&self) {
+                break why.to_string();
+            }
+        };
+        let told = async {
+            let _ = line.disconnect(Disconnect::ByApplication, why, "en".into()).await;
+        };
+        let end = async { tokio::join!(told, running).1 };
+        tokio::time::timeout(self.pace.greeting, end).await.map_err(russh::Error::from)?
+    }
+}

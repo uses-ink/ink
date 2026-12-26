@@ -1,0 +1,28 @@
+---
+source: crates/server/tests/ssh/visit.rs
+expression: "seat.see(\"wren.localhost/ is live\")"
+---
+  site    files    stats    history    keys    invites
+──━━━━──────────────────────────────────────────────────────────────────────────
+
+   ╭──╯──╮
+   │ •‿• ├─▪━━▸  hi, wren
+   ╰─┬─┬─╯       http://wren.localhost/ is live
+     ╯ ╰         24 B of 976.5 KiB, 3 files and folders
+
+  send
+    rsync -r --delete ./blog/ localhost:/  your whole site: all else goes
+
+  history  what changed last
+
+    just now  + notes/a.md
+    just now  + hi.md
+
+
+
+
+
+
+
+
+  c copy link                                                 ? keys   q leave

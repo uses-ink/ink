@@ -1,0 +1,8 @@
+-- @host widths 500 --
+-- @host memory 100000 --
+-- bad/post.md --
+![a bike](bike.png)
+-- @picture bad/bike.png 600x400 --
+-- good/post.md --
+![a bike](bike.png)
+-- @picture good/bike.png 300x200 --

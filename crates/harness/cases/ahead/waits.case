@@ -1,0 +1,24 @@
+A post of a later day waits: no page, no list, no feed, and a link to it stays text. Its day comes, and it is there.
+-- @host --
+now = 2026-12-24T22:59:59Z
+-- _ink.toml --
+timezone = "Europe/Berlin"
+-- 2026-12-24-eve.md --
+# Eve
+See [tomorrow](2026-12-25-day.md).
+-- 2026-12-25-day.md --
+# Day
+-- later/plan.md --
+---
+date: 2027-02-01
+---
+# Plan
+-- @check --
+file 2026-12-24-eve.md: post /eve/
+file 2026-12-24-eve.md: ink.link.skipped line 2
+file 2026-12-25-day.md: ahead 2026-12-25
+file later/plan.md: ahead 2027-02-01
+route /day/: none
+route /later/: none
+page /: lacks `main a[href="/day/"]`
+feed: "Eve"

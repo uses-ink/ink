@@ -1,0 +1,24 @@
+A title is only words, and what else its heading held is told; a picture alone is no title.
+-- a.md --
+# [My project](https://example.com) and[^n]
+x
+
+[^n]: a footnote
+-- b.md --
+# ![a banner](b.png)
+x
+-- c.md --
+# See [there](https://example.com)
+x
+-- d.md --
+# With ![a mark](b.png)
+x
+-- @picture b.png 40x20 --
+-- @check --
+file a.md: codes ink.title.more
+page /a/: text `h1` "My project and"
+file c.md: codes ink.title.more
+file d.md: codes ink.title.more
+file b.md: clean
+page /b/: has `main img[alt="a banner"]`
+page /b/: text `h1` "b"

@@ -1,0 +1,9 @@
+A byte order mark, as Windows editors write, does not hide the front matter.
+-- a.md --
+﻿---
+draft: true
+---
+secret
+-- @check --
+file a.md: draft
+route /a/: none

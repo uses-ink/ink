@@ -1,0 +1,7 @@
+What was meant is told as a writer types it.
+-- Été à München.md --
+# M
+-- a.md --
+[a](<Été à Munchen.md>)
+-- @check --
+report: holds "Été%20à%20München.md"

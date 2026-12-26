@@ -1,0 +1,61 @@
+---
+source: crates/harness/src/outcome/snapshot.rs
+---
+<!doctype html>
+<html lang="en" class="english">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>wren’s notes</title>
+<meta name="description" content="Notes on bikes and bread.">
+<meta name="author" content="wren">
+<link rel="canonical" href="https://wren.uses.ink/">
+<link rel="alternate" type="application/atom+xml" title="wren’s notes" href="/feed.xml">
+<link rel="icon" href="/favicon.ico">
+<link rel="preload" href="/ink/literata-english.e2ee7811751d.woff2" as="font" type="font/woff2" crossorigin="anonymous">
+<link rel="stylesheet" href="/ink/structure.3f559d6e4576.css">
+<link rel="stylesheet" href="/ink/quiet.cf1d8a7e9d45.css">
+<link rel="stylesheet" href="/style.css">
+<meta property="og:title" content="wren’s notes">
+<meta property="og:site_name" content="wren’s notes">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://wren.uses.ink/">
+<meta property="og:description" content="Notes on bikes and bread.">
+</head>
+<body>
+<header class="top">
+<h1 class="name">
+<a class="h-card" href="/">wren’s notes</a>
+</h1>
+<nav aria-label="Menu">
+<a href="/2026-13-45-oops/">2026 13 45 oops</a> <a href="/about/">About</a> <a href="/notes/">Shop notes</a> </nav>
+</header>
+<main>
+<div class="intro">
+<p>I fix old bikes and write down what I learn. Mostly gears, sometimes bread.</p>
+</div>
+<h2 class="year">2026</h2>
+<ol class="posts" role="list">
+<li>
+<time datetime="2026-12-18">Dec 18</time> <a href="/gear-ratios/">Gear ratios, by hand</a>
+<p>Counting teeth on a 1974 roadster.</p>
+</li>
+<li>
+<time datetime="2026-11-30">Nov 30</time> <a href="/bread/">Bread, fourth try</a>
+</li>
+<li>
+<time datetime="2026-10-01">Oct 1</time> <a href="/notes/shelves/">Shelves</a>
+</li>
+</ol>
+</main>
+<footer class="end">
+<div>
+<p>Written in a shed. <a href="/about/">About me</a>.</p>
+</div>
+<nav>
+<a href="/feed.xml">rss</a>
+</nav>
+</footer>
+<p class="printed">https://wren.uses.ink/</p>
+</body>
+</html>

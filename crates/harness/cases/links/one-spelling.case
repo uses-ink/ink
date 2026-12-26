@@ -1,0 +1,17 @@
+Links and aliases are read as a browser reads them: percent-encoded or not, accents composed or not, a time in a
+name is no scheme.
+-- 2026-01-01-a.md --
+# A
+[b](caf%C3%A9.md) [c](10:30.md) [old](/vieux-caf%C3%A9) [up](/x/../1030/)
+-- café.md --
+---
+aliases: ["/vieux-café/", "/ancien/caf%C3%A9"]
+---
+# B
+-- 10:30.md --
+# C
+-- @check --
+report: clean
+page /a/: attrs `main p a` href "/caf%C3%A9/", "/1030/", "/vieux-caf%C3%A9/", "/1030/"
+alias /vieux-café/: /caf%C3%A9/
+alias /ancien/café/: /caf%C3%A9/

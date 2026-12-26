@@ -1,0 +1,11 @@
+A picture ink decoded is waited for in a box of its own colour; a small one is there before the box is.
+-- @host --
+widths = 16
+-- a.md --
+![the canal](canal.png) ![a dot](dot.png)
+-- @picture canal.png 40x20 --
+-- @picture dot.png 8x8 --
+-- @check --
+picture canal.png: tint grey
+picture dot.png: tint none
+page /a/: lacks `img[style]`

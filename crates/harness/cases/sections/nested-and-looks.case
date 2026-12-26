@@ -1,0 +1,28 @@
+A section lists the sections under it, wears its own look, and hands it down.
+-- notes/_ink.toml --
+look = "mono"
+-- notes/2026/_readme.md --
+---
+title: This year
+description: What happened.
+look: plain
+aliases: [/2026]
+tags: [x]
+---
+-- notes/2026/2026-01-01-a.md --
+# A
+-- _footer.md --
+---
+title: x
+---
+bye
+-- @check --
+page /notes/: look mono
+page /notes/: attr `main a[href="/notes/2026/"]` href
+page /notes/2026/: look plain
+page /notes/2026/: title "This year | wren"
+page /notes/2026/: description "What happened."
+page /notes/2026/a/: look plain
+alias /2026/: /notes/2026/
+file notes/2026/_readme.md: codes ink.front.unused
+file _footer.md: codes ink.front.unused

@@ -1,0 +1,26 @@
+A page that has no picture is shown beside a link to it by a card with its title, unless the fonts lack a letter of
+it, which its writer is told once.
+-- gears.md --
+# Gears
+-- boat.md --
+![boat](boat.png)
+-- @picture boat.png 20x10 --
+-- party.md --
+# パーティー
+-- notes/_readme.md --
+# Notes
+-- notes/gears.md --
+# Gears
+-- @host --
+cards = true
+-- @check --
+page /gears/: og image:width "1200"
+page /gears/: og image:height "630"
+page /gears/: attr `meta[name="twitter:card"]` content "summary_large_image"
+page /notes/: og image:width "1200"
+page /: og image:width "1200"
+page /boat/: og image "https://wren.uses.ink/boat.png"
+page /party/: lacks `meta[property="og:image"]`
+page /gears/: attr `meta[property="og:image:alt"]` content "Gears"
+page /boat/: attr `meta[property="og:image:alt"]` content "boat"
+file party.md: ink.card.letters "pages: 1"

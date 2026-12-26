@@ -1,0 +1,13 @@
+A picture over plain http would be a broken one on every site, so its words are shown and the writer told; a link is fine.
+-- 2026-01-01-x.md --
+# X
+
+![a red bike](http://other.test/bike.png) and ![a blue one](https://other.test/bike.png)
+
+[there](http://other.test/)
+-- @check --
+file 2026-01-01-x.md: ink.picture.http line 3
+file 2026-01-01-x.md: codes ink.picture.http
+page /x/: attrs `img` src "https://other.test/bike.png"
+page /x/: has `p` "a red bike"
+page /x/: attrs `main p a` href "http://other.test/"

@@ -1,0 +1,106 @@
+mod cause;
+mod known;
+#[cfg(test)]
+mod tests;
+
+use std::marker::PhantomData;
+
+use annotate_snippets::{Group, Level};
+use exn::{Exn, Frame};
+use model::{Blame, Coded, Excerpt, Visible};
+
+use crate::excerpt;
+use crate::screen::Screen;
+use cause::Cause;
+
+pub use known::Known;
+
+/// Something that failed, told from where it went wrong: that is the headline, drawn on the text it is about;
+/// what it kept from happening and what to do follow. `K` lists ink's own error types, which have codes.
+pub struct Failure<'a, K> {
+    cause: Cause<'a>,
+    frame: &'a Frame,
+    known: PhantomData<K>,
+}
+
+impl<'a, K: Known> Failure<'a, K> {
+    /// Reads a failure.
+    #[must_use]
+    pub fn of<E: Coded + Send + Sync>(error: &'a Exn<E>) -> Self {
+        let cause = Cause::of::<K>(error.frame(), &**error);
+        Self { cause, frame: error.frame(), known: PhantomData }
+    }
+
+    /// Whose move it is.
+    #[must_use]
+    pub fn blame(&self) -> Blame {
+        self.cause.head.blame()
+    }
+
+    /// The text it is about, if it is about one.
+    #[must_use]
+    pub fn excerpt(&self) -> Option<&Excerpt> {
+        self.cause.head.excerpt()
+    }
+
+    /// Writes it to standard error as what stopped a command.
+    pub fn print(&self) {
+        Screen::print(&self.draw(Level::ERROR, &Screen::stderr()));
+    }
+
+    /// The same, drawn for `screen`.
+    #[must_use]
+    pub fn drawn(&self, screen: &Screen) -> String {
+        self.draw(Level::ERROR, screen)
+    }
+
+    /// Writes it to standard error as something a command went on without.
+    pub fn warn(&self) {
+        Screen::print(&self.draw(Level::WARNING, &Screen::stderr()));
+    }
+
+    fn draw(&self, level: Level<'static>, screen: &Screen) -> String {
+        let Cause { head, at, outer, why } = &self.cause;
+        let title = level.primary_title(Visible::of(&Self::sentence(*head, why.first()))).id(head.code());
+        let mut group = Group::with_title(title);
+        if let Some(excerpt) = head.excerpt() {
+            group = group.element(excerpt::draw(excerpt));
+        }
+        for more in why.iter().skip(1) {
+            group = group.element(Level::NOTE.message(Visible::of(&format!("because {more}"))));
+        }
+        for branch in at.children().iter().filter(|_| at.children().len() > 1) {
+            let (text, code) = Self::branch(branch);
+            let code = code.map(|code| format!(" [{code}]")).unwrap_or_default();
+            group = group.element(Level::NOTE.message(Visible::of(&format!("because {text}{code}"))));
+        }
+        for so in outer {
+            group = group.element(Level::NOTE.message(Visible::of(&format!("so {so}"))));
+        }
+        if self.blame() == Blame::Ink {
+            group = group.element(Level::NOTE.message(format!("ink gave up at {}", at.location())));
+        }
+        format!("{}\n", screen.render(&[group.element(Level::HELP.message(head.help()))]))
+    }
+
+    /// One of several causes, in one line.
+    fn branch(frame: &Frame) -> (String, Option<&'static str>) {
+        match K::coded(frame.error()) {
+            Some(coded) => {
+                let cause = Cause::of::<K>(frame, coded);
+                (Self::sentence(cause.head, cause.why.first()), Some(cause.head.code()))
+            }
+            None => (cause::words(frame.error()), None),
+        }
+    }
+
+    fn sentence(head: &dyn Coded, why: Option<&String>) -> String {
+        why.map_or_else(|| head.to_string(), |why| format!("{head}: {why}"))
+    }
+}
+
+impl<K> std::fmt::Debug for Failure<'_, K> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.frame.fmt(f)
+    }
+}

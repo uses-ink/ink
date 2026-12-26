@@ -1,0 +1,14 @@
+A line that says something else than last time is news, though its file and the number of notes are the same.
+-- _readme.md --
+[a](a.md) [b](b.md)
+-- a.md --
+# A
+-- @check --
+file _readme.md: ink.link.missing "b.md"
+-- @then --
+-- @remove a.md --
+-- b.md --
+# A
+-- @check --
+file _readme.md: change same
+file _readme.md: ink.link.missing "a.md"

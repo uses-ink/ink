@@ -1,0 +1,56 @@
+[Unit]
+Description=ink: folders sent over ssh, served as sites
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ink
+Group=ink
+ExecStart=/usr/local/bin/ink-server run --config /etc/ink/ink.toml
+Restart=on-failure
+RestartSec=2
+
+# Only the server is asked to stop, and lets its builds finish; what is left after that is killed.
+KillMode=mixed
+TimeoutStopSec=60
+
+# The server and all it runs; the rest is for the system and Caddy. The server gives two thirds of this to builds and
+# pushes. One that is killed for memory costs that build, not the server.
+MemoryMax=80%
+MemorySwapMax=0
+OOMPolicy=continue
+TasksMax=512
+LimitNOFILE=65536
+
+StateDirectory=ink
+StateDirectoryMode=0700
+UMask=0077
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RemoveIPC=yes
+PrivateDevices=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+# A build confines itself with calls of the last group.
+SystemCallFilter=@system-service @sandbox
+SystemCallFilter=~@privileged
+SystemCallErrorNumber=EPERM
+
+[Install]
+WantedBy=multi-user.target

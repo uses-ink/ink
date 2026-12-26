@@ -1,0 +1,25 @@
+---
+source: crates/cli/tests/replies.rs
+info:
+  program: ink
+  args:
+    - check
+    - notes
+    - "--cache"
+    - cache
+  env:
+    CLICOLOR_FORCE: "1"
+---
+success: false
+exit_code: 1
+----- stdout -----
+
+----- stderr -----
+[1m[31merror[site.settings][0m[1m: _ink.toml does not parse[0m
+ [2m ╭▸ [0m_ink.toml:1:9
+  [2m│[0m
+[2m1[0m [2m│[0m title = 
+  [2m│[0m         [1m[31m━[0m [1m[31mstring values must be quoted, expected literal string[0m
+  [2m│[0m
+  [2m├ [0m[1mnote[0m: so the site could not be built
+  [2m╰ [0m[1mhelp[0m: fix it there; nothing was replaced

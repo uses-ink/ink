@@ -1,0 +1,18 @@
+A heading that says the title again is not shown twice, however its quotes and dashes were typed.
+-- a.md --
+---
+title: "Wren's -- \"bikes\"..."
+---
+# Wren's -- "bikes"...
+x
+-- b.md --
+---
+title: Another
+---
+# B
+
+### C
+-- @check --
+report: clean
+page /a/: count `h1, h2` 1
+page /b/: texts `main h2, main h3` "B", "C"

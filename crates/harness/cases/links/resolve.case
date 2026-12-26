@@ -1,0 +1,17 @@
+Links between files become links between pages; anchors follow; a missing file stays text with a note.
+-- 2026-01-02-a.md --
+# A
+See [b](b.md#part-two), [notes](notes/), [gone](gone.md) and [the web](https://example.com/x).
+-- b.md --
+# B
+## Part two
+-- notes/2026-02-01-n.md --
+# N
+Up to [b](../b.md).
+-- @check --
+file 2026-01-02-a.md: ink.link.missing line 2
+page /a/: attr `a` href "/b/#part-two"
+page /a/: attr `a` href "/notes/"
+page /a/: attr `a` href "https://example.com/x"
+page /a/: lacks `a[href*="gone"]`
+page /notes/n/: attr `a` href "/b/"

@@ -1,0 +1,8 @@
+-- bad/post.md --
+Teeth.
+
+[^a]: Never cited.
+-- good/post.md --
+Teeth.[^a]
+
+[^a]: Cited.

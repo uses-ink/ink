@@ -1,0 +1,10 @@
+Nesting past the host's depth is flattened with one note; the text survives.
+-- @host --
+depth = 3
+-- 2026-01-01-a.md --
+# A
+> > > > > > > way down
+-- @check --
+file 2026-01-01-a.md: codes ink.md.deep
+page /a/: count `blockquote` 3
+page /a/: has `blockquote blockquote blockquote p` "way down"

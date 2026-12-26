@@ -1,0 +1,12 @@
+-- bad/post.md --
+---
+tags: [bikes]
+---
+Teeth.
+-- bad/tags/bikes.md --
+Mine.
+-- good/post.md --
+---
+tags: [bikes]
+---
+Teeth.

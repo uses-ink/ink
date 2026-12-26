@@ -1,0 +1,10 @@
+[Unit]
+Description=ink: a backup each night
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+RandomizedDelaySec=30min
+Persistent=yes
+
+[Install]
+WantedBy=timers.target

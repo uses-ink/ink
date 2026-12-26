@@ -1,0 +1,8 @@
+CSS goes on the site as it is, and what a browser would drop is told.
+-- _styles.css --
+@import "https://fonts.test/a.css";
+@font-face { font-family: Shoe; src: url(shoe.woff2) }
+a { color: red
+-- @check --
+file _styles.css: ink.style.barred
+file _styles.css: ink.style.brace

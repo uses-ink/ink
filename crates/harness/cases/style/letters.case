@@ -1,0 +1,16 @@
+A page names only the fonts that have some of its letters.
+-- 2026-01-01-words.md --
+# Words
+Only words, and one 🎉.
+-- 2026-01-15-more.md --
+# More
+-- 2026-02-01-cafe.md --
+# Un café
+-- 2026-02-15-again.md --
+# Again
+-- 2026-03-01-greek.md --
+# Γειά
+-- @check --
+page /words/: has `html.english link[href*="literata-english"]`
+page /cafe/: has `html.latin link[href*="literata."]`
+page /greek/: has `html:not([class]) link[href*="literata."]`

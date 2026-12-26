@@ -1,0 +1,4 @@
+-- bad/post.md --
+$\half$
+-- good/post.md --
+$\frac{1}{2}$

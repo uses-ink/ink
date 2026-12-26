@@ -1,0 +1,14 @@
+A value of the wrong kind costs a note, never the file or the build.
+-- _ink.toml --
+look = 1
+lang = ["en"]
+-- a.md --
++++
+date = 7
+look = true
++++
+x
+-- @check --
+file _ink.toml: codes ink.settings.value, ink.settings.value
+file a.md: page /a/
+file a.md: codes ink.front.value, ink.front.value

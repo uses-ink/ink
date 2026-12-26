@@ -1,0 +1,19 @@
+A block of code says what it is called and which of its lines its writer points at; a line it lacks is said.
+-- a.md --
+# A
+
+```sh title="deploy.sh" {2}
+cd site
+ssh uses.ink
+```
+
+```rust,ignore {1,9}
+fn main() {}
+```
+-- @check --
+page /a/: texts `figure.listing > figcaption` "deploy.sh"
+page /a/: count `figure.listing mark.line` 1
+page /a/: has `mark.line` "ssh"
+page /a/: attrs `code[data-lang]` data-lang "sh", "rust"
+page /a/: count `mark.line` 2
+file a.md: ink.code.line line 8 "9"
