@@ -137,7 +137,9 @@ impl Hand {
         let mut line = serde_json::to_vec(order).or_raise(|| Error::Worker { program: self.program.clone() })?;
         line.push(b'\n');
         // One that ended takes nothing more; what it said then tells why.
-        let _ = self.to.write_all(&line).await;
+        let Ok(_) = timeout(self.time, self.to.write_all(&line)).await else {
+            exn::bail!(Error::Slow { limit: self.time })
+        };
         Done::of(self.hear().await?, order.now)
     }
 
