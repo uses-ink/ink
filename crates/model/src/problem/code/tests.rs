@@ -20,7 +20,16 @@ fn the_table_of_codes_is_the_list_of_codes() {
         .collect();
     let codes: BTreeSet<(Code, String)> =
         Code::VARIANTS.iter().map(|code| (*code, code.severity().to_string())).collect();
-    assert_eq!(rows, codes);
+    let said = |one: &BTreeSet<_>, other: &BTreeSet<_>| {
+        one.difference(other)
+            .map(|(code, severity): &(Code, String)| format!("{code} | {severity}"))
+            .collect::<Vec<_>>()
+    };
+    let (wanting, wrong) = (said(&codes, &rows), said(&rows, &codes));
+    assert!(
+        wanting.is_empty() && wrong.is_empty(),
+        "codes.md has no row for {wanting:?}, and a wrong one for {wrong:?}"
+    );
 }
 
 #[test]
