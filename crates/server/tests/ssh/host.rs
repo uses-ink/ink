@@ -37,6 +37,7 @@ impl Host {
             threads: two,
             shrinks: two,
             output: 1 << 26,
+            search: 1 << 20,
             cache: 1 << 26,
             report: 1 << 16,
             confine: Confine::Full,

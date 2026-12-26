@@ -29,5 +29,5 @@ pub use press::{Press, Program, Share, Worker};
 #[cfg(feature = "fuzz")]
 pub use ssh::fuzz;
 pub use ssh::{Pace, Ssh};
-pub use web::{Hall, Web};
+pub use web::{Allowance, Hall, Web};
 pub use writers::{Export, Gone, Invite, Return, Seen, Writer, Writers};

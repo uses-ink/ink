@@ -29,7 +29,7 @@ pub use inbox::{Draft, Found, Held, Inbox, Places, Room, Step, Still};
 #[cfg(unix)]
 pub use lock::{Hold, Lock, Unheld};
 #[cfg(unix)]
-pub use pack::{Boot, Item, Pack, Published, Sight, Span, Stretch};
+pub use pack::{Boot, Item, Pack, Published, Shelved, Sight, Span, Stretch};
 pub use refusal::Refusal;
 pub use snapshot::Snapshot;
 pub use tally::Tally;

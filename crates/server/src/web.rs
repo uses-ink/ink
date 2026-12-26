@@ -8,8 +8,10 @@ mod hall;
 mod home;
 mod opened;
 mod proxy;
+mod queue;
 mod readers;
 mod reply;
+mod search;
 mod seated;
 #[cfg(test)]
 mod tests;
@@ -31,7 +33,9 @@ use broken::Broken;
 pub use hall::Hall;
 use home::{Own, Whose};
 use opened::Opened;
+pub use queue::Allowance;
 use reply::Asked;
+use search::Searches;
 
 /// The web server: ink's own site at the domain, and every writer's at `<handle>.<domain>`.
 ///
@@ -52,6 +56,8 @@ pub struct Web {
     own: watch::Sender<Own>,
     /// How many more may wait for them.
     waits: Semaphore,
+    /// What answers who searches a site; none when no site is searched.
+    searches: Option<Searches>,
     /// How often each site is read.
     pub reads: Reads,
 }
@@ -74,6 +80,7 @@ impl Web {
             broken: Broken::default(),
             own: watch::Sender::default(),
             waits: Semaphore::new(0),
+            searches: None,
             reads,
         }
     }

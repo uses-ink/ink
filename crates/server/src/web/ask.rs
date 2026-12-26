@@ -40,7 +40,7 @@ impl Web {
         let Some(host) = headers.typed_get::<Host>() else { return Some(Self::nowhere()) };
         let web = Arc::clone(self);
         let head = *method == Method::HEAD;
-        let work = tokio::task::spawn_blocking(move || {
+        let found = Self::aside(move || {
             let Some((whose, by)) = web.whose(host.hostname())? else {
                 return web.stranger(host.hostname(), &headers, &uri);
             };
@@ -49,21 +49,23 @@ impl Web {
             }
             web.find(&whose, by == By::Front, &headers, &uri, head)
         });
-        match work.await {
-            Ok(Ok(found)) => found,
-            // It is on its way to be built again.
+        found.await.unwrap_or_else(Some)
+    }
+
+    /// What comes of reading a site where it holds up nobody, or the answer that it could not be read. A broken one is on
+    /// its way to be built again.
+    pub(super) async fn aside<T: Send + 'static>(
+        work: impl FnOnce() -> exn::Result<T, Error> + Send + 'static,
+    ) -> Result<T, Response> {
+        match tokio::task::spawn_blocking(work).await {
+            Ok(Ok(done)) => return Ok(done),
             Ok(Err(error)) if matches!(*error, Error::Garbled { .. }) => {
                 tracing::error!(error = %Why::of(&error), "a site is broken, and is built again");
-                Some(Self::again("this site is being built again"))
+                return Err(Self::again("this site is being built again"));
             }
-            Ok(Err(error)) => {
-                tracing::error!(error = %Why::of(&error), "a site could not be read");
-                Some(Self::plain(StatusCode::INTERNAL_SERVER_ERROR, "ink could not read this site"))
-            }
-            Err(error) => {
-                tracing::error!(%error, "answering a request failed");
-                Some(Self::plain(StatusCode::INTERNAL_SERVER_ERROR, "ink could not read this site"))
-            }
+            Ok(Err(error)) => tracing::error!(error = %Why::of(&error), "a site could not be read"),
+            Err(error) => tracing::error!(%error, "answering a request failed"),
         }
+        Err(Self::plain(StatusCode::INTERNAL_SERVER_ERROR, "ink could not read this site"))
     }
 }

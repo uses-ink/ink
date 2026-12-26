@@ -1,6 +1,5 @@
 //! A pack as it is found in its folder, or made there.
 
-use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::ErrorKind;
 
@@ -44,18 +43,7 @@ impl Pack {
         let (file, list) = match there {
             // What is written to it from now on is of this start, whichever the site is of.
             Some((file, list)) => (file, List { boot, ..list }),
-            None => (
-                Self::beside(&folder)?,
-                List {
-                    squeeze: made,
-                    by: None,
-                    boot,
-                    safe: false,
-                    files: BTreeMap::new(),
-                    record: None,
-                    account: None,
-                },
-            ),
+            None => (Self::beside(&folder)?, List::empty(made, boot)),
         };
         let named = placed && list.safe;
         let account = list.account.clone();

@@ -1,4 +1,5 @@
 mod job;
+mod memory;
 
 use std::collections::BTreeMap;
 use std::num::NonZeroUsize;
@@ -6,7 +7,7 @@ use std::process::Stdio;
 use std::time::Duration;
 
 use camino::Utf8PathBuf;
-use disk::{Inbox, Room};
+use disk::Room;
 use exn::{OptionExt, ResultExt};
 use gix_hash::ObjectId;
 use jiff::Timestamp;
@@ -33,6 +34,8 @@ pub struct Worker {
     pub shrinks: NonZeroUsize,
     /// The most bytes a finished site may hold.
     pub output: u64,
+    /// The most bytes of its text a search reads.
+    pub search: u64,
     /// How it is kept from every file and connection that is not its own.
     pub confine: Confine,
     /// The most bytes it may keep of pictures for a writer.
@@ -108,31 +111,6 @@ impl Worker {
 
     /// The most pictures a build names of those that wait to be shrunk.
     pub(super) const LATER: usize = 64;
-    /// What the program takes for itself.
-    const OWN: u64 = 32 << 20;
-    /// What the stack of a thread counts for.
-    const STACK: u64 = 2 << 20;
-
-    /// The most memory it takes to shrink pictures of this `cost` on so many threads.
-    pub(super) fn shrinking(&self, cost: u64, threads: usize) -> u64 {
-        Self::OWN.saturating_add(Self::STACK.saturating_mul(threads as u64)).saturating_add(cost).min(self.memory)
-    }
-
-    /// The most memory it takes to read a push for a folder with this `room`: a file, what it was before, and how they differ.
-    pub(super) fn reading(&self, room: Room) -> u64 {
-        Self::OWN.saturating_add(room.file_bytes.saturating_mul(3)).min(self.memory)
-    }
-
-    /// The most memory for one picture: what is left when it is shrunk alone, and at least half in a small lease.
-    fn picture(&self, room: Room) -> u64 {
-        let rest = Self::OWN + Self::STACK;
-        self.memory.saturating_sub(rest.saturating_add(room.file_bytes)).max(self.memory / 2)
-    }
-
-    /// Whether a folder is small enough for its builder to hold on to all of it.
-    pub(super) fn remembers(&self, inbox: &Inbox) -> bool {
-        inbox.held().bytes <= self.remember
-    }
 
     fn build(&self, job: &Job, made: Option<Made>, memory: u64, lasting: bool) -> Command {
         let mut command = self.command("press", job);
@@ -174,6 +152,7 @@ impl Worker {
             ("--max-file-bytes", file_bytes),
             ("--max-bytes", total_bytes),
             ("--max-output", self.output),
+            ("--max-search", self.search),
             ("--picture-memory", self.picture(job.room)),
             ("--cache-bytes", self.cache),
         ];

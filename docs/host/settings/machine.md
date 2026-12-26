@@ -33,6 +33,32 @@ each build can read its writer's folder and write its writer's site. it reaches 
 if a machine cannot do that, ink does not start. `confine = "most"` under `[build]` takes what the machine can do, and
 `"none"` lets a build reach whatever the server can. use neither with people you do not know.
 
+## searches
+
+every site can be searched. all searches together take a fifth of one core at most, one after the other:
+
+```toml
+[search]
+share = 20
+wait = "5s"
+```
+
+whoever waits longer than `wait` is told to try again. `share = 0` turns searches off for everyone. a writer turns off their own.
+
+each reader waits for one search at a time, so ink has to tell readers apart. caddy says who came to it in `X-Forwarded-For`, and ink
+believes that only from this machine and from `proxy` under `[http]`. it holds an address while its reader waits, and writes none down.
+
+behind cloudflare, every reader comes to caddy from cloudflare. if nobody can reach caddy around it, have caddy pass on whom
+cloudflare names, in `/etc/caddy/Caddyfile`:
+
+```
+reverse_proxy {$UPSTREAM:127.0.0.1:8080} {
+	header_up X-Forwarded-For {header.CF-Connecting-IP}
+}
+```
+
+if people can reach caddy around it, leave this out. they could claim to be anyone.
+
 ## the log
 
 `journalctl -u ink` shows it, and `-p warning` only what may need you. it has the address of whoever connects over ssh, and `prepare`

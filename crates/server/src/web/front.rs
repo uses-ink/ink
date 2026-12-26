@@ -3,6 +3,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use axum::http::uri::PathAndQuery;
 use axum::http::{HeaderMap, HeaderValue, StatusCode, Uri, header};
 use axum::response::Response;
 use disk::Error;
@@ -88,12 +89,13 @@ impl Web {
         }
     }
 
-    /// Sends who asked at one name of a pair to the other, at the same path. Temporary, for a writer may turn the pair
-    /// round, and a browser that remembered the way would go in circles.
+    /// Sends who asked at one name of a pair to the other, at the same path and with what they search for.
+    /// Temporary, for a writer may turn the pair round, and a browser that remembered the way would go in circles.
     fn onward(&self, name: &Front, uri: &Uri) -> Response {
         let to = self.domain.front(name).and_then(|front| {
             let home = front.at(&Route::home()).to_string();
-            HeaderValue::from_str(&[home.trim_end_matches('/'), uri.path()].concat()).ok()
+            let asked = uri.path_and_query().map_or(uri.path(), PathAndQuery::as_str);
+            HeaderValue::from_str(&[home.trim_end_matches('/'), asked].concat()).ok()
         });
         let Some(to) = to else { return Self::plain(StatusCode::NOT_FOUND, "") };
         let mut response = Self::plain(StatusCode::TEMPORARY_REDIRECT, "");

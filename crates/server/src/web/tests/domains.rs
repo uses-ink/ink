@@ -14,6 +14,7 @@ use super::own::ROOM;
 use super::{Place, Web, body, run, says};
 use crate::front::{Fronts, Issue, Lost, Proof, Rules};
 use crate::keys::Account;
+use crate::web::front::By;
 use crate::writers::Writers;
 
 /// A DNS where every name leads to robin.
@@ -141,4 +142,13 @@ fn a_link_at_a_writer_s_own_domain_is_one_on_their_own_site() {
         assert!(theirs("robin", host) && !theirs("wren", host), "{host}");
     }
     assert!(!theirs("robin", "news.example.com"));
+}
+
+#[test]
+fn who_searches_at_the_other_name_of_a_pair_types_it_once() {
+    let place = Place::new();
+    let (_, web) = fronted(&place);
+    let twin = By::Twin("blog.example.com".parse().unwrap());
+    let sent = web.instead(&twin, &"/search/?q=bottom+bracket".parse().unwrap()).unwrap();
+    assert_eq!(says(&sent, header::LOCATION), "https://blog.example.com/search/?q=bottom+bracket");
 }

@@ -246,3 +246,10 @@ bench = false
 
 [lints]
 workspace = true
+
+[[bin]]
+name = "search"
+path = "targets/search.rs"
+test = false
+doc = false
+bench = false

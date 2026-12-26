@@ -15,10 +15,14 @@ impl Proxy {
 
     /// Where who asks is: at the other end of the connection, or where the proxy there says.
     pub fn place(self, peer: IpAddr, headers: &HeaderMap) -> Place {
+        self.reader(peer, headers).unwrap_or_else(|| peer.into())
+    }
+
+    /// The same; `None` when only a proxy is known, and it does not say.
+    pub fn reader(self, peer: IpAddr, headers: &HeaderMap) -> Option<Place> {
         let peer = peer.to_canonical();
         let believed = peer.is_loopback() || self.0.is_some_and(|proxy| proxy.contains(&peer));
-        let said = believed.then(|| Self::said(headers)).flatten();
-        said.unwrap_or(peer).into()
+        if believed { Self::said(headers) } else { Some(peer) }.map(Place::from)
     }
 
     fn said(headers: &HeaderMap) -> Option<IpAddr> {
@@ -62,6 +66,8 @@ mod tests {
         assert_eq!(place("::1", &["192.0.2.7", "2001:db8::1"]), at("2001:db8::9"), "a /64 is one place");
         for none in [&["unknown"][..], &["192.0.2.7,"], &[]] {
             assert_eq!(place("::1", none), at("::1"), "{none:?}");
+            let headers = none.iter().map(|said| (Proxy::FOR, HeaderValue::from_static(said))).collect();
+            assert_eq!(Proxy::default().reader("::1".parse().unwrap(), &headers), None, "{none:?}");
         }
     }
 }

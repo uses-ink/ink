@@ -9,6 +9,7 @@ mod sight;
 mod stretch;
 #[cfg(test)]
 mod tests;
+mod words;
 mod write;
 
 use std::collections::BTreeMap;
@@ -30,6 +31,8 @@ pub use list::{Item, Span};
 pub use published::Published;
 pub use sight::Sight;
 pub use stretch::Stretch;
+pub use words::Shelved;
+use words::Words;
 
 /// A site in one file, to be served from there. It starts with a [`Head`], which says where in it the list of the site's
 /// files is. Another build adds what is new at the end, and its list, and then changes the head: a reader sees one site or
@@ -109,13 +112,14 @@ impl Pack {
             };
             files.insert(route.clone(), item);
         }
-        if !self.placed || files != self.list.files || self.account != self.list.account {
+        let words = self.worded(artifacts.findable.as_ref(), &mut out)?;
+        if !self.placed || files != self.list.files || words != self.list.words || self.account != self.list.account {
             let List { squeeze, boot, record, .. } = &self.list;
             // Where no one can tell later whether the system ran on, it is safe on the disk before it is live. So it is
             // when it takes the place of a file, with whose name goes all a power cut would have left.
             let safe = boot.is_none() || (!self.placed && self.folder.join(Self::NAME).exists());
             let (by, boot, record, account) = (self.by, boot.clone(), *record, self.account.clone());
-            let next = List { squeeze: *squeeze, by, boot, safe, files, record, account };
+            let next = List { squeeze: *squeeze, by, boot, safe, files, words, record, account };
             let head = next.put(&mut out)?;
             out.flush().or_raise(failed)?;
             drop(out);

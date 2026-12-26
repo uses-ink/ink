@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use serde_with::{DisplayFromStr, serde_as};
 
 use super::head::Head;
-use super::{Boot, Pack};
+use super::{Boot, Pack, Words};
 use crate::error::Error;
 
 /// The site in a pack: every file of it, and where in the pack it is.
@@ -29,6 +29,8 @@ pub struct List {
     /// The files.
     #[serde_as(as = "BTreeMap<DisplayFromStr, _>")]
     pub files: BTreeMap<Route, Item>,
+    /// Where what a search reads is; `None` for a site that is not searched.
+    pub words: Option<Words>,
     /// What the builder said of the site.
     pub record: Option<Span>,
     /// The account a search for the site's name finds, which changes with the site.
@@ -94,6 +96,11 @@ impl Span {
 }
 
 impl List {
+    /// That of a pack with no site in it yet.
+    pub(super) fn empty(squeeze: Hash, boot: Option<Boot>) -> Self {
+        Self { squeeze, by: None, boot, safe: false, files: BTreeMap::new(), words: None, record: None, account: None }
+    }
+
     /// The most bytes it may have, some fifty thousand files: a server holds one for each site it serves, and a build that
     /// was taken over could write any.
     pub const MOST: u64 = 16 << 20;
@@ -105,10 +112,11 @@ impl List {
 
     fn spans(&self) -> impl Iterator<Item = &Span> {
         let files = self.files.values().flat_map(|item| std::iter::once(&item.whole).chain(item.copies.values()));
-        files.chain(&self.record)
+        let words = self.words.iter().flat_map(|words| [&words.masthead, &words.catalog]);
+        files.chain(words).chain(&self.record)
     }
 
-    /// Every part of the pack that is of the site.
+    /// Every part of the pack that is of the site, but its [words](Self::words).
     pub fn spans_mut(&mut self) -> impl Iterator<Item = &mut Span> {
         let files = self.files.values_mut();
         let files = files.flat_map(|item| std::iter::once(&mut item.whole).chain(item.copies.values_mut()));
@@ -117,7 +125,8 @@ impl List {
 
     /// How many bytes of the pack are of the site.
     pub fn live(&self) -> u64 {
-        self.spans().fold(0, |sum, span| sum.saturating_add(span.len))
+        let texts = self.words.map_or(0, |words| words.texts);
+        self.spans().fold(texts, |sum, span| sum.saturating_add(span.len))
     }
 
     /// Whether all of it is within a pack of so many bytes.

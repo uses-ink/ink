@@ -1,5 +1,8 @@
 //! What the log of a server says, and how.
 
+#[path = "log/sought.rs"]
+mod sought;
+
 use std::io::{BufRead as _, Read as _, Write as _};
 use std::process::Stdio;
 

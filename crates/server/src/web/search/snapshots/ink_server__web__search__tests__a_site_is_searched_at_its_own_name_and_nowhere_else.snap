@@ -1,0 +1,11 @@
+---
+source: crates/server/src/web/search/tests.rs
+expression: "said.join(\"\\n\")"
+---
+content-type: text/html; charset=utf-8
+x-content-type-options: nosniff
+referrer-policy: same-origin
+content-security-policy: default-src 'none'; script-src 'none'; style-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+cache-control: no-store
+x-robots-tag: noindex
+strict-transport-security: max-age=31536000

@@ -26,14 +26,17 @@ fn the_list_of_a_site_has_the_shape_it_had() {
         boot: Some(Boot::named("a")),
         safe: true,
         files: BTreeMap::from([(Route::home(), item)]),
+        words: None,
         record: Some(Span { at: 54, len: 2 }),
         account: None,
     };
     let written = serde_json::to_string(&list).unwrap().replace(&hash.to_string(), "HASH");
     assert_eq!(
         written,
-        r#"{"squeeze":"HASH","by":"HASH","boot":"a","safe":true,"files":{"/":{"media":"text/html; charset=utf-8","keep":"ask","page":true,"hash":"HASH","whole":[48,4],"copies":{"brotli":[52,2]}}},"record":[54,2]}"#
+        r#"{"squeeze":"HASH","by":"HASH","boot":"a","safe":true,"files":{"/":{"media":"text/html; charset=utf-8","keep":"ask","page":true,"hash":"HASH","whole":[48,4],"copies":{"brotli":[52,2]}}},"words":null,"record":[54,2]}"#
     );
+    let before = serde_json::to_string(&list).unwrap().replace(r#""words":null,"#, "");
+    assert_eq!(serde_json::from_str::<List>(&before).unwrap(), list, "one from before sites were searched");
     // One with an account says whose it is, and one without is as it was before there was such a thing.
     let account = "@wren@social.example".parse().ok();
     let written = serde_json::to_string(&List { account, ..list }).unwrap();

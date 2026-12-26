@@ -21,6 +21,7 @@ pub fn of(within: &Within) -> Arc<Press> {
         threads: NonZeroUsize::MIN,
         shrinks: NonZeroUsize::MIN,
         output: 1 << 20,
+        search: 1 << 20,
         cache: 1 << 20,
         report: 1 << 12,
         confine: Confine::Full,

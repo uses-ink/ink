@@ -2,6 +2,7 @@ mod again;
 mod broken;
 mod cut;
 mod shape;
+mod words;
 
 use std::fs::File;
 use std::io::Write as _;

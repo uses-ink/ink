@@ -144,7 +144,12 @@ impl Web {
         let Some(answer) = line.seat.ask(proxy.place(line.peer.ip(), &headers)) else {
             return Self::again("too many are reading right now: ask again in a few seconds");
         };
-        self.answer(method, headers, uri).await.map(|body| Body::new(Held { body, answer }))
+        let reader = proxy.reader(line.peer.ip(), &headers);
+        let response = match self.search(reader, method, &headers, &uri).await {
+            Some(response) => response,
+            None => self.answer(method, headers, uri).await,
+        };
+        response.map(|body| Body::new(Held { body, answer }))
     }
 
     /// Says that there is no answer now, and when to ask again.

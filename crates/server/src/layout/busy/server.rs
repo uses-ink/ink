@@ -31,6 +31,7 @@ impl Server {
             threads: one,
             shrinks: one,
             output: 1,
+            search: 0,
             confine: Confine::Full,
             cache: 1,
             report: 1,

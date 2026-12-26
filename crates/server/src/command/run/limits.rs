@@ -4,7 +4,7 @@ use camino::Utf8PathBuf;
 use disk::Room;
 use exn::ResultExt as _;
 use home::Here;
-use ink_server::{Door, Error, Github, Pace, Share, Terms, Worker, Writers};
+use ink_server::{Allowance, Door, Error, Github, Pace, Share, Terms, Worker, Writers};
 use model::{Gate, Size};
 
 use super::Run;
@@ -53,6 +53,11 @@ impl Run {
         }
     }
 
+    /// How much searches may take.
+    pub(super) fn allowance(&self) -> Allowance {
+        Allowance { share: self.search.share, wait: self.search.wait.0, most: self.writer.search.0 }
+    }
+
     pub(super) fn door(&self, writers: Writers, github: Option<Github>) -> Door {
         let terms = Terms {
             tries: self.join.address.tries.0,
@@ -73,6 +78,7 @@ impl Run {
             threads: self.build.threads,
             shrinks: split.cores,
             output: self.writer.site.0,
+            search: self.writer.search.0,
             cache: self.writer.cache.0,
             report: Self::REPORT,
             confine: self.build.confine,
@@ -151,6 +157,6 @@ mod tests {
         let run = Line::parse_from(["ink-server", "https://uses.ink"]).run;
         let (room, held) = (run.room(), Limits::HOSTED);
         assert_eq!((room.files, room.file_bytes, room.total_bytes), (held.files, held.file_bytes, held.total_bytes));
-        assert_eq!((run.writer.site.0, run.writer.notes), (held.output, held.notes));
+        assert_eq!((run.writer.site.0, run.writer.search.0, run.writer.notes), (held.output, held.search, held.notes));
     }
 }

@@ -39,6 +39,8 @@ pub struct Run {
     #[command(flatten)]
     pub(super) http: section::Http,
     #[command(flatten)]
+    search: section::Search,
+    #[command(flatten)]
     domains: section::Domains,
     #[command(flatten)]
     github: section::Github,
@@ -107,12 +109,9 @@ impl Run {
         tokio::task::block_in_place(|| claim.bring())?;
         let keys = Keys::new(layout.clone());
         let host = keys.host(&mut rand::rng())?;
-        let web = Web::new(layout.clone(), self.domain.clone(), worker.clock);
+        let web = Web::new(layout.clone(), self.domain.clone(), worker.clock).searching(self.allowance());
         let books = (layout.clone(), worker.clock);
-        let web = Arc::new(match &proof {
-            Some(proof) => web.fronted(Arc::clone(proof)),
-            None => web,
-        });
+        let web = Arc::new(proof.iter().fold(web, |web, proof| web.fronted(Arc::clone(proof))));
         let press = Arc::new(Press::new(
             layout.clone(),
             self.domain.clone(),

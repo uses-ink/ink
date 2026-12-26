@@ -43,6 +43,10 @@ http:
       --http.silence <TIME>       How long a reader may take nothing of what is sent to them. What stands before the server takes up to a megabyte at a time, which a slow line needs minutes for [default: 15m]
       --http.proxy <NETWORK>      Where the program that ends TLS connects from, when it is not on this machine: an address, or a network. Only what comes from there is believed when it says who reads
 
+search:
+      --search.share <PERCENT>  The most of one core all searches take together, in percent; 0 for sites that are not searched [default: 20]
+      --search.wait <TIME>      How long someone waits for their turn before they are told to try again [default: 5s]
+
 domains:
       --domains.listen <ADDRESS>  Turns them on: where Caddy asks before it gets a certificate, an address of this machine alone
       --domains.bare <BOOL>       Takes bare names (`example.com`) too. Turning it on promises writers that this machine keeps its addresses, for their DNS may hold them as numbers. Switched off, no bare name is served from the next start [default: false] [possible values: true, false]
@@ -73,6 +77,7 @@ writer:
       --writer.file <SIZE>      The most one file may hold [default: 50MiB]
       --writer.folder <SIZE>    The most one writer's folder may hold [default: 250MiB]
       --writer.site <SIZE>      The most one finished site may hold [default: 500MiB]
+      --writer.search <SIZE>    The most text of one site that a search reads; older pages past it are found by title only [default: 32MiB]
       --writer.cache <SIZE>     The most kept of one writer's pictures between builds [default: 250MiB]
       --writer.repo <SIZE>      The most kept of all one writer pushes with git [default: 500MiB]
       --writer.undo <COUNT>     How many changes to their folder a writer can undo [default: 10]

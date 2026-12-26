@@ -60,6 +60,9 @@ impl Pack {
         for span in next.spans_mut() {
             *span = Self::add(&mut out, &self.read(*span)?).or_raise(failed)?;
         }
+        if let Some(words) = next.words {
+            next.words = self.copied(words, &mut out)?;
+        }
         let head = next.put(&mut out)?;
         out.flush().or_raise(failed)?;
         drop(out);

@@ -17,6 +17,7 @@ fn a_picture_has_the_memory_ink_check_gives_one() {
         threads: NonZeroUsize::MIN,
         shrinks: NonZeroUsize::MIN,
         output: 0,
+        search: 1 << 20,
         cache: 0,
         report: 0,
         confine: Confine::None,
