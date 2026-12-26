@@ -33,15 +33,17 @@ unspliced::css! {
     article :is(h2, h3, h4, h5, h6) + :is(pre, .wide, figure, p:has(> picture:only-child, > img:only-child)) { margin-top: (gap::THIN); }
     article :is(h1, h2, h3, h4, h5, h6) { text-wrap: balance; }
     article p { text-wrap: pretty; }
+    /* A long word of a title is parted where its language parts it, before it is cut anywhere. */
+    @media (max-width: (until::SLIM)) { :is(article, .intro) :is(h1, h2, h3, h4, h5, h6) { hyphens: auto; } }
     .anchor { margin-inline-start: 0.35 em; font-weight: 400; color: var(--muted); text-decoration: none; opacity: 0; }
     .anchor::after { content: "#"; }
     :is(h2, h3, h4, h5, h6):hover > .anchor, .anchor:focus-visible { opacity: 1; }
     .anchor:hover { color: var(--link); }
 
-    .contents { margin: 0 0 (gap::WIDE); font-family: var(--font-ui); font-size: (text::SMALL); }
-    .contents summary { width: fit-content; cursor: pointer; color: var(--muted); }
+    .contents { overflow-wrap: anywhere; margin: 0 0 (gap::WIDE); font-family: var(--font-ui); font-size: (text::SMALL); }
+    .contents summary { width: fit-content; margin-block: calc(-1 * (gap::THIN)); padding-block: (gap::THIN); cursor: pointer; color: var(--muted); }
     .contents summary:hover { color: var(--fg); }
-    .contents ul, .contents ol { display: grid; gap: (gap::HAIR); margin: (gap::THIN) 0 0; padding: 0; }
+    .contents ul, .contents ol { display: grid; grid-template-columns: minmax(0, 1fr); gap: (gap::HAIR); margin: (gap::THIN) 0 0; padding: 0; }
     .contents ul { list-style: none; }
     .contents ol { padding-inline-start: (gap::WIDE); color: var(--muted); }
     .contents b { font-weight: var(--title-weight); color: var(--fg); }
@@ -50,6 +52,9 @@ unspliced::css! {
     .contents a { color: var(--fg); text-decoration: none; }
     .contents ul ul a { color: var(--muted); }
     .contents li a:hover { color: var(--link); }
+    /* Past all of them to the text, for a keyboard alone. */
+    .leap { position: absolute; clip-path: inset(50%); }
+    .leap:focus-visible { position: static; clip-path: none; display: block; width: fit-content; margin-bottom: (gap::HAIR); }
     /* Where the window has room, the list of headings stands beside the text and stays there. Elsewhere, and in a browser
        that cannot show what is closed, it is one line to open. */
     @media (min-width: (until::DESK)) {
@@ -61,6 +66,8 @@ unspliced::css! {
                 width: (ASIDE);
                 max-height: calc(100vh - 2 * (gap::DEEP));
                 margin-block: 0;
+                /* Room for the ring of the keyboard, which would be cut off where this scrolls. */
+                padding: (gap::HAIR);
                 margin-inline: (gap::DEEP) calc(-1 * (ASIDE) - (gap::DEEP));
                 overflow-y: auto;
                 line-height: (leading::CLOSE);

@@ -62,7 +62,10 @@ impl Renderable for Contents<'_> {
         html! {
             details class=((structure::CONTENTS, structure::OUTLINE)) {
                 summary { (self.2.ink(self.1, name)) }
-                nav lang=[said] aria-label=(name) { (Entries(&self.0, within)) }
+                nav lang=[said] aria-label=(name) {
+                    a.structure::LEAP href=(Scope::Main.id(Part::Text)) { (within.ink(self.1, self.1.leap)) }
+                    (Entries(&self.0, within))
+                }
             }
         }
         .render_to(out)

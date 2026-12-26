@@ -86,7 +86,7 @@ crc32fast = "1.5"
 minijinja = { version = "3.1.0", default-features = false }
 mp4-atom = "0.17.1"
 notify = "9.0.1"
-parley = { version = "0.14.0", default-features = false, features = ["std", "bytemuck"] }
+parley = { version = "0.14.0", default-features = false, features = ["std", "bytemuck", "complex-scripts"] }
 percent-encoding = "2.3.2"
 prettyplease = "0.3.0"
 proc-macro2 = { version = "1.0.107", features = ["span-locations"] }

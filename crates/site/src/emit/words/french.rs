@@ -41,6 +41,7 @@ pub const WORDS: Words = Words {
     previous_part: "Partie précédente",
     next_part: "Partie suivante",
     contents: "Sommaire",
+    leap: "aller au texte",
     anchor: "lien vers cette partie",
     back: "retour",
     draft: "Un brouillon, pour qui en a l’adresse.",

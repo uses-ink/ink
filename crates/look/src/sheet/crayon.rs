@@ -79,4 +79,5 @@ unspliced::css! {
         rotate: -1.5deg;
     }
     blockquote { border-inline-start: (line::BAR) dotted var(--bubble); font-style: normal; }
+    .alarm { border-inline-start-color: var(--tomato); }
 }

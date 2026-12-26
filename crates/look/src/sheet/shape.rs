@@ -38,16 +38,17 @@ unspliced::css! {
         font-family: var(--font-ui);
         font-size: (text::SMALL);
     }
-    .name, .top nav, .end nav, .top nav a, .end nav a { min-width: 0; overflow-wrap: anywhere; }
+    .name, .top nav, .end > p, .top nav a, .end > p a { min-width: 0; overflow-wrap: anywhere; }
     .name { color: var(--fg); font-weight: var(--title-weight); font-size: (text::BODY); text-decoration: none; }
     /* It heads the front page, as a title does any other. */
     h1.name { margin: 0; font-size: (text::HEAD); line-height: (leading::TIGHT); letter-spacing: -0.015 em; }
     .name a { color: inherit; text-decoration: none; }
-    .top nav, .end nav { display: flex; flex-wrap: wrap; gap: (gap::HAIR) (gap::WIDE); }
+    .top nav, .end > p { display: flex; flex-wrap: wrap; gap: (gap::HAIR) (gap::WIDE); }
     /* A finger needs more than the letters; the room around them stays. */
-    .top nav a, .end nav a { margin-block: calc(-1 * (gap::THIN)); padding-block: (gap::THIN); color: var(--muted); text-decoration: none; }
-    .top nav a:hover, .end nav a:hover { color: var(--fg); }
-    .end nav { flex: 1 0 100%; align-items: baseline; }
+    a.name, .top nav a, .end > p a { margin-block: calc(-1 * (gap::THIN)); padding-block: (gap::THIN); }
+    .top nav a, .end > p a { color: var(--muted); text-decoration: none; }
+    .top nav a:hover, .end > p a:hover { color: var(--fg); }
+    .end > p { flex: 1 0 100%; align-items: baseline; }
     .end a { color: inherit; }
     .end .credit { margin-inline-start: auto; }
     .credit strong { font-weight: var(--title-weight); color: var(--fg); }

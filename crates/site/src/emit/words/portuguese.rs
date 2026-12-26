@@ -35,6 +35,7 @@ pub const WORDS: Words = Words {
     previous_part: "Parte anterior",
     next_part: "Parte seguinte",
     contents: "Índice",
+    leap: "ir para o texto",
     anchor: "ligação para esta parte",
     back: "voltar",
     draft: "Um rascunho, para quem tiver o endereço.",

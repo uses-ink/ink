@@ -18,10 +18,10 @@ source: crates/harness/src/outcome/snapshot.rs
 /ink/literata-italic.f9936cf140d9.woff2 font/woff2
 /ink/literata-rest.e3f231aee3a8.woff2 font/woff2
 /ink/literata.e663dfe7228b.woff2 font/woff2
-/ink/mono.c8935a504ae0.css text/css; charset=utf-8
-/ink/quiet.4368588d4bee.css text/css; charset=utf-8
+/ink/mono.9e4e285fbeb4.css text/css; charset=utf-8
+/ink/quiet.53e73a5268f1.css text/css; charset=utf-8
 /ink/rules.json application/speculationrules+json
-/ink/structure.d8a9a8bb8bde.css text/css; charset=utf-8
+/ink/structure.ca94d6dd92dc.css text/css; charset=utf-8
 /notes/ text/html; charset=utf-8
 /notes/shelves/ text/html; charset=utf-8
 /old/gears/ text/html; charset=utf-8

@@ -14,6 +14,8 @@ pub enum Scope {
 /// A part of a document that has an id.
 #[derive(Clone, Copy)]
 pub enum Part<'a> {
+    /// Where it begins.
+    Text,
     /// A heading, whose id is its anchor.
     Heading(&'a Anchor),
     /// The footnote with this number.
@@ -34,6 +36,7 @@ impl Scope {
             Self::Footer => "end:",
         };
         Id(match part {
+            Part::Text => format!("{scope}text:"),
             Part::Heading(anchor) => format!("{scope}{anchor}"),
             Part::Note(number) => format!("{scope}note:{number}"),
             Part::Cite(Cite { number, nth: 1 }) => format!("{scope}ref:{number}"),
@@ -65,9 +68,9 @@ mod tests {
 
     #[test]
     fn no_two_parts_of_a_page_share_an_id() {
-        let headings = ["note 1", "ref:1", "end:note:1", "!!"].map(Anchor::from_text);
+        let headings = ["note 1", "text:", "ref:1", "end:note:1", "!!"].map(Anchor::from_text);
         let cites = [(1, 1), (1, 2), (11, 1), (1, 11)].map(|(number, nth)| Part::Cite(Cite { number, nth }));
-        let parts = headings.iter().map(Part::Heading).chain([Part::Note(1), Part::Note(11)]).chain(cites);
+        let parts = headings.iter().map(Part::Heading).chain([Part::Text, Part::Note(1), Part::Note(11)]).chain(cites);
         let ids: Vec<_> = parts.flat_map(|part| [Scope::Main, Scope::Footer].map(|scope| scope.id(part).0)).collect();
         assert!(ids.iter().all(|id| unspliced::Id::checked(id).is_ok()));
         assert_eq!(ids.iter().collect::<BTreeSet<_>>().len(), ids.len(), "{ids:?}");

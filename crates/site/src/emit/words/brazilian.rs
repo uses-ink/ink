@@ -5,6 +5,7 @@ use super::{Tongue, Words, portuguese};
 pub const WORDS: Words = Words {
     tongue: Tongue::Brazilian,
     next_part: "Próxima parte",
+    leap: "ir para o texto",
     anchor: "link para esta parte",
     nearby: "Continue lendo",
     sections: "Seções",

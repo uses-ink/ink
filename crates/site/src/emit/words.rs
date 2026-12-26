@@ -84,6 +84,8 @@ pub struct Words {
     pub previous_part: &'static str,
     pub next_part: &'static str,
     pub contents: &'static str,
+    /// Leads past the list of headings.
+    pub leap: &'static str,
     pub anchor: &'static str,
     pub back: &'static str,
     pub draft: &'static str,

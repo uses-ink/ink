@@ -13,8 +13,8 @@ source: crates/harness/src/outcome/snapshot.rs
 <link rel="alternate" type="application/atom+xml" title="wren’s notes" href="/feed.xml">
 <link rel="icon" href="/favicon.ico">
 <link rel="preload" href="/ink/literata-english.e2ee7811751d.woff2" as="font" type="font/woff2" crossorigin="anonymous">
-<link rel="stylesheet" href="/ink/structure.d8a9a8bb8bde.css">
-<link rel="stylesheet" href="/ink/quiet.4368588d4bee.css">
+<link rel="stylesheet" href="/ink/structure.ca94d6dd92dc.css">
+<link rel="stylesheet" href="/ink/quiet.53e73a5268f1.css">
 <link rel="stylesheet" href="/style.css">
 <meta property="og:title" content="Gear ratios, by hand">
 <meta property="og:site_name" content="wren’s notes">
@@ -41,7 +41,7 @@ source: crates/harness/src/outcome/snapshot.rs
 <time class="dt-published" datetime="2026-12-18">December 18, 2026</time>
 <span class="length">, 1 min read</span>
 </p>
-<div class="e-content">
+<div class="e-content" id="text:">
 <p>The roadster has 46 teeth up front and 22 at the back<sup id="ref:1">
 <a href="#note:1" aria-label="note 1">1</a>
 </sup>, so one turn of the pedals is 2.09 turns of the wheel.</p>
@@ -108,9 +108,9 @@ source: crates/harness/src/outcome/snapshot.rs
 <div>
 <p>Written in a shed. <a href="/about/">About me</a>.</p>
 </div>
-<nav>
+<p>
 <a href="/feed.xml">rss</a>
-</nav>
+</p>
 </footer>
 <p class="printed">https://wren.uses.ink/gear-ratios/</p>
 </body>

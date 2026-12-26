@@ -36,7 +36,9 @@ pub mod structure {
     pub use super::list::sheet::{ENTRIES, LEAD, NEAR, OLDER, POSTS, TILES, YEAR};
     pub use super::print::sheet::{BARE, LENGTH, PRINTED};
     pub use super::shape::sheet::{CREDIT, END, NAME, TOP};
-    pub use super::text::sheet::{ALARM, ANCHOR, CALLOUT, CONTENTS, INITIAL, INTRO, META, NOTES, OUTLINE, PAPER, TAGS};
+    pub use super::text::sheet::{
+        ALARM, ANCHOR, CALLOUT, CONTENTS, INITIAL, INTRO, LEAP, META, NOTES, OUTLINE, PAPER, TAGS,
+    };
 }
 
 /// The colour of a picture's box until it is there.

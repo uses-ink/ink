@@ -80,8 +80,10 @@ unspliced::css! {
     .name { font-family: var(--font-head); font-size: (text::HEAD); line-height: (leading::TIGHT); letter-spacing: -0.01 em; }
     .top nav a { color: var(--fg); }
 
-    :is(article, .intro) h1, h1.name { font-size: (text::TITLE); line-height: (leading::SOLID); letter-spacing: -0.02 em; }
+    :is(article, .intro) h1, h1.name { font-size: (text::TITLE); line-height: (leading::TIGHT); letter-spacing: -0.02 em; }
     :is(article, .intro) h1, article :is(h2, h3, h4), .posts a, .entries a, .near a { font-family: var(--font-head); font-weight: var(--title-weight); }
+    /* The letters of other scripts are as tall as their line. */
+    :is(.english, .latin) h1 { line-height: (leading::SOLID); }
     article h2 { font-size: (text::HEAD); }
     article h3 { font-size: (text::LARGE); line-height: (leading::TIGHT); }
     .meta { font-style: italic; }
@@ -97,7 +99,8 @@ unspliced::css! {
         color: var(--link);
     }
     blockquote { padding: (gap::EVEN) 0 0; border-inline-start: none; border-top: (line::BAR) solid var(--link); color: var(--fg); font-size: (text::LARGE); line-height: (leading::CLOSE); }
-    .callout { font-size: inherit; line-height: inherit; }
+    /* Its bar says which kind it is, as in every look. */
+    .callout { padding-block-start: 0; padding-inline-start: (gap::EVEN); border-top: none; border-inline-start-style: solid; border-inline-start-width: (line::BAR); font-size: inherit; line-height: inherit; }
 
     .year { margin-bottom: 0; padding-bottom: (gap::THIN); border-bottom: (line::HAIR) solid var(--fg); font-family: var(--font-head); font-size: (text::BODY); color: var(--link); }
     .posts { gap: 0; }

@@ -31,7 +31,7 @@ unspliced::css! {
         body { padding: 0; }
 
         /* Paper leads nowhere, and nobody asks it how long it is. */
-        .top nav, .end nav, .near, .contents, .anchor, .length, .notes a[href^="#"][aria-label] { display: none; }
+        .top nav, .end > p, .near, .contents, .anchor, .length, .notes a[href^="#"][aria-label] { display: none; }
         .end { margin-top: (gap::WIDE); padding-top: (gap::EVEN); break-inside: avoid; break-after: avoid; }
         .end:not(:has(> div)) { display: none; }
         .printed { display: block; break-before: avoid; margin: (gap::WIDE) 0 0; font-family: var(--font-ui); font-size: (text::SMALL); color: var(--muted); overflow-wrap: anywhere; }

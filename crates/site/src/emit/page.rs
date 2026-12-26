@@ -23,6 +23,7 @@ pub use body::{Body, Command};
 pub use contents::Contents;
 use entry::{Entries, Entry};
 use frame::Frame;
+use id::Part;
 pub use id::Scope;
 use list::Page;
 use meta::{Meta, Tagged};
@@ -179,7 +180,7 @@ impl Pages {
                 (Meta { voice, words, date: date.as_ref(), updated: updated.as_ref(), minutes: &minutes, draft })
                 @if let Some(part) = near.part { (part) }
                 (Contents::of(writing))
-                div.micro::CONTENT { (Body::new(&writing.doc, site, writing.look, Scope::Main).speaking(writing.lang.as_ref())) }
+                div.micro::CONTENT id=(Scope::Main.id(Part::Text)) { (Body::new(&writing.doc, site, writing.look, Scope::Main).speaking(writing.lang.as_ref())) }
                 (Tagged { voice, words, tags: &tags })
                 @if !draft {
                     data.micro::URL value=(url.as_str()) {}

@@ -6,6 +6,6 @@ Teeth.
 -- about.md --
 Me.
 -- @check --
-page /: has `footer nav a[href="https://uses.ink/"]` "made with ink"
-page /about/: has `footer nav a[href="https://uses.ink/"]`
-page /about/: has `footer nav a[href="/feed.xml"]` "rss"
+page /: has `footer > p a[href="https://uses.ink/"]` "made with ink"
+page /about/: has `footer > p a[href="https://uses.ink/"]`
+page /about/: has `footer > p a[href="/feed.xml"]` "rss"

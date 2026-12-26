@@ -47,11 +47,13 @@ contents: maybe
 -- @check --
 page /long/: texts `.contents > nav > ul > li > a` "One part", "Two", "Three"
 page /long/: has `.contents.outline > nav > ul`
+page /long/: has `.contents nav > a.leap:first-child` "to the text"
+page /long/: count `[id="text:"]` 1
 page /long/: texts `.contents ul ul a` "Of it"
-page /long/: attrs `.contents a` href "#one-part", "#of-it", "#two", "#three"
+page /long/: attrs `.contents a` href "#text:", "#one-part", "#of-it", "#two", "#three"
 page /long/: attr `h2 a.anchor` href "#two"
 page /long/: attrs `h2` id "one-part", "quoted", "two", "three"
-page /short/: texts `.contents a` "Only", "Main"
+page /short/: texts `.contents li a` "Only", "Main"
 page /off/: lacks `.contents`
 page /few/: lacks `.contents`
 page /post/: count `h2 a.anchor` = 1

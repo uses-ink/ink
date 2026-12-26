@@ -35,6 +35,7 @@ pub const WORDS: Words = Words {
     previous_part: "Vorige deel",
     next_part: "Volgende deel",
     contents: "Inhoud",
+    leap: "naar de tekst",
     anchor: "link naar dit deel",
     back: "terug",
     draft: "Een concept, voor wie het adres heeft.",

@@ -116,7 +116,7 @@ impl<'a> Frame<'a> {
                 @if footer.is_some() || feed.is_some() || credit.is_some() {
                     footer.structure::END lang=[ours] dir=[turn] {
                         @if let Some(footer) = footer { div { (Body::new(footer, site, look, Scope::Footer)) } }
-                        @if feed.is_some() || credit.is_some() { nav {
+                        @if feed.is_some() || credit.is_some() { p {
                             @if let Some(feed) = feed { a href=(feed) { "rss" } }
                             @if let Some(credit) = &credit { " " a.structure::CREDIT href=(credit) { (here.ink(words, html! { (words.credit) strong { "ink" } })) } }
                         } }

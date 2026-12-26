@@ -69,3 +69,14 @@ fn paper_is_white_in_every_look() {
     }
     assert!(!Sheets::structure().contains("@media print"), "a look comes after it, and would win");
 }
+
+#[test]
+fn a_note_that_warns_looks_so_in_every_look() {
+    for look in Look::VARIANTS {
+        let own = Sheets::own(*look);
+        let quote = own.split("blockquote{").nth(1).and_then(|rest| rest.split('}').next()).unwrap_or_default();
+        // A look that takes the bar from a quote gives a note its own again: the bar has the colour that tells.
+        let barred = !quote.contains("border-inline-start:none") || own.contains("border-inline-start-style:solid");
+        assert!(barred, "{look}");
+    }
+}
