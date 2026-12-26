@@ -22,6 +22,14 @@ pub enum Who {
 }
 
 impl Who {
+    /// Notes that a key of theirs was taken, which tells on them only if they never sign with it. Of several, one that
+    /// ink knows is what is told of.
+    pub fn taken(&mut self, key: Unsigned) {
+        if let Self::Stranger(shown) = self {
+            shown.unsigned = shown.unsigned.max(Some(key));
+        }
+    }
+
     /// Someone who has signed with the key of this account.
     pub fn signed(account: &Account) -> Self {
         tracing::debug!(handle = %account.handle, key = %Keys::print(&account.key), "signed in");
@@ -37,6 +45,15 @@ impl Who {
     }
 }
 
+/// Whose a key is that was taken and not signed with, the one that says more last.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Unsigned {
+    /// Nobody's that ink knows: they came to sign up.
+    New,
+    /// A writer's.
+    Known,
+}
+
 /// What a stranger showed.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Shown {
@@ -46,6 +63,8 @@ pub struct Shown {
     pub old: bool,
     /// Whether they came with a one-time word from an address that has tried too often.
     pub spent: bool,
+    /// A key of theirs that was taken and never signed with: it is locked, or was not touched.
+    pub unsigned: Option<Unsigned>,
 }
 
 impl Shown {

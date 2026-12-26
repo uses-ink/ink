@@ -19,7 +19,7 @@ mod tests;
 use exn::ResultExt;
 use include_dir::{Dir, File, include_dir};
 use jiff::Timestamp;
-use model::{Address, Route};
+use model::{Absolute, Address, Route};
 use site::{Build, Built, Host, Limits, Pictures, Robots, Scan, Shrink, Sitemap, Speculation, Styles};
 
 use docs::Docs;
@@ -69,6 +69,18 @@ impl Home {
     #[must_use]
     pub fn docs() -> Route {
         Route::file("docs").paged().unwrap_or_else(Route::home)
+    }
+
+    /// Where the front page says how one gets in, on the server at `domain`.
+    #[must_use]
+    pub fn joining(domain: &Address) -> Absolute {
+        domain.at(&Route::home()).part(front::join::PLACE.as_str())
+    }
+
+    /// The docs on using ink from another computer, on the server at `domain`.
+    #[must_use]
+    pub fn computers(domain: &Address) -> Absolute {
+        domain.at(&Route::file("docs/care/computers").paged().unwrap_or_else(Route::home))
     }
 
     /// The page for a name without a site.

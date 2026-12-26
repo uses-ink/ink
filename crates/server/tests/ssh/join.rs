@@ -166,7 +166,7 @@ fn a_stranger_is_told_what_to_do() {
     let done = town.ssh("robin", &["hi.md"], b"# Hello\n");
     assert_eq!(done.code, 1);
     assert!(
-        done.err.contains("ink knows no key of this computer\n     ╯ ╰\n\n  its key              SHA256:"),
+        done.err.contains("ink does not know this computer's key\n     ╯ ╰\n\n  its key              SHA256:"),
         "{}",
         done.err
     );

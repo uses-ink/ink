@@ -4,7 +4,6 @@ use unspliced::html;
 
 use crate::Home;
 use crate::drawing::Guy;
-use crate::front::join::PLACE;
 use crate::generated::drawing;
 use crate::sheet::class;
 use crate::shell::{MAIN, Shell};
@@ -56,7 +55,7 @@ impl Emit for Lost {
         out.put(missing, Media::Html, page.into_bytes())?;
         let nobody = Self::nobody();
         let then = "nobody made one at this name, or it is gone.";
-        let join = ("make one of your own", address.at(&Route::home()).part(PLACE.as_str()));
+        let join = ("make one of your own", Home::joining(address));
         let page = self.page(site, &nobody, "no site here", then, join);
         out.put(nobody, Media::Html, page.into_bytes())
     }

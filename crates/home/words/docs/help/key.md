@@ -5,10 +5,15 @@ description: ink or ssh does not know your key, or the server has changed.
 
 ## ink does not know your key
 
-if ink says "ink knows no key of this computer":
+if ink says "ink does not know this computer's key":
 
 - on a new computer, [add it from one you use ink from](../care/computers.md).
 - not signed up yet? `{{ join }}` does that.
+
+if it says "this computer's key is known here, but it could not be used", ssh offered your key and could not sign with
+it: type its passphrase when you are asked, or touch your security key. forgot the passphrase? make a new key and
+[add this computer anew from another one](../care/computers.md). signing up, it says "this computer has a key, but could
+not use it", which is mended the same way.
 
 other programs only say that the server hung up, that no way in is left, or that it took too long. try `{{ ssh }}` in a
 terminal: that says which it is.

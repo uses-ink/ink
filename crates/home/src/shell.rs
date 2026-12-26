@@ -4,8 +4,8 @@ use site::Styles;
 use unspliced::keyword::AriaCurrent;
 use unspliced::{Id, Raw, Render, Url, html};
 
+use crate::Home;
 use crate::drawing::grain;
-use crate::front::join::PLACE;
 use crate::generated::{SCRIPT, drawing};
 use crate::icon::Icon;
 use crate::sheet::{Sheet, class};
@@ -76,7 +76,7 @@ impl Shell<'_> {
         let address = &site.settings.address;
         let (home, sheet, script) = (address.at(&Route::home()), Sheet::route(&Sheet::text()), Self::script());
         let icon = Icon::route(&Icon::text());
-        let join = address.at(&Route::home()).part(PLACE.as_str());
+        let join = Home::joining(address);
         let canonical = address.at(route);
         let look = Styles::look(Look::Crayon);
         let body = body.html();

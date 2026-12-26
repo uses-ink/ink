@@ -83,7 +83,7 @@ fn a_word_lets_in_one_key_and_a_new_word_ends_the_one_before() {
     assert!(!status(&town, "phone", &old).ok(), "the one before is over");
     assert!(status(&town, "phone", &new).ok());
     let late = status(&town, "tablet", &new);
-    assert!(!late.ok() && late.err.contains("ink knows no key"), "{}", late.err);
+    assert!(!late.ok() && late.err.contains("ink does not know this computer's key"), "{}", late.err);
     assert_eq!(computers(&town), 2);
 }
 
@@ -156,7 +156,7 @@ fn a_word_ends_with_the_computer_that_made_it_and_with_its_writer() {
     let closed = word(&town, "wren");
     town.writers.close(&"wren".parse().unwrap()).unwrap();
     let done = status(&town, "phone", &closed);
-    assert!(!done.ok() && done.err.contains("ink knows no key"), "{}", done.err);
+    assert!(!done.ok() && done.err.contains("ink does not know this computer's key"), "{}", done.err);
 }
 
 #[test]
@@ -165,7 +165,7 @@ fn a_word_is_nothing_once_its_writer_has_left() {
     let word = word(&town, "wren");
     assert!(town.ssh("wren", &["leave", "wren"], b"").ok());
     let done = status(&town, "phone", &word);
-    assert!(!done.ok() && done.err.contains("ink knows no key"), "{}", done.err);
+    assert!(!done.ok() && done.err.contains("ink does not know this computer's key"), "{}", done.err);
     assert_eq!(Writers::new(town.layout.clone()).list().unwrap().there.len(), 1);
 }
 

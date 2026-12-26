@@ -95,6 +95,8 @@ mod stats;
 mod stop;
 #[path = "ssh/stopped.rs"]
 mod stopped;
+#[path = "ssh/stranger.rs"]
+mod stranger;
 #[path = "ssh/takeover.rs"]
 mod takeover;
 #[path = "ssh/told.rs"]

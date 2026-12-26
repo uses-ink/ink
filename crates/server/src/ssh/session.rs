@@ -16,7 +16,7 @@ use super::ask::Ask;
 use crate::crowd::Seat;
 use crate::writers::Pass;
 use line::Line;
-pub use who::{Known, Shown, Who};
+pub use who::{Known, Shown, Unsigned, Who};
 
 /// One connection: who it is, and the channels it has not yet said what for.
 pub struct Session {

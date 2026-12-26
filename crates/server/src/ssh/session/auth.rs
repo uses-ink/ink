@@ -3,7 +3,7 @@ use russh::keys::PublicKey;
 use russh::server::{Auth, PublicKeyOffer};
 use tokio::task::block_in_place;
 
-use super::{Known, Session, Shown, Who};
+use super::{Known, Session, Shown, Unsigned, Who};
 use crate::door::Shut;
 use crate::keys::{Account, Keys};
 use crate::writers::Pass;
@@ -26,7 +26,9 @@ impl Session {
         }
         // A key that has a site goes there whatever the user name says, so only another is measured against words. The first
         // key will do for one who signs up, and is theirs once they have signed with it.
-        if self.whose(offer.public_key).is_some() || user == Gate::JOIN || self.worded(user, offer.public_key) {
+        let known = self.whose(offer.public_key).is_some();
+        if known || user == Gate::JOIN || self.worded(user, offer.public_key) {
+            self.who.taken(if known { Unsigned::Known } else { Unsigned::New });
             return Auth::Accept;
         }
         if let Who::Stranger(shown) = &mut self.who {

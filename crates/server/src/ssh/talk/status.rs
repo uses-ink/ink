@@ -131,15 +131,19 @@ impl Talk {
                 .line(Say::head("invites", "you have given all of yours"))
                 .line(Tone::Quiet.say(more));
         }
-        let head =
-            Say::head("invites", "each lets one friend in, who types ").and(Tone::Strong.say(self.say.gate.join()));
+        let head = Say::head("invites", "each lets one friend in, at ").and(Tone::Strong.say(self.joining()));
         let row = |invite: &Invite| [Line::from(invite.to_string())];
         Page::default().line(head).picks(Columns(invites.iter().map(row).collect()))
     }
 
     /// What one sends a friend with it.
     pub(super) fn gift(&self, invite: &Invite) -> [String; 2] {
-        [self.say.gate.join(), format!("invite: {invite}")]
+        [self.joining(), format!("invite: {invite}")]
+    }
+
+    /// Where one who was given an invite reads how to use it.
+    fn joining(&self) -> String {
+        home::Home::joining(self.press.domain()).to_string()
     }
 
     /// What else there is to see at once: who reads it, how to send more, and what changed.
