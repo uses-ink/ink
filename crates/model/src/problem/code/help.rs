@@ -18,6 +18,7 @@ impl Code {
             }
             Self::FileName => "rename it without a backslash or anything invisible",
             Self::FileText => "save it as UTF-8",
+            Self::FileNear => "rename it, or leave it if you meant this name",
             Self::FileKind => {
                 "leave it out, or start its name with _ to keep it private; save a picture as jpeg, png, gif, webp, avif or svg"
             }

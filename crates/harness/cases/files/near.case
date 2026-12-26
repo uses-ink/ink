@@ -1,0 +1,19 @@
+A file at the top named a slip away from a file ink reads is told its name, while that one is not there.
+-- hi.md --
+Bread.
+-- _style.css --
+:root { --measure: 34rem; }
+-- ink.toml --
+name = "Wren"
+-- _footers.md --
+Crumbs.
+-- _404.md --
+Nothing.
+-- 404.md --
+Nothing.
+-- notes/_style.css --
+a {}
+-- @check --
+file _style.css: ink.file.near "did you mean _styles.css? ink reads only that name"
+file ink.toml: ink.file.near "did you mean _ink.toml? ink reads only that name"
+file _footers.md: ink.file.near "did you mean _footer.md? ink reads only that name"

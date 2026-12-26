@@ -1,0 +1,15 @@
+A page or a stylesheet with the name of a special file but for its sign is told of that file. The page is published all the same.
+-- 404.md --
+# Lost
+-- footer.md --
+# Footer
+-- styles.css --
+a {}
+-- @check --
+file 404.md: page /404/
+file 404.md: ink.file.near "did you mean _404.md? ink reads only that name"
+file footer.md: page /footer/
+file footer.md: ink.file.near "did you mean _footer.md? ink reads only that name"
+file styles.css: skipped
+file styles.css: ink.file.kind
+file styles.css: ink.file.near "did you mean _styles.css? ink reads only that name"

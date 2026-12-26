@@ -7,6 +7,9 @@ impl Near {
     /// The longest name worth comparing, in bytes: longer than any a person mistypes.
     const LONGEST: usize = 128;
 
+    /// The farthest one slip of the keyboard is, with or without a letter more or less.
+    pub const SLIP: usize = 3;
+
     /// How far `typed` is from `name`, whatever their case: two for each slip of the keyboard, one more when a
     /// letter was lost or added, since swapping or missing a key is likelier. `None` when one cannot be meant by
     /// the other: more than a slip for three letters.

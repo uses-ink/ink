@@ -152,7 +152,7 @@ impl Placed {
                 match (refused, dated.filter(|dated| take(dated).is_ok())) {
                     (Refused::Taken(by), Some(dated)) => {
                         route = dated;
-                        writing.text.add(Problem::RouteDated { by });
+                        writing.text.add(Problem::RouteDated(by));
                     }
                     (refused, _) => {
                         writing.text.leave(refused.into(), report);

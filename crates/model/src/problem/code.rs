@@ -82,6 +82,7 @@ impl Code {
             | Self::FileText
             | Self::FileRoot
             | Self::FileKind
+            | Self::FileNear
             | Self::FrontSyntax
             | Self::SettingsUnused
             | Self::SettingsSyntax

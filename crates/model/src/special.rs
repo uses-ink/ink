@@ -1,6 +1,6 @@
-use strum::EnumMessage as _;
+use strum::{EnumMessage as _, VariantArray as _};
 
-use crate::Path;
+use crate::{Near, Path};
 
 /// A file whose name means something to ink, in any case. The last name of each is the one ink prefers when a
 /// folder has several.
@@ -55,6 +55,19 @@ impl Special {
         let special = path.name().parse::<Self>().ok()?;
         let anywhere = matches!(special, Self::Readme | Self::Settings);
         (anywhere || path.depth() == 0).then_some(special)
+    }
+
+    /// The special file that one at the top of the folder is a slip of the keyboard away from.
+    #[must_use]
+    pub fn meant(path: &Path) -> Option<Self> {
+        if path.depth() != 0 || Self::of(path).is_some() {
+            return None;
+        }
+        let names = Self::VARIANTS.iter().flat_map(|special| {
+            special.get_serializations().iter().map(move |name| (Near::far(path.name(), name), *special))
+        });
+        let near = names.filter_map(|(far, special)| Some((far.filter(|far| *far <= Near::SLIP)?, special)));
+        near.min().map(|(_, special)| special)
     }
 
     /// The special file that the one at `path` is named as, in a folder where it means nothing.

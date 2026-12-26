@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use model::{Fate, FileId, Name, Path, Problem, Rank, Report, Special};
@@ -53,6 +53,20 @@ pub struct Found<'a> {
 type Specials<'a> = BTreeMap<(Special, Option<Path>), BTreeMap<(Rank, &'a Path), &'a Blob>>;
 
 impl<'a> Found<'a> {
+    /// Says of a file at the top whose name is a slip from a special one, which is not there, what it may have meant. Every
+    /// file has its line by then: a page gets one with its address.
+    pub fn slips(tree: &Tree, report: &mut Report) {
+        let top = tree.iter().filter(|(path, _)| path.depth() == 0);
+        let held: BTreeSet<Special> = top.filter_map(|(path, _)| Special::of(path)).collect();
+        for (path, _) in tree.iter() {
+            if let Some(special) = Special::meant(path).filter(|special| !held.contains(special))
+                && let Some(line) = report.line(path)
+            {
+                report.note(line, [Problem::FileNear(special).into()]);
+            }
+        }
+    }
+
     /// Reads every file of `tree`, reporting each whose fate is known.
     ///
     /// # Errors

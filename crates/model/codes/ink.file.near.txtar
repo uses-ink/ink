@@ -1,0 +1,8 @@
+-- bad/hi.md --
+Bread.
+-- bad/_style.css --
+:root { --measure: 34rem; }
+-- good/hi.md --
+Bread.
+-- good/_styles.css --
+:root { --measure: 34rem; }

@@ -16,6 +16,7 @@ that does not, from `crates/model/codes/`, which the harness builds. An error br
 | `ink.file.twice` | warning | a second file of one meaning: a readme, footer, style or settings file beside another, or a name that differs only in how accents are stored; skipped |
 | `ink.file.root` | warning | a footer, 404 page or style sheet in a folder, where it does nothing: only the top of the folder has these |
 | `ink.file.kind` | warning | a file ink has no use for; skipped |
+| `ink.file.near` | warning | a file at the top whose name is one slip from that of a file ink reads, which is not there |
 | `ink.file.key` | warning | a file or a post that holds a private key (PEM, also in base64, SSH2, PuTTY, age, WireGuard), whatever its name: both its lines with nothing but base64 between, or else the mark and a start that a key of that kind has; skipped, and said again at the end of the report |
 | `ink.text.token` | warning | what looks like an access token (GitHub, GitLab, npm, AWS, Slack, Stripe) in a text, told by its fixed mark and length, and more strongly where its checksum is right; it stays on the site, as a made-up one in an example may |
 | `ink.file.deep` | warning | a file nested deeper than the host allows; skipped |

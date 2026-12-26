@@ -117,6 +117,7 @@ impl<'a, S: Store> Assembly<'a, S> {
         let picture::Gallery { pictures, mut wants } =
             shrinking.place(found.pictures, &mut outputs, (self.shelf, known), report);
         let files = file::place(found.files, &mut outputs, report);
+        Found::slips(self.tree, report);
         let front = Route::home();
         let pages = placed.iter().map(|writing| (&writing.route, &writing.text));
         let pages = pages.chain(found.home.as_ref().map(|home| (&front, home)));

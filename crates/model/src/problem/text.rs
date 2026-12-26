@@ -18,6 +18,7 @@ impl fmt::Display for Problem {
             Self::FileText => f.write_str("the text is not UTF-8"),
             Self::FileTwice(by) => write!(f, "{by} is used instead, both names mean the same"),
             Self::FileRoot(name) => write!(f, "{name} works only at the top of the folder, so here it does nothing"),
+            Self::FileNear(name) => write!(f, "did you mean {name}? ink reads only that name"),
             Self::FileKind => f.write_str("ink has no use for this kind of file"),
             Self::FileDeep(limit) => write!(f, "more than {limit} folders deep, so it is skipped"),
             Self::NameEmpty { name } => write!(f, "{name} has no letters or digits, so it makes no address"),
@@ -28,10 +29,7 @@ impl fmt::Display for Problem {
             Self::NameLong(route) => write!(f, "{route} is too long for an address"),
             Self::FrontUnused { key } | Self::SettingsIdle { key } => write!(f, "{key} does nothing in this file"),
             Self::FrontSyntax(_) => f.write_str("front matter does not parse, so the file is left out"),
-            Self::FrontOpen(Some(fence)) => write!(f, "no {fence} closes this front matter, so the file is left out"),
-            Self::FrontOpen(None) => {
-                f.write_str("front matter goes between two lines of only ---, so the file is left out")
-            }
+            Self::FrontOpen(fence) => Self::open(fence.as_deref(), f),
             Self::FrontBig { size, limit } => {
                 write!(f, "{size} of settings is more than the {limit} one file may hold")
             }
@@ -99,13 +97,13 @@ impl fmt::Display for Problem {
                 f,
                 "no copy {width} pixels wide, its address is taken or too long; narrow screens load a larger one"
             ),
-            Self::RouteDated { by } => write!(f, "{by} has that address, so this post has its date in its own"),
             Self::StyleBarred(what) => what.fmt(f),
             Self::StyleBrace => f.write_str("this brace is alone, so browsers drop the rules around it"),
-            Self::RouteTaken { by } => write!(f, "{by} has the same address"),
-            Self::TagTaken(tag, by) => write!(f, "tag {tag} has no page, {by} has its address"),
-            Self::ListTaken(route) => write!(f, "a long list would go on at {route}, and stays on one page"),
-            Self::AliasTaken { alias, by } => write!(f, "alias {alias} is left out, {by} has that address"),
+            Self::RouteDated(_)
+            | Self::RouteTaken(_)
+            | Self::TagTaken(..)
+            | Self::ListTaken(_)
+            | Self::AliasTaken { .. } => self.taken(f),
         }
     }
 }
@@ -113,6 +111,26 @@ impl fmt::Display for Problem {
 impl std::error::Error for Problem {}
 
 impl Problem {
+    /// What has the address that something else wanted.
+    fn taken(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::RouteDated(by) => write!(f, "{by} has that address, so this post has its date in its own"),
+            Self::RouteTaken(by) => write!(f, "{by} has the same address"),
+            Self::TagTaken(tag, by) => write!(f, "tag {tag} has no page, {by} has its address"),
+            Self::ListTaken(route) => write!(f, "a long list would go on at {route}, and stays on one page"),
+            Self::AliasTaken { alias, by } => write!(f, "alias {alias} is left out, {by} has that address"),
+            _ => Ok(()),
+        }
+    }
+
+    /// Front matter with no line to close it, or none to open it.
+    fn open(fence: Option<&str>, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match fence {
+            Some(fence) => write!(f, "no {fence} closes this front matter, so the file is left out"),
+            None => f.write_str("front matter goes between two lines of only ---, so the file is left out"),
+        }
+    }
+
     /// A picture without a description, maybe the only thing in a link of this name.
     fn silent(link: Option<&str>, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("this picture has no description")?;

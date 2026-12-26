@@ -37,7 +37,7 @@ impl Refused {
 impl From<Refused> for Problem {
     fn from(refused: Refused) -> Self {
         match refused {
-            Refused::Taken(by) => Self::RouteTaken { by },
+            Refused::Taken(by) => Self::RouteTaken(by),
             Refused::Long(route) => Self::NameLong(route),
         }
     }

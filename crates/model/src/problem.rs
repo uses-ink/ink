@@ -38,6 +38,9 @@ pub enum Problem {
     /// A footer, a 404 page or a style sheet in a folder, where it does nothing: only the top of the folder has these.
     #[strum_discriminants(strum(serialize = "ink.file.root"))]
     FileRoot(Special),
+    /// A file at the top whose name is one slip from that of a file ink reads, which is not there.
+    #[strum_discriminants(strum(serialize = "ink.file.near"))]
+    FileNear(Special),
     /// A file ink has no use for; skipped.
     #[strum_discriminants(strum(serialize = "ink.file.kind"))]
     FileKind,
@@ -263,18 +266,12 @@ pub enum Problem {
         /// The width of the copy.
         width: u32,
     },
-    /// Two files that want the same address; the second is left out.
+    /// Two files that want the same address; the second is left out, and what has it is told.
     #[strum_discriminants(strum(serialize = "ink.route.taken"))]
-    RouteTaken {
-        /// What has it.
-        by: Holder,
-    },
-    /// Two posts that want the same address; the later one has its date in its own.
+    RouteTaken(Holder),
+    /// Two posts that want the same address; the later one has its date in its own, and what has it is told.
     #[strum_discriminants(strum(serialize = "ink.route.dated"))]
-    RouteDated {
-        /// What has it.
-        by: Holder,
-    },
+    RouteDated(Holder),
     /// An alias whose address something else has; left out.
     #[strum_discriminants(strum(serialize = "ink.alias.taken"))]
     AliasTaken {
