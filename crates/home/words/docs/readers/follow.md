@@ -80,9 +80,9 @@ host has to send on.
 your home page lists your posts, newest first. tags have pages of their own, listed at `/tags/`.
 
 `{{ site }}/search/` finds a word in the titles, tags, days and texts of all that is on your site. the word may be typed
-without its accents, and in small letters. with them, the pages that have it so come first. it also finds longer words that begin
-with it, so one letter finds many pages. drafts, posts of a later day and names that start with `_` are not found. once a
-list of yours goes on on a second page, every page leads to the search at its foot. you can link to it yourself before that.
+without its accents or vowel points, and in small letters. with them, the pages that have it so come first. it also finds
+longer words that begin with it, so one letter finds many pages. drafts, posts of a later day and names that start with `_`
+are not found. once a list of yours goes on on a second page, every page leads to the search at its foot. you can link to it yourself before that.
 
 on a very large site, or a slow server, a search may look only at your newest pages. it says so then.
 

@@ -3239,6 +3239,7 @@ dependencies = [
  "exn",
  "icu_segmenter",
  "icu_collator",
+ "icu_properties",
  "idna",
  "include_dir",
  "jiff 1.1.1",
