@@ -59,10 +59,10 @@ impl<'a> Found<'a> {
         let top = tree.iter().filter(|(path, _)| path.depth() == 0);
         let held: BTreeSet<Special> = top.filter_map(|(path, _)| Special::of(path)).collect();
         for (path, _) in tree.iter() {
-            if let Some(special) = Special::meant(path).filter(|special| !held.contains(special))
+            if let Some((_, name)) = Special::meant(path).filter(|(special, _)| !held.contains(special))
                 && let Some(line) = report.line(path)
             {
-                report.note(line, [Problem::FileNear(special).into()]);
+                report.note(line, [Problem::FileNear(name).into()]);
             }
         }
     }

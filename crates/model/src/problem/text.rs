@@ -18,7 +18,7 @@ impl fmt::Display for Problem {
             Self::FileText => f.write_str("the text is not UTF-8"),
             Self::FileTwice(by) => write!(f, "{by} is used instead, both names mean the same"),
             Self::FileRoot(name) => write!(f, "{name} works only at the top of the folder, so here it does nothing"),
-            Self::FileNear(name) => write!(f, "did you mean {name}? ink reads only that name"),
+            Self::FileNear(name) => write!(f, "did you mean {name}? ink takes this one like any other file"),
             Self::FileKind => f.write_str("ink has no use for this kind of file"),
             Self::FileDeep(limit) => write!(f, "more than {limit} folders deep, so it is skipped"),
             Self::NameEmpty { name } => write!(f, "{name} has no letters or digits, so it makes no address"),

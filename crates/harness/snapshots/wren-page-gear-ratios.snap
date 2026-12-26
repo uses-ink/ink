@@ -13,8 +13,8 @@ source: crates/harness/src/outcome/snapshot.rs
 <link rel="alternate" type="application/atom+xml" title="wren’s notes" href="/feed.xml">
 <link rel="icon" href="/favicon.ico">
 <link rel="preload" href="/ink/literata-english.e2ee7811751d.woff2" as="font" type="font/woff2" crossorigin="anonymous">
-<link rel="stylesheet" href="/ink/structure.5d020c25a84b.css">
-<link rel="stylesheet" href="/ink/quiet.a48c6600236c.css">
+<link rel="stylesheet" href="/ink/structure.58d5349b8966.css">
+<link rel="stylesheet" href="/ink/quiet.a779279cd425.css">
 <link rel="stylesheet" href="/style.css">
 <meta property="og:title" content="Gear ratios, by hand">
 <meta property="og:site_name" content="wren’s notes">

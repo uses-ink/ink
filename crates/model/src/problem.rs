@@ -40,7 +40,7 @@ pub enum Problem {
     FileRoot(Special),
     /// A file at the top whose name is one slip from that of a file ink reads, which is not there.
     #[strum_discriminants(strum(serialize = "ink.file.near"))]
-    FileNear(Special),
+    FileNear(&'static str),
     /// A file ink has no use for; skipped.
     #[strum_discriminants(strum(serialize = "ink.file.kind"))]
     FileKind,

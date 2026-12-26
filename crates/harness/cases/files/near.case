@@ -14,6 +14,6 @@ Nothing.
 -- notes/_style.css --
 a {}
 -- @check --
-file _style.css: ink.file.near "did you mean _styles.css? ink reads only that name"
-file ink.toml: ink.file.near "did you mean _ink.toml? ink reads only that name"
-file _footers.md: ink.file.near "did you mean _footer.md? ink reads only that name"
+file _style.css: ink.file.near "did you mean _styles.css? ink takes this one like any other file"
+file ink.toml: ink.file.near "did you mean _ink.toml? ink takes this one like any other file"
+file _footers.md: ink.file.near "did you mean _footer.md? ink takes this one like any other file"

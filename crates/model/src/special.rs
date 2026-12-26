@@ -57,17 +57,18 @@ impl Special {
         (anywhere || path.depth() == 0).then_some(special)
     }
 
-    /// The special file that one at the top of the folder is a slip of the keyboard away from.
+    /// The special file that one at the top of the folder is a slip of the keyboard away from, and which of its names.
     #[must_use]
-    pub fn meant(path: &Path) -> Option<Self> {
+    pub fn meant(path: &Path) -> Option<(Self, &'static str)> {
         if path.depth() != 0 || Self::of(path).is_some() {
             return None;
         }
         let names = Self::VARIANTS.iter().flat_map(|special| {
-            special.get_serializations().iter().map(move |name| (Near::far(path.name(), name), *special))
+            special.get_serializations().iter().map(move |name| (Near::far(path.name(), name), *special, *name))
         });
-        let near = names.filter_map(|(far, special)| Some((far.filter(|far| *far <= Near::SLIP)?, special)));
-        near.min().map(|(_, special)| special)
+        let near =
+            names.filter_map(|(far, special, name)| Some((far.filter(|far| *far <= Near::SLIP)?, special, name)));
+        near.min().map(|(_, special, name)| (special, name))
     }
 
     /// The special file that the one at `path` is named as, in a folder where it means nothing.

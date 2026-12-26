@@ -1,0 +1,5 @@
+A slip in any of the names of the file the front page starts with is told that name.
+-- indx.md --
+# Hi
+-- @check --
+file indx.md: ink.file.near "did you mean index.md? ink takes this one like any other file"
