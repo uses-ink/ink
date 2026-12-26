@@ -31,6 +31,12 @@ impl Tool<'_> {
         Err(Error::other(format!("{}\n{}", self.failed(done.status), String::from_utf8_lossy(&said))))
     }
 
+    /// Runs it to its end where whoever waits sees what it prints.
+    pub fn shown(self) -> Result<()> {
+        let status = self.0.status().map_err(|error| self.missing(&error))?;
+        if status.success() { Ok(()) } else { Err(Error::other(self.failed(status))) }
+    }
+
     fn missing(&self, error: &Error) -> Error {
         Error::new(error.kind(), format!("{} could not be started: {error}", self.0.get_program().display()))
     }

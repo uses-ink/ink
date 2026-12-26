@@ -9,6 +9,22 @@ rust-version.workspace = true
 [package.metadata]
 cargo-fuzz = true
 
+# How `cargo xtask fuzz` runs a target that is not like most: its longest input, whether inputs start short, and examples to
+# begin from. What reads little finds more in short ones, and a picture needs room.
+[package.metadata.targets]
+address.longest = 1024
+formula.longest = 1024
+http.longest = 1024
+keys.longest = 1024
+markdown.seeds = ["../crates/harness/cases"]
+math.longest = 1024
+media.longest = 16384
+picture.longest = 16384
+session = { longest = 160, grows = false }
+undo = { longest = 1024, grows = false }
+upload = { longest = 1024, grows = false }
+words.longest = 1024
+
 [features]
 # Builds the fuzzer itself, which is C++, into the targets: only to run them, never to check that they compile.
 run = ["libfuzzer-sys/link_libfuzzer"]

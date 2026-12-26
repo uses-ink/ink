@@ -4,10 +4,13 @@
 first from then on.
 
 `fuzz/` has a target for each thing that reads what strangers send: markdown, settings, formulas, pictures, rsync, scp, sftp, git, http and more. the check only compiles them. to
-run one, with nightly and [cargo-fuzz](https://github.com/rust-fuzz/cargo-fuzz), from `fuzz/`:
+run them, with nightly and [cargo-fuzz](https://github.com/rust-fuzz/cargo-fuzz):
 
 ```sh
-cargo +nightly fuzz run --features run markdown corpus/markdown ../crates/harness/cases -- -max_total_time=600 -max_len=4096
+cargo xtask fuzz                          # all, five minutes each, one for each core
+cargo xtask fuzz --minutes 10 markdown    # one
 ```
+
+each goes on where it stopped the last time. how long an input gets, and what it begins from, is in `fuzz/Cargo.toml`.
 
 what a fuzzer finds becomes a case before it is fixed.

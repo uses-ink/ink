@@ -2,6 +2,7 @@
 
 mod draw;
 mod fonts;
+mod fuzz;
 mod github;
 mod image;
 mod repo;
@@ -15,6 +16,7 @@ use std::process::ExitCode;
 
 use clap::Parser;
 
+use fuzz::Fuzz;
 use github::Github;
 use repo::Repo;
 use step::Step;
@@ -43,6 +45,16 @@ enum Task {
     ///
     /// Needs podman.
     Image,
+    /// Runs the targets in fuzz/, one for each core, from where they stopped the last time
+    ///
+    /// Needs cargo-fuzz and rust's nightly.
+    Fuzz {
+        /// How long each of them runs
+        #[arg(long, default_value_t = 5)]
+        minutes: u64,
+        /// Which of them; all, when none is named
+        targets: Vec<String>,
+    },
     /// Says which settings of the repository on GitHub are not as .github/settings.toml has them
     ///
     /// Changes nothing there. Needs gh, signed in as somebody who may see the settings.
@@ -60,6 +72,7 @@ impl Task {
             Self::Fonts => fonts::Source::cut(root),
             Self::Draw => draw::Art::of(root).draw(&Repo::read(root)?),
             Self::Image => image::Image::of(root).attempt(),
+            Self::Fuzz { minutes, targets } => Fuzz::read(root, targets)?.run(*minutes),
             Self::Github => {
                 let found = Github::read(root)?.differences()?;
                 if found.is_empty() { Ok(()) } else { Err(Error::other(found.join("\n        "))) }
