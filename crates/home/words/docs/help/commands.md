@@ -14,6 +14,7 @@ add a word to do one thing, like `{{ ssh }} status`. `help` lists them all, and 
 |---|---|
 | `status` | says how your site stands |
 | `ls` | lists your folder; `ls notes` one in it |
+| `find bracket oil` | [finds words](../site/folder.md#finding-words) in all your files, drafts too |
 | `cat post.md` | shows a file |
 | `mv a.md b.md` | gives a file or folder another name, or puts it in a folder |
 | `rm post.md` | takes a file off the site, or a folder with all in it |

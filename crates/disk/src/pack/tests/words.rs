@@ -43,7 +43,7 @@ fn pages(words: &[(&str, &str)]) -> Artifacts {
 fn found(site: &Arc<Published>, typed: &str) -> Vec<String> {
     let words = site.words(u64::MAX).unwrap().unwrap();
     let found = Query::of(typed).find(&words, |_| true).unwrap();
-    found.hits.iter().map(|hit| hit.route.to_string()).collect()
+    found.hits.iter().map(|hit| hit.page.to_string()).collect()
 }
 
 #[test]

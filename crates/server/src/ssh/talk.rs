@@ -1,5 +1,6 @@
 mod domain;
 mod ends;
+mod find;
 mod folder;
 mod greet;
 mod help;
@@ -147,6 +148,7 @@ impl Talk {
             Ask::Stats(numbers) => self.stats(desk, &numbers).await,
             Ask::Help(word) => self.help(word).await,
             Ask::List { place, long } => self.list(desk, &place, long).await,
+            Ask::Find(words) => self.search(desk, &words).await,
             Ask::Read(path) => self.read(desk, &path).await,
             Ask::Remove(path) => self.remove(desk, &path).await,
             Ask::Move { from, to, inside } => self.rename(desk, &from, &to, inside).await,

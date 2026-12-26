@@ -53,7 +53,8 @@ pub fn command(line: &[u8]) -> Command {
         | Ask::Push
         | Ask::Key(_)
         | Ask::Domain(_)
-        | Ask::Leave(_) => {}
+        | Ask::Leave(_)
+        | Ask::Find(_) => {}
     }
     command
 }

@@ -203,6 +203,11 @@ impl Press {
         self.web.has(handle, route)
     }
 
+    /// What answers those who read, and gives those who search their turn.
+    pub(crate) fn web(&self) -> &Web {
+        &self.web
+    }
+
     /// Runs work that is to be done before the server stops.
     pub fn spawn<T: Send + 'static>(&self, work: impl Future<Output = T> + Send + 'static) -> JoinHandle<T> {
         self.work.spawn(work.in_current_span())

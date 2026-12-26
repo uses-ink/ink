@@ -27,6 +27,8 @@ mod drafts;
 mod ended;
 #[path = "ssh/exported.rs"]
 mod exported;
+#[path = "ssh/find.rs"]
+mod find;
 #[path = "ssh/fixes.rs"]
 mod fixes;
 #[path = "ssh/folder.rs"]

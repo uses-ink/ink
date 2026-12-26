@@ -37,6 +37,8 @@ pub enum Ask {
         /// Whether the size of each file is asked for.
         long: bool,
     },
+    /// `ssh uses.ink find bracket oil`: which files have these words.
+    Find(String),
     /// `ssh uses.ink cat hi.md`: what is in a file.
     Read(Path),
     /// `ssh uses.ink rm hi.md`: delete a file, or a folder with all in it.

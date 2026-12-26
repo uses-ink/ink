@@ -19,6 +19,8 @@ pub enum Verb {
     Stats,
     #[strum(serialize = "dir", serialize = "list", to_string = "ls")]
     List,
+    #[strum(serialize = "search", serialize = "grep", to_string = "find")]
+    Find,
     #[strum(serialize = "show", to_string = "cat")]
     Read,
     #[strum(serialize = "del", serialize = "delete", serialize = "remove", to_string = "rm")]
@@ -65,6 +67,11 @@ impl Verb {
                 let place = if name.is_empty() { Place::Root } else { Place::typed(name)? };
                 Ok(Ask::List { place, long: flags.contains('l') })
             }),
+            // A flag it does not know may be what is looked for.
+            Self::Find => match Self::flags(rest).map_or(rest, |(_, words)| words) {
+                "" => Err(Denied::Nothing),
+                words => Ok(Ask::Find(words.to_owned())),
+            },
             Self::Read => self.named(rest).and_then(|name| Ask::file(name, Ask::Read)),
             Self::Remove => Self::flags(rest).and_then(|(_, name)| match Place::typed(self.named(name)?)? {
                 Place::At(path) => Ok(Ask::Remove(path)),

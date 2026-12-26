@@ -36,7 +36,7 @@ impl<'a> Search<'a> {
     ///
     /// # Errors
     /// When the words of a page cannot be read.
-    pub fn answer<L: Library>(
+    pub fn answer<L: Library<Key = Route>>(
         &self,
         query: &Query,
         library: &L,

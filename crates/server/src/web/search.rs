@@ -12,7 +12,7 @@ use site::{Query, Search};
 use super::Web;
 use super::front::By;
 use super::home::Whose;
-use super::queue::{Allowance, Queue};
+use super::queue::{Allowance, Go, Queue, Seeker};
 use crate::crowd::Place;
 
 /// What answers those who search a writer's site.
@@ -48,7 +48,7 @@ impl Searches {
         if reader.is_none() {
             self.unknown();
         }
-        let Some(go) = self.queue.enter(&handle, reader).await else {
+        let Some(go) = self.queue.enter(&handle, reader.map(Seeker::Reader)).await else {
             let mut response = Self::drawn(StatusCode::SERVICE_UNAVAILABLE, Search::of(&masthead).busy(&query));
             response.headers_mut().insert(header::RETRY_AFTER, self.queue.allowance.wait.as_secs().into());
             return response;
@@ -93,6 +93,17 @@ impl Web {
         let on = allowance.share > 0;
         self.searches = on.then(|| Searches { queue: Queue::new(allowance), said: AtomicBool::new(false) });
         self
+    }
+
+    /// Whether anything is searched here.
+    pub(crate) const fn searches(&self) -> bool {
+        self.searches.is_some()
+    }
+
+    /// The turn of a writer to look through their folder, which is no quicker than a search of a site; `None` when it does not
+    /// come in time.
+    pub(crate) async fn turn(&self, handle: &Handle) -> Option<Go> {
+        self.searches.as_ref()?.queue.enter(handle, Some(Seeker::Writer(handle.clone()))).await
     }
 
     /// The page a writer's site is searched on, with what was asked for; `None` when this is no request for one. What was

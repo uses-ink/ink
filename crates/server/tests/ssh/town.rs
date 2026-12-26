@@ -73,11 +73,12 @@ impl Town {
         let temp = tempfile::tempdir().unwrap();
         let mut host = Host::new();
         change(&mut host);
-        let Host { worker, room, pace, share, terms, dns, lock } = host;
+        let Host { worker, room, pace, share, terms, dns, searches, lock } = host;
         let layout = Layout::new(Utf8PathBuf::from_path_buf(temp.path().join("ink")).unwrap()).waiting(lock);
         let keys = Keys::new(layout.clone());
         let domain: model::Address = "http://localhost".parse().unwrap();
         let web = Web::new(layout.clone(), domain.clone(), || jiff::Timestamp::UNIX_EPOCH);
+        let web = searches.into_iter().fold(web, Web::searching);
         let web = Arc::new(match dns {
             Some(dns) => web.fronted(Arc::new(dns.proof(layout.clone(), domain.clone()))),
             None => web,

@@ -6,20 +6,20 @@ use tokio::time::{Instant, sleep};
 
 use site::Step;
 
-use super::{Allowance, Queue};
+use super::{Allowance, Queue, Seeker};
 
 const SECOND: Duration = Duration::from_secs(1);
 const PACE: Allowance = Allowance { most: 0, share: 20, wait: Duration::from_secs(60), room: 99 };
 
-fn reader(n: u8) -> super::Place {
-    IpAddr::from([198, 51, 100, n]).into()
+fn reader(n: u8) -> Seeker {
+    Seeker::Reader(IpAddr::from([198, 51, 100, n]).into())
 }
 
 /// Who got to search, and when, of those who all come at once and take a second each.
-async fn order(pace: Allowance, asked: &[(&'static str, Option<super::Place>)]) -> Vec<(usize, u64)> {
+async fn order(pace: Allowance, asked: &[(&'static str, Option<Seeker>)]) -> Vec<(usize, u64)> {
     let (queue, start, done) = (Queue::new(pace), Instant::now(), Mutex::new(Vec::new()));
-    let one = |(n, (site, reader)): (usize, &(&'static str, Option<super::Place>))| {
-        let (queue, done, site, reader) = (&queue, &done, site.parse().unwrap(), *reader);
+    let one = |(n, (site, reader)): (usize, &(&'static str, Option<Seeker>))| {
+        let (queue, done, site, reader) = (&queue, &done, site.parse().unwrap(), reader.clone());
         async move {
             let Some(go) = queue.enter(&site, reader).await else { return };
             done.lock().unwrap().push((n, start.elapsed().as_secs()));

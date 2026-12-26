@@ -28,7 +28,7 @@ fn site(pages: &[(&str, &str, Option<&str>, &str)]) -> Findable {
 
 fn found(typed: &str, site: &Findable) -> Vec<String> {
     let Ok(found) = Query::of(typed).find(site, |_| true);
-    found.hits.iter().map(|hit| hit.route.to_string()).collect()
+    found.hits.iter().map(|hit| hit.page.to_string()).collect()
 }
 
 #[test]

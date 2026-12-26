@@ -10,7 +10,7 @@ use site::{Query, Search};
 /// Every result: where it leads, its title and what is said of it.
 fn hits(findable: &Findable, typed: &str) -> Vec<String> {
     let Ok(found) = Query::of(typed).find(findable, |_| true);
-    found.hits.iter().map(|hit| hit.route.to_string()).collect()
+    found.hits.iter().map(|hit| hit.page.to_string()).collect()
 }
 
 #[test]

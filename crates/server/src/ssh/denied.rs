@@ -42,6 +42,9 @@ pub enum Denied {
     /// The name is left out.
     #[error("which file? like {0} notes/hi.md")]
     Nameless(Verb),
+    /// It does not say what to look for.
+    #[error("{find} what? like {find} bracket oil", find = Verb::Find)]
+    Nothing,
     /// There are not two names.
     #[error(
         "say what and where to, like {} old.md new.md; a name with spaces needs quotes twice, like '\"new name.md\"'",

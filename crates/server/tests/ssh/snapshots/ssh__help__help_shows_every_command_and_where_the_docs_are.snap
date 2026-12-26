@@ -4,12 +4,13 @@ expression: help.out
 ---
 
   your site  ssh localhost …
-    status        how it stands
-    ls            what is in your folder
-    cat post.md   what is in a file
-    mv a.md b.md  another name for a file or folder
-    rm post.md    delete a file or folder
-    settings      how to change how it looks
+    status            how it stands
+    ls                what is in your folder
+    find bracket oil  which files have these words
+    cat post.md       what is in a file
+    mv a.md b.md      another name for a file or folder
+    rm post.md        delete a file or folder
+    settings          how to change how it looks
 
   look after it
     undo     back to before the last change

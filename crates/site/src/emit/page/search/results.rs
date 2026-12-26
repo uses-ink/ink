@@ -27,9 +27,9 @@ impl Renderable for Results<'_> {
         let Self { all, voice, words } = *self;
         html! {
             ul.structure::ENTRIES role="list" {
-                @for Hit { route, titled, passage } in all {
+                @for Hit { page, titled, passage } in all {
                     li {
-                        a href=(Self::to(route, passage.as_ref())) { (voice.writer(&titled.title, titled.lang.as_ref(), titled.title.as_str())) }
+                        a href=(Self::to(page, passage.as_ref())) { (voice.writer(&titled.title, titled.lang.as_ref(), titled.title.as_str())) }
                         @if titled.date.is_some() || passage.is_some() { p {
                             (When::full(titled.date, words))
                             @if let Some(passage) = passage { " " (voice.writer(&passage.text(), titled.lang.as_ref(), Quote(passage))) }

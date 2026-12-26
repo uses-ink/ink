@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use camino::Utf8PathBuf;
 use disk::{Lock, Room};
-use ink_server::{Pace, Share, Terms, Worker};
+use ink_server::{Allowance, Pace, Share, Terms, Worker};
 use jiff::Timestamp;
 use model::Confine;
 
@@ -20,6 +20,8 @@ pub struct Host {
     pub terms: Terms,
     /// The DNS writers' domains are proven by; none when they may have none.
     pub dns: Option<Zone>,
+    /// How much searches may take; none when nothing is searched.
+    pub searches: Option<Allowance>,
     /// How long a writer's folder is waited for.
     pub lock: Lock,
 }
@@ -84,6 +86,6 @@ impl Host {
         };
         let terms =
             Terms { tries: NonZeroU32::MAX, gifts: 2, keys: 2, contact: Some("mailto:hi@host.test".parse().unwrap()) };
-        Self { worker, room, pace, share, terms, dns: None, lock: disk::Places::WAIT }
+        Self { worker, room, pace, share, terms, dns: None, searches: None, lock: disk::Places::WAIT }
     }
 }

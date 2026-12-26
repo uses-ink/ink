@@ -66,3 +66,13 @@ aliases: [/gears/]
 
 one file may hold {{ file }}, and your folder {{ folder }} in up to {{ files }} files and folders. `{{ ssh }}` says how much you
 have used.
+
+## finding words
+
+```sh
+{{ ssh }} find bracket oil
+```
+
+names the files that have both words, with the line and what it says there. what you sent last is looked at first. drafts,
+posts for later and files that start with `_` are looked through too: only you can ask this. the words may be in the name of
+the file. your readers have [a search of their own](../readers/follow.md#finding-a-post), which shows them only your site.

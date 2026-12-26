@@ -33,10 +33,19 @@ struct State {
     had: BTreeMap<Handle, Duration>,
 }
 
+/// Who has one place among those who wait, wherever they ask from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Seeker {
+    /// Someone who reads, by where they come from.
+    Reader(Place),
+    /// Someone who writes, and looks through their folder.
+    Writer(Handle),
+}
+
 #[derive(Debug)]
 struct Waiting {
     site: Handle,
-    reader: Option<Place>,
+    seeker: Option<Seeker>,
     tell: oneshot::Sender<Go>,
 }
 
@@ -64,21 +73,21 @@ impl Queue {
 
     /// Waits to search a site; `None` when it takes too long, or when the same reader asked for something else meanwhile:
     /// each has one place on the whole server. Who is not known has one for every search.
-    pub async fn enter(self: &Arc<Self>, site: &Handle, reader: Option<Place>) -> Option<Go> {
-        let (_held, told) = self.join(site, reader);
+    pub async fn enter(self: &Arc<Self>, site: &Handle, seeker: Option<Seeker>) -> Option<Go> {
+        let (_held, told) = self.join(site, seeker);
         self.next();
         self.shed();
         timeout(self.allowance.wait, told).await.ok()?.ok()
     }
 
-    /// Takes a place, from the same reader if they have one: who waited in it hears that nobody will tell them.
-    fn join(&self, site: &Handle, reader: Option<Place>) -> (Held<'_>, oneshot::Receiver<Go>) {
+    /// Takes a place, from the same one if they have one: who waited in it hears that nobody will tell them.
+    fn join(&self, site: &Handle, seeker: Option<Seeker>) -> (Held<'_>, oneshot::Receiver<Go>) {
         let (tell, told) = oneshot::channel();
         let mut state = self.state();
         state.came += 1;
         let number = state.came;
-        state.waiting.retain(|_, other| reader.is_none() || other.reader != reader);
-        state.waiting.insert(number, Waiting { site: site.clone(), reader, tell });
+        state.waiting.retain(|_, other| seeker.is_none() || other.seeker != seeker);
+        state.waiting.insert(number, Waiting { site: site.clone(), seeker, tell });
         (Held(self, number), told)
     }
 

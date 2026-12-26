@@ -41,6 +41,7 @@ impl Talk {
                 (vec!["--csv"], "a table for a program"),
             ],
             Verb::List => vec![(none(), "what is in your folder"), (vec!["notes"], "what is in a folder of it")],
+            Verb::Find => vec![(vec!["bracket", "oil"], "which files have these words")],
             Verb::Read => vec![(vec!["post.md"], "what is in a file")],
             Verb::Move => vec![
                 (vec!["a.md", "b.md"], "another name for a file or folder"),
@@ -77,7 +78,9 @@ impl Talk {
             Say::ask(verb, &words, Tone::Quiet.say(does))
         };
         let mut site: Vec<_> =
-            [Verb::Status, Verb::List, Verb::Read, Verb::Move, Verb::Remove, Verb::Settings].map(ask).into();
+            [Verb::Status, Verb::List, Verb::Find, Verb::Read, Verb::Move, Verb::Remove, Verb::Settings]
+                .map(ask)
+                .into();
         site.extend(self.press.proof().map(|_| ask(Verb::Domain)));
         let care = [Verb::Undo, Verb::History, Verb::Keys, Verb::Invites, Verb::Leave].map(ask);
         let readers = [Verb::Stats].map(ask);

@@ -13,6 +13,8 @@ pub struct Passage {
     pub parts: Vec<(bool, String)>,
     /// Whether the line goes on before it, and after.
     pub cut: (bool, bool),
+    /// Which line of the text it is from, the first being 1.
+    pub line: usize,
     /// Whether the page shows it as text, so that a browser can open the page there.
     pub shown: bool,
 }
@@ -50,7 +52,7 @@ impl Passage {
         let ends: Vec<_> = Self::ends(typed).collect();
         let places = words.at(&Plain::of(typed), level);
         let places = places.iter().map(|place| Self::typed(ends.iter().copied(), place));
-        Some(Self { parts: Self::parts(typed, places), cut, shown })
+        Some(Self { parts: Self::parts(typed, places), cut, line: number + 1 - Worded::HEAD, shown })
     }
 
     /// Where each part of a line ends that is made plain by itself: made plain, and as it was typed.

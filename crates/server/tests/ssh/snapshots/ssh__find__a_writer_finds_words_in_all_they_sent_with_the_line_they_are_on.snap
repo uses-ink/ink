@@ -1,0 +1,17 @@
+---
+source: crates/server/tests/ssh/find.rs
+expression: found.out
+---
+
+  find  bracket oil: 5 files
+
+  bracket.txt  line 1
+    oil
+  table.csv  line 1
+    bracket,1
+  _notes.md  line 1
+    Bracket. Oil.
+  ideas/chain.md  line 4
+    … word word word word word word word word word word word word word word  \u{1b}[31m Oil, then the Bracket word word word word word word word word word word word word …
+  2024-03-03-a-bad-sunday.md  line 3
+    The bottom bracket was stuck,

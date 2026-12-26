@@ -86,6 +86,7 @@ impl Shelved {
 }
 
 impl site::Library for Shelved {
+    type Key = Route;
     type Error = exn::Exn<Error>;
 
     fn pages(&self) -> impl Iterator<Item = (&Route, &Titled)> {
