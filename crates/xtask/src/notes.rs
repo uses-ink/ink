@@ -4,6 +4,8 @@ use std::path::Path;
 
 use pulldown_cmark::{Event, HeadingLevel, Parser, Tag};
 
+use crate::at;
+
 /// What a release says of itself: the part of the changelog under its version.
 pub struct Notes;
 
@@ -20,7 +22,8 @@ impl Notes {
                 "the tag is {tag}, and Cargo.toml says {version}: they go together, as v{version}"
             )));
         }
-        let text = std::fs::read_to_string(root.join(Self::FILE))?;
+        let file = root.join(Self::FILE);
+        let text = std::fs::read_to_string(&file).map_err(at(&file))?;
         let part = Self::part(&text, version);
         let part = part.ok_or_else(|| Error::other(format!("{} has nothing under a heading {version}", Self::FILE)))?;
         Ok(part.to_owned())
@@ -62,6 +65,13 @@ mod tests {
     fn one_that_is_not_there_or_says_nothing_has_none() {
         assert_eq!(Notes::part(LOG, "0.3.0"), None);
         assert_eq!(Notes::part(LOG, "unreleased"), None);
+    }
+
+    #[test]
+    fn a_changelog_that_cannot_be_read_is_named() {
+        let root = tempfile::tempdir().unwrap();
+        let error = Notes::of(root.path(), &format!("v{}", Notes::VERSION)).unwrap_err().to_string();
+        assert!(error.contains(Notes::FILE), "{error}");
     }
 
     #[test]

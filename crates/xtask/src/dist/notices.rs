@@ -1,41 +1,18 @@
 //! The licences that travel with a program: those of its crates, of what is built into it, and of the libraries of C and Rust.
 
+mod package;
+
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
 use std::io::{Error, Result};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Command;
 
-use serde::Deserialize;
-
 use super::platform::{Platform, Program};
+use crate::at;
 use crate::step::Step;
 use crate::tool::Tool;
-
-#[derive(Deserialize)]
-struct Metadata {
-    packages: Vec<Package>,
-}
-
-/// A crate as cargo knows it.
-#[derive(Deserialize)]
-struct Package {
-    name: String,
-    version: String,
-    manifest_path: PathBuf,
-    /// Where it is from; nowhere for one of ink's.
-    source: Option<String>,
-    /// The library that is not of Rust and that it brings, if any.
-    links: Option<String>,
-}
-
-impl Package {
-    /// Whether a file of its folder is one that goes along.
-    fn brings(&self, file: &str) -> bool {
-        let file = file.to_ascii_uppercase();
-        file.starts_with("NOTICE") || (self.links.is_some() && file.starts_with("LICENSE"))
-    }
-}
+use package::{Metadata, Package};
 
 /// A part of the licences of a program.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -107,7 +84,8 @@ impl<'a> Notices<'a> {
 
     /// Those of the crates, as `cargo about` finds them. What it accepts is what `deny.toml` allows.
     fn crates(&self, program: Program, platform: Platform) -> Result<String> {
-        let deny: toml::Table = std::fs::read_to_string(self.root.join("deny.toml"))?.parse().map_err(Error::other)?;
+        let deny = self.root.join("deny.toml");
+        let deny: toml::Table = std::fs::read_to_string(&deny).map_err(at(&deny))?.parse().map_err(Error::other)?;
         let allowed = deny.get("licenses").and_then(|licenses| licenses.get("allow")).cloned();
         let allowed = allowed.ok_or_else(|| Error::other("deny.toml allows no licences"))?;
         let mut config = toml::Table::new();
@@ -117,7 +95,7 @@ impl<'a> Notices<'a> {
         config.insert("ignore-build-dependencies".to_owned(), true.into());
         config.insert("ignore-dev-dependencies".to_owned(), true.into());
         let (about, made) = (self.out.join("about.toml"), self.out.join("about.txt"));
-        std::fs::write(&about, config.to_string())?;
+        std::fs::write(&about, config.to_string()).map_err(at(&about))?;
         let mut cargo = Step::cargo();
         cargo.current_dir(self.root).args(["about", "generate", "--fail", "--locked", "--target"]);
         cargo.arg(platform.to_string()).arg("--config").arg(&about);
@@ -125,9 +103,10 @@ impl<'a> Notices<'a> {
         cargo.args(platform.features()).arg("--output-file").arg(&made);
         cargo.arg(self.root.join("crates/xtask/src/dist/notices.hbs"));
         Tool(&mut cargo).shown()?;
-        let text = std::fs::read_to_string(&made)?;
-        std::fs::remove_file(made)?;
-        std::fs::remove_file(about)?;
+        let text = std::fs::read_to_string(&made).map_err(at(&made))?;
+        for used in [made, about] {
+            std::fs::remove_file(&used).map_err(at(&used))?;
+        }
         Ok(text)
     }
 
@@ -147,11 +126,12 @@ impl<'a> Notices<'a> {
         };
         for package in packages.iter().filter(part) {
             let folder = package.manifest_path.parent().unwrap_or(&package.manifest_path);
-            let mut files: Vec<_> = std::fs::read_dir(folder)?.collect::<Result<_>>()?;
+            let entries = std::fs::read_dir(folder).map_err(at(folder))?;
+            let mut files: Vec<_> = entries.collect::<Result<_>>().map_err(at(folder))?;
             files.sort_by_key(std::fs::DirEntry::file_name);
             for file in files.iter().filter(|file| package.brings(&file.file_name().to_string_lossy())) {
                 let title = format!("{} {}, {}", package.name, package.version, file.file_name().display());
-                text = text + &Self::rule(&title) + &String::from_utf8_lossy(&std::fs::read(file.path())?);
+                text = text + &Self::rule(&title) + &String::from_utf8_lossy(&super::read(&file.path())?);
             }
         }
         Ok(text)
@@ -187,7 +167,8 @@ impl<'a> Notices<'a> {
         let mut folder = said.lines().filter_map(|line| line.trim().strip_prefix(".lib_dir = \""));
         let folder = folder.find_map(|rest| rest.strip_suffix("\","));
         let folder = folder.ok_or_else(|| Error::other("zig does not say where its libraries are"))?;
-        std::fs::read_to_string(Path::new(folder).join(file))
+        let path = Path::new(folder).join(file);
+        std::fs::read_to_string(&path).map_err(at(&path))
     }
 
     fn rule(title: &str) -> String {

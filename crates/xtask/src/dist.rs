@@ -13,8 +13,10 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use camino::Utf8Path;
+use serde::Deserialize;
 use walkdir::WalkDir;
 
+use crate::at;
 use crate::step::Step;
 use crate::tool::Tool;
 use archive::Entry;
@@ -104,8 +106,9 @@ impl<'a> Dist<'a> {
     /// ink's own licence and those of its fonts.
     fn licences(&self) -> Result<Vec<PathBuf>> {
         let mut fonts = Vec::new();
-        for entry in std::fs::read_dir(self.root.join(Self::FONTS))? {
-            let path = entry?.path();
+        let folder = self.root.join(Self::FONTS);
+        for entry in std::fs::read_dir(&folder).map_err(at(&folder))? {
+            let path = entry.map_err(at(&folder))?.path();
             if path.extension().is_some_and(|end| end == "txt") {
                 fonts.push(path);
             }
@@ -114,13 +117,25 @@ impl<'a> Dist<'a> {
         Ok([self.root.join("LICENSE")].into_iter().chain(fonts).collect())
     }
 
+    /// Where cargo builds, which `CARGO_TARGET_DIR` and a config can move away from the root.
+    fn target(&self) -> Result<PathBuf> {
+        #[derive(Deserialize)]
+        struct Metadata {
+            target_directory: PathBuf,
+        }
+        let mut cargo = Step::cargo();
+        cargo.current_dir(self.root).args(["metadata", "--format-version=1", "--no-deps"]);
+        let Metadata { target_directory } = serde_json::from_slice(&Tool(&mut cargo).said()?)?;
+        Ok(target_directory)
+    }
+
     /// Builds one program, and says where it is. What it is made of is written into it, for whoever looks for known holes.
     fn build(&self, program: Program, platform: Platform) -> Result<PathBuf> {
         let mut cargo = Step::cargo();
         cargo.current_dir(self.root).args(["auditable", platform.build(), "--release", "--locked", "--target"]);
         cargo.arg(platform.target()).args(["--package", program.package()]).args(platform.features());
         Tool(&mut cargo).shown()?;
-        let folder = self.root.join("target").join(platform.to_string()).join("release");
+        let folder = self.target()?.join(platform.to_string()).join("release");
         let built = folder.join(format!("{}{}", program.name(), platform.suffix()));
         listed(&built)?;
         Ok(built)
@@ -129,7 +144,7 @@ impl<'a> Dist<'a> {
 
 /// Reads a file, and says which when it cannot.
 fn read(path: &Path) -> Result<Vec<u8>> {
-    std::fs::read(path).map_err(|error| Error::new(error.kind(), format!("{}: {error}", path.display())))
+    std::fs::read(path).map_err(at(path))
 }
 
 /// That the list of the crates of a program is in it, for whoever looks for known holes.
@@ -146,6 +161,28 @@ mod tests {
     fn a_program_built_without_the_list_of_its_crates_is_refused() {
         let plain = std::env::current_exe().unwrap();
         assert!(listed(&plain).unwrap_err().to_string().contains("no list of its crates"));
+    }
+
+    #[test]
+    fn a_program_is_looked_for_where_cargo_was_told_to_build() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path().canonicalize().unwrap();
+        for (path, text) in [
+            ("Cargo.toml", "[package]\nname = \"a\"\nversion = \"0.0.0\"\n[workspace]\n"),
+            ("src/lib.rs", ""),
+            (".cargo/config.toml", "[build]\ntarget-dir = \"elsewhere\"\n"),
+        ] {
+            std::fs::create_dir_all(root.join(path).parent().unwrap()).unwrap();
+            std::fs::write(root.join(path), text).unwrap();
+        }
+        assert_eq!(Dist::of(&root).target().unwrap(), root.join("elsewhere"));
+    }
+
+    #[test]
+    fn a_folder_of_licences_that_cannot_be_read_is_named() {
+        let temp = tempfile::tempdir().unwrap();
+        let error = Dist::of(temp.path()).licences().unwrap_err().to_string();
+        assert!(error.contains(Dist::FONTS), "{error}");
     }
 
     #[test]

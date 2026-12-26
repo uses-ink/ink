@@ -1,6 +1,7 @@
 # The image of a release, once a person published it. Where it goes is the host's pick: the variable IMAGE, say
 # `ghcr.io/<who>/ink-server`. Unset, nothing is pushed. Elsewhere than ghcr.io, the variable REGISTRY_USER and the secret
 # REGISTRY_TOKEN say who pushes.
+# No release has been made with this yet, and ink.exe was never built with Microsoft's tools.
 name: publish
 
 on:

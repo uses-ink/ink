@@ -7,6 +7,7 @@ use strum::VariantArray as _;
 use tempfile::NamedTempFile;
 
 use super::platform::Platform;
+use crate::at;
 
 /// `target/dist`, where the archives of a release and their sums are.
 pub struct Folder(PathBuf);
@@ -24,13 +25,14 @@ impl Folder {
 
     /// Takes away what an earlier run made, so that no archive stays beside sums that do not know it.
     pub fn clear(&self) -> Result<()> {
-        std::fs::create_dir_all(&self.0)?;
+        std::fs::create_dir_all(&self.0).map_err(at(&self.0))?;
         let archives = Platform::VARIANTS
             .iter()
             .flat_map(|platform| platform.programs().iter().map(|&program| platform.archive(program)));
         for name in archives.chain([Self::SUMS.to_owned()]) {
-            match std::fs::remove_file(self.0.join(name)) {
-                Err(error) if error.kind() != ErrorKind::NotFound => return Err(error),
+            let path = self.0.join(name);
+            match std::fs::remove_file(&path) {
+                Err(error) if error.kind() != ErrorKind::NotFound => return Err(at(&path)(error)),
                 _ => {}
             }
         }

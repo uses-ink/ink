@@ -27,6 +27,9 @@ fn nothing_is_signed_or_drafted_before_the_tag_and_the_commit_are_checked() {
             for before in ["notes", "check"] {
                 assert!(needs.iter().any(|need| need == before), "{name} does not wait for {before}");
             }
+            // `always()` or the like would run it although what it waits for failed.
+            let on = job["if"].as_str();
+            assert!(on.is_none_or(|on| on == "github.event_name == 'push'"), "{name} runs on: {on:?}");
             asked += 1;
         }
     }
@@ -39,7 +42,9 @@ fn nothing_is_signed_or_drafted_before_the_tag_and_the_commit_are_checked() {
 fn a_tag_is_drafted_once_and_each_system_is_heard() {
     let release = workflow("release.yml");
     assert_eq!(release["concurrency"]["group"], "release-${{ github.ref }}");
-    assert!(runs(&release["jobs"]["draft"]).contains("has a release already"));
+    let draft = runs(&release["jobs"]["draft"]);
+    let stops = |line: &str| line.contains("has a release already") && line.contains("exit 1;");
+    assert!(draft.lines().any(stops), "{draft}");
     assert_eq!(release["jobs"]["build"]["strategy"]["fail-fast"], false);
 }
 

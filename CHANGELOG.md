@@ -15,4 +15,4 @@ the first release will have:
 not tried yet:
 
 - nobody has used `ink` on a mac or windows machine of their own. those programs are not signed.
-- the programs for arm linux are built on an x86 machine, and nobody has run them.
+- the programs for arm linux and for windows on arm are built on x86 machines, and nobody has run them.

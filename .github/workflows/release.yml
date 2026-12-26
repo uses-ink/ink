@@ -2,6 +2,7 @@ name: release
 
 # A tag makes a draft. Nobody sees it until a person publishes it, and only then is the image made (publish.yml).
 # Started by hand it is a rehearsal: everything is built and kept with the run, and nothing is signed or drafted.
+# No release has been made with this yet, and ink.exe was never built with Microsoft's tools.
 on:
   push:
     tags: ["v*"]

@@ -26,6 +26,11 @@ use notes::Notes;
 use repo::Repo;
 use step::Step;
 
+/// The same failure, which says what file it was about.
+fn at(path: &Path) -> impl FnOnce(Error) -> Error + '_ {
+    move |error| Error::new(error.kind(), format!("{}: {error}", path.display()))
+}
+
 /// Checks a change to ink, and makes the files that are made
 #[derive(Debug, Parser)]
 #[command(name = "cargo xtask", bin_name = "cargo xtask")]
