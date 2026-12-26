@@ -74,45 +74,73 @@ impl Draft {
 
 #[cfg(test)]
 mod tests {
+    use std::fs::File;
+    use std::os::fd::OwnedFd;
     use std::sync::Arc;
 
-    use rustix::process::{Resource, Rlimit, getrlimit, setrlimit};
+    use rustix::process::{Resource, Rlimit, geteuid, getrlimit, setrlimit};
 
     use camino::Utf8PathBuf;
     use model::Path;
 
+    use tempfile::TempDir;
+
     use super::{Draft, Spare};
     use crate::{Inbox, Places, Room};
 
-    /// Keeps so many at once, and reads them again.
-    fn kept(count: usize) {
+    fn path(at: usize) -> Path {
+        format!("{at}.md").parse().unwrap()
+    }
+
+    /// An inbox for so many files.
+    fn there(count: usize) -> (TempDir, Arc<Inbox>) {
         let temp = tempfile::tempdir().unwrap();
         let at = Utf8PathBuf::from_path_buf(temp.path().to_owned()).unwrap();
         let changes = std::num::NonZeroUsize::MIN;
         let room = Room { files: count, file_bytes: 10, total_bytes: 1000, changes, spare: 0 };
         let inbox = Arc::new(Inbox::open(Places::under(&at), room).unwrap());
-        let path = |name: &str| name.parse::<Path>().unwrap();
+        (temp, inbox)
+    }
+
+    /// Keeps so many at once, and reads them again.
+    fn kept(count: usize) {
+        let (_temp, inbox) = there(count);
         let drafts = (0..count).map(|at| {
-            let mut draft = inbox.draft(&path(&format!("{at}.md"))).unwrap();
+            let mut draft = inbox.draft(&path(at)).unwrap();
             draft.write(0, at.to_string().as_bytes()).unwrap();
             draft
         });
         let drafts = drafts.collect();
         assert!(Draft::keep_all(drafts).into_iter().all(|kept| kept.is_ok()));
         for at in 0..count {
-            let said = std::io::read_to_string(inbox.read(&path(&format!("{at}.md"))).unwrap()).unwrap();
+            let said = std::io::read_to_string(inbox.read(&path(at)).unwrap()).unwrap();
             assert_eq!(said, at.to_string());
         }
     }
 
     #[test]
     fn all_are_kept_where_the_system_gives_no_thread() {
+        if geteuid().is_root() {
+            eprintln!("not tried: root is refused no thread");
+            return;
+        }
         let before = getrlimit(Resource::Nproc);
         setrlimit(Resource::Nproc, Rlimit { current: Some(1), ..before }).unwrap();
         let refused = std::thread::Builder::new().spawn(|| ()).is_err();
         kept(Draft::TOGETHER);
         setrlimit(Resource::Nproc, before).unwrap();
-        assert!(refused, "root is refused none, so this shows nothing");
+        assert!(refused, "a thread was given, so this shows nothing");
+    }
+
+    #[test]
+    fn a_draft_the_disk_does_not_take_is_not_kept_and_takes_none_of_the_others_along() {
+        let (_temp, inbox) = there(3);
+        let mut drafts: Vec<_> = (0..3).map(|at| inbox.draft(&path(at)).unwrap()).collect();
+        // A pipe is no file that can be synced.
+        drafts[1].file = File::from(OwnedFd::from(std::io::pipe().unwrap().1));
+        let kept: Vec<_> = Draft::keep_all(drafts).iter().map(Result::is_ok).collect();
+        assert_eq!(kept, [true, false, true]);
+        assert!(inbox.read(&path(1)).is_err());
     }
 
     #[test]

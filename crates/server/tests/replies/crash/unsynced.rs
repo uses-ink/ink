@@ -73,6 +73,7 @@ fn nothing_is_told_done_while_its_name_may_not_be_on_the_disk() {
     for name in ["rsynced.md", "copied.md", "old.md", "put.md"] {
         std::fs::write(place.at(name), "New.\n").unwrap();
     }
+    std::fs::create_dir(place.at("older")).unwrap();
     repository(&place);
     let running = unsyncing(&place, "folder");
     let url = format!("ssh://{}/", running.at("ssh"));
@@ -81,6 +82,7 @@ fn nothing_is_told_done_while_its_name_may_not_be_on_the_disk() {
         ("rsync", "rsync", &["rsynced.md"], ""),
         ("scp", "scp", &["copied.md"], ""),
         ("scp -O", "scp", &["-O", "old.md"], ""),
+        ("scp -O of a folder", "scp", &["-O", "-r", "older"], ""),
         ("sftp put", "sftp", &[], "put put.md\n"),
         ("sftp mkdir", "sftp", &[], "mkdir more\n"),
         ("sftp rename", "sftp", &[], "rename moved.md elsewhere.md\n"),

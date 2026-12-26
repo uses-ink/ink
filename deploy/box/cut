@@ -51,6 +51,7 @@ class Kept:
 
     def __init__(self):
         self.steps = []
+        self.left = []
 
     def add(self, *step):
         self.steps.append(step)
@@ -63,9 +64,13 @@ class Kept:
                 continue
             # A device may be held for a moment after what used it ended.
             for _ in range(100):
-                if subprocess.run(step, capture_output=True).returncode == 0:
+                done = subprocess.run(step, capture_output=True)
+                if done.returncode == 0:
                     break
                 time.sleep(0.05)
+            else:
+                self.left.append(" ".join(step))
+                print(f"left behind, take it away with: {self.left[-1]}\n{done.stderr.decode(errors='replace')}", file=sys.stderr)
 
 
 kept = Kept()
@@ -225,7 +230,7 @@ def cut(program, fstype):
     for name in ["disk", "check"]:
         os.mkdir(f"{work}/{name}")
     data, log = loop(f"{work}/data.img", SIZE), loop(f"{work}/log.img", 4 << 30)
-    name = f"ink-cut-{os.getpid()}"
+    name = f"ink-cut-{os.getpid()}-{fstype}"
     run("dmsetup", "create", name, "--table", f"0 {SIZE // 512} log-writes {data} {log}")
     kept.add("dmsetup", "remove", name)
     disk = f"/dev/mapper/{name}"
@@ -302,7 +307,7 @@ def main():
     atexit.register(kept.undo)
     run("modprobe", "dm-log-writes")
     good = [cut(program, fstype) for fstype in sys.argv[2:] or ["ext4", "btrfs"]]
-    sys.exit(0 if all(good) else 1)
+    sys.exit(0 if all(good) and not kept.left else 1)
 
 
 if __name__ == "__main__":

@@ -21,6 +21,6 @@ impl Press {
             let _turn = desk.turn.lock().await;
             self.bench.dismiss(handle).await;
         }
-        self.redo(handle).await;
+        self.relight(handle).await;
     }
 }

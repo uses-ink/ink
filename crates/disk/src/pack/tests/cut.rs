@@ -3,7 +3,7 @@
 use std::fs::File;
 use std::os::unix::fs::FileExt as _;
 
-use super::{Boot, Place, Published, site, text};
+use super::{Boot, CHEAP, Pack, Place, Published, Sight, site, text};
 
 /// Loses what was written after the pack was so long, and keeps the head.
 fn lose(place: &Place, from: u64) {
@@ -81,4 +81,19 @@ fn one_from_before_a_start_is_changed_as_of_this_one() {
     for other in ["a", "c"] {
         assert_eq!(text(&place.site(other).unwrap(), "/"), "one", "the last that was safe");
     }
+}
+
+#[test]
+fn a_site_is_from_this_run_of_the_system_only_where_that_is_known() {
+    let place = Place::new();
+    let mut pack = Pack::open(&place.folder, CHEAP, None).unwrap();
+    pack.take(site(&[("/", "one")])).unwrap();
+    pack.settle(None).unwrap();
+    assert!(!Sight::of(&place.folder, None).unwrap().unwrap().since(None));
+    drop(pack);
+    place.pack("a").take(site(&[("/", "two")])).unwrap();
+    let since = |boot: &str| {
+        Sight::of(&place.folder, Some(&Boot::named(boot))).unwrap().unwrap().since(Some(&Boot::named(boot)))
+    };
+    assert!(since("a") && !since("b"));
 }

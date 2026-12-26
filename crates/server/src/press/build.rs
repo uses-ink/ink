@@ -63,6 +63,7 @@ impl Press {
                 let live = done.live;
                 if live {
                     self.web.believe(&desk.handle);
+                    self.dark.lit(&desk.handle);
                     desk.photos.found(std::mem::take(&mut done.wants));
                 } else {
                     self.unbuilt(desk, lost);

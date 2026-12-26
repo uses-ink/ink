@@ -86,10 +86,11 @@ impl Sight {
         matches!(self.found, Found::Site(_)) && !self.behind
     }
 
-    /// Whether the site was put there by the system as it runs now, so that no stop of it took a later one away.
+    /// Whether the site was put there by the system as it runs now, so that no stop of it took a later one away. Nobody knows on a system
+    /// that does not say which run this is.
     #[must_use]
     pub fn since(&self, boot: Option<&Boot>) -> bool {
-        matches!(&self.found, Found::Site(site) if site.list.boot.as_ref() == boot)
+        boot.is_some() && matches!(&self.found, Found::Site(site) if site.list.boot.as_ref() == boot)
     }
 
     /// Whether the site is safe on the disk.

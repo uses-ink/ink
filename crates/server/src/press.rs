@@ -1,6 +1,7 @@
 mod ahead;
 mod bench;
 mod build;
+mod dark;
 mod desk;
 mod front;
 #[cfg(feature = "fuzz")]
@@ -43,6 +44,7 @@ use crate::reads::Count;
 use crate::web::Web;
 use crate::writers::Writers;
 use bench::Bench;
+use dark::Dark;
 pub use desk::Desk;
 use desk::Setup;
 pub use lane::{Lane, Pass};
@@ -78,6 +80,8 @@ pub struct Press {
     stop: CancellationToken,
     /// Told when it changes which post is due next.
     ahead: Notify,
+    /// What is tried again though nobody sends anything.
+    dark: Dark,
 }
 
 /// How much of the server the press may give, to all writers and to each.
@@ -140,6 +144,7 @@ impl Press {
             work: TaskTracker::new(),
             stop: CancellationToken::new(),
             ahead: Notify::new(),
+            dark: Dark::default(),
         }
     }
 

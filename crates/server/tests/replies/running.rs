@@ -86,5 +86,8 @@ impl Drop for Running {
     fn drop(&mut self) {
         let _ = self.child.kill();
         let _ = self.child.wait();
+        // A child it was just starting has all it had open, the lock on its folder too, until it is a program of its own. That
+        // ends its log as well.
+        self.said.by_ref().for_each(drop);
     }
 }

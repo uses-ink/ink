@@ -20,7 +20,10 @@ impl Press {
     pub async fn wait(self: Arc<Self>, stop: impl Future<Output = ()>) {
         let clearing = Arc::clone(&self).clearing();
         let mend = Arc::clone(&self).mend();
-        tokio::select! { () = self.ripen(stop) => {} () = short::telling() => {} () = clearing => {} () = mend => {} }
+        let light = Arc::clone(&self).lighting();
+        tokio::select! {
+            () = self.ripen(stop) => {} () = short::telling() => {} () = clearing => {} () = mend => {} () = light => {}
+        }
         // What the last minute refused.
         short::told();
     }

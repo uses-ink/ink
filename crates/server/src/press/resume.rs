@@ -15,8 +15,9 @@ use crate::kept::{self, All, Kept};
 use crate::took::ms;
 
 impl Press {
-    /// How long after a failure ink's own pages are tried again. It doubles each time, up to the second.
-    const SOON: Duration = Duration::from_secs(1);
+    /// How long after a failure ink's own pages are tried again, and a site that is not shown. It doubles each time, for
+    /// ink's own up to the second.
+    pub(super) const SOON: Duration = Duration::from_secs(1);
     const SELDOM: Duration = Duration::from_mins(5);
 
     /// Has the web show no site that may be older than what its writer was told: one from before the system was started,
@@ -106,7 +107,7 @@ impl Press {
                 }
                 // Else they sent something since, and it was built with that.
                 if tokio::task::block_in_place(|| press.lacks(&handle, made, boot.as_ref())) {
-                    press.redo(&handle).await;
+                    press.relight(&handle).await;
                 }
             }
             if sites > 0 {

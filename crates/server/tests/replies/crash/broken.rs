@@ -1,8 +1,8 @@
 //! Sites that are not to be shown as they are: broken ones, and those that a power cut left behind their folders.
 
-use std::fs::File;
+use std::fs::{File, Permissions};
 use std::io::Write as _;
-use std::os::unix::fs::FileExt as _;
+use std::os::unix::fs::{FileExt as _, PermissionsExt as _};
 use std::process::Command;
 
 use crate::place::Place;
@@ -73,6 +73,24 @@ fn what_was_deleted_before_a_power_cut_is_never_read_again() {
     std::fs::remove_file(place.at("gate")).unwrap();
     let running = place.start();
     soon("it is not built", || running.read("/hi/").starts_with("HTTP/1.1 404"));
+}
+
+#[test]
+fn a_site_that_is_not_shown_is_tried_again_until_it_is_built() {
+    let place = Place::new();
+    let running = place.start();
+    sent(&place, &running, "hi.md", "Hi.\n");
+    drop(running);
+    drop(cut(&place, ""));
+    std::fs::remove_file(place.at("gate")).unwrap();
+    let folder = place.at("ink/writers/wren/folder");
+    let allow = |mode| std::fs::set_permissions(&folder, Permissions::from_mode(mode)).unwrap();
+    allow(0o000);
+    let mut running = place.start();
+    running.hear("which is tried again");
+    assert!(running.read("/hi/").starts_with("HTTP/1.1 503"));
+    allow(0o700);
+    soon("it is not built", || running.read("/hi/").starts_with("HTTP/1.1 200"));
 }
 
 #[test]
