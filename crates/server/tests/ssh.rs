@@ -142,7 +142,7 @@ fn a_file_from_a_pipe_is_a_page() {
     let done = town.ssh("wren", &["hi.md"], b"# Hello\n\nFrom a pipe.\n");
     assert_eq!((done.code, done.out.as_str()), (0, ""), "{}", done.err);
     assert!(done.err.starts_with("  hi.md  page  /hi/\n\nhi.md has no date, so it is a page"), "{}", done.err);
-    assert!(done.err.contains("makes it a post\n\n1 page\n\n  next\n    lang = \"en\""), "{}", done.err);
+    assert!(done.err.contains("makes it a post\n\n1 page\n\n  next\n    lang = \"...\"  in _ink.toml"), "{}", done.err);
     assert!(done.err.contains("\nhttp://wren.localhost/hi/ in "), "{}", done.err);
     let page = town.page("wren", "/hi/");
     assert!(page.contains("From a pipe.") && page.contains("made with <strong>ink<"), "{page}");

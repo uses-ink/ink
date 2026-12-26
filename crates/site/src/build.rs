@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use jiff::Timestamp;
-use model::{Account, Artifacts, Emit, Failed, Gate, Origins, Path, Picture, Record, Report, Site, Want};
+use model::{Account, Artifacts, Emit, Failed, Gate, Lang, Origins, Path, Picture, Record, Report, Site, Want};
 use rayon::prelude::*;
 use store::Store;
 
@@ -28,6 +28,8 @@ pub struct Built {
     pub report: Report,
     /// Where each root setting came from.
     pub origins: Origins,
+    /// The language every page says it is in, where they all say the same one.
+    pub spoken: Option<Lang>,
     /// The server its writer sends it to, as the settings say.
     pub server: Option<Gate>,
     /// The account a search for its name is to find.
@@ -91,6 +93,8 @@ impl<E: Emit> Build<E> {
     pub fn run<S: Store>(&self, tree: &Tree, cache: &mut Cache<S>) -> exn::Result<Built, Error> {
         let mut assembled = Assembly::new(tree, &self.host, &cache.shelf, cache.known.as_mut()).run()?;
         let (artifacts, report) = self.files(&mut assembled.site, assembled.report, cache.last())?;
+        let mut said = assembled.site.writings.iter().map(|writing| writing.lang.as_ref());
+        let spoken = said.next().flatten().filter(|&first| said.all(|other| other == Some(first))).cloned();
         // A large site takes as long to give back as to read a tenth of.
         assembled.site.writings.into_par_iter().for_each(drop);
         let pictures = assembled.site.pictures.values();
@@ -100,6 +104,7 @@ impl<E: Emit> Build<E> {
             artifacts,
             report,
             origins: assembled.origins,
+            spoken,
             server: assembled.server,
             account: assembled.account,
             next: assembled.next,

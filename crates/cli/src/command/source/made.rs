@@ -1,7 +1,7 @@
 use std::borrow::Cow;
 
 use jiff::Timestamp;
-use model::{Address, Change, Fate, Key, Origin, Path, Secret, Severity, Special};
+use model::{Address, Change, Fate, Key, Lang, Origin, Path, Secret, Severity, Special};
 use show::{Columns, Line, Page, Shown, Tone};
 use site::{Blob, Built, Host, Limits, Shrink, Tree};
 
@@ -24,8 +24,11 @@ impl Made {
         let live = files.iter().any(|file| matches!(file.fate, Fate::Published(..)));
         let unsaid = self.built.origins.0.get(&Key::Lang) == Some(&Origin::Default);
         (unsaid && live && (first || whole)).then(|| {
-            let typed = Tone::Strong.say(r#"lang = "en""#);
-            let why = Tone::Quiet.say(format!("in {}: what you write in", Special::Settings));
+            // Where its pages give none to copy, dots stand for it: a value that holds nothing back if typed.
+            let spoken = self.built.spoken.as_ref();
+            let typed = Tone::Strong.say(format!("lang = \"{}\"", spoken.map_or("...", Lang::as_str)));
+            let which = if spoken.is_some() { "what" } else { "the language" };
+            let why = Tone::Quiet.say(format!("in {}: {which} you write in", Special::Settings));
             let rows: Vec<[Line; 2]> = vec![[typed.into(), why.into()]];
             Page::default().line(Tone::Ink.say("next")).under(Columns(rows)).gap()
         })
