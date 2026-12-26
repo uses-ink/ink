@@ -94,6 +94,8 @@ proc-macro2 = { version = "1.0.107", features = ["span-locations"] }
 pulldown-latex = { version = "0.8.0", default-features = false }
 pulldown-cmark = { version = "0.13.6", default-features = false, features = ["simd"] }
 png = "0.18.1"
+# Records of `log` that russh makes below info name the user, which may be a one-time word: they are not built.
+log = { version = "0.4", features = ["max_level_info", "release_max_level_info"] }
 petname = { version = "3.2.0", default-features = false, features = ["default-words"] }
 procfs = { version = "0.18.0", default-features = false }
 quick-xml = "0.43.0"

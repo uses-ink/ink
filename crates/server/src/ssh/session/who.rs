@@ -12,6 +12,8 @@ pub enum Who {
     Stranger(Shown),
     /// Someone without, who has proven that this key is theirs, and where they come from.
     Guest(PublicKey, Place),
+    /// Someone without a site whose word is good and who does not get in all the same, told why.
+    Turned(String),
     /// Someone who wants to sign up when too many do.
     Late,
     /// Someone whose account could not be read.
@@ -33,6 +35,8 @@ pub struct Shown {
     pub keys: Vec<String>,
     /// Whether their client signs with SHA-1.
     pub old: bool,
+    /// Whether they came with a one-time word from an address that has tried too often.
+    pub spent: bool,
 }
 
 impl Shown {

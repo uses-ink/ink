@@ -136,7 +136,8 @@ fn a_computer_is_named_and_the_only_one_stays_in() {
     seat.press("5").see("computer-1");
     seat.press("r\x15Laptop\r").see("computer-1 is laptop now");
     seat.press("d").see("the computer you are on");
-    seat.press("a").see("the code it shows");
+    let adding = seat.press("a").see("the code it shows");
+    assert!(adding.contains("for an app or a job, leave and type"), "{adding}");
     seat.press("nonsense\r").see("the code the other computer shows is");
     // Never mind leads back to the list, not into what was beside the question.
     seat.press("\x1b").see("q leave");

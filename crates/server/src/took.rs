@@ -33,13 +33,27 @@ impl fmt::Display for Ago {
     }
 }
 
+/// How long something is good for, in the largest unit it fills.
+pub struct Within(pub Duration);
+
+impl fmt::Display for Within {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let seconds = self.0.as_secs();
+        let whole = [(seconds / 3600, "hour"), (seconds / 60, "minute")];
+        match whole.into_iter().find(|(many, _)| *many > 0).unwrap_or((seconds, "second")) {
+            (1, unit) => write!(f, "1 {unit}"),
+            (many, unit) => write!(f, "{many} {unit}s"),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::time::Duration;
 
     use jiff::SignedDuration;
 
-    use super::{Ago, Took};
+    use super::{Ago, Took, Within};
 
     #[test]
     fn what_is_long_ago_is_told_in_the_largest_unit_it_fills() {
@@ -47,6 +61,13 @@ mod tests {
         let minutes = [-5, 0, 1, 59, 60, 60 * 47, 60 * 48];
         let words = ["just now", "just now", "1 minute ago", "59 minutes ago", "1 hour ago", "1 day ago", "2 days ago"];
         assert_eq!(minutes.map(told), words);
+    }
+
+    #[test]
+    fn what_something_is_good_for_is_told_in_whole_units() {
+        let told = |seconds| Within(Duration::from_secs(seconds)).to_string();
+        let words = ["1 second", "59 seconds", "1 minute", "10 minutes", "2 hours"];
+        assert_eq!([1, 59, 60, 600, 7200].map(told), words);
     }
 
     #[test]

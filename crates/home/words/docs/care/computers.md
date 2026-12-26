@@ -14,18 +14,37 @@ computer you use ink from already. it ends in two words of its own. keep that wi
 
 then you can use ink from both.
 
-## something that only sends
+## a phone, or a job
 
-a job that publishes for you from somewhere else cannot answer the questions of signing up. make its key on your computer,
-with no passphrase:
+an sftp app on a phone, or a job that publishes for you from somewhere else, has a key of its own and cannot answer the
+questions of signing up. on a computer that is in already, type:
+
+```sh
+{{ ssh }} keys add
+```
+
+it shows a one-time word, like `7k2mp-9xqdr`. whatever signs in once with that word as its user name is let in, and from
+then on any user name will do. the word works once, for as long as ink says beside it, and only while you have room for another computer. whoever has it gets in as you, so
+show it to nobody.
+
+on a phone there are two steps. type `keys add` on the computer. then add `{{ host }}` in the app, with the word as the user
+name and the app's own key, and open it once.
+
+a job cannot be there for that, so sign in for it yourself. make its key, with no passphrase, type `keys add` as above, and
+sign in once with the new key and your word:
 
 ```sh
 ssh-keygen -t ed25519 -f ink-job
+{{ once }}
 ```
 
-then sign up with that key: type `{{ join }}`, with `-i ink-job -o IdentitiesOnly=yes` right after `ssh`. give your name, let
-it in as above, and hand the file `ink-job` to the job as its secret. it can do all your computer can, so remove it when the
-job is gone.
+`{{ ssh }} keys` lists it once that worked, and then the file `ink-job` goes to the job as its secret. leave out neither
+option: without them ssh may show a key of your own first, which signs in as you as it always does, and the word stays
+unused.
+
+a key let in like this can do everything you can: change and delete all your files, let in and remove computers, and
+`leave`, which deletes your site for good. when the job is gone or the phone is lost, remove it, as below. if `keys` shows a
+computer you do not know, somebody else had the word: remove that one too.
 
 ## all of them
 

@@ -7,7 +7,7 @@ use crate::writers::Code;
 pub enum Wish {
     /// `keys`
     List,
-    /// `keys add`: how that goes.
+    /// `keys add`: how that goes, with a one-time word for a device that cannot type at `join@`.
     How,
     /// `keys add tidy-otter laptop`: let in the computer that waits under that code, and call it so.
     Add(Code, Option<Name>),

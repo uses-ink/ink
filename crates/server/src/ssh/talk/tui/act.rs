@@ -63,7 +63,7 @@ impl Visit<'_> {
                 self.pending = Some(Pending::Undo(steps));
             }
             (Items::Computers(_), Key::Char('a')) => {
-                let page = self.talk.how(&self.account.handle, Tone::Quiet.say("below").into());
+                let page = self.talk.how(&self.account.handle, Tone::Quiet.say("below").into(), None);
                 self.tui.beside(Some(page));
                 self.tui.enter();
                 self.tui.ask("the code it shows", "");

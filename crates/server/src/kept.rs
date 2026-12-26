@@ -2,6 +2,7 @@ use std::fs::DirEntry;
 use std::io::ErrorKind;
 use std::marker::PhantomData;
 use std::str::FromStr;
+use std::time::SystemTime;
 
 use camino::{Utf8Path, Utf8PathBuf};
 use disk::whole;
@@ -40,6 +41,11 @@ impl<T> Kept<T> {
     /// Whether it is there.
     pub fn exists(&self) -> exn::Result<bool, Error> {
         self.path.try_exists().or_raise(|| self.failed())
+    }
+
+    /// When it was last written.
+    pub fn written(&self) -> exn::Result<SystemTime, Error> {
+        std::fs::metadata(&self.path).and_then(|file| file.modified()).or_raise(|| self.failed())
     }
 
     /// Deletes it; `false` when it was not there, so of several who try one alone has done it.

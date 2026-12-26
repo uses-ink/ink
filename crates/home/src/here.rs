@@ -112,6 +112,7 @@ impl Here {
                 forget => gate.forget(),
                 ssh => gate.ssh(&[]),
                 join => gate.join(),
+                once => gate.once("ink-job", "7k2mp-9xqdr"),
                 post => Sample::file(),
                 words => Sample::text(),
                 place => Sample::sent().href(),

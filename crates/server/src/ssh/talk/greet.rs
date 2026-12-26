@@ -5,14 +5,18 @@ use show::{Columns, Guy, Line, Page, Tone};
 
 use super::Talk;
 use super::say::End;
+use crate::door::Shut;
 use crate::ssh::session::Shown;
 
 impl Talk {
     /// Tells a stranger how to come in.
-    pub(super) async fn greet(&self, Shown { keys: shown, old }: &Shown) -> Result<End, Error> {
+    pub(super) async fn greet(&self, Shown { keys: shown, old, spent }: &Shown) -> Result<End, Error> {
         tracing::debug!(keys = shown.len(), "a stranger is told how to come in");
         if *old {
             return self.outdated().await;
+        }
+        if *spent {
+            return self.say.no(Shut::Busy).await;
         }
         let join = self.say.gate.join();
         let says = ["hi! we have not met yet".into(), "ink knows no key of this computer".into(), Line::default()];

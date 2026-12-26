@@ -74,6 +74,13 @@ impl Gate {
         self.call("ssh", "-p", &[&format!("{}@{}", Self::JOIN, self.host())])
     }
 
+    /// `ssh -i ink-job -o 'IdentitiesOnly=yes' 7k2mp-9xqdr@uses.ink status`: signs in with that key alone, under that name.
+    #[must_use]
+    pub fn once(&self, key: &str, user: &str) -> String {
+        let user = format!("{user}@{}", self.host());
+        self.call("ssh", "-p", &["-i", key, "-o", "IdentitiesOnly=yes", &user, "status"])
+    }
+
     /// `rsync -r ./blog/ uses.ink:/`: what is in the folder goes there.
     #[must_use]
     pub fn rsync(&self, folder: &str) -> String {

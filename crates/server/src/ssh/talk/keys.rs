@@ -1,9 +1,11 @@
-use model::{Handle, Why};
+use model::Why;
 use russh::Error;
 use russh::keys::HashAlg;
 use show::glyph;
 use show::{Columns, Guy, Line, Page, Tone};
 use tokio::task::block_in_place;
+
+mod how;
 
 use super::Talk;
 use super::say::{End, Say};
@@ -11,11 +13,12 @@ use crate::door::{Computer, Shut};
 use crate::keys::{Account, Name, Which};
 use crate::ssh::ask::{Act, Verb, Wish};
 use crate::took::Ago;
+use crate::writers::Pass;
 
 /// What came of it.
 enum Came {
     All(Vec<Computer>),
-    How,
+    How(Pass),
     /// One is in; and whether the writer named it.
     In(Name, bool),
     Called(Name, Name),
@@ -27,6 +30,7 @@ impl Talk {
     pub(super) async fn key(&mut self, account: &Account, wish: Wish) -> Result<End, Error> {
         // Of two words, the first may be half of a name that was meant.
         let two = matches!(wish, Wish::Name(Some(_), _));
+        let adding = wish == Wish::How;
         match block_in_place(|| self.wish(account, wish)) {
             Ok(came) => self.say.page(&self.came(account, came)).await,
             Err(shut) => {
@@ -34,10 +38,16 @@ impl Talk {
                     tracing::error!(handle = %account.handle, error = %Why::of(error), "a writer's keys could not be changed");
                 }
                 let lost = matches!(shut, Shut::Foreign(_) | Shut::Many(_));
+                let full = adding && matches!(shut, Shut::Many(_));
                 let halved = two && matches!(shut, Shut::Foreign(_));
                 let end = self.say.no(shut).await?;
                 if halved {
                     self.say.note(Tone::Quiet.say("a computer's name is one word, like my-laptop")).await?;
+                }
+                if full && let Some(away) = block_in_place(|| self.longest_away(account)) {
+                    let words = [&Act::Remove.to_string(), away.as_str()];
+                    let line = self.say.typed(Verb::Keys, &words).and(Tone::Quiet.say("  was here longest ago"));
+                    self.say.note(line).await?;
                 }
                 if lost {
                     self.say.note(self.say.typed(Verb::Keys, &[]).and(Tone::Quiet.say("  shows yours"))).await?;
@@ -47,11 +57,18 @@ impl Talk {
         }
     }
 
+    /// The computer that was not here for longest, the one they are on aside: the one to remove for room.
+    fn longest_away(&self, account: &Account) -> Option<Name> {
+        // Without the list there is no hint, and the refusal has been said.
+        let all = self.door.computers(account).ok()?;
+        all.last().filter(|one| !account.holds(&one.key)).map(|one| one.label.name.clone())
+    }
+
     fn wish(&self, account: &Account, wish: Wish) -> Result<Came, Shut> {
         let handle = &account.handle;
         Ok(match wish {
             Wish::List => Came::All(self.door.computers(account)?),
-            Wish::How => Came::How,
+            Wish::How => Came::How(self.door.pass(account, self.pace.joining)?),
             Wish::Add(code, name) => {
                 let given = name.is_some();
                 let name = self.door.pair(account, &code, name)?;
@@ -78,7 +95,10 @@ impl Talk {
         };
         match came {
             Came::All(all) => self.say.asks(self.computers(account, &all), Self::ways(account, &all)),
-            Came::How => self.how(&account.handle, self.say.typed(Verb::Keys, &[&Act::Add.to_string(), glyph::MORE])),
+            Came::How(pass) => {
+                let add = self.say.typed(Verb::Keys, &[&Act::Add.to_string(), glyph::MORE]);
+                self.how(&account.handle, add, Some(&pass))
+            }
             Came::In(name, given) => {
                 let says = [
                     strong(&name).and(" is in"),
@@ -149,15 +169,5 @@ impl Talk {
                 .map(|one| ask(Act::Remove, &[one.label.name.as_str()], "when it is lost or given away")),
         );
         asks
-    }
-
-    /// How another computer is let in.
-    pub(super) fn how(&self, handle: &Handle, answer: Line) -> Page {
-        let steps = Columns(vec![
-            [Tone::Quiet.say("1  there, type").into(), Tone::Strong.say(self.say.gate.join()).into()],
-            [Tone::Quiet.say("2  give your name").into(), Tone::Strong.say(handle.to_string()).into()],
-            [Tone::Quiet.say("3  here, type what it shows").into(), answer],
-        ]);
-        Page::default().line(Tone::Ink.say("let another computer in")).under(steps)
     }
 }

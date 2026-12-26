@@ -3189,6 +3189,7 @@ dependencies = [
  "insta",
  "insta-cmd",
  "jiff 1.1.1",
+ "log",
  "petname",
  "procfs",
  "rand 0.10.5",

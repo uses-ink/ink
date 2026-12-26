@@ -64,7 +64,8 @@ impl Ssh {
             preferred,
             server_id: SshId::Standard("SSH-2.0-ink".into()),
             methods: MethodSet::from([MethodKind::PublicKey, MethodKind::KeyboardInteractive].as_slice()),
-            // There is no secret to guess, so nothing is gained by making those with several keys wait.
+            // The one secret to guess is a writer's one-time word, which the rate by address guards: a wait here would only
+            // hold up those with several keys.
             auth_rejection_time: Duration::ZERO,
             max_auth_attempts: pace.keys,
             inactivity_timeout: Some(pace.idle),

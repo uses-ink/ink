@@ -15,6 +15,8 @@ mod caller;
 mod client;
 #[path = "ssh/closed.rs"]
 mod closed;
+#[path = "ssh/device.rs"]
+mod device;
 #[path = "ssh/domain.rs"]
 mod domain;
 #[path = "ssh/drafts.rs"]

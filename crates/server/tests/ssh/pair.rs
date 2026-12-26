@@ -76,7 +76,8 @@ fn a_computer_is_named_and_removed_by_its_name() {
 #[test]
 fn how_a_computer_is_let_in_is_told_and_a_mistyped_wish_leads_there() {
     let town = Town::new();
-    insta::assert_snapshot!("keys-how", town.ssh("wren", &["keys", "add"], b"").out);
+    let how = town.ssh("wren", &["keys", "add"], b"").out;
+    insta::assert_snapshot!("keys-how", how.replace(crate::device::told(&how), "7k2mp-9xqdr"));
     for (words, why) in [
         (&["keys", "drop"][..], "keys takes add, name or remove after it, or nothing"),
         (&["keys", "add", "tidy"], "the code the other computer shows is"),

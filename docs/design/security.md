@@ -54,6 +54,7 @@ begins. the table in `key/tests` has every way that was tried. what ink does not
 | nobody gets in without an invite or takes another's name. guesses have a rate for each address | `Door` |
 | nobody comes in with a forged signature: RSA keys sign with SHA-2 here, and SHA-1 is refused | `Shown` |
 | a second computer gets in only when both sides said so | `Pairs` |
+| a phone or a job gets in by a one-time word from `keys add`, which is a secret: its first sign-in makes that key the writer's, with all they can do. it lasts as long as `join.time` (10 minutes), is kept in memory only, by its hash, and each try of one counts against the rate by address | `Door::redeem`, `Passes` |
 | a key that was removed is out, also on a connection that is open: before each change ink asks whether it is still theirs, with the folder or the writer locked. so what it had half sent does not come in, no branch moves, and it cannot delete the site by leaving. a change that was let in some microseconds before the removal is done. what came in whole before it stays, and the site is built from it | `Inbox`, `Still`, `Writers` |
 | the connection of a removed key ends at once, or within a second when the host removed it with a command | `Stay` |
 | the server's own key is made on the first run, and only the server's user can read it | `Keys` |

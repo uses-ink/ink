@@ -1,6 +1,7 @@
 mod edit;
 mod gone;
 mod join;
+mod pass;
 mod seen;
 #[cfg(test)]
 mod tests;
@@ -15,7 +16,9 @@ use crate::kept::{All, Kept};
 use crate::keys::{Account, Keys};
 use crate::layout::Layout;
 
+pub use edit::Since;
 pub use gone::{Gone, Return};
+pub use pass::Pass;
 pub use seen::Seen;
 pub use words::{Code, Invite, WordsError};
 

@@ -42,6 +42,8 @@ fn a_command_names_the_port_only_when_it_must() {
     let other = Gate::new(&domain, 2222);
     assert_eq!(other.ssh(&["rm", "my notes.md"]), "ssh -p 2222 uses.ink rm 'my notes.md'");
     assert_eq!(other.join(), "ssh -p 2222 join@uses.ink");
+    let once = other.once("ink-job", "7k2mp-9xqdr");
+    assert_eq!(once, "ssh -p 2222 -i ink-job -o 'IdentitiesOnly=yes' 7k2mp-9xqdr@uses.ink status");
     assert_eq!(other.rsync("./blog/"), "rsync -e 'ssh -p 2222' -r ./blog/ uses.ink:/");
     assert_eq!(other.scp("post.md"), "scp -P 2222 post.md uses.ink:/");
     assert_eq!(other.fetch("./copy"), "scp -P 2222 -r uses.ink:/ ./copy");

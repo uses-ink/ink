@@ -1,9 +1,15 @@
 ---
 source: crates/server/tests/ssh/pair.rs
-expression: "town.ssh(\"wren\", &[\"keys\", \"add\"], b\"\").out"
+expression: "how.replace(crate::device::told(&how), \"7k2mp-9xqdr\")"
 ---
 
   let another computer in
     1  there, type               ssh join@localhost
     2  give your name            wren
     3  here, type what it shows  ssh localhost keys add …
+
+  an app or a job, which cannot type
+    sign in there as  7k2mp-9xqdr@localhost
+
+  it works once, for 9 seconds. from then on any user name will do.
+  whoever has it gets in as you, so show it to nobody.

@@ -43,6 +43,7 @@ headers.workspace = true
 hickory-resolver.workspace = true
 home.workspace = true
 jiff.workspace = true
+log.workspace = true
 model.workspace = true
 petname.workspace = true
 procfs.workspace = true

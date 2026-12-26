@@ -66,29 +66,38 @@ impl Door {
     pub(crate) fn pair(&self, used: &Account, code: &Code, name: Option<Name>) -> Result<Name, Shut> {
         let _changing = self.changing();
         let _hold = self.writers.entered(used)?;
-        let all = self.own(used)?;
-        if all.len() >= self.terms.keys {
-            return Err(Shut::Many(self.terms.keys));
-        }
-        let names: Vec<&Name> = all.iter().map(|one| &one.label.name).collect();
-        let name = match name {
-            Some(name) if names.contains(&&name) => return Err(Shut::Same(name)),
-            Some(name) => name,
-            None => Name::unlike(&names)?,
-        };
+        let name = self.named(&self.own(used)?, name)?;
         let (account, tell) = self.pairs.take(&used.handle, code).ok_or_else(|| Shut::Alone(code.clone()))?;
         self.writers.keys().add(&account).map_err(|error| match &*error {
             Error::Taken { handle } => Shut::Elsewhere(handle.clone()),
             _ => error.into(),
         })?;
-        let label = Label { name: name.clone(), used: None };
-        if let Err(error) = self.writers.keys().label(&account.key).and_then(|kept| kept.replace(&label)) {
-            // The computer is in all the same, and gets a name when it is next looked for.
-            tracing::error!(handle = %used.handle, error = %Why::of(&error), "the name of a computer could not be written");
-        }
+        self.labelled(&account, name.clone());
         // They may have left; the key is good all the same.
         let _ = tell.send(());
         Ok(name)
+    }
+
+    /// The name the next computer of a writer gets, beside those they have: the one asked for, or one of its own.
+    pub(super) fn named(&self, all: &[Computer], wished: Option<Name>) -> Result<Name, Shut> {
+        if all.len() >= self.terms.keys {
+            return Err(Shut::Many(self.terms.keys));
+        }
+        let names: Vec<&Name> = all.iter().map(|one| &one.label.name).collect();
+        match wished {
+            Some(name) if names.contains(&&name) => Err(Shut::Same(name)),
+            Some(name) => Ok(name),
+            None => Ok(Name::unlike(&names)?),
+        }
+    }
+
+    /// Writes down the name of a computer that just came in.
+    pub(super) fn labelled(&self, account: &Account, name: Name) {
+        let label = Label { name, used: None };
+        if let Err(error) = self.writers.keys().label(&account.key).and_then(|kept| kept.replace(&label)) {
+            // The computer is in all the same, and gets a name when it is next looked for.
+            tracing::error!(handle = %account.handle, error = %Why::of(&error), "the name of a computer could not be written");
+        }
     }
 
     /// Gives a computer of theirs another name, the one they are on if none is named, and gives its old one. It blocks.
@@ -145,7 +154,7 @@ impl Door {
 
     /// The computers of a writer, as long as the one they came with is among them: it may be gone since. One without a name
     /// that can be read gets one.
-    fn own(&self, used: &Account) -> Result<Vec<Computer>, Shut> {
+    pub(super) fn own(&self, used: &Account) -> Result<Vec<Computer>, Shut> {
         let keys = self.keys(&used.handle)?;
         if !keys.iter().any(|key| used.holds(key)) {
             return Err(Shut::Out);
@@ -171,55 +180,10 @@ impl Door {
         Ok(all)
     }
 
-    fn changing(&self) -> MutexGuard<'_, ()> {
+    pub(super) fn changing(&self) -> MutexGuard<'_, ()> {
         self.changing.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use std::num::NonZeroU32;
-
-    use camino::Utf8PathBuf;
-    use russh::keys::ssh_key::HashAlg;
-    use russh::keys::{Algorithm, PrivateKey};
-    use tokio::sync::oneshot::error::TryRecvError;
-
-    use super::{Account, Door, Shut, Which};
-    use crate::door::Terms;
-    use crate::{Github, Layout, Writers};
-
-    #[test]
-    fn two_computers_that_shut_each_other_out_leave_one_in() {
-        let temp = tempfile::tempdir().unwrap();
-        let writers = Writers::new(Layout::new(Utf8PathBuf::from_path_buf(temp.path().to_owned()).unwrap()));
-        let github = Github::new("http://localhost".parse().unwrap());
-        let door = Door::new(writers, Some(github), Terms { tries: NonZeroU32::MIN, gifts: 0, keys: 3, contact: None });
-        let [old, new] = [(); 2].map(|()| {
-            let mut key = PrivateKey::random(&mut rand::rng(), Algorithm::Ed25519).unwrap().public_key().clone();
-            let account = Account { handle: "wren".parse().unwrap(), key: key.clone() };
-            // As the host gives it: a client never shows the comment.
-            key.set_comment("wren@home");
-            door.writers.admit(&Account { key, ..account.clone() }).unwrap();
-            account
-        });
-        let print = |account: &Account| Which::Print(account.key.fingerprint(HashAlg::Sha256));
-        door.part(&old, &print(&new)).unwrap();
-        // Its connection may be open still.
-        assert!(matches!(door.part(&new, &print(&old)), Err(Shut::Out)));
-        // One whose key became another's while it waited is told so.
-        let key = PrivateKey::random(&mut rand::rng(), Algorithm::Ed25519).unwrap().public_key().clone();
-        let mut wait = door.wait(Account { handle: old.handle.clone(), key: key.clone() }).unwrap();
-        door.writers.admit(&Account { handle: "mira".parse().unwrap(), key }).unwrap();
-        assert!(matches!(door.pair(&old, &wait.code, None), Err(Shut::Elsewhere(_))));
-        assert_eq!(wait.told.try_recv(), Err(TryRecvError::Closed));
-        assert!(matches!(door.pair(&new, &"tidy-otter".parse().unwrap(), None), Err(Shut::Out)));
-        assert!(matches!(*door.keys(&old.handle).unwrap(), [ref key] if old.holds(key)));
-        // A name that is broken is no reason to keep a writer from their computers.
-        for label in std::fs::read_dir(temp.path().join("labels")).unwrap() {
-            std::fs::write(label.unwrap().path(), "{").unwrap();
-        }
-        let all = door.computers(&old).unwrap();
-        assert_eq!(all.iter().map(|one| one.label.name.as_str()).collect::<Vec<_>>(), ["computer-1"]);
-    }
-}
+mod tests;

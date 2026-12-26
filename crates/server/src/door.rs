@@ -1,4 +1,6 @@
+mod device;
 mod keys;
+mod passes;
 
 pub(crate) use keys::Computer;
 
@@ -16,6 +18,7 @@ use crate::github::{Github, Listed};
 use crate::keys::{Account, Name};
 use crate::pairs::{Pairs, Wait};
 use crate::writers::{Code, Invite, WordsError, Writer, Writers};
+use passes::Passes;
 
 /// Where strangers become writers: they pick a name nobody has, and show an invite.
 #[derive(Debug)]
@@ -28,6 +31,8 @@ pub struct Door {
     terms: Terms,
     /// Those who wait at it for the writer they say they are.
     pairs: Arc<Pairs>,
+    /// The words that wait for a device of a writer.
+    passes: Passes,
     /// Held while a writer's keys are counted and changed.
     changing: Mutex<()>,
     /// Told whenever a writer removes a key.
@@ -167,6 +172,7 @@ impl Door {
             tries: RateLimiter::keyed(Quota::per_minute(terms.tries)),
             terms,
             pairs: Arc::default(),
+            passes: Passes::default(),
             changing: Mutex::default(),
             removed: Notify::new(),
         }

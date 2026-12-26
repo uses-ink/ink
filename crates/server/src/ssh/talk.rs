@@ -102,6 +102,7 @@ impl Talk {
                     Err(error) => Err(error),
                 }
             }
+            Who::Turned(why) => self.say.no(why).await,
             Who::Late => self.say.no("too many are signing up right now: try again in a few minutes").await,
             Who::Lost => self.say.sorry().await,
             // The first visit counts all that is in the folder.

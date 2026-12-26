@@ -1,3 +1,4 @@
+mod auth;
 mod idle;
 pub mod line;
 mod start;
@@ -6,8 +7,6 @@ mod who;
 use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock};
 
-use model::{Gate, Handle, Why};
-use russh::keys::PublicKey;
 use russh::server::{Auth, ChannelOpenHandle, Handler, Msg, PublicKeyOffer, Response, VerifiedPublicKey};
 use russh::{Channel, ChannelId, ChannelOpenFailure, Error, Pty};
 use tokio::sync::Semaphore;
@@ -15,7 +14,7 @@ use tokio::sync::Semaphore;
 use super::Ssh;
 use super::ask::Ask;
 use crate::crowd::Place;
-use crate::keys::{Account, Keys};
+use crate::writers::Pass;
 use line::Line;
 pub use who::{Known, Shown, Who};
 
@@ -26,6 +25,8 @@ pub struct Session {
     who: Who,
     /// How many keys they showed. russh counts only those refused.
     offers: usize,
+    /// The one-time word they came with, and whether it may be looked at.
+    tried: Option<(Pass, bool)>,
     known: Arc<OnceLock<Known>>,
     pub(super) room: Arc<Semaphore>,
     /// The channels with nothing running on them.
@@ -40,6 +41,7 @@ impl Session {
             from,
             who: Who::Stranger(Shown::default()),
             offers: 0,
+            tried: None,
             known: Arc::default(),
             room,
             waiting: BTreeMap::new(),
@@ -50,67 +52,18 @@ impl Session {
     pub fn known(&self) -> Arc<OnceLock<Known>> {
         Arc::clone(&self.known)
     }
-
-    /// Whose key it is.
-    fn whose(&mut self, key: &PublicKey) -> Option<Handle> {
-        tokio::task::block_in_place(|| self.ssh.keys.find(key)).unwrap_or_else(|error| {
-            tracing::error!(error = %Why::of(&error), "a key could not be looked up");
-            self.who = Who::Lost;
-            None
-        })
-    }
 }
 
 #[expect(clippy::unused_async_trait_impl, reason = "the trait asks for futures, and `async fn` is how one is written")]
 impl Handler for Session {
     type Error = Error;
 
-    /// A key no one has is refused, so that a client with several goes on to the next, unless they came to sign up.
-    /// One who signs without having asked comes by here too.
     async fn auth_publickey_offered(&mut self, user: &str, offer: PublicKeyOffer<'_>) -> Result<Auth, Error> {
-        // They go on, to be told what to do, but no more is looked up for them.
-        if self.offers >= self.ssh.pace.keys {
-            return Ok(Auth::reject());
-        }
-        self.offers += 1;
-        if Shown::forged(offer.algorithm) {
-            if let Who::Stranger(shown) = &mut self.who {
-                shown.old = true;
-            }
-            return Ok(Auth::reject());
-        }
-        if self.whose(offer.public_key).is_some() {
-            return Ok(Auth::Accept);
-        }
-        // The first will do, and is theirs once they have signed with it.
-        if user == Gate::JOIN {
-            return Ok(Auth::Accept);
-        }
-        if let Who::Stranger(shown) = &mut self.who {
-            shown.keys.push(Keys::print(offer.public_key));
-        }
-        Ok(Auth::reject())
+        Ok(self.offered(user, offer))
     }
 
     async fn auth_publickey(&mut self, user: &str, key: VerifiedPublicKey<'_>) -> Result<Auth, Error> {
-        let Some(handle) = self.whose(key.public_key) else {
-            if user != Gate::JOIN || self.who == Who::Lost {
-                return Ok(Auth::reject());
-            }
-            // Told so once inside, and gone after the greeting as any stranger.
-            self.who = match self.ssh.guests.seat(self.from) {
-                Some(seat) => {
-                    self.known.get_or_init(|| Known::Guest(key.public_key.clone(), seat));
-                    Who::Guest(key.public_key.clone(), self.from)
-                }
-                None => Who::Late,
-            };
-            return Ok(Auth::Accept);
-        };
-        let account = Account { handle, key: key.public_key.clone() };
-        self.who = Who::signed(&account);
-        self.known.get_or_init(|| Known::Writer(account));
-        Ok(Auth::Accept)
+        Ok(self.signed(user, key.public_key))
     }
 
     /// Clients try this once their keys are used up. It lets a stranger in only to be told so: a refusal here

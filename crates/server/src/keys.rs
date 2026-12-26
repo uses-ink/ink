@@ -2,6 +2,8 @@ mod label;
 #[cfg(test)]
 mod tests;
 
+use std::time::SystemTime;
+
 use disk::whole;
 use exn::{OptionExt, ResultExt};
 use model::{Handle, Hash};
@@ -138,6 +140,11 @@ impl Keys {
     #[must_use]
     pub fn print(key: &PublicKey) -> String {
         key.fingerprint(HashAlg::Sha256).to_string()
+    }
+
+    /// When the file that gives it to its handle was written.
+    pub(crate) fn written(&self, key: &PublicKey) -> exn::Result<SystemTime, Error> {
+        self.account(key)?.written()
     }
 
     /// What is known of the computer it is on.

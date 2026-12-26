@@ -91,7 +91,12 @@ exec "${words[@]}"
 
     /// Runs git in a folder of this machine, with none of the settings of whoever runs the tests.
     pub fn git(&self, folder: &str, words: &[&str]) -> Done {
-        let ssh = self.client("ssh", "wren");
+        self.git_by("wren", folder, words)
+    }
+
+    /// The same with the key of `who`.
+    pub fn git_by(&self, who: &str, folder: &str, words: &[&str]) -> Done {
+        let ssh = self.client("ssh", who);
         let carrier: Vec<_> = std::iter::once(ssh.get_program()).chain(ssh.get_args()).collect();
         let mut client = Command::new("git");
         client.args(["-c", "init.defaultBranch=main", "-c", "protocol.file.allow=always"]).args(words);
