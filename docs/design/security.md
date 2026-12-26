@@ -62,8 +62,8 @@ begins. the table in `key/tests` has every way that was tried. what ink does not
 | the server's own key is made on the first run, and only the server's user can read it | `Keys` |
 | nobody takes every seat: connections are counted in all and by address, and an ipv6 /64 is one address. when all are taken, the most crowded address or network gives one up for whoever comes, unless it has shown a key | `Crowd` |
 | a reader who takes nothing of what is sent loses the connection after `http.silence`, and past `http.connections` answers at once, the most crowded address or network gives one up. who reads is told by the connection, or by the proxy the host named | `Readers`, `Seated`, `Proxy` |
-| names and texts of strangers cannot steer a terminal (one exception is under *known, and accepted*) | `Visible` |
-| no other web page can read the preview of `ink serve`. it answers to `localhost` only, by the `Host` header, no answer may be embedded elsewhere (`Cross-Origin-Resource-Policy`), and its own addresses also look at `Sec-Fetch-Site` | `crates/cli/src/command/serve.rs` |
+| names and texts of strangers cannot steer a terminal, except the names of settings and front matter in what `ink import` says it left behind (and one more under *known, and accepted*) | `Visible` |
+| no other web page can read the preview of `ink serve`. it answers to `localhost` only, by the `Host` header, no answer may be embedded elsewhere (`Cross-Origin-Resource-Policy`), and its own addresses also look at `Sec-Fetch-Site`. other users of the same computer can read all of it | `crates/cli/src/command/serve.rs` |
 | `ink serve --lan` listens beside `localhost` on one private or link-local address. a request ink can read that brings no key gets the same empty 404, whatever it asks; one that is no request it can read gets hyper's own bare 400, 414 or 431, which says nothing of the site. the key is new at each start. connections are at most 512, and at most half of the files ink may open; a request's head has at most 16 KiB and 30 s | `crates/cli/src/command/serve/lan.rs`, `seats.rs`, `networks.rs` |
 
 ## builds
@@ -103,9 +103,9 @@ off unless the host turns it on. a bare name (`example.com` alone) has a switch 
   answer to pick a key. it does not say whose it is.
 - a page may show a picture from any https address, which tells that site who reads. a writer may link anywhere.
 - a writer's css can make their own site look like anything. it cannot run, and all it can fetch from elsewhere is a picture over https.
-- a build that was taken over can fill the disk until its time is up. the space ink keeps free holds for uploads only, and nothing holds back what a build writes.
+- a build that was taken over can fill what it writes to until its time is up. with [a volume for builds](../host/run/machine/volume.md) that is the volume, and nobody's site is built until there is room; without one it is the disk, and nobody can send.
 - it can also write anything to the terminal of its own writer, since the server passes on the report as the build drew it.
-- it also runs on the server's own kernel. a hole in a system call it may use is a way out, so please do not run anything else on that machine.
+- it also runs on the server's own kernel. a hole in a system call it may use is a way out, so please run nothing on that machine but what `deploy/` puts there. that includes caddy with the certificate's key, and the backup with its password.
 - somebody with thousands of addresses all over the internet can take most seats, one from each. only `http.silence`, `ssh.greeting` and your firewall help then.
 - caddy and the kernel keep a quarter of a megabyte for each reader who takes nothing. the firewall of `deploy/prepare` lets one address have 200 connections; without it (containers), one address can slow down uploads and large files on a small machine.
 - other users of the same computer can read all of what `ink serve` shows.
