@@ -3,8 +3,9 @@
 use std::ops::Range;
 
 use model::{Foreign, Problem};
-use winnow::combinator::{delimited, eof};
-use winnow::token::{take_till, take_until};
+use winnow::ascii::multispace1;
+use winnow::combinator::{alt, delimited, eof, opt};
+use winnow::token::{one_of, take_till, take_until};
 use winnow::{ModalResult, Parser};
 
 use super::Builder;
@@ -26,8 +27,14 @@ impl Builder<'_> {
     /// Notes a quote that opens as a callout and is none: a title beside the word, a fold mark, or another word, as
     /// Obsidian has them. A quote in it speaks for itself.
     pub(super) fn called(&mut self, range: Range<usize>, spot: Spot) {
-        let quoted = self.source.text.get(range).and_then(|text| text.trim_start().strip_prefix('>'));
-        if quoted.is_some_and(|text| text.trim_start().starts_with("[!")) {
+        let Some(quoted) = self.source.text.get(range).and_then(|text| text.trim_start().strip_prefix('>')) else {
+            return;
+        };
+        let word = delimited("[!", take_till(1.., ['[', ']', '\n']), ']');
+        // What stands right behind it makes a link of it.
+        let mut opens = (word, opt(one_of(['+', '-'])), alt((multispace1, eof)));
+        let found: ModalResult<(&str, Option<char>, &str)> = opens.parse_next(&mut quoted.trim_start());
+        if found.is_ok() {
             self.notes.push(spot.note(Problem::MarkdownForeign(Foreign::Callout)));
         }
     }

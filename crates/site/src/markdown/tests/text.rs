@@ -40,6 +40,8 @@ fn what_other_programs_write_above_a_heading_or_a_quote_is_noted() {
         "> > [!note] a title",
         "> [!note] a title\n> x",
         "> [!info]-\n> x",
+        "> [!info]+ a title",
+        "> [!two words]\n> x",
         "- > [!todo]",
     ] {
         assert_eq!(noted(brought), [model::Code::MarkdownForeign], "{brought}");
@@ -49,6 +51,8 @@ fn what_other_programs_write_above_a_heading_or_a_quote_is_noted() {
         "> [!NOTE]\n> x",
         "> a [!] sign",
         "> \\[!note] a title",
+        "> [!note](https://example.org) is a link",
+        "> [!note][there]\n\n[there]: https://example.org",
         "`{#if}` in prose {#x}",
         "## Use `{#x}`",
         "> > [!NOTE]\n> > x",
