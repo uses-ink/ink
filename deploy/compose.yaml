@@ -15,6 +15,11 @@ services:
       options:
         max-size: 10m
     stop_grace_period: 60s
+    # ink needs no right of root's: its ports are high, and the walls around a build are ones anybody may put up.
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     mem_limit: ${MEMORY:-1g}
     # Every setting a host writes there as `INK_...` reaches the server.
     env_file: .env
