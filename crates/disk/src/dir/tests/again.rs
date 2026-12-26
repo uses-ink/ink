@@ -1,7 +1,6 @@
 //! A build writes only what the one before did not.
 
 use std::fs::File;
-use std::os::unix::fs::MetadataExt as _;
 use std::time::Duration;
 
 use camino::Utf8Path;
@@ -15,10 +14,14 @@ fn dir(root: &Utf8Path, squeeze: Squeeze) -> Dir {
 }
 
 /// Which files on the disk these are.
+// Only unix numbers its files where `std` can ask, and so do the tests that look which file this is.
+#[cfg(unix)]
 fn which(root: &Utf8Path) -> [u64; 3] {
+    use std::os::unix::fs::MetadataExt as _;
     PAGE.map(|file| std::fs::metadata(root.join(file)).unwrap().ino())
 }
 
+#[cfg(unix)]
 #[test]
 fn a_page_that_is_the_same_is_the_same_file_and_one_that_changed_is_not() {
     let (_temp, root) = scratch();
@@ -26,7 +29,7 @@ fn a_page_that_is_the_same_is_the_same_file_and_one_that_changed_is_not() {
     // Held open, so that no new file is given the number of one that is gone.
     let _held = PAGE.map(|file| File::open(root.join(file)).unwrap());
     let first = which(&root);
-    let folder = || std::fs::metadata(&root).unwrap().ino();
+    let folder = || std::os::unix::fs::MetadataExt::ino(&std::fs::metadata(&root).unwrap());
     let there = folder();
     dir(&root, CHEAP).take(&site()).unwrap();
     assert_eq!((which(&root), folder()), (first, there), "nothing changed, so nothing is written");
@@ -65,6 +68,7 @@ fn a_file_changed_by_hand_or_cut_short_is_written_again() {
     }
 }
 
+#[cfg(unix)]
 #[test]
 fn copies_made_another_way_are_made_again() {
     let (_temp, root) = scratch();

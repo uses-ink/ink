@@ -65,7 +65,7 @@ fn a_build_stopped_halfway_is_in_no_ones_way() {
         std::fs::create_dir(&next).unwrap();
         stop();
         assert!(dir.take(&site()).unwrap().is_none());
-        assert_eq!(std::fs::read_dir(temp.path()).unwrap().count(), 1);
+        assert_eq!(names(temp.path()), LEFT);
     }
 }
 

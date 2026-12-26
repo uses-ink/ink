@@ -57,14 +57,21 @@ fn a_folder_of_any_name_is_quoted_where_it_is_printed() {
         let said = String::from_utf8_lossy(&done.stderr);
         assert!(done.status.success() && said.contains(printed), "{words:?}: {said}");
     }
+    let done = place.ink(&["check", "no such", "--cache", "cache"]).output().unwrap();
+    let said = String::from_utf8_lossy(&done.stderr);
+    assert!(done.status.code() == Some(2) && said.contains("ink new 'no such'"), "{said}");
+}
+
+// Only unix takes a colon into a name, which rsync would read as a host.
+#[cfg(unix)]
+#[test]
+fn a_folder_with_a_colon_is_not_taken_for_a_host() {
+    let place = Place::new();
     std::fs::write(place.path().join("notes/_ink.toml"), "server = \"uses.ink\"\n").unwrap();
     std::fs::rename(place.path().join("notes"), place.path().join("a:b")).unwrap();
     let done = place.ink(&["check", "a:b", "--cache", "cache"]).output().unwrap();
     let said = String::from_utf8_lossy(&done.stderr);
     assert!(said.contains("rsync -r ./a:b/ uses.ink:/"), "{said}");
-    let done = place.ink(&["check", "no such", "--cache", "cache"]).output().unwrap();
-    let said = String::from_utf8_lossy(&done.stderr);
-    assert!(done.status.code() == Some(2) && said.contains("ink new 'no such'"), "{said}");
 }
 
 #[test]

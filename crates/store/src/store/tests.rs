@@ -114,6 +114,8 @@ fn a_store_that_cannot_write_still_gives_the_bytes_and_says_why() {
     std::fs::write(&file, "x").unwrap();
     let shelf = shelf(Disk::new(file));
     assert_eq!(fetch(&shelf, &avif(16)), b"avif 16");
-    assert_eq!(codes(&shelf), ["store.read", "store.write"]);
+    // Windows says of a path under a file that it is not there, which is nothing to tell of.
+    let told: &[&str] = if cfg!(windows) { &["store.write"] } else { &["store.read", "store.write"] };
+    assert_eq!(codes(&shelf), told);
     assert!(shelf.troubles().is_empty(), "each is told once");
 }

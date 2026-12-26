@@ -30,6 +30,8 @@ fn what_was_made_for_a_build_is_no_save() {
     assert!(std::iter::from_fn(|| watch.next()).take(2).any(|round| round.saved));
 }
 
+// Windows lets a program make a link only with a right it mostly has not.
+#[cfg(unix)]
 #[test]
 fn hidden_files_and_what_links_lead_to_do_not_count() {
     let (temp, other) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());

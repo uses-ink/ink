@@ -1,0 +1,36 @@
+# The tests of `ink` on a mac and on windows. Not in check.yml, which main waits for, and run by hand alone until both were
+# green once: none has run on a real mac or windows yet, and a red run on a push would mark main's commit all the same.
+name: ports
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, windows-2025]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: taiki-e/install-action@fa9a24974447b01f323a039fb99616ba813a2037 # v2.91.10
+        with:
+          tool: cargo-nextest
+      # Every crate of ink that `ink` is made of on this system, asked of cargo so that no list of them is kept here.
+      - shell: bash
+        run: |
+          cargo build --locked -p ink-cli
+          cargo tree --locked -p ink-cli -e normal --prefix none | grep -o '^ink-[a-z]*' | sort -u |
+            sed 's/^/--package=/' | xargs cargo nextest run --locked

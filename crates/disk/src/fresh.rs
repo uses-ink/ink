@@ -91,15 +91,28 @@ mod tests {
         assert_eq!(std::fs::read(root.join("new/blog/a/b.md")).unwrap(), b"hi");
         assert!(matches!(fresh.fill([]).map_err(|e| (*e).clone()), Err(Error::Taken { .. })));
         std::fs::create_dir_all(root.join("mine/.git")).unwrap();
-        let before = std::fs::metadata(root.join("mine")).unwrap();
         Fresh::new(root.join("mine")).fill([(&file, &b"hi"[..])]).unwrap();
-        let after = std::fs::metadata(root.join("mine")).unwrap();
-        assert_eq!(std::os::unix::fs::MetadataExt::ino(&before), std::os::unix::fs::MetadataExt::ino(&after));
         assert!(root.join("mine/a/b.md").is_file() && root.join("mine/.git").is_dir());
+        let onto = Fresh::new(root.join("new/blog/a/b.md"));
+        assert!(matches!(onto.check().map_err(|e| (*e).clone()), Err(Error::File { .. })));
+    }
+    /// The folder stays the one it was, whatever may not be written beside it.
+    // Only unix numbers a folder and shuts it by its mode.
+    #[cfg(unix)]
+    #[test]
+    fn a_folder_that_is_there_is_filled_where_it_is() {
+        use std::os::unix::fs::{MetadataExt as _, PermissionsExt as _};
+        let place = tempfile::tempdir().unwrap();
+        let root = camino::Utf8Path::from_path(place.path()).unwrap();
+        let file: model::Path = "a/b.md".parse().unwrap();
+        std::fs::create_dir_all(root.join("mine/.git")).unwrap();
+        let before = std::fs::metadata(root.join("mine")).unwrap().ino();
+        Fresh::new(root.join("mine")).fill([(&file, &b"hi"[..])]).unwrap();
+        assert_eq!(std::fs::metadata(root.join("mine")).unwrap().ino(), before);
         // A folder of the writer's own, under one they may not write in.
         std::fs::create_dir_all(root.join("theirs/mine")).unwrap();
         let may = |mode| {
-            let rights = std::os::unix::fs::PermissionsExt::from_mode(mode);
+            let rights = std::fs::Permissions::from_mode(mode);
             std::fs::set_permissions(root.join("theirs"), rights).unwrap();
         };
         may(0o555);
@@ -107,7 +120,5 @@ mod tests {
         may(0o755);
         filled.unwrap();
         assert_eq!(std::fs::read_dir(root.join("theirs/mine")).unwrap().count(), 1, "nothing else is left in it");
-        let onto = Fresh::new(root.join("new/blog/a/b.md"));
-        assert!(matches!(onto.check().map_err(|e| (*e).clone()), Err(Error::File { .. })));
     }
 }

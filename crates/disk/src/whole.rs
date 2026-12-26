@@ -1,5 +1,9 @@
-use std::fs::{File, TryLockError};
-use std::io::{ErrorKind, Result, Write as _};
+use std::fs::File;
+#[cfg(unix)]
+use std::fs::TryLockError;
+#[cfg(unix)]
+use std::io::ErrorKind;
+use std::io::{Result, Write as _};
 
 use camino::Utf8Path;
 use exn::{IteratorExt as _, ResultExt};
@@ -11,10 +15,12 @@ use crate::error::Error;
 pub const HALF: &str = ".half-";
 
 /// Deletes what stops left in a folder of files that were never whole, and of folders that were to be deleted. A file
-/// that somebody writes now, in this program or another, is locked and stays.
+/// that somebody writes now, in this program or another, is locked and stays. Only a server sweeps: windows opens no
+/// folder to lock it.
 ///
 /// # Errors
 /// When the folder cannot be read, or one cannot be deleted; the others are deleted all the same.
+#[cfg(unix)]
 pub fn sweep(folder: &Utf8Path) -> Result<()> {
     let entries = match folder.read_dir_utf8() {
         Err(error) if error.kind() == ErrorKind::NotFound => return Ok(()),
@@ -126,7 +132,7 @@ pub(crate) fn folder(path: &Utf8Path) -> &Utf8Path {
     path.parent().filter(|folder| !folder.as_str().is_empty()).unwrap_or(Utf8Path::new("."))
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use camino::Utf8PathBuf;
 

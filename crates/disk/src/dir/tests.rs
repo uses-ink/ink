@@ -10,6 +10,16 @@ use crate::Error;
 
 const CHEAP: Squeeze = Squeeze { brotli: 1, gzip: 1 };
 
+/// What is beside the source once a site is built: windows locks no folder, so a file stays that was held.
+const LEFT: &[&str] = if cfg!(windows) { &[".public.lock", "public"] } else { &["public"] };
+
+/// The names in a folder, in order.
+fn names(folder: &std::path::Path) -> Vec<std::ffi::OsString> {
+    let mut names: Vec<_> = std::fs::read_dir(folder).unwrap().map(|entry| entry.unwrap().file_name()).collect();
+    names.sort();
+    names
+}
+
 fn site() -> Artifacts {
     let mut artifacts = Artifacts::within(1 << 20);
     artifacts.put(Route::home(), Media::Html, b"<p>hi</p>".to_vec()).unwrap();
@@ -44,8 +54,7 @@ fn a_second_build_replaces_the_first_whole() {
     Dir::new(&root, root.with_file_name("notes"), CHEAP).take(&smaller).unwrap();
     assert!(!root.join("index.html").exists());
     assert!(root.join("robots.txt").is_file());
-    let left: Vec<_> = std::fs::read_dir(temp.path()).unwrap().map(|e| e.unwrap().file_name()).collect();
-    assert_eq!(left, ["public"]);
+    assert_eq!(names(temp.path()), LEFT);
 }
 
 #[test]
@@ -81,10 +90,11 @@ fn builds_at_once_into_one_folder_each_leave_a_whole_site() {
         }
     });
     assert!(root.join("index.html.gz").is_file() && root.join("ink/x.woff2").is_file());
-    let left: Vec<_> = std::fs::read_dir(temp.path()).unwrap().map(|e| e.unwrap().file_name()).collect();
-    assert_eq!(left, ["public"]);
+    assert_eq!(names(temp.path()), LEFT);
 }
 
+// Links and modes are unix's: windows asks a right for the one and has not the other.
+#[cfg(unix)]
 #[test]
 fn a_linked_output_folder_stays_a_link() {
     let (_temp, root) = scratch();
@@ -95,6 +105,7 @@ fn a_linked_output_folder_stays_a_link() {
     assert!(root.is_symlink() && real.join("index.html").is_file());
 }
 
+#[cfg(unix)]
 #[test]
 fn an_old_site_that_cannot_be_deleted_is_told_and_the_new_one_stands() {
     use std::os::unix::fs::PermissionsExt;
@@ -122,6 +133,7 @@ fn a_file_added_to_a_built_site_is_never_deleted() {
     assert!(root.join("ink/thesis.pdf").is_file());
 }
 
+#[cfg(unix)]
 #[test]
 fn a_link_to_nothing_is_refused_by_name() {
     let (_temp, root) = scratch();

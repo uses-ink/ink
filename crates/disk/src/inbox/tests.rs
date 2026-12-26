@@ -9,6 +9,8 @@ mod seen;
 mod shut;
 mod tidy;
 mod undo;
+// They make a disk fail with `strace`, which linux has.
+#[cfg(target_os = "linux")]
 mod unsettled;
 mod walk;
 

@@ -5,7 +5,10 @@ use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{Receiver, channel};
 use std::time::Duration;
 
-use crate::{Place, shrink};
+use crate::Place;
+// Pictures are shrunk for later by what a server has, which is for linux.
+#[cfg(target_os = "linux")]
+use crate::shrink;
 
 /// How long a line may take to come.
 const PATIENCE: Duration = Duration::from_secs(20);
@@ -108,6 +111,8 @@ fn a_preview_shows_what_ink_puts_under_a_page_it_hosts() {
     assert!(page.contains("made with"), "{page}");
 }
 
+// Its picture is made where those of a server are.
+#[cfg(target_os = "linux")]
 #[test]
 fn a_picture_is_shown_as_it_is_until_its_smaller_copies_are_made() {
     let (place, _) = shrink::place();

@@ -1,12 +1,13 @@
-use std::num::NonZeroUsize;
-
-use rustix::fs::{CWD, Mode, mkfifoat};
-
 use super::{Desk, path, why};
 use crate::Error;
 
+// A mac makes no pipe through `rustix`.
+#[cfg(target_os = "linux")]
 #[test]
 fn a_pipe_the_host_put_there_holds_up_nobody() {
+    use std::num::NonZeroUsize;
+
+    use rustix::fs::{CWD, Mode, mkfifoat};
     let desk = Desk::new();
     let mode = Mode::RUSR | Mode::WUSR;
     mkfifoat(CWD, desk.root.join("files/pipe.md").as_std_path(), mode).unwrap();
