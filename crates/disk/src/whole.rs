@@ -36,12 +36,18 @@ pub fn sweep(folder: &Utf8Path) -> Result<()> {
         if !half(entry.file_name()) {
             continue;
         }
-        let gone = File::open(entry.path()).and_then(|file| match file.try_lock() {
-            Ok(()) if file.metadata()?.is_dir() => std::fs::remove_dir_all(entry.path()),
-            Ok(()) => std::fs::remove_file(entry.path()),
-            Err(TryLockError::WouldBlock) => Ok(()),
-            Err(TryLockError::Error(error)) => Err(error),
-        });
+        let folder = entry.file_type()?.is_dir();
+        let gone = match File::open(entry.path()) {
+            // A build may shut its folders, and whoever locks one has it open.
+            Err(error) if folder && error.kind() == ErrorKind::PermissionDenied => crate::raze(entry.path()),
+            Err(error) => Err(error),
+            Ok(file) => match file.try_lock() {
+                Ok(()) if folder => crate::raze(entry.path()),
+                Ok(()) => std::fs::remove_file(entry.path()),
+                Err(TryLockError::WouldBlock) => Ok(()),
+                Err(TryLockError::Error(error)) => Err(error),
+            },
+        };
         // Whole by now, under its own name.
         let gone = gone.or_else(|error| if error.kind() == ErrorKind::NotFound { Ok(()) } else { Err(error) });
         swept = swept.and(gone);
@@ -147,6 +153,10 @@ mod tests {
         }
         std::fs::create_dir_all(root.join(".half-folder/in")).unwrap();
         std::fs::write(root.join(".half-folder/in/a"), "text").unwrap();
+        // A build may shut its folders.
+        for shut in [".half-folder/in", ".half-folder"] {
+            std::fs::set_permissions(root.join(shut), std::os::unix::fs::PermissionsExt::from_mode(0o000)).unwrap();
+        }
         let half = written(&root.join("reads"), b"text").unwrap();
         sweep(&root).unwrap();
         assert!(![".half-left", ".half-folder"].iter().any(|name| root.join(name).exists()));

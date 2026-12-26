@@ -51,7 +51,7 @@ impl Writers {
         let gone = self.mark(&hold, handle, |writer| *writer.gone.get_or_insert(Gone::Closed))?;
         match gone {
             Gone::Left => self.sweep(&hold, handle),
-            Gone::Closed => self.layout.unpublish(handle),
+            Gone::Closed => self.layout.unpublish(&hold, handle),
         }
         .map(|_| gone)
     }
@@ -105,7 +105,7 @@ impl Writers {
     fn conclude(&self, hold: &Hold, handle: &Handle) -> exn::Result<(), Error> {
         match self.find(handle)? {
             Some(Writer { gone: Some(Gone::Left), .. }) => self.sweep(hold, handle).map(drop),
-            Some(Writer { gone: Some(Gone::Closed), .. }) => self.layout.unpublish(handle).map(drop),
+            Some(Writer { gone: Some(Gone::Closed), .. }) => self.layout.unpublish(hold, handle).map(drop),
             Some(Writer { gone: None, .. }) | None => Ok(()),
         }
     }

@@ -120,8 +120,10 @@ fn a_connection_that_was_open_brings_nothing_back() {
 fn one_who_could_not_be_deleted_whole_can_ask_again() {
     let town = Town::new();
     assert!(town.ssh("wren", &["hi.md"], b"Hi.\n").ok());
-    let stuck = town.layout.folder(&"wren".parse().unwrap());
-    let may = |mode| std::fs::set_permissions(&stuck, std::fs::Permissions::from_mode(mode)).unwrap();
+    // Nothing goes from a folder that may not be written to, and this one is not theirs.
+    let made = town.layout.made(&"wren".parse().unwrap());
+    let stuck = made.parent().unwrap();
+    let may = |mode| std::fs::set_permissions(stuck, std::fs::Permissions::from_mode(mode)).unwrap();
     may(0o500);
     let left = town.ssh("wren", &["leave", "wren"], b"");
     may(0o700);

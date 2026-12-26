@@ -24,22 +24,10 @@ impl Pack {
     /// # Errors
     /// When something cannot be deleted.
     pub fn trim(folder: &Utf8Path) -> std::io::Result<()> {
-        let entries = match folder.read_dir() {
-            Err(error) if error.kind() == ErrorKind::NotFound => return Ok(()),
-            entries => entries?,
-        };
-        for entry in entries {
-            let entry = entry?;
-            if entry.file_name() == Self::NAME {
-                continue;
-            }
-            if entry.file_type()?.is_dir() {
-                std::fs::remove_dir_all(entry.path())?;
-            } else {
-                std::fs::remove_file(entry.path())?;
-            }
+        match crate::raze::clear(folder, Some(Self::NAME)) {
+            Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
+            cleared => cleared,
         }
-        Ok(())
     }
 
     /// The most bytes the file of a site of `output` bytes can come to: a site with its copies, as much again that is no

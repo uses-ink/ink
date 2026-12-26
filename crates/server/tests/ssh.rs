@@ -79,6 +79,8 @@ mod plain;
 mod push;
 #[path = "ssh/quotes.rs"]
 mod quotes;
+#[path = "ssh/razed.rs"]
+mod razed;
 #[path = "ssh/removed.rs"]
 mod removed;
 #[path = "ssh/rest.rs"]

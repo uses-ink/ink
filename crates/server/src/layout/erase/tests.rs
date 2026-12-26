@@ -39,25 +39,23 @@ fn a_writer_goes_though_their_uploads_never_stop() {
     assert_eq!(discarded(&layout), 0);
 }
 
+/// A build may shut its folders, and what is in the way of deleting them now may not be later.
 #[test]
 fn what_cannot_be_deleted_at_once_is_out_of_the_way_and_goes_later() {
     let temp = tempfile::tempdir().unwrap();
     let layout = Layout::new(Utf8PathBuf::from_path_buf(temp.path().join("ink")).unwrap());
     let wren = "wren".parse().unwrap();
-    std::fs::create_dir_all(layout.writer(&wren)).unwrap();
-    let stuck = layout.made(&wren).join("stuck");
-    std::fs::create_dir_all(stuck.join("in")).unwrap();
-    std::fs::set_permissions(&stuck, PermissionsExt::from_mode(0o500)).unwrap();
-    assert!(!layout.erase(&layout.hold(&wren).unwrap().unwrap(), &wren).unwrap());
-    assert!(!layout.made(&wren).exists() && discarded(&layout) == 1);
+    let site = layout.site(&wren);
+    std::fs::create_dir_all(site.join("in")).unwrap();
+    std::fs::set_permissions(site.join("in"), PermissionsExt::from_mode(0o000)).unwrap();
+    let moved = Layout::discard(&site, &layout.scratch()).unwrap().unwrap();
+    assert!(!site.exists() && discarded(&layout) == 1);
+    let may = |mode| std::fs::set_permissions(layout.scratch(), PermissionsExt::from_mode(mode)).unwrap();
+    may(0o500);
+    assert!(!Layout::wipe(&moved));
     assert!(layout.clear().is_err());
-    for entry in layout.scratch().read_dir_utf8().unwrap().map(Result::unwrap) {
-        let stuck = entry.path().join("stuck");
-        if stuck.exists() {
-            std::fs::set_permissions(stuck, PermissionsExt::from_mode(0o700)).unwrap();
-        }
-    }
-    layout.clear().unwrap();
+    may(0o700);
+    assert!(Layout::wipe(&moved));
     assert_eq!(discarded(&layout), 0);
 }
 
@@ -92,11 +90,12 @@ fn a_site_is_taken_down_though_their_domain_cannot_be_freed_yet() {
     fronts.keep(&wren, &Book { tie: Some(tie), ..Book::default() }).unwrap();
     let held = std::fs::File::create(layout.root().join("domains.lock")).unwrap();
     held.lock().unwrap();
-    let refused = layout.unpublish(&wren).unwrap_err();
+    let right = layout.hold(&wren).unwrap().unwrap();
+    let refused = layout.unpublish(&right, &wren).unwrap_err();
     assert!(crate::Error::changing(&refused), "{refused:?}");
     assert!(!layout.site(&wren).exists());
     drop(held);
-    layout.unpublish(&wren).unwrap();
+    layout.unpublish(&right, &wren).unwrap();
     assert_eq!(fronts.book(&wren).unwrap(), Book::default());
 }
 

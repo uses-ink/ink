@@ -72,6 +72,8 @@ a build reads what a stranger wrote, so it runs as if it had been taken over alr
 
 - **landlock** leaves it one writer's folder to read, and their site and cache to change.
 - **seccomp** takes away what a build has no need of: starting programs, opening sockets, signalling others, raising its own limits.
+- **what it leaves behind** can be anything it may write: folders nested without end, or shut to their owner. `raze` deletes them all the same, so a host can
+  always take a site down.
 
 pictures are shrunk and git pushes are read the same way. the server tries this out when it starts, and does not run if it fails. a host whose kernel is too old (before 5.19) can ask for less with `build.confine`, and
 the log warns of it. rsync is read in the server itself, so what a client says there is counted as it comes in (`crates/rsync/tests/hostile.rs`).

@@ -155,7 +155,7 @@ impl Repo {
     }
 
     fn emptied(folder: &Utf8Path) -> std::io::Result<()> {
-        Self::absent(std::fs::remove_dir_all(folder))
+        Self::absent(disk::raze(folder))
     }
 
     /// What was to be deleted is not there, whoever did it.

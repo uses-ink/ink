@@ -96,6 +96,10 @@ fn nothing_is_left_of_what_is_forgotten() {
     repo.publish(id, &inbox.takes().unwrap()).unwrap();
     repo.point(FOLDER, Some(id), &inbox.takes().unwrap()).unwrap();
     assert_eq!(repo.bytes().unwrap(), 4);
+    // The program that reads a push may do this to what it unpacks.
+    std::fs::create_dir(at.join("objects/shut")).unwrap();
+    std::fs::write(at.join("objects/shut/a"), "four").unwrap();
+    std::fs::set_permissions(at.join("objects/shut"), std::os::unix::fs::PermissionsExt::from_mode(0o000)).unwrap();
     repo.forget(&inbox.takes().unwrap()).unwrap();
     assert_eq!((repo.tip(MAIN).unwrap(), repo.tip(FOLDER).unwrap(), repo.bytes().unwrap()), (None, None, 0));
 }

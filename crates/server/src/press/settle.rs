@@ -7,7 +7,6 @@ use super::bench::Seat;
 use super::full::Look;
 use super::hand::Settled;
 use super::{Desk, Press, Told};
-use crate::error::Error;
 
 impl Press {
     /// Waits until a site that is `live` is safe on the disk, and notes what a folder that `held` so much took. Until then the
@@ -26,10 +25,11 @@ impl Press {
                     tracing::warn!(%handle, error = %Why::of(&error), "a build died once its site was live, and starts anew with more memory");
                     let anew = self.anew(desk, order).await;
                     // Or closed since, which has put their site back.
-                    if self.shut(desk).await.is_some() {
+                    if self.closed(desk) {
                         if let Ok((_, seat)) = anew {
                             seat.clear().await;
                         }
+                        self.shut(desk).await;
                         return false;
                     }
                     match anew {
@@ -81,29 +81,28 @@ impl Press {
         }
     }
 
-    /// Takes down the site of a writer the host closed, and what they are told then.
-    pub(super) async fn shut(&self, desk: &Desk) -> Option<Told> {
+    /// Whether the host closed a writer; so too when that cannot be told, for then nothing of theirs is built.
+    pub(super) fn closed(&self, desk: &Desk) -> bool {
+        !matches!(tokio::task::block_in_place(|| self.writers.closed(&desk.handle)), Ok(false))
+    }
+
+    /// Takes down the site of a writer who is [`closed`](Self::closed), and what they are told then. Whoever builds for them
+    /// has ended by then, or would go on writing in what is deleted.
+    pub(super) async fn shut(&self, desk: &Desk) -> Told {
         let handle = &desk.handle;
-        let writers = &self.writers;
-        let shut = tokio::task::block_in_place(|| {
-            let closed = writers.closed(handle)?;
-            if closed {
-                // Sessions they had open take nothing more either.
-                desk.shut();
-                writers.finish(handle)?;
-                self.web.forget(handle);
-            }
-            Ok::<_, exn::Exn<Error>>(closed)
-        });
-        match shut {
-            Ok(false) => None,
-            Ok(true) => {
-                self.bench.dismiss(handle).await;
-                Some(Told::no("this site is closed"))
-            }
+        let closed = tokio::task::block_in_place(|| self.writers.closed(handle));
+        if matches!(closed, Ok(true)) {
+            // Sessions they had open take nothing more either.
+            desk.shut();
+            self.bench.dismiss(handle).await;
+        }
+        let finished = closed.and_then(|_| tokio::task::block_in_place(|| self.writers.finish(handle)));
+        self.web.forget(handle);
+        match finished {
+            Ok(()) => Told::no("this site is closed"),
             Err(error) => {
-                tracing::error!(%handle, error = %Why::of(&error), "whether a writer is closed is not known");
-                Some(Told::sorry())
+                tracing::error!(%handle, error = %Why::of(&error), "whether a writer is closed and their site gone is not known");
+                Told::sorry()
             }
         }
     }

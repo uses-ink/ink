@@ -100,6 +100,9 @@ fn nothing_but_the_site_is_left_of_a_folder_that_is_trimmed() {
     std::fs::write(place.folder.join("pack.next"), "").unwrap();
     std::fs::create_dir_all(place.folder.join("more/of/it")).unwrap();
     std::os::unix::fs::symlink("/etc", place.folder.join("link")).unwrap();
+    // A build may shut its folders.
+    std::fs::set_permissions(place.folder.join("more/of"), std::os::unix::fs::PermissionsExt::from_mode(0o000))
+        .unwrap();
     Pack::trim(&place.folder).unwrap();
     assert_eq!(place.names(), ["pack"]);
     assert_eq!(text(&place.site("a").unwrap(), "/"), "one");

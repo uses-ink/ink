@@ -39,8 +39,8 @@ impl Press {
     pub(super) async fn build(&self, desk: &Arc<Desk>, mut order: Order, asked: Instant, teller: &Teller) -> Came {
         let _turn = self.bench.turn().await;
         // One may have been closed since they came in.
-        if let Some(shut) = self.shut(desk).await {
-            teller.say(shut);
+        if self.closed(desk) {
+            teller.say(self.shut(desk).await);
             return Came::Not;
         }
         order.front = tokio::task::block_in_place(|| self.front(&desk.handle));
@@ -58,11 +58,11 @@ impl Press {
             Err(error) => Err(error),
         };
         // Or closed since the build began, which has put their site back then.
-        if let Some(shut) = self.shut(desk).await {
-            teller.say(shut);
+        if self.closed(desk) {
             if let Ok(Some((_, seat))) = done {
                 seat.clear().await;
             }
+            teller.say(self.shut(desk).await);
             return Came::Not;
         }
         match done {

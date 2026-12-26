@@ -13,6 +13,7 @@ mod listed;
 mod lock;
 #[cfg(unix)]
 mod pack;
+mod raze;
 mod refusal;
 mod snapshot;
 mod tally;
@@ -30,6 +31,7 @@ pub use inbox::{Draft, Found, Held, Inbox, Places, Room, Step, Still};
 pub use lock::{Hold, Lock, Unheld};
 #[cfg(unix)]
 pub use pack::{Boot, Item, Pack, Published, Shelved, Sight, Span, Stretch};
+pub use raze::raze;
 pub use refusal::Refusal;
 pub use snapshot::Snapshot;
 pub use tally::Tally;

@@ -15,12 +15,13 @@ use crate::front::Fronts;
 use crate::kept::{All, Kept};
 
 impl Layout {
-    /// Deletes a writer's site and all else that builds left, that a build of it is due, and their domain. `false` when not
-    /// all of it is off the disk yet: it is in no one's way, and goes with [`Self::clear`].
+    /// Deletes a writer's site and all else that builds left, that a build of it is due, and their domain. The hold keeps
+    /// everyone else from it. `false` when not all of it is off the disk yet: it is in no one's way, and goes with
+    /// [`Self::clear`].
     ///
     /// # Errors
     /// When it cannot be deleted.
-    pub fn unpublish(&self, handle: &Handle) -> exn::Result<bool, Error> {
+    pub fn unpublish(&self, _hold: &Hold, handle: &Handle) -> exn::Result<bool, Error> {
         Kept::<()>::at(self.ahead(handle)).delete()?;
         Kept::<()>::at(self.due(handle)).delete()?;
         let built = Self::discard(&self.built(handle), &self.builds());
@@ -80,8 +81,8 @@ impl Layout {
     ///
     /// # Errors
     /// When something cannot be taken from its place. All else is deleted then too.
-    pub fn erase(&self, _hold: &Hold, handle: &Handle) -> exn::Result<bool, Error> {
-        let unpublished = self.unpublish(handle);
+    pub fn erase(&self, hold: &Hold, handle: &Handle) -> exn::Result<bool, Error> {
+        let unpublished = self.unpublish(hold, handle);
         let mut theirs = vec![self.made(handle)];
         theirs.extend(Own::VARIANTS.iter().filter(|what| !what.stays()).map(|what| self.own(handle, *what)));
         for path in self.others(handle)? {
@@ -169,10 +170,7 @@ impl Layout {
 
     /// Deletes what was [discarded](Self::discard); whether all of it went. What did not is logged, and left to a sweep.
     pub(crate) fn wipe(path: &Utf8Path) -> bool {
-        let gone = match path.symlink_metadata() {
-            Ok(there) if there.is_dir() => std::fs::remove_dir_all(path),
-            there => there.and_then(|_| std::fs::remove_file(path)),
-        };
+        let gone = disk::raze(path);
         let gone = gone.or_else(|error| if path.symlink_metadata().is_err() { Ok(()) } else { Err(error) });
         if let Err(error) = &gone {
             tracing::warn!(%path, %error, "deleted, but not all of it is off the disk yet");
