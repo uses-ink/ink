@@ -11,7 +11,7 @@ repository.workspace = true
 # `cargo binstall --git <repository>` finds the archives `cargo xtask dist` makes.
 [package.metadata.binstall]
 pkg-url = "{ repo }/releases/download/v{ version }/{ bin }-{ target }{ archive-suffix }"
-bin-dir = "{ bin }{ binary-ext }"
+bin-dir = "{ bin }-{ target }/{ bin }{ binary-ext }"
 pkg-fmt = "tgz"
 # Somebody else's build of a crate of this name is not ink.
 disabled-strategies = ["quick-install"]

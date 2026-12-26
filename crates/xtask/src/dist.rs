@@ -1,21 +1,25 @@
 //! The archives of a release, made the same way on a developer's machine and in CI.
 
 mod archive;
+#[cfg(test)]
+mod flows;
+mod folder;
+mod need;
 mod notices;
 mod platform;
 
-use std::fmt::Write as _;
 use std::io::{Error, Result};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use camino::Utf8Path;
-use sha2::{Digest as _, Sha256};
 use walkdir::WalkDir;
 
 use crate::step::Step;
 use crate::tool::Tool;
 use archive::Entry;
+use folder::Folder;
+use need::Need;
 use notices::Notices;
 pub use platform::Platform;
 use platform::Program;
@@ -23,14 +27,15 @@ use platform::Program;
 /// What goes in `target/dist`: an archive for each program and platform, and their sums.
 pub struct Dist<'a> {
     root: &'a Path,
-    out: PathBuf,
+    out: Folder,
 }
 
 impl<'a> Dist<'a> {
-    const SUMS: &'static str = "SHA256SUMS";
+    /// The folder of the licences of the fonts the programs hold: each text in it goes with them.
+    const FONTS: &'static str = "crates/look/fonts";
 
     pub fn of(root: &'a Path) -> Self {
-        Self { root, out: root.join("target").join("dist") }
+        Self { root, out: Folder::at(root.join("target").join("dist")) }
     }
 
     /// Builds and packs each platform, all that this system makes when none is named, then writes the sums of what was made.
@@ -39,7 +44,8 @@ impl<'a> Dist<'a> {
         if platforms.is_empty() {
             return Err(Error::other("this system makes none of the platforms of a release"));
         }
-        std::fs::create_dir_all(&self.out)?;
+        Need::all(&platforms)?;
+        self.out.clear()?;
         let shipped = self.shipped()?;
         let mut made = Vec::new();
         for platform in platforms {
@@ -48,7 +54,7 @@ impl<'a> Dist<'a> {
             }
         }
         made.sort();
-        self.sum(&made)?;
+        self.out.sum(&made)?;
         Ok(made)
     }
 
@@ -62,7 +68,7 @@ impl<'a> Dist<'a> {
 
     /// The completions and manual pages of `ink`, which are the same for every platform, by their names in an archive.
     fn shipped(&self) -> Result<Vec<(String, Vec<u8>)>> {
-        let folder = tempfile::tempdir_in(&self.out)?;
+        let folder = tempfile::tempdir_in(self.out.path())?;
         let root = Utf8Path::from_path(folder.path()).ok_or_else(|| Error::other("the folder's name is not text"))?;
         ink_cli::ship(root)?;
         let mut files = Vec::new();
@@ -71,7 +77,7 @@ impl<'a> Dist<'a> {
             if entry.file_type().is_file() {
                 let name = entry.path().strip_prefix(root).map_err(Error::other)?;
                 let name: Vec<_> = name.iter().map(|part| part.to_string_lossy()).collect();
-                files.push((name.join("/"), std::fs::read(entry.path())?));
+                files.push((name.join("/"), read(entry.path())?));
             }
         }
         Ok(files)
@@ -79,21 +85,33 @@ impl<'a> Dist<'a> {
 
     fn pack(&self, program: Program, platform: Platform, shipped: &[(String, Vec<u8>)]) -> Result<PathBuf> {
         let built = self.build(program, platform)?;
-        let notices = Notices::of(self.root, &self.out);
+        let notices = Notices::of(self.root, self.out.path());
         let file = format!("{}{}", program.name(), platform.suffix());
-        let mut entries = vec![Entry::program(file, std::fs::read(built)?)];
-        for name in ["LICENSE", "crates/look/fonts/OFL.txt", "crates/look/fonts/MIT.txt"] {
-            entries
-                .push(Entry::text(name.split('/').next_back().unwrap_or(name), std::fs::read(self.root.join(name))?));
+        let mut entries = vec![Entry::program(file, read(&built)?)];
+        for path in self.licences()? {
+            let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
+            entries.push(Entry::text(name, read(&path)?));
         }
         entries.push(Entry::text("THIRD-PARTY.txt", notices.gather(program, platform)?.into_bytes()));
         entries.push(Entry::text("RUST.html", notices.rust("COPYRIGHT-library.html")?));
         if program == Program::Ink {
             entries.extend(shipped.iter().map(|(name, bytes)| Entry::text(name.clone(), bytes.clone())));
         }
-        let path = self.out.join(platform.archive(program));
-        platform.format().write(&path, &entries)?;
-        Ok(path)
+        let folder = platform.folder(program);
+        self.out.put(&platform.archive(program), |file| platform.format().write(file, &folder, &entries))
+    }
+
+    /// ink's own licence and those of its fonts.
+    fn licences(&self) -> Result<Vec<PathBuf>> {
+        let mut fonts = Vec::new();
+        for entry in std::fs::read_dir(self.root.join(Self::FONTS))? {
+            let path = entry?.path();
+            if path.extension().is_some_and(|end| end == "txt") {
+                fonts.push(path);
+            }
+        }
+        fonts.sort();
+        Ok([self.root.join("LICENSE")].into_iter().chain(fonts).collect())
     }
 
     /// Builds one program, and says where it is. What it is made of is written into it, for whoever looks for known holes.
@@ -103,22 +121,30 @@ impl<'a> Dist<'a> {
         cargo.arg(platform.target()).args(["--package", program.package()]).args(platform.features());
         Tool(&mut cargo).shown()?;
         let folder = self.root.join("target").join(platform.to_string()).join("release");
-        Ok(folder.join(format!("{}{}", program.name(), platform.suffix())))
+        let built = folder.join(format!("{}{}", program.name(), platform.suffix()));
+        Ok(built)
     }
+}
 
-    /// Writes the sums as `sha256sum -c` reads them.
-    fn sum(&self, made: &[PathBuf]) -> Result<()> {
-        let lines: Result<String> = made
-            .iter()
-            .map(|path| {
-                let name = path.file_name().and_then(|name| name.to_str()).unwrap_or_default();
-                let mut line = String::new();
-                for byte in Sha256::digest(std::fs::read(path)?) {
-                    let _ = write!(line, "{byte:02x}");
-                }
-                Ok(line + "  " + name + "\n")
-            })
-            .collect();
-        std::fs::write(self.out.join(Self::SUMS), lines?)
+/// Reads a file, and says which when it cannot.
+fn read(path: &Path) -> Result<Vec<u8>> {
+    std::fs::read(path).map_err(|error| Error::new(error.kind(), format!("{}: {error}", path.display())))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Dist;
+
+    #[test]
+    fn every_licence_in_the_fonts_folder_goes_along() {
+        let temp = tempfile::tempdir().unwrap();
+        let fonts = temp.path().join(Dist::FONTS);
+        std::fs::create_dir_all(&fonts).unwrap();
+        for name in ["OFL.txt", "New.txt", "a.woff2"] {
+            std::fs::write(fonts.join(name), name).unwrap();
+        }
+        let names: Vec<_> = Dist::of(temp.path()).licences().unwrap();
+        let names: Vec<_> = names.iter().filter_map(|path| path.file_name().and_then(|name| name.to_str())).collect();
+        assert_eq!(names, ["LICENSE", "New.txt", "OFL.txt"]);
     }
 }

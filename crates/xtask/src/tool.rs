@@ -42,7 +42,10 @@ impl Tool<'_> {
     }
 
     fn failed(&self, status: ExitStatus) -> String {
-        format!("{:?} ended with {status}", self.0)
+        // Not as `Command` shows itself, which begins with all that was taken out of its environment.
+        let words = std::iter::once(self.0.get_program()).chain(self.0.get_args());
+        let words: Vec<_> = words.map(|word| word.to_string_lossy()).collect();
+        format!("`{}` ended with {status}", words.join(" "))
     }
 }
 
@@ -56,6 +59,14 @@ mod tests {
     fn a_program_that_is_not_there_is_named() {
         let missing = Tool(&mut Command::new("no-such-program")).said().unwrap_err();
         assert!(missing.to_string().starts_with("no-such-program could not be started: "), "{missing}");
+    }
+
+    #[test]
+    fn one_that_fails_is_named_by_its_words_alone() {
+        let mut cargo = Command::new(env!("CARGO"));
+        cargo.env_remove("CARGO_PKG_NAME").arg("no-such-command");
+        let failed = Tool(&mut cargo).shown().unwrap_err().to_string();
+        assert!(failed.contains("no-such-command` ended with") && !failed.contains("CARGO_PKG_NAME"), "{failed}");
     }
 
     #[test]

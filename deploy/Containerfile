@@ -34,7 +34,8 @@ FROM scratch AS notices
 FROM docker.io/library/debian:13 AS server
 RUN useradd --uid 1000 --home-dir /var/lib/ink --shell /usr/sbin/nologin ink && install -d -m 700 -o ink -g ink /var/lib/ink
 COPY --from=build /usr/local/bin/ink-server /usr/local/bin/
-COPY LICENSE crates/look/fonts/OFL.txt crates/look/fonts/MIT.txt /usr/share/doc/ink-server/
+# The licences of the fonts are the texts in their folder, however many.
+COPY LICENSE crates/look/fonts/*.txt /usr/share/doc/ink-server/
 COPY --from=notices / /usr/share/doc/ink-server/
 LABEL org.opencontainers.image.source="https://github.com/uses-ink/ink" org.opencontainers.image.licenses="AGPL-3.0-or-later"
 USER ink

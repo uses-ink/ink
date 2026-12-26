@@ -44,6 +44,20 @@ xcode-select --install             # mac
   </picture>
 </p>
 
+### download
+
+there is no release yet. once there is one, its archives are on [the releases page](https://github.com/uses-ink/ink/releases):
+`ink` for linux, mac and windows, `ink-server` for linux. check one before you unpack it:
+
+```sh
+sha256sum -c --ignore-missing SHA256SUMS # on a mac: shasum -a 256 -c --ignore-missing SHA256SUMS
+gh attestation verify ink-x86_64-unknown-linux-musl.tar.gz -R uses-ink/ink \
+  --source-ref refs/tags/v0.1.0 --signer-workflow uses-ink/ink/.github/workflows/release.yml
+```
+
+the mac and windows programs are not signed. a mac holds back one that a browser fetched, until
+`xattr -d com.apple.quarantine ink`; windows may warn before it runs it.
+
 ### host it for friends
 
 [the guide](docs/host/README.md) starts on your laptop and ends on a server of your own.

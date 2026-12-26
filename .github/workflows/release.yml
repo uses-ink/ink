@@ -9,7 +9,18 @@ on:
 
 permissions: {}
 
+# One run for a tag at a time, so that two cannot draft it.
+concurrency:
+  group: release-${{ github.ref }}
+
 jobs:
+  # What main asks of a change, asked of the tagged commit.
+  check:
+    if: github.event_name == 'push'
+    permissions:
+      contents: read
+    uses: $/.github/workflows/check.yml
+
   notes:
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
@@ -29,6 +40,8 @@ jobs:
 
   build:
     strategy:
+      # Each system says what is wrong with it, also in a rehearsal where another failed first.
+      fail-fast: false
       matrix:
         # Each system makes all of its own targets; zig links both processors of linux from one.
         runner: [ubuntu-24.04, macos-15, windows-2025]
@@ -50,7 +63,7 @@ jobs:
         uses: $/.github/actions/zig
       - uses: taiki-e/install-action@fa9a24974447b01f323a039fb99616ba813a2037 # v2.91.10
         with:
-          tool: cargo-about@0.9.3,cargo-auditable
+          tool: cargo-about@0.9.3,cargo-auditable@0.7.8
       - run: rustup toolchain install
       - run: cargo xtask dist --list | xargs rustup target add
       - run: cargo xtask dist
@@ -65,7 +78,7 @@ jobs:
   # Alone, so that nothing a build script runs can sign.
   sign:
     if: github.event_name == 'push'
-    needs: build
+    needs: [notes, check, build]
     runs-on: ubuntu-24.04
     permissions:
       id-token: write
@@ -82,7 +95,7 @@ jobs:
             dist/*.zip
 
   draft:
-    needs: [notes, build, sign]
+    needs: [notes, check, build, sign]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -96,6 +109,10 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # gh makes a second draft of a tag without a word.
+          found=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
+            --jq '.[] | select(.tag_name == env.GITHUB_REF_NAME) | .id')
+          test -z "$found" || { echo "$GITHUB_REF_NAME has a release already. Only a draft can be deleted: a published one stays, take the next number" >&2; exit 1; }
           candidate=()
           case "$GITHUB_REF_NAME" in *-*) candidate=(--prerelease) ;; esac
           gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag --draft "${candidate[@]}" \

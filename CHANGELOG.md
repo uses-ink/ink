@@ -14,6 +14,5 @@ the first release will have:
 
 not tried yet:
 
-- nothing has run on a real mac or windows, and no program has been built for them with apple's or microsoft's tools.
-- no arm linux machine has run a release; its programs are cross-built.
-- the workflows that make a release have not run on github.
+- nobody has used `ink` on a mac or windows machine of their own. those programs are not signed.
+- the programs for arm linux are built on an x86 machine, and nobody has run them.

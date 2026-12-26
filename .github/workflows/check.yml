@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # A release asks for the same before anything is signed.
+  workflow_call:
 
 permissions: {}
 
@@ -123,7 +125,7 @@ jobs:
       # It does not know `$/`, which GitHub has for actions of the same repository, yet. GitHub cuts `args` at each space.
       - uses: docker://docker.io/rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 # v1.7.12
         with:
-          args: -color=false -ignore specifying.action..[$]/.+.in.invalid.format
+          args: -color=false -ignore specifying.action..[$]/.+.in.invalid.format -ignore reusable.workflow.call..[$]/
       - run: grep -rlE '^#!.*sh$' crates deploy | xargs shellcheck --severity=warning
 
   passed:

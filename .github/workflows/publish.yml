@@ -44,15 +44,23 @@ jobs:
         run: |
           archive=ink-server-$TARGET.tar.gz
           gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --pattern "$archive" --dir "$RUNNER_TEMP"
-          gh attestation verify "$RUNNER_TEMP/$archive" --repo "$GITHUB_REPOSITORY"
+          # Only what the release of this tag made: any other run of the repository can attest too.
+          gh attestation verify "$RUNNER_TEMP/$archive" --repo "$GITHUB_REPOSITORY" --source-ref "$GITHUB_REF" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml"
           mkdir -p "$RUNNER_TEMP/notices" "$RUNNER_TEMP/build/usr/local/bin"
-          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/notices"
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/notices" --strip-components=1
           mv "$RUNNER_TEMP/notices/ink-server" "$RUNNER_TEMP/build/usr/local/bin/"
       # A folder named like the stage that would build it takes its place.
       - run: |
           podman build -f deploy/Containerfile --target server --build-context notices="$RUNNER_TEMP/notices" \
             --build-context build="$RUNNER_TEMP/build" -t "$IMAGE:$GITHUB_REF_NAME-$ARCH" .
-          podman push "$IMAGE:$GITHUB_REF_NAME-$ARCH"
+          podman push --digestfile "$RUNNER_TEMP/$ARCH" "$IMAGE:$GITHUB_REF_NAME-$ARCH"
+      # A tag can be pushed over: what was built here is told on by its digest.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.arch }}
+          path: ${{ runner.temp }}/${{ matrix.arch }}
+          if-no-files-found: error
 
   manifest:
     needs: build
@@ -71,11 +79,17 @@ jobs:
           REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
         with:
           github: ${{ github.token }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: ${{ runner.temp }}/digests
+          merge-multiple: true
       - name: one name for both processors
         id: pushed
         run: |
           version=${GITHUB_REF_NAME#v}
-          podman manifest create all "docker://$IMAGE:$GITHUB_REF_NAME-amd64" "docker://$IMAGE:$GITHUB_REF_NAME-arm64"
+          built=()
+          for digest in "$RUNNER_TEMP"/digests/*; do built+=("docker://$IMAGE@$(cat "$digest")"); done
+          podman manifest create all "${built[@]}"
           # A candidate has its own name alone: it never moves that of a minor version.
           names=("$version")
           case "$version" in *-*) ;; *) names+=("${version%.*}") ;; esac

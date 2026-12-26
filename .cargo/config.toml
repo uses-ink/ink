@@ -6,3 +6,7 @@ xtask = "run --locked --quiet --package ink-xtask --"
 INSTA_WORKSPACE_ROOT = { value = "", relative = true }
 # Folders tried by `tests/properties.rs`; more on a build host: `PROPTEST_CASES=100000 cargo test --test properties`.
 PROPTEST_CASES = "48"
+
+# The programs for windows hold the C runtime, which not every windows has.
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-C", "target-feature=+crt-static"]
