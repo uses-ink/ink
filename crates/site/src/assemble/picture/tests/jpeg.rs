@@ -38,3 +38,12 @@ fn what_hides_in_a_jpeg_is_left_behind() {
     let kept = spliced(2, &preview);
     assert!(!holds(&kept, b"GPS") && holds(&kept, b"JFIF\0\x01\x01\0\0\x01\0\x01\0\0\xff"), "a preview in the header");
 }
+
+#[test]
+fn a_jpeg_ends_where_a_second_frame_would_begin() {
+    let clean = served(&photo(b""), Media::Jpeg).bytes;
+    let frame = clean.windows(2).position(|at| at == b"\xff\xc0").unwrap();
+    // A reader stops at the marker that stands alone, which ink leaves out.
+    let sent = [&clean[..clean.len() - 2], b"\xff\x01", &clean[frame..]].concat();
+    assert_eq!(served(&sent, Media::Jpeg).bytes, clean);
+}

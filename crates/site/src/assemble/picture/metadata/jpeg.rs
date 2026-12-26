@@ -26,13 +26,16 @@ impl Container for Jpeg {
         if let Some(tag) = tag(turned) {
             Self::put(&mut clean, markers::APP1, &[b"Exif\0\0", tag.as_slice()].concat());
         }
+        let mut framed = false;
         loop {
             let segment = walk.next().ok_or_else(broken)?;
-            if segment.marker == markers::EOI {
+            // A picture has one frame: another is one appended to it, which begins where this one should end.
+            if segment.marker == markers::EOI || (framed && segment.frames()) {
                 // What phones append after the end, a second picture or a video, is not looked at.
                 clean.extend([markers::P, markers::EOI]);
                 return Ok(clean);
             }
+            framed |= segment.frames();
             if let Some(bytes) = segment.kept() {
                 Self::put(&mut clean, segment.marker, &bytes);
                 clean.extend(segment.scan);
@@ -55,6 +58,12 @@ impl Segment<'_> {
     const JFIF: usize = 14;
     /// How long Adobe's segment is: the colour transform is its last byte.
     const ADOBE: usize = 12;
+
+    /// Whether it opens a frame: the markers for tables and the reserved one stand among those that do.
+    fn frames(&self) -> bool {
+        matches!(self.marker, markers::SOF0..=markers::SOF15)
+            && !matches!(self.marker, markers::DHT | markers::JPG | markers::DAC)
+    }
 
     /// What of it the picture needs, if anything.
     fn kept(&self) -> Option<Vec<u8>> {
