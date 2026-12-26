@@ -54,7 +54,7 @@ impl Code {
                 let (file, site, section) = (Special::Settings, Every(Key::SITE), Every(Key::SECTION));
                 return format!("{file} takes {site}; in a section only {section}").into();
             }
-            Self::FrontValue | Self::SettingsValue => "write one of the values it takes, or leave the key out",
+            Self::FrontValue | Self::SettingsValue => "write it as the key takes it, or leave the key out",
             Self::SettingsUnused => "move it beside the writing it is for, or remove it",
             Self::SettingsSyntax => "fix it there",
             Self::MarkdownHtml => "write it in markdown, or between backticks if it is not meant as html",

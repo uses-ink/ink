@@ -43,6 +43,13 @@ fn a_link_with_spaces_in_its_name_is_written_anew_with_its_title_and_words_kept(
 }
 
 #[test]
+fn the_help_of_a_date_fits_what_is_said_of_it() {
+    let err = said("winter.md", "---\ndate: 26/12/2026\n---\nSnow.\n");
+    assert!(err.contains("write it as the key takes it, or leave the key out"), "{err}");
+    assert!(!err.contains("one of the values"), "{err}");
+}
+
+#[test]
 fn the_one_invite_in_a_line_is_read() {
     let town = Town::new();
     for (name, before, after) in [("robin", "invite: ", "."), ("mira", "\u{201c}", "\u{201d}"), ("lark", "it is ", "!")]
