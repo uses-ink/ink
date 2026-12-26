@@ -7,6 +7,7 @@ mod github;
 mod image;
 mod repo;
 mod rule;
+mod scratch;
 mod step;
 mod tool;
 

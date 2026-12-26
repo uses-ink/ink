@@ -2,7 +2,7 @@
 
 use std::net::IpAddr;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use axum::http::StatusCode;
@@ -22,7 +22,7 @@ fn encoded(name: &str) -> String {
     url::form_urlencoded::Serializer::new(String::new()).append_pair("domain", name).finish()
 }
 
-fn admitted(host: &Host) -> Writers {
+pub(super) fn admitted(host: &Host) -> Writers {
     let writers = Writers::new(host.layout.clone());
     let key = russh::keys::PrivateKey::from(russh::keys::ssh_key::private::Ed25519Keypair::from_seed(&[7; 32]));
     let account = crate::keys::Account { handle: handle("wren"), key: key.public_key().clone() };
@@ -47,54 +47,6 @@ async fn caddy_is_told_yes_only_of_the_name_itself() {
     let said: Vec<_> = soft.chain(other).filter(|name| host.proof.ask(&encoded(name)) == StatusCode::OK).collect();
     assert!(said.is_empty(), "spellings that get a yes: {said:?}");
     assert_eq!(host.proof.ask(&encoded(BLOG)), StatusCode::OK);
-}
-
-/// How often `act`, done while looks run without pause, is undone by one of them.
-fn race(act: impl Fn(&Host, &Writers)) -> usize {
-    const ROUNDS: usize = 100;
-    let host = Host::new();
-    let writers = admitted(&host);
-    host.zone.point(BLOG, "wren.uses.ink");
-    let runtime = || tokio::runtime::Builder::new_multi_thread().worker_threads(1).enable_time().build().unwrap();
-    let mut undone = 0;
-    for _ in 0..ROUNDS {
-        writers.reopen(&handle("wren"), clock()).unwrap();
-        host.add("wren", BLOG);
-        runtime().block_on(host.look("wren"));
-        let (stop, turns) = (AtomicBool::new(false), AtomicUsize::new(0));
-        std::thread::scope(|scope| {
-            scope.spawn(|| {
-                let runtime = runtime();
-                while !stop.load(Ordering::Relaxed) {
-                    // One that fails for the files going away beside it is as good as one that did nothing.
-                    drop(runtime.block_on(host.proof.look(&handle("wren"), Duration::ZERO)));
-                    turns.fetch_add(1, Ordering::Relaxed);
-                }
-            });
-            while turns.load(Ordering::Relaxed) < 2 {
-                std::thread::yield_now();
-            }
-            act(&host, &writers);
-            stop.store(true, Ordering::Relaxed);
-        });
-        undone += usize::from(host.asked(BLOG) == StatusCode::OK);
-    }
-    undone
-}
-
-#[test]
-fn a_look_does_not_undo_what_the_host_removes() {
-    assert_eq!(race(|host, _| drop(Fronts::new(host.layout.clone()).remove(BLOG, clock()).unwrap())), 0);
-}
-
-#[test]
-fn a_look_does_not_give_a_closed_writer_their_name_back() {
-    assert_eq!(
-        race(|_, writers| {
-            writers.close(&handle("wren")).unwrap();
-        }),
-        0
-    );
 }
 
 #[tokio::test(flavor = "multi_thread")]

@@ -3336,6 +3336,7 @@ dependencies = [
  "proc-macro2",
  "pulldown-cmark",
  "quote",
+ "rustix",
  "serde",
  "serde-saphyr",
  "serde_json",

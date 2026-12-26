@@ -19,6 +19,7 @@ prettyplease.workspace = true
 proc-macro2.workspace = true
 pulldown-cmark.workspace = true
 quote.workspace = true
+rustix.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 serde-saphyr.workspace = true

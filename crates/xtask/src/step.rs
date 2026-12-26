@@ -1,6 +1,8 @@
 use std::fmt;
 use std::path::Path;
-use std::process::Command;
+use std::process::{Command, Output};
+
+use crate::scratch::Scratch;
 
 /// A cargo command the gate runs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -27,6 +29,9 @@ impl Step {
     /// What must hold before a release, and once in a while: advisories come out without a change here.
     pub const AUDIT: &[Self] = &[Self::Audit];
 
+    /// Names the folder that programs make theirs in.
+    const FOLDER: &str = "TMPDIR";
+
     /// What cargo is given.
     pub fn words(self) -> &'static [&'static str] {
         match self {
@@ -49,12 +54,23 @@ impl Step {
         cargo
     }
 
+    /// Runs it to its end. Whoever names a folder for the tests by `TMPDIR` gets that one.
+    #[expect(clippy::disallowed_methods, reason = "this is the host that passes it on")]
+    fn run(self, root: &Path) -> std::io::Result<Output> {
+        let mut cargo = Self::cargo();
+        let own = std::env::var_os(Self::FOLDER).is_none();
+        let scratch = if self == Self::Test && own { Scratch::made()? } else { None };
+        if let Some(scratch) = &scratch {
+            cargo.env(Self::FOLDER, scratch.path());
+        }
+        cargo.args(self.words()).current_dir(root).output()
+    }
+
     /// Runs these steps at once, so the tests run while clippy compiles (cargo's lock keeps their compiles
     /// apart), and gives back those that failed. `shown` gets each step's output whole, in order.
     pub fn all(root: &Path, steps: &[Self], mut shown: impl FnMut(&[u8])) -> Vec<Self> {
-        let run = |step: Self| Self::cargo().args(step.words()).current_dir(root).output();
         std::thread::scope(|scope| {
-            let running: Vec<_> = steps.iter().map(|&step| (step, scope.spawn(move || run(step)))).collect();
+            let running: Vec<_> = steps.iter().map(|&step| (step, scope.spawn(move || step.run(root)))).collect();
             let passed = running.into_iter().map(|(step, thread)| {
                 let output = match thread.join() {
                     Ok(Ok(output)) => output,

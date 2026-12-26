@@ -1,5 +1,7 @@
 //! Who has a key, when two ask at once.
 
+use std::time::Duration;
+
 use super::super::{account, town};
 use super::at_once;
 
@@ -54,27 +56,24 @@ fn a_key_that_is_refused_at_sign_up_takes_no_record_another_key_was_added_to() {
     assert_eq!(open, 0, "of 200, so many have a key and no record, so anyone may take the name");
 }
 
-/// Two computers of one writer: one removes the other, which leaves.
+/// Two computers of one writer: one removes the other, which wants to leave and waits for its turn.
 #[test]
 fn a_removed_computer_that_leaves_at_the_same_moment_takes_nothing_with_it() {
-    let (mut left, mut removed) = (0, 0);
-    for _ in 0..500 {
-        let (_temp, writers) = town();
-        let [own, other] = [1, 2].map(|seed| account("wren", seed));
-        for account in [&own, &other] {
-            writers.admit(account).unwrap();
-        }
-        let (mut quit, mut part) = (false, false);
-        at_once(
-            || quit = writers.quit(&other).is_ok(),
-            || part = writers.entered(&own).and_then(|_hold| writers.keys().remove(&other.key)).is_ok(),
-        );
-        assert!(quit != part, "one of the two comes first");
-        assert_eq!(writers.closed(&own.handle).unwrap(), quit);
-        left += usize::from(quit);
-        removed += usize::from(part);
+    let (_temp, writers) = town();
+    let [own, other] = [1, 2].map(|seed| account("wren", seed));
+    for account in [&own, &other] {
+        writers.admit(account).unwrap();
     }
-    assert!(left > 0 && removed > 0, "{left} left and {removed} were removed: both were to come first now and then");
+    std::thread::scope(|scope| {
+        let hold = writers.entered(&own).unwrap();
+        let quit = scope.spawn(|| writers.quit(&other).map_err(|error| error.to_string()));
+        // Long enough for it to have looked at all it looks at before its turn.
+        std::thread::sleep(Duration::from_millis(100));
+        writers.keys().remove(&other.key).unwrap();
+        drop(hold);
+        quit.join().unwrap().unwrap_err();
+    });
+    assert!(!writers.closed(&own.handle).unwrap(), "a key that was removed closed the writer");
 }
 
 #[test]

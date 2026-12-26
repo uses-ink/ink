@@ -4,12 +4,15 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
+use axum::http::StatusCode;
 use futures_util::future::BoxFuture;
 use model::{Front, Handle};
 use tokio::sync::Notify;
 
+use super::attack::admitted;
 use super::{Host, Zone, clock, handle};
 use crate::front::{Dns, Fronts, Issue, Lost, Proof, Rules};
+use crate::writers::Gone;
 
 const NAME: &str = "blog.example.com";
 
@@ -117,6 +120,26 @@ async fn a_later_look_of_the_same_writer_is_not_undone_by_an_earlier_one() {
     })
     .await;
     assert_eq!((holder(&host), host.served("wren")), (None, None));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_look_does_not_undo_what_the_host_removes() {
+    let host = wished();
+    host.look("wren").await;
+    overtaken(&host, async || drop(host.proof.fronts.remove(NAME, clock()).unwrap())).await;
+    assert_eq!((holder(&host), host.asked(NAME)), (None, StatusCode::NOT_FOUND));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_look_does_not_give_a_closed_writer_their_name_back() {
+    let host = Host::new();
+    let writers = admitted(&host);
+    host.zone.point(NAME, "wren.uses.ink");
+    host.add("wren", NAME);
+    host.look("wren").await;
+    assert_eq!(host.asked(NAME), StatusCode::OK);
+    overtaken(&host, async || assert_eq!(writers.close(&handle("wren")).unwrap(), Gone::Closed)).await;
+    assert_eq!((holder(&host), host.asked(NAME)), (None, StatusCode::NOT_FOUND));
 }
 
 #[tokio::test(flavor = "multi_thread")]
