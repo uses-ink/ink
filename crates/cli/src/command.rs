@@ -28,7 +28,7 @@ pub use work::Work;
 
 /// A little website for your words: a folder of markdown becomes a site.
 #[derive(Debug, Parser)]
-#[command(name = "ink", version, styles = show::HELP, after_help = Ink::EXITS)]
+#[command(name = "ink", bin_name = "ink", version, styles = show::HELP, after_help = Ink::EXITS)]
 #[command(disable_help_subcommand = true, arg_required_else_help = true)]
 pub struct Ink {
     #[command(subcommand)]
