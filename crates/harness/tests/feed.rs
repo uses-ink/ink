@@ -87,3 +87,38 @@ fn a_mail_address_in_me_ends_each_entry_and_the_subject_is_the_title_whole() {
     let page = String::from_utf8_lossy(&built.served("/salt/").bytes).into_owned();
     assert!(page.contains(link) && !page.contains("wren@example.org") && !content.contains("wren@example.org"));
 }
+
+/// What a feed shows of a text is drawn once and kept, so all that decides it has to be what it is kept by. A drawing is
+/// shown no wider than the narrowest copy the host makes, and nothing else about it says how wide that is.
+#[test]
+fn a_kept_feed_text_is_drawn_again_for_a_host_with_narrower_copies() {
+    let drawing =
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="32" height="16"><rect width="32" height="16"/></svg>"#;
+    let case = Case::new("narrower copies").host(|host| host.shrink.widths = copies(64)).file("a.svg", drawing);
+    let built = case.file("2026-10-01-ride.md", "![a drawing](a.svg)\n").build();
+    assert!(built.feed().remove(0).content.contains(r#"width="32" height="16""#));
+    let narrowed = built.then().host(|host| host.shrink.widths = copies(16)).build();
+    let content = narrowed.feed().remove(0).content;
+    assert!(content.contains(r#"width="16" height="8""#), "{content}");
+}
+
+#[test]
+fn a_kept_feed_text_is_drawn_again_once_the_jpeg_is_there() {
+    let case = Case::new("a jpeg that comes").host(|host| host.shrink.widths = copies(16)).picture("canal.png", 32, 16);
+    let built = case.file("2026-10-01-ride.md", "![the canal](canal.png)\n").build();
+    let jpeg = built.served("/canal.png-16w.jpg").bytes.len();
+    let whole: usize = built.built().artifacts.iter().map(|(_, file)| file.bytes.len()).sum();
+    let (all, room) = (built.case().plan().host().limits.output, u64::try_from(whole - jpeg / 2).unwrap());
+    let without = built.then().host(move |host| host.limits.output = room).build();
+    assert!(without.feed().remove(0).content.contains(r#"/canal.png""#));
+    let with = without.then().host(move |host| host.limits.output = all).build();
+    let content = with.feed().remove(0).content;
+    assert!(content.contains(r#"src="https://wren.uses.ink/canal.png-16w.jpg""#), "{content}");
+}
+
+#[test]
+fn a_site_with_no_feed_has_no_jpeg_for_it() {
+    let case = Case::new("no feed").host(|host| host.shrink.widths = copies(16)).picture("canal.png", 32, 16);
+    let case = case.file("2026-10-01-ride.md", "![the canal](canal.png)\n");
+    case.file("_ink.toml", "feed = false\n").build().lacks("/canal.png-16w.jpg");
+}
