@@ -1,7 +1,6 @@
 use std::ops::Range;
 
 use model::Plain;
-use unicode_normalization::char::is_combining_mark;
 use unicode_segmentation::UnicodeSegmentation as _;
 
 use super::words::Words;
@@ -29,14 +28,13 @@ impl Level {
         }
     }
 
-    /// Whether a word may start or end here: Unicode's rules for words (UAX 29) part the two letters around it. In a script
-    /// written without spaces they part all letters.
+    /// Whether a word may start or end here: one of the two signs around it is no [letter](Words::letter) of one, or
+    /// Unicode's rules for words (UAX 29) part them, as they do all letters of a script written without spaces.
     fn edge(text: &str, at: usize) -> bool {
         // A single letter is in millions of places. For what ASCII has beside a word the rules come to this.
         let near = text.as_bytes().get(at.saturating_sub(1)..=at);
         if let Some([before, after]) = near.filter(|near| near.is_ascii()) {
-            let joins = |letter: &u8| letter.is_ascii_alphanumeric() || *letter == b'_';
-            return !(joins(before) && joins(after));
+            return !(before.is_ascii_alphanumeric() && after.is_ascii_alphanumeric());
         }
         Self::parted(text, at)
     }
@@ -46,7 +44,7 @@ impl Level {
             let start = before.char_indices().next_back()?.0;
             text.get(start..at + after.chars().next()?.len_utf8())
         });
-        around.is_none_or(|pair| pair.split_word_bounds().nth(1).is_some())
+        around.is_none_or(|pair| !pair.chars().all(Words::letter) || pair.split_word_bounds().nth(1).is_some())
     }
 }
 
@@ -70,9 +68,8 @@ impl Query {
     pub fn of(typed: &str) -> Self {
         let typed: String = typed.trim().chars().take(Self::LETTERS).collect();
         let (plain, cased) = (Plain::of(&typed), Plain::cased(&typed));
-        let within = |letter: char| letter.is_alphanumeric() || is_combining_mark(letter);
-        let marked = Words::of(&cased, within).filter(|_| cased != plain);
-        Self { plain: Words::of(&plain, within), marked, typed }
+        let marked = Words::of(&cased).filter(|_| cased != plain);
+        Self { plain: Words::of(&plain), marked, typed }
     }
 
     /// The search an address asks for after its `?`, as a form sends it.
@@ -106,10 +103,8 @@ mod tests {
     fn beside_a_word_ascii_is_parted_as_unicode_has_it() {
         let ascii = || (0..128_u8).map(char::from);
         for (before, after) in ascii().flat_map(|before| ascii().map(move |after| (before, after))) {
-            if before.is_alphanumeric() || after.is_alphanumeric() {
-                let pair = format!("{before}{after}");
-                assert_eq!(Level::edge(&pair, 1), Level::parted(&pair, 1), "{pair:?}");
-            }
+            let pair = format!("{before}{after}");
+            assert_eq!(Level::edge(&pair, 1), Level::parted(&pair, 1), "{pair:?}");
         }
         assert!(Level::edge("a", 0) && Level::edge("a", 1));
     }

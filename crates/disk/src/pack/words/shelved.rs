@@ -1,10 +1,11 @@
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use exn::ResultExt;
 use model::{Masthead, Route, Titled};
 use serde::de::DeserializeOwned;
-use site::Budget;
+use site::{Budget, Stint};
 
 use super::{Catalog, Text};
 use crate::error::Error;
@@ -76,12 +77,19 @@ impl Published {
 }
 
 impl Shelved {
-    fn read(&self, route: &Route, place: fn(&Text) -> Span) -> exn::Result<String, Error> {
+    fn read(&self, route: &Route, place: fn(&Text) -> Span, stint: &Stint<'_>) -> exn::Result<Option<String>, Error> {
         // Made plain a text may be much shorter than it was typed. One that is that long is found, and shown by its title.
         let place = self.texts.get(route).map(place).filter(|place| place.len <= self.most);
-        let Some(place) = place else { return Ok(String::new()) };
-        let bytes = Stretch::new(&self.site.pack, place).next(usize::MAX).or_raise(|| self.site.unread())?;
-        Ok(String::from_utf8(bytes).unwrap_or_else(|error| String::from_utf8_lossy(error.as_bytes()).into_owned()))
+        let Some(place) = place else { return Ok(Some(String::new())) };
+        let (mut stretch, mut bytes) = (Stretch::new(&self.site.pack, place), Vec::new());
+        while stretch.left() > 0 {
+            if !stint.goes(Stint::WORK) {
+                return Ok(None);
+            }
+            bytes.extend(stretch.next(Stint::WORK).or_raise(|| self.site.unread())?);
+        }
+        let text = String::from_utf8(bytes);
+        Ok(Some(text.unwrap_or_else(|error| String::from_utf8_lossy(error.as_bytes()).into_owned())))
     }
 }
 
@@ -95,11 +103,11 @@ impl site::Library for Shelved {
         texts.into_iter()
     }
 
-    fn plain(&self, route: &Route) -> exn::Result<std::borrow::Cow<'_, str>, Error> {
-        self.read(route, |text| text.plain).map(Into::into)
+    fn plain(&self, route: &Route, stint: &Stint<'_>) -> exn::Result<Option<Cow<'_, str>>, Error> {
+        Ok(self.read(route, |text| text.plain, stint)?.map(Into::into))
     }
 
-    fn typed(&self, route: &Route) -> exn::Result<std::borrow::Cow<'_, str>, Error> {
-        self.read(route, |text| text.typed).map(Into::into)
+    fn typed(&self, route: &Route, stint: &Stint<'_>) -> exn::Result<Option<Cow<'_, str>>, Error> {
+        Ok(self.read(route, |text| text.typed, stint)?.map(Into::into))
     }
 }

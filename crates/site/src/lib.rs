@@ -30,4 +30,4 @@ pub use headers::Headers;
 pub use host::{Host, Limits, Shrink};
 pub use markdown::{Code, Markdown};
 pub use scan::{Blob, Scan, Tree};
-pub use search::{Budget, Found, Hit, Level, Library, Passage, Query, Step};
+pub use search::{Budget, Found, Hit, Level, Library, Passage, Query, Step, Stint};

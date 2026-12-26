@@ -3,11 +3,11 @@ use std::sync::Arc;
 
 use model::{Findable, Look, Masthead, Route, Titled, Worded};
 
-use super::{Level, Query, Step};
+use super::{Level, Query, Step, Stint};
 use crate::Search;
 
 /// A site of these pages: the address, the title, the day, and the text.
-fn site(pages: &[(&str, &str, Option<&str>, &str)]) -> Findable {
+pub(super) fn site(pages: &[(&str, &str, Option<&str>, &str)]) -> Findable {
     let worded = |&(route, title, date, text): &(&str, &str, Option<&str>, &str)| {
         let titled = Titled { title: title.to_owned(), date: date.map(|date| date.parse().unwrap()), lang: None };
         let head = format!("{title}\n{}\n", date.unwrap_or_default()).into();
@@ -35,7 +35,7 @@ fn found(typed: &str, site: &Findable) -> Vec<String> {
 fn a_word_is_found_however_it_is_typed_and_says_how() {
     use Level::{Begins, Inside, Whole};
     let level = |typed: &str, text: &str| {
-        Query::of(typed).plain?.rank(&["\n\n", &model::Plain::of(text)].concat()).map(|(l, _)| l)
+        Query::of(typed).plain?.rank(&["\n\n", &model::Plain::of(text)].concat(), &Stint::new(&|| true)).map(|(l, _)| l)
     };
     for (typed, text, how) in [
         ("cafe", "im Café.", Some(Whole)),
@@ -51,6 +51,15 @@ fn a_word_is_found_however_it_is_typed_and_says_how() {
         ("서울", "서울에서", Some(Begins)),
         ("don't", "I don\u{2019}t", Some(Whole)),
         ("bar", "self.bar()", Some(Whole)),
+        ("read_file", "fn read_file(at)", Some(Whole)),
+        ("file", "fn read_file(at)", Some(Whole)),
+        ("read file", "__read_files__", Some(Begins)),
+        ("Donaudampfschiff", "Donau\u{ad}dampf\u{ad}schiff", Some(Whole)),
+        ("haus\u{ad}tür", "die Haustür", Some(Whole)),
+        ("جميل", "بيت جَمِيل", Some(Whole)),
+        ("احمد", "قال أحمد", Some(Whole)),
+        ("2024", "عام ٢٠٢٤", Some(Whole)),
+        ("ไก", "ไก่", Some(Begins)),
         ("c", "in c++ and rust", Some(Whole)),
         ("\"bottom, bracket\"", "the bracket at the bottom", Some(Whole)),
         ("ＡＢＣ", "abc", Some(Whole)),
@@ -88,6 +97,14 @@ fn a_mark_that_was_typed_puts_the_page_that_has_it_first() {
     assert_eq!(found("FA\u{30a}R", &pages("ett får\n")), ["/old/", "/new/"], "however the mark is written");
     assert_eq!(found("far", &pages("ett får\n")), ["/new/", "/old/"], "without one nobody asked for it");
     assert_eq!(found("får", &pages("ett fårskinn\n")), ["/new/", "/old/"], "a whole word is still better");
+}
+
+#[test]
+fn a_name_with_a_low_line_is_found_by_it_and_by_its_parts() {
+    let new = Some("2026-01-01");
+    let both =
+        site(&[("/code/", "c", None, "fn read_file\n"), ("/prose/", "p", new, "I read a letter from the file\n")]);
+    assert_eq!(found("read_file", &both), ["/prose/", "/code/"], "the newest first, and neither is left out");
 }
 
 #[test]

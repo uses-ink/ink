@@ -9,7 +9,7 @@ use exn::ResultExt as _;
 use model::{Path, Plain, Titled, Visible};
 use russh::Error;
 use show::{Columns, Line, Page, Tone};
-use site::{Found, Hit, Library, Limits, Passage, Query};
+use site::{Found, Hit, Library, Limits, Passage, Query, Stint};
 use tokio::task::block_in_place;
 
 use super::Talk;
@@ -67,12 +67,12 @@ impl Library for Folder<'_> {
         self.files.iter().map(|(path, titled)| (path, titled))
     }
 
-    fn plain(&self, path: &Path) -> Result<Cow<'_, str>, Self::Error> {
-        Ok(Plain::of(&self.text(path)?).into())
+    fn plain(&self, path: &Path, stint: &Stint<'_>) -> Result<Option<Cow<'_, str>>, Self::Error> {
+        Ok(stint.made(&self.text(path)?, Plain::of).map(Into::into))
     }
 
-    fn typed(&self, path: &Path) -> Result<Cow<'_, str>, Self::Error> {
-        self.text(path).map(Into::into)
+    fn typed(&self, path: &Path, _: &Stint<'_>) -> Result<Option<Cow<'_, str>>, Self::Error> {
+        self.text(path).map(|text| Some(text.into()))
     }
 }
 

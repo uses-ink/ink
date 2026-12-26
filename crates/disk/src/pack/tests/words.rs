@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use std::io::Read as _;
 
 use model::{Findable, Look, Masthead, Titled, Worded};
-use site::{Library as _, Query};
+use site::{Library as _, Query, Stint};
 
 use super::super::words::Catalog;
 use super::*;
@@ -147,7 +147,9 @@ fn a_search_reads_no_more_than_it_may_and_that_is_the_newest() {
         (4, vec![]),
     ] {
         let words = place.site("a").unwrap().words(most).unwrap().unwrap();
-        let pages = words.pages().map(|(route, _)| (route.to_string(), words.plain(route).unwrap().len()));
+        let stint = Stint::new(&|| true);
+        let pages =
+            words.pages().map(|(route, _)| (route.to_string(), words.plain(route, &stint).unwrap().unwrap().len()));
         let read: Vec<_> = read.into_iter().map(|(route, len)| (route.to_owned(), len)).collect();
         assert_eq!(pages.collect::<Vec<_>>(), read, "{most}");
     }
