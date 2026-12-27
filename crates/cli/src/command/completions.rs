@@ -30,7 +30,8 @@ impl Completions {
   ink completions bash > ~/.local/share/bash-completion/completions/ink
   ink completions zsh > ~/.zfunc/_ink
   ink completions fish > ~/.config/fish/completions/ink.fish
-  ink completions nushell | save -f ~/.config/nushell/completions/ink.nu";
+  ink completions nushell | save -f ~/.config/nushell/autoload/ink.nu
+  Add-Content $PROFILE 'ink completions powershell | Out-String | Invoke-Expression'";
 
     pub fn run(self) -> exn::Result<(), Error> {
         std::io::stdout().lock().write_all(&self.shell.script()).or_raise(|| Error::Reply)

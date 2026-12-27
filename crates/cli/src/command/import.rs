@@ -1,8 +1,8 @@
 use std::collections::BTreeMap;
 
 use camino::Utf8PathBuf;
-use clap::Args;
 use clap::builder::{PossibleValuesParser, TypedValueParser};
+use clap::{Args, ValueHint};
 use disk::{Folder, Fresh};
 use exn::{OptionExt, ResultExt};
 use import::{Carried, Engine};
@@ -17,10 +17,10 @@ use crate::told::Told;
 #[derive(Debug, Args)]
 pub struct Import {
     /// The folder to import; it stays as it is.
-    #[arg(value_parser = super::folder())]
+    #[arg(value_parser = super::folder(), value_hint = ValueHint::DirPath)]
     from: Utf8PathBuf,
     /// The folder to make.
-    #[arg(value_parser = super::folder())]
+    #[arg(value_parser = super::folder(), value_hint = ValueHint::DirPath)]
     to: Utf8PathBuf,
     /// The program it was made for, if ink takes it for another.
     #[arg(long = "as", value_name = "PROGRAM", value_parser = Self::programs())]

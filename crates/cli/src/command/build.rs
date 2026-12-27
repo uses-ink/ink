@@ -1,5 +1,5 @@
 use camino::Utf8PathBuf;
-use clap::Args;
+use clap::{Args, ValueHint};
 use disk::{Dir, Folder, Squeeze};
 use exn::ResultExt;
 use model::Address;
@@ -16,7 +16,7 @@ use crate::{Failure, reply};
 #[derive(Debug, Args)]
 pub struct Build {
     /// Where the site goes; replaced whole, and only if an earlier build made it.
-    #[arg(short, long, value_name = "FOLDER", default_value = "public", value_parser = super::folder())]
+    #[arg(short, long, value_name = "FOLDER", default_value = "public", value_parser = super::folder(), value_hint = ValueHint::DirPath)]
     out: Utf8PathBuf,
     #[arg(short, long, value_name = "URL", help = "Where the site will live, like https://example.com")]
     address: Address,

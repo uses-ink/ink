@@ -2,7 +2,7 @@ mod locale;
 mod settings;
 
 use camino::Utf8PathBuf;
-use clap::Args;
+use clap::{Args, ValueHint};
 use disk::Fresh;
 use exn::ResultExt;
 use jiff::Timestamp;
@@ -17,7 +17,7 @@ use settings::Commented;
 #[derive(Debug, Args)]
 pub struct New {
     /// The folder to start it in; it is made, or is empty.
-    #[arg(value_parser = super::folder())]
+    #[arg(value_parser = super::folder(), value_hint = ValueHint::DirPath)]
     folder: Utf8PathBuf,
 }
 

@@ -1,7 +1,7 @@
 mod made;
 
 use camino::Utf8PathBuf;
-use clap::Args;
+use clap::{Args, ValueHint};
 use disk::Folder;
 use exn::{OptionExt, ResultExt};
 use jiff::Timestamp;
@@ -22,7 +22,7 @@ pub use made::{Asked, Made};
 #[derive(Debug, Clone, Args)]
 pub struct Source {
     /// The folder to read.
-    #[arg(default_value = ".", value_parser = super::folder())]
+    #[arg(default_value = ".", value_parser = super::folder(), value_hint = ValueHint::DirPath)]
     pub folder: Utf8PathBuf,
     /// Print the report to stdout as JSON, one object per line.
     #[arg(long)]
