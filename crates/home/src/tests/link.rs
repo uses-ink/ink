@@ -14,8 +14,8 @@ fn lost(site: &Artifacts, domain: &str) -> Vec<String> {
         .collect();
     let has = |route: &Route, id: &str| ids.get(route).is_some_and(|ids| ids.contains(id));
     let there = |from: &Route, link: &str| {
-        // The one place that is not ours.
-        if link == SOURCE {
+        // The one place that is not ours, and the downloads there.
+        if link.strip_prefix(SOURCE).is_some_and(|rest| ["", "/releases"].contains(&rest)) {
             return true;
         }
         let (path, part) = link.split_once('#').map_or((link, None), |(path, part)| (path, Some(part)));

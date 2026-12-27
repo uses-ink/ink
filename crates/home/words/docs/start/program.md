@@ -3,8 +3,11 @@ title: on your own computer
 description: see your site before you send it, or build it for another host.
 ---
 
-the `ink` program works on your folder without a network. there is no download of it yet:
-[build it from its source](<{{ source }}>){% if contact %}, or [ask for it](<{{ contact.link }}>){% endif %}.
+the `ink` program works on your folder without a network.
+[download it](<{{ source }}/releases>) for linux, mac or windows, or [build it from its source](<{{ source }}>).
+
+the programs for mac and windows are not signed. a mac holds back one that a browser fetched, until you type
+`xattr -d com.apple.quarantine ink` in its folder; windows may warn before it runs it.
 
 ## see it first
 

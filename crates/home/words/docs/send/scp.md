@@ -3,7 +3,7 @@ title: the whole folder
 description: one command, scp, on a mac, linux or windows.
 ---
 
-send only the folder of your site, never one above it, like your documents: anyone can read what is in it, unless its name
+send only the folder of your site, never one above it, like your documents: anyone can read each text in it, unless its name
 starts with `_` or `.`. sent too much? `{{ ssh }} undo` takes it back.
 
 pick `scp` if you have never done this. it is on every mac, on linux, and on windows 10 and 11. in a terminal, from the

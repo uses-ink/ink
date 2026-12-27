@@ -37,7 +37,7 @@ in a poem.
 
 ## 2. send it
 
-everything you send can be read by anyone, so send only what is meant for your site. sent too much? `{{ ssh }} undo` takes it back.
+every text you send can be read by anyone, so send only what is meant for your site. sent too much? `{{ ssh }} undo` takes it back.
 
 in the same terminal:
 

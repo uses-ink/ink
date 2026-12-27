@@ -15,4 +15,5 @@ ink says what became of each file as you send it, and `{{ ssh }} status` says it
 | it is larger than {{ file }}, or of a kind ink has no use for | make it smaller, or link to it where it lives |
 | its name has no date and it has no `date:`, so it is a page and not in your feed | name it like `2026-11-30-hello.md` |
 | it is at `/blog/hello/`: the folder was sent, and not what is in it | `{{ ssh }} rm blog`, then send `./blog/.` with scp, `./blog/` with rsync |
+| it is a picture or a file, and no page shows it or links to it | [link to it](../site/folder.md#pictures-and-files), or name it under `unlinked` |
 | it never arrived | `{{ ssh }} ls` shows what ink has; send it again |
