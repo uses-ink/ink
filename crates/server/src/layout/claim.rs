@@ -15,8 +15,17 @@ use crate::writers::Writers;
 /// The right to run on a [`Layout`], held by one server at a time and given back when dropped.
 #[derive(Debug)]
 pub struct Claim {
-    _lock: File,
+    lock: File,
     layout: Layout,
+}
+
+/// Closing the folder is not enough: a program that is being started holds a copy of it, and so the lock, for a moment.
+impl Drop for Claim {
+    fn drop(&mut self) {
+        if let Err(error) = self.lock.unlock() {
+            tracing::warn!(root = %self.layout.root, %error, "the folder is let go only once it is closed");
+        }
+    }
 }
 
 impl Layout {
@@ -33,8 +42,9 @@ impl Layout {
             Err(TryLockError::WouldBlock) => exn::bail!(Error::Busy { path: self.root.clone() }),
             Err(TryLockError::Error(error)) => return Err(error).or_raise(failed),
         }
+        let claim = Claim { lock: folder, layout: self.clone() };
         self.startable()?;
-        Ok(Claim { _lock: folder, layout: self.clone() })
+        Ok(claim)
     }
 }
 
@@ -125,6 +135,16 @@ mod tests {
         assert_eq!(*refused, Error::Busy { path: root.clone() });
         drop(claim);
         assert!(!Layout::new(&root).served().unwrap());
+        assert!(Layout::new(&root).claim().is_ok());
+    }
+
+    #[test]
+    fn a_folder_is_let_go_although_a_program_that_starts_holds_a_copy_of_it() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = camino::Utf8PathBuf::from_path_buf(temp.path().join("ink")).unwrap();
+        let claim = Layout::new(&root).claim().unwrap();
+        let _copy = claim.lock.try_clone().unwrap();
+        drop(claim);
         assert!(Layout::new(&root).claim().is_ok());
     }
 

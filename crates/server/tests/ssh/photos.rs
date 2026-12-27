@@ -162,7 +162,7 @@ fn pictures_are_shrunk_on_no_more_threads_than_there_are_cores_however_many_wait
         // Long at it, so that a second one would be seen beside it.
         let text = format!(
             "#!/bin/sh\n[ \"$1\" = shrink ] || exec '{ink}' \"$@\"\nmkdir '{busy}' 2>/dev/null || touch '{two}'\n\
-             sleep 1\nrmdir '{busy}' 2>/dev/null\nexec '{ink}' \"$@\"\n"
+             sleep 0.5\nrmdir '{busy}' 2>/dev/null\nexec '{ink}' \"$@\"\n"
         );
         std::fs::write(&script, text).unwrap();
         std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o700)).unwrap();

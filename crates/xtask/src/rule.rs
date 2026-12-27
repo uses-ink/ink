@@ -1,3 +1,4 @@
+mod cased;
 mod codes;
 mod drawn;
 mod encoders;
@@ -60,6 +61,7 @@ impl fmt::Display for Breach {
 /// Every breach of every rule.
 pub fn all(repo: &Repo) -> Vec<Breach> {
     Breach::of::<length::Length>(repo)
+        .chain(Breach::of::<cased::Cased>(repo))
         .chain(Breach::of::<codes::Codes>(repo))
         .chain(Breach::of::<drawn::Drawn>(repo))
         .chain(Breach::of::<encoders::Encoders>(repo))

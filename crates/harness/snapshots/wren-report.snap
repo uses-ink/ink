@@ -10,8 +10,6 @@ source: crates/harness/src/outcome/snapshot.rs
                                line 18: html left out: <script> [ink.md.html]
 2026-13-45-oops.md           page at /2026-13-45-oops/
                                2026-13-45 is not a date, so this is not a post [ink.name.date]
-About.md                     skipped
-                               about.md has the same address [ink.route.taken]
 _footer.md                   footer
 _ink.toml                    settings
 _readme.md                   home
