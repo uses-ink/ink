@@ -1,6 +1,7 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
+use jiff::civil::Date;
 use model::{Key, Path, Place, Route, Special};
 
 use crate::config::Config;
@@ -72,10 +73,15 @@ impl Moving<'_> {
         alias.is_some_and(|alias| own == alias.paged() || own == Some(alias))
     }
 
+    /// The day by a name of themes, when nothing else says when a post is of.
+    pub fn themed(&self, front: &Front) -> Option<Date> {
+        front.themed.filter(|_| self.stand.dated && front.day.or(self.stand.day()).is_none())
+    }
+
     /// What it says for ink, `held` when nobody is to see it before its writer did.
     pub fn front(&self, front: &Front, other: &Other, route: Option<Route>, held: bool) -> Own {
         // ink shows a post from its day on, which may be no earlier than it was to be seen there.
-        let day = front.day.or(self.stand.day()).max(front.out);
+        let day = front.day.or(self.stand.day()).or(self.themed(front)).max(front.out);
         let day = day.filter(|day| self.stand.dated && self.stand.day() != Some(*day));
         let mut aliases: Vec<String> = Vec::new();
         for alias in self.aliases(front).into_iter().chain(route.map(|route| route.to_string())) {

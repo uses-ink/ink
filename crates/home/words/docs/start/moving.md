@@ -45,7 +45,7 @@ titles, dates, tags and drafts come along, and so do your name and the title of 
 
 import tells you what it did not take. look for these:
 
-- **no day:** a text without a `date:` is a page and not in your feed. import takes the day from the names the program itself has for it, and tells you the other names it saw one under.
+- **no day:** a text without a `date:` is a page and not in your feed. import takes the day from the names the program itself has for it and those that themes use, like `publishedAt`, and tells you the other names it saw one under.
 - **drafts now:** nobody sees these until you say so. each stands under what holds it back: a shortcode ink does not know, `hidden` or `display:none` in html, `exclude`, `cascade`, `password`, an `expiryDate` (ink takes no page down when its day comes), or a day that can be read in two ways, like `01/02/2024`. look at each, mend it, and take `draft: true` out.
 - **files no page links to:** they come along, but nobody can open them, like a `cv.pdf` whose address you only ever gave out by mail. `ink check` names a few of them. put those you want at their address under [`unlinked`](../site/folder.md#pictures-and-files) in `_ink.toml`.
 - **one name:** two posts with one name and two days had two addresses, and ink has one. the second gets a number, and its old address still leads to it.

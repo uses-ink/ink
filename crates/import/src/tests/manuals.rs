@@ -69,6 +69,14 @@ fn what_each_manual_calls_a_thing_in_front_matter_is_that_thing() {
         (JEKYLL, "redirect_from: /old/", "aliases:\n- /old/\n- /2024/01/01/a.html"),
         (JEKYLL, "slug: b", "aliases:\n- /2024/01/01/b.html"),
         (ASTRO, "pubDate: 2024-03-02\ncategory: c", "date: 2024-03-02\ntags:\n- c"),
+        (
+            ASTRO,
+            "pubDatetime: 2024-03-02T10:00:00Z\nmodDatetime: 2024-03-03T10:00:00Z",
+            "date: 2024-03-02\nupdated: 2024-03-03",
+        ),
+        (PLAIN, "publishedAt: 2024-03-02\nupdatedAt: 2024-03-03", "date: 2024-03-02\nupdated: 2024-03-03"),
+        (JEKYLL, "publishedAt: 2030-05-05", "aliases:\n- /2024/01/01/a.html"),
+        (ELEVENTY, "date: 2024-03-01\npublishedAt: 2024-03-02", "date: 2024-03-01"),
         (ELEVENTY, "excerpt: s", "description: s"),
         (PLAIN, "summary: s\ntag: t\ncategory: c\ntoc: true", "description: s\ncontents: true\ntags:\n- c\n- t"),
         (PLAIN, "permalink: /b/", "aliases:\n- /b/"),
@@ -93,4 +101,11 @@ fn what_nobody_was_to_see_in_a_folder_of_markdown_stays_behind() {
     assert_eq!(texts(&carried).into_keys().collect::<Vec<_>>(), ["README.md", "d/e.md"]);
     let (_, carried) = super::carried(&[("_config.yml", ""), ("_a.md", "---\n---\nx\n"), ("b.md", "---\n---\nx\n")]);
     assert_eq!(texts(&carried).into_keys().filter(|name| *name != "_ink.toml").collect::<Vec<_>>(), ["b.md"]);
+}
+
+#[test]
+fn the_day_in_the_name_of_a_file_counts_before_one_that_only_themes_know() {
+    let (_, carried) = carried(&[(JEKYLL.0, ""), (JEKYLL.1, "---\npublishedAt: 2030-05-05\n---\nx\n")]);
+    assert!(texts(&carried).values().all(|text| !text.contains("2030")));
+    assert!(carried.keys.contains_key("publishedAt"), "{:?}", carried.keys);
 }

@@ -4,6 +4,7 @@ pub const JEKYLL: (&str, &str) = ("_config.yml", "_posts/2026-01-02-a.md");
 pub const HUGO: (&str, &str) = ("hugo.toml", "content/posts/2026-01-02-a.md");
 const VAULT: (&str, &str) = (".obsidian/app.json", "2026-01-02-a.md");
 pub const HEXO: (&str, &str) = ("_config.yml", "source/_posts/2026-01-02-a.md");
+const PLAIN: (&str, &str) = ("README.md", "2026-01-02-a.md");
 pub const ELEVENTY: (&str, &str) = ("eleventy.config.js", "2026-01-02-a.md");
 
 /// Whether ink shows somebody the word, and what the import says holds it back.
@@ -65,6 +66,13 @@ fn words_a_program_leaves_out_are_on_no_page() {
         (HUGO, "$ {{% comment %}}HIDDEN{{% /comment %}} $", none),
         (JEKYLL, "```\n{% if false %}HIDDEN{% endif %}\n```", &["if"]),
         (JEKYLL, "a `{% if false %}HIDDEN{% endif %}` b", &["if"]),
+        (HEXO, "a `{% if false %}HIDDEN{% endif %}` b", &["if"]),
+        (HEXO, "~~~\n{% if false %}HIDDEN{% endif %}\n~~~~", &["if"]),
+        (HEXO, "    {% if false %}HIDDEN{% endif %}", &["if"]),
+        (HEXO, "{% if false %}HIDDEN{% endif %}", &["if"]),
+        (ELEVENTY, "```\n{% if false %}HIDDEN{% endif %}\n```", &["if"]),
+        (PLAIN, "```\n{% comment %}HIDDEN{% endcomment %}\n```", &["comment"]),
+        (PLAIN, "{% if false %}HIDDEN{% endif %}", &["if"]),
         (JEKYLL, "HIDDEN\n{: style=\"display:none\"}", &["display:none"]),
         (JEKYLL, "*HIDDEN*{: hidden=\"hidden\"}", &["hidden"]),
         (JEKYLL, "{% highlight x %}\n{% comment %}HIDDEN{% endcomment %}\n{% endhighlight %}", &["comment"]),
@@ -86,6 +94,7 @@ fn words_a_program_leaves_out_are_on_no_page() {
         (JEKYLL, "$x_{{1}}$ HIDDEN"),
         (JEKYLL, "call (\"{:error}\") HIDDEN\n{: .loud}"),
         (VAULT, "`%%` HIDDEN"),
+        (PLAIN, "```\n{% if false %}HIDDEN{% endif %}\n```\n\n`{% if x %}` y"),
     ] {
         assert_eq!(shown(program, &[], text), (true, Vec::new()), "{text}");
     }

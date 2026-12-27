@@ -93,6 +93,7 @@ impl Ends {
             }
             let called = text.get(inside.clone()).unwrap_or_default();
             match program.turn(*mark, called) {
+                turn if program.shows(&turn) => {}
                 Turn::Keep => done = end.end,
                 Turn::Drop => unread.extend(Tag::read(called).map(|tag| tag.name)),
                 // Liquid runs in code as well, and what this one leaves out is not known.

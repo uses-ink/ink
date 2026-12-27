@@ -110,6 +110,12 @@ pub trait Program: Sync + std::fmt::Debug {
         &[Mark::Run, Mark::Show]
     }
 
+    /// Whether it shows a mark in code as it is typed, one that would become this elsewhere. In doubt it does not: Hexo leaves
+    /// some alone, and which hangs on its version, its settings and the blanks around a fence.
+    fn shows(&self, _: &Turn) -> bool {
+        false
+    }
+
     /// What such a mark becomes.
     fn turn(&self, _: Mark, inside: &str) -> Turn {
         super::liquid::read(inside)

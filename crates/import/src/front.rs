@@ -22,6 +22,8 @@ pub struct Front {
     pub title: Option<String>,
     /// The day.
     pub day: Option<Date>,
+    /// The day a name says that themes use: the one of its file counts before that.
+    pub themed: Option<Date>,
     /// The day from which it is to be seen, when that is said apart.
     pub out: Option<Date>,
     /// What stands where the day should, by its name there, when ink cannot tell which day it is.
@@ -107,14 +109,18 @@ impl Front {
         let odd = said.odd(&days);
         let out = said.clone().day(&places(Field::Out));
         let day = if odd.is_none() { said.day(&days) } else { None };
+        let themed = if odd.is_none() && day.is_none() { said.clone().day(&Field::PUBLISHED) } else { None };
+        let changed = if day.or(themed).is_some() { Field::CHANGED.map(str::to_owned).to_vec() } else { Vec::new() };
         let mut front = Self {
             given: true,
             title: said.word(&places(Field::Own(Key::Title))),
             day,
+            themed,
             out,
             odd,
             hides: Self::hidden(&mut said, program),
-            updated: said.day(&places(Field::Own(Key::Updated))),
+            // One without a day of its own is told of what it has for days, this among them.
+            updated: said.day(&[places(Field::Own(Key::Updated)), changed].concat()),
             description: said.word(&places(Field::Own(Key::Description))),
             contents: said.flag(&places(Field::Own(Key::Contents))),
             series: said.word(&places(Field::Own(Key::Series))),
@@ -167,9 +173,13 @@ impl Front {
     }
 
     /// What is in the rest of it. The picture for it, by what `find` makes of an address, is the one it says it is, or the only one
-    /// it names. Which of the writer's own names is that of its day nobody can tell: they are named, unless it is `dated`.
-    pub fn other(&self, dated: bool, find: impl Fn(&str) -> Option<String>) -> Other {
+    /// it names. Which of the writer's own names is that of its day nobody can tell: they are named, unless it is `dated`, by a name
+    /// of themes or before that.
+    pub fn other(&self, (dated, themed): (bool, bool), find: impl Fn(&str) -> Option<String>) -> Other {
         let mut rest = self.rest.clone();
+        if themed {
+            rest.day(&Field::PUBLISHED);
+        }
         let named: Vec<_> =
             rest.texts().into_iter().filter_map(|(place, text)| Some((place, find(text.trim())?))).collect();
         let is = |wanted: &String| {
@@ -183,7 +193,7 @@ impl Front {
         if let Some((place, _)) = &picture {
             rest.word(&[place]);
         }
-        let days = if dated { Vec::new() } else { rest.days() };
+        let days = if dated || themed { Vec::new() } else { rest.days() };
         let left = rest.left().into_iter().filter(|name| !days.contains(name)).collect();
         Other { picture: picture.map(|(_, to)| to), days, left }
     }

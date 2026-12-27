@@ -151,7 +151,8 @@ impl Carried {
                     carried.filed += usize::from(!written.front.filed.is_empty());
                     let front = &written.front;
                     let dated = !file.stand.dated || front.day.or(file.stand.day()).is_some();
-                    let mut other = front.other(dated, |written| index.picture(file.from, written));
+                    let mut other =
+                        front.other((dated, file.themed(front).is_some()), |written| index.picture(file.from, written));
                     // What an address is made of counts there.
                     let holes =
                         |name: &String| config.pattern.as_ref().is_some_and(|all| all.contains(&format!(":{name}")));

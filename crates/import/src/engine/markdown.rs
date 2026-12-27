@@ -2,6 +2,7 @@ use model::{Key, Path, Route, Special};
 use site::Tree;
 
 use super::{Folder, Hiding, Program};
+use crate::body::Turn;
 use crate::config::{Config, Root};
 use crate::field::Field;
 use crate::front::Front;
@@ -56,6 +57,11 @@ impl Program for Markdown {
 
     fn hides(&self) -> &'static [Hiding] {
         &[("permalink", Value::denies), ("render", Value::denies), ("expiryDate", Value::holds)]
+    }
+
+    /// What hides words wherever it stands is told of all the same: it may come from a program that reads it there.
+    fn shows(&self, turn: &Turn) -> bool {
+        matches!(turn, Turn::Leave)
     }
 
     /// It may be of any program, so what the others call things counts.
