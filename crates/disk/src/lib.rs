@@ -13,12 +13,14 @@ mod listed;
 mod lock;
 #[cfg(unix)]
 mod pack;
+#[cfg(unix)]
 mod raze;
 mod refusal;
 mod snapshot;
 mod tally;
 /// Files that are there whole or not at all.
 pub mod whole;
+#[cfg(unix)]
 mod wrapped;
 
 pub use dir::{Dir, Squeeze};
@@ -31,6 +33,7 @@ pub use inbox::{Draft, Found, Held, Inbox, Places, Room, Step, Still};
 pub use lock::{Hold, Lock, Unheld};
 #[cfg(unix)]
 pub use pack::{Boot, Item, Pack, Published, Shelved, Sight, Span, Stretch};
+#[cfg(unix)]
 pub use raze::raze;
 pub use refusal::Refusal;
 pub use snapshot::Snapshot;

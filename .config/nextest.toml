@@ -19,6 +19,11 @@ slow-timeout = { period = "2s", terminate-after = 5 }
 filter = "test(the_pages_of_the_last_start)"
 threads-required = 8
 
+# It starts ink some fifteen times, to find the least memory it can start with.
+[[profile.default.overrides]]
+filter = "test(it_stops_at_its_memory_and_says)"
+slow-timeout = { period = "2s", terminate-after = 5 }
+
 # Each of these starts a server, or two, which are programs of their own and build a site: that is work for two cores, and
 # counted as one they stand in each other's way until some take longer than they may.
 [[profile.default.overrides]]

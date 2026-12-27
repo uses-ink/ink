@@ -96,9 +96,13 @@ jobs:
           rustup toolchain install "$oldest" --profile minimal
           cargo "+$oldest" check --workspace --locked
 
-  apple:
+  elsewhere:
     # `ink` alone: the server is for linux.
-    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, windows-2025]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     permissions:
       contents: read
@@ -135,7 +139,7 @@ jobs:
   passed:
     # The one check that main asks for, so that a new job needs no change of the settings.
     if: always()
-    needs: [check, release, fresh, oldest, apple, scripts]
+    needs: [check, release, fresh, oldest, elsewhere, scripts]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
