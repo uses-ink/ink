@@ -3,6 +3,7 @@ use model::{Anchor, Block, Callout, Definition, Inline, Level, Link};
 use unspliced::keyword::{Dir, Role};
 use unspliced::{Class, Halt, Out, Render, Renderable, html};
 
+use super::album::Album;
 use super::cell::Cell;
 use super::figure::Figure;
 use super::listing::Listing;
@@ -58,7 +59,7 @@ impl<'a> Blocks<'a> {
         html! {
             @match block {
                 Block::Paragraph(inlines) => {
-                    @if let Some(figure) = Figure::of(inlines, shown, around) { (figure) } @else { p class=(initial) dir=[turn] { (line(inlines)) } }
+                    @if let Some(album) = Album::of(inlines, shown, around) { (album) } @else if let Some(figure) = Figure::of(inlines, shown, around) { (figure) } @else { p class=(initial) dir=[turn] { (line(inlines)) } }
                 },
                 Block::Plain(inlines) => { (line(inlines)) },
                 Block::Heading { level, anchor, text } => { (Heading { level: *level, anchor, text, shown, turn }) },
@@ -164,7 +165,9 @@ impl Renderable for Task<'_> {
     fn render_to(&self, out: &mut Out<'_>) -> Result<(), Halt> {
         let Self { done, item, shown, flow } = *self;
         let (first, rest) = match item.blocks.split_first() {
-            Some((Block::Plain(first) | Block::Paragraph(first), rest)) => (first.as_slice(), rest),
+            Some((Block::Plain(first) | Block::Paragraph(first), rest)) if Album::of(first, shown, flow).is_none() => {
+                (first.as_slice(), rest)
+            }
             _ => (&[][..], item.blocks.as_slice()),
         };
         html! {

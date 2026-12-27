@@ -80,6 +80,20 @@ pub enum Link {
     Web(unspliced::UrlBuf),
     /// An anchor on the same page.
     Anchor(Anchor),
+    /// The pictures of a folder, each shown where this one is.
+    Album(Vec<Route>),
     /// Nowhere: the target was missing or refused, so the text shows without a link.
     Gone,
+}
+
+impl Link {
+    /// What of this site a picture that points here shows.
+    #[must_use]
+    pub fn pictures(&self) -> &[Route] {
+        match self {
+            Self::Route(route, _) => std::slice::from_ref(route),
+            Self::Album(routes) => routes,
+            Self::Web(_) | Self::Anchor(_) | Self::Gone => &[],
+        }
+    }
 }

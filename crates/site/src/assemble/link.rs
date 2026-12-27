@@ -1,5 +1,7 @@
+mod album;
 mod anchors;
 mod held;
+mod image;
 mod names;
 mod near;
 
@@ -8,17 +10,17 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use model::{
-    Address, Diagnostic, Either, FileId, Guess, Href, Key, Link, Local, Media, Misfit, Name, Off, Path, Picture, Place,
-    Problem, Report, Route, Special,
+    Address, Diagnostic, FileId, Guess, Href, Link, Local, Name, Off, Path, Picture, Place, Problem, Report, Route,
+    Special,
 };
 
 use super::alias::Aliases;
-use super::said::{Chosen, Said, Target};
+use super::said::{Said, Target};
 use super::section::Sections;
 use super::text::Text;
 use super::writing::Placed;
 use crate::markdown::Ref;
-use crate::table::Typed;
+use album::Albums;
 use anchors::Anchors;
 use held::Held;
 pub use names::Names;
@@ -29,6 +31,7 @@ pub struct Links {
     addresses: BTreeSet<Route>,
     pages: BTreeMap<Route, Anchors>,
     pictures: BTreeSet<Route>,
+    albums: Albums,
     /// The pictures that may be shown beside a link elsewhere.
     previews: BTreeSet<Route>,
     /// The files that were sent and have no address, and why.
@@ -69,13 +72,14 @@ impl Links {
         let mut addresses: BTreeSet<Route> = routes.values().cloned().collect();
         addresses.extend(aliases.0.iter().map(|(from, _)| from.clone()));
         let previews = pictures.iter().filter(|p| p.media.previews()).map(|p| p.route.clone()).collect();
+        let albums = Albums::of(pictures);
         let pictures = pictures.iter().map(|p| p.route.clone()).collect();
         let off = report.files().iter().filter_map(|file| match &file.name {
             Name::Path(path) => Some((path.clone(), file.fate.off()?)),
             Name::Other(_) => None,
         });
         let (off, drafts, guesses) = (off.collect(), BTreeMap::new(), Cell::new(0));
-        Self { routes, addresses, pages, pictures, previews, off, drafts, held, names, guesses }
+        Self { routes, addresses, pages, pictures, albums, previews, off, drafts, held, names, guesses }
     }
 
     /// These drafts may lead to their own top, and to the files under their addresses, on the site at `site`.
@@ -110,6 +114,7 @@ impl Links {
     /// What each link of a text leads to, in reading order; one to nothing gets a note.
     pub fn resolve(&self, text: &Said) -> (Vec<Target>, Vec<Diagnostic>) {
         let (own, mut notes) = (Anchors { top: None, inside: Arc::clone(&text.anchors) }, Vec::new());
+        let mut apart = self.apart(text);
         let targets = text.refs.iter().map(|target| match target {
             Ref::Silent(target, pictures) => {
                 let link = self.link(target, &text.path, &own, &mut notes);
@@ -117,6 +122,13 @@ impl Links {
                 let said = name.as_ref().map(|name| &name.text);
                 notes.extend(pictures.iter().map(|spot| spot.note(Problem::PictureAlt(said.cloned()))));
                 Target { link, name }
+            }
+            Ref::Album { folder, lone, written, spot } => {
+                let link = self.album(&text.path, (folder, *lone), written, &mut apart).unwrap_or_else(|problem| {
+                    notes.push(spot.note(problem));
+                    Link::Gone
+                });
+                Target { link, name: None }
             }
             target => Target { link: self.link(target, &text.path, &own, &mut notes), name: None },
         });
@@ -131,7 +143,8 @@ impl Links {
                 let under = self.drafts.get(from).and_then(|draft| self.held.named(draft, url.as_str()));
                 under.map_or_else(|| Link::Web(url.clone()), |held| Link::Route(held, None))
             }
-            Ref::Gone => Link::Gone,
+            // An album is many places.
+            Ref::Album { .. } | Ref::Gone => Link::Gone,
             Ref::Here(anchor, spot) => {
                 if own.inside.contains(anchor) {
                     return Link::Anchor(anchor.clone());
@@ -168,29 +181,6 @@ impl Links {
                     Link::Route(route, None)
                 })
             }
-        }
-    }
-
-    /// The route of the picture the front matter of `from` names.
-    ///
-    /// # Errors
-    /// Why it names none that may be shown elsewhere.
-    pub fn image(
-        &self,
-        from: &Path,
-        Chosen { written: Typed { value: written, .. }, to }: &Chosen,
-    ) -> Result<Route, Problem> {
-        let misfit = || {
-            let kinds = Media::PREVIEWS.map(Media::name);
-            let wanted = format!("a {} of this folder, like pics/a.jpg", Either(&kinds));
-            Problem::FrontValue(Misfit { key: Key::Image, text: written.clone(), wanted })
-        };
-        let Some(to) = to else { return Err(misfit()) };
-        match self.find(from, to) {
-            Some(route) if self.previews.contains(&route) => Ok(route),
-            Some(_) => Err(misfit()),
-            None if self.unlinked(to) => Err(misfit()),
-            None => Err(self.missing(from, to, written.clone())),
         }
     }
 

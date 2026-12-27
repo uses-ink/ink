@@ -41,7 +41,7 @@ impl Names {
                 let heading = text.doc.heading(anchor).filter(|heading| !heading.trim().is_empty());
                 heading.unwrap_or_else(|| anchor.to_string())
             }
-            Link::Gone => return None,
+            Link::Album(_) | Link::Gone => return None,
         };
         Some(Called { text, lang: None })
     }

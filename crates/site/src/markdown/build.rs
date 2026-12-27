@@ -1,3 +1,4 @@
+mod album;
 mod bare;
 mod brought;
 mod end;

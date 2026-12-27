@@ -1,0 +1,49 @@
+Folders that follow each other are albums that do, in a list, a quote or a footnote too. One in a table or in a link is told
+of. One that shows nothing leaves its words between the others.
+-- a.md --
+![one](one/)
+![gone](none/)
+![two](two/ "the end")
+
+- ![](one/)
+
+> ![x](two/)
+
+a note[^1]
+
+[^1]: ![](one/)
+
+- [ ] ![](two/)
+-- b.md --
+a note[^1]
+
+- [ ] ![](one/)
+
+[^1]: ![](two/)
+-- c.md --
+| a |
+|---|
+| ![x](one/) |
+
+[![](one/)](a.md)
+-- d.md --
+- ![](one/)
+  - more
+
+- [ ] ![](two/)
+  > said
+-- @picture one/1.png 4x4 --
+-- @picture two/2.png 4x4 --
+-- @check --
+page /a/: attrs `article img` alt "one, photo 1 of 1" "two, photo 1 of 1"
+page /a/: has `article p` "gone"
+page /a/: has `figcaption` "the end"
+file a.md: codes ink.link.missing
+page /b/: attrs `article img` alt "photo 1 of 1" "photo 1 of 1"
+page /b/: has `.notes img[src="/two/2.png"]`
+page /b/: has `.notes a[aria-label]`
+page /b/: has `li img[src="/one/1.png"]`
+page /d/: attrs `article li img` src "/one/1.png" "/two/2.png"
+file d.md: clean
+file c.md: codes ink.picture.line, ink.picture.line, ink.picture.alt
+page /c/: attr `article a[href="/a/"]` aria-label "a"

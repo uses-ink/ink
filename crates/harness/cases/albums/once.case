@@ -1,0 +1,22 @@
+A picture that a text shows by itself does not come again with its folder, and a folder that is named twice is shown where it
+is named first. Each text counts for itself, in its own language.
+-- a.md --
+![](pics/)
+
+![the tram](pics/tram.png)
+
+![](pics/)
+-- b.md --
+---
+lang: fr
+---
+![](pics/)
+
+![](./pics/)
+-- @picture pics/a.png 4x4 --
+-- @picture pics/tram.png 4x4 --
+-- @check --
+file a.md: clean
+page /a/: attrs `article img` src "/pics/a.png" "/pics/tram.png"
+page /a/: attrs `article img` alt "photo 1 of 1" "the tram"
+page /b/: attrs `article img` alt "photo 1 sur 2" "photo 2 sur 2"

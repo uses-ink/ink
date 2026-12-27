@@ -74,6 +74,7 @@ pub const WORDS: Words = Words {
     none: |typed| format!("Rien trouvé pour « {typed} »."),
     page: |n| format!("Page {n}"),
     titled: |name, n| format!("{name}, page {n}"),
+    photo: |n, all| format!("photo {n} sur {all}"),
     minutes: |n| format!("{n} min de lecture"),
     part: |at, of, name| format!("Partie {at} sur {of} de {name}"),
     noted: |n| format!("note {n}"),

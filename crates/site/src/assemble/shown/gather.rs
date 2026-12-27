@@ -21,7 +21,7 @@ pub struct Texts<'t, P> {
     /// Those of a later day.
     pub ahead: &'t [Text<FileId>],
     /// What is in those that are not on the site, unread or private.
-    pub unread: &'t [&'t [u8]],
+    pub unread: &'t [Raw<'t>],
     /// What was sent, with the texts ink was never given.
     pub tree: &'t Tree,
     /// The writer's CSS, and the file it is.
@@ -60,8 +60,8 @@ impl<'a> Shown<'a> {
         }
         // One that was not read may be a draft, and in one that was not all that names a file is a link to ink.
         let waiting = drafts.iter().map(|draft| &draft.text.path).chain(ahead.iter().map(|text| &text.path));
-        let waiting = waiting.filter_map(|path| tree.get(path)).map(|blob| Raw(&blob.bytes));
-        let raw = unread.iter().map(|bytes| Raw(bytes)).chain(waiting).filter(|_| !unlinked.is_empty());
+        let waiting = waiting.filter_map(|path| Some(Raw { path, bytes: &tree.get(path)?.bytes }));
+        let raw = unread.iter().copied().chain(waiting).filter(|_| !unlinked.is_empty());
         let named = Raw::named(&raw.collect::<Vec<_>>(), files);
         let kept = |path: &Path| later.has(path) || named.contains(path);
         let notes = shown.open(unlinked, sent, missing(tree), kept);

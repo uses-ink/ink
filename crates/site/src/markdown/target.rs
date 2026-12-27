@@ -17,6 +17,17 @@ pub enum Ref {
         /// Where it is written.
         spot: Spot,
     },
+    /// The pictures of a folder of this site.
+    Album {
+        /// The folder.
+        folder: Local,
+        /// Whether it stands on a line of its own, where they go.
+        lone: bool,
+        /// It as written, for a note.
+        written: String,
+        /// Where it is written.
+        spot: Spot,
+    },
     /// Somewhere on the web.
     Web(UrlBuf),
     /// An anchor of the same document, and where it is written.
@@ -45,9 +56,18 @@ impl Written<'_> {
         match self.address.read(self.path, written) {
             Ok(Reference::Plain) => (Ref::Gone, Some(spot.note(Problem::PictureHttp(written.to_owned())))),
             Ok(Reference::Here(_)) => (Ref::Gone, Some(spot.note(Problem::PicturePage(written.to_owned())))),
+            Ok(Reference::Local(folder)) if Self::folder(written) => {
+                (Ref::Album { folder, lone: false, written: written.to_owned(), spot }, None)
+            }
             Ok(Reference::Local(to)) => (Ref::Local { to, shown: true, written: written.to_owned(), spot }, None),
             _ => self.read(written, spot),
         }
+    }
+
+    /// Whether this names a folder: what is asked of it and an anchor in it aside, it ends with a `/`.
+    fn folder(written: &str) -> bool {
+        let end = written.find(['?', '#']).unwrap_or(written.len());
+        written.get(..end).is_some_and(|path| path.trim_end().ends_with('/'))
     }
 
     /// Where a destination `written` at `spot` leads; a refused one is `Gone`, with a note.

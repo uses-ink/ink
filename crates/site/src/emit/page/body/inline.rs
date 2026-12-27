@@ -87,7 +87,7 @@ impl<T: Renderable + Copy> Renderable for Anchored<'_, T> {
             Link::Route(route, anchor) => self.link(self.shown.leads(route, anchor.as_ref())).render_to(out),
             Link::Anchor(anchor) => self.link(self.shown.down(Part::Heading(anchor))).render_to(out),
             Link::Web(url) => self.link(self.shown.out(url)).render_to(out),
-            Link::Gone => self.text.render_to(out),
+            Link::Album(_) | Link::Gone => self.text.render_to(out),
         }
     }
 }

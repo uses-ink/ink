@@ -6,6 +6,7 @@ use rayon::iter::{IntoParallelRefIterator as _, ParallelIterator as _};
 
 use super::known::Known;
 use super::section::Opening;
+use super::shown::Raw;
 use super::text::{Given, Role, Text};
 use super::writing::Pending;
 use crate::classify::Class;
@@ -46,7 +47,7 @@ pub struct Found<'a> {
     /// Files to take home.
     pub files: Vec<Sent<'a>>,
     /// What is in the texts that are not on the site: those left out unread, and those that are private.
-    pub unread: Vec<&'a [u8]>,
+    pub unread: Vec<Raw<'a>>,
     /// The root `_ink.toml`, with its line of the report.
     pub root: Option<(Path, FileId, File)>,
 }
@@ -98,13 +99,13 @@ impl<'a> Found<'a> {
         for ((path, blob, class), key) in files.into_iter().zip(keys) {
             if key {
                 report.leave(path, Problem::FileKey, Vec::new());
-                found.unread.push(&blob.bytes);
+                found.unread.push(Raw { path, bytes: &blob.bytes });
                 continue;
             }
             match class {
                 Ok(Class::Private) => {
                     if page(path) {
-                        found.unread.push(&blob.bytes);
+                        found.unread.push(Raw { path, bytes: &blob.bytes });
                     }
                     if let Some(name) = Special::astray(path) {
                         report.leave(path, Problem::FileRoot(name), Vec::new());
@@ -122,7 +123,7 @@ impl<'a> Found<'a> {
                 Ok(Class::Writing(named)) => writings.push((path, blob, named)),
                 Err(problem) => {
                     if page(path) {
-                        found.unread.push(&blob.bytes);
+                        found.unread.push(Raw { path, bytes: &blob.bytes });
                     }
                     report.leave(path, problem, Vec::new());
                 }
@@ -141,7 +142,7 @@ impl<'a> Found<'a> {
                 Ok(file) => file,
                 Err(problem) => {
                     report.leave(path, problem, Vec::new());
-                    found.unread.push(&blob.bytes);
+                    found.unread.push(Raw { path, bytes: &blob.bytes });
                     continue;
                 }
             };
@@ -152,7 +153,7 @@ impl<'a> Found<'a> {
                 let kind = if text.draft { &mut found.drafts } else { &mut found.writings };
                 kind.push(Pending::new(named, text));
             } else {
-                found.unread.push(&blob.bytes);
+                found.unread.push(Raw { path, bytes: &blob.bytes });
             }
         }
         found.specials(specials, reader, known.as_deref_mut(), report)?;

@@ -33,7 +33,7 @@ impl Links {
     }
 
     /// Whether another guess may be made.
-    fn guess(&self) -> bool {
+    pub(super) fn guess(&self) -> bool {
         let left = self.guesses.get();
         self.guesses.set(left.saturating_sub(1));
         left > 0

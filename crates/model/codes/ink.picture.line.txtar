@@ -1,0 +1,8 @@
+-- bad/post.md --
+four days: ![lisbon](lisbon/)
+-- @picture bad/lisbon/tram.png 40x20 --
+-- good/post.md --
+four days:
+
+![lisbon](lisbon/)
+-- @picture good/lisbon/tram.png 40x20 --

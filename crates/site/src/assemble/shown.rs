@@ -9,6 +9,7 @@ mod opened;
 mod raw;
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::ops::Bound;
 
 use model::{Address, Fate, Kind, Local, Media, Path, Place, Problem, Report, Site};
 
@@ -22,6 +23,7 @@ pub use audience::{Audience, On};
 pub use gather::Texts;
 pub use home::{Homes, fate, held, several};
 pub use mention::Mention;
+pub use raw::Raw;
 
 /// Who each picture and file of a folder is for.
 pub struct Shown<'a> {
@@ -49,6 +51,7 @@ impl<'a> Shown<'a> {
                         self.add(path, on);
                     }
                 }
+                Mention::Album(folder) => self.album(folder.as_ref(), on),
                 Mention::Web(url) => self.url(url, on),
             }
         }
@@ -57,6 +60,19 @@ impl<'a> Shown<'a> {
         let previews = |path: &&Path| Self::media(path).is_some_and(Media::previews);
         if let Some(path) = chosen.and_then(Self::target).filter(previews) {
             self.add(path, on);
+        }
+    }
+
+    /// Every picture that lies in `folder`.
+    fn album(&mut self, folder: Option<&Path>, on: On<'_>) {
+        let inside = folder.map(|folder| format!("{folder}/")).unwrap_or_default();
+        // What sorts between a folder and what is in it has a longer name, as `trip-old/`.
+        let before = |path: &Path| !path.as_str().starts_with(&inside) && *path.as_str() < *inside;
+        let from = folder.map_or(Bound::Unbounded, Bound::Excluded);
+        let there = self.by.range_mut::<Path, _>((from, Bound::Unbounded)).skip_while(|(path, _)| before(path));
+        let there = there.take_while(|(path, _)| path.as_str().starts_with(&inside));
+        for (_, audience) in there.filter(|(path, _)| path.parent().as_ref() == folder && Self::picture(path)) {
+            audience.add(on);
         }
     }
 

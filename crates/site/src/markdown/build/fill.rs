@@ -71,7 +71,7 @@ impl Builder<'_> {
                 }
                 Frame::Item(_, blocks, loose) | Frame::Meaning(blocks, loose) => {
                     if !loose.is_empty() {
-                        blocks.push(Block::Plain(self.bare.link(std::mem::take(loose))));
+                        blocks.push(Self::loose(self.bare, std::mem::take(loose)));
                     }
                     blocks.push(block);
                     return;

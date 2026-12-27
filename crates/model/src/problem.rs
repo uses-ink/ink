@@ -147,9 +147,15 @@ pub enum Problem {
     /// A picture of another site over plain http, which no browser shows on a site over https; its words are kept.
     #[strum_discriminants(strum(serialize = "ink.picture.http"))]
     PictureHttp(String),
-    /// A picture whose place is a page, a folder or a heading; its words are kept.
+    /// A picture whose place is a page, a folder without a `/` at its end, or a heading; its words are kept.
     #[strum_discriminants(strum(serialize = "ink.picture.page"))]
     PicturePage(String),
+    /// A folder that a line shows and that has no picture to show; its words are kept.
+    #[strum_discriminants(strum(serialize = "ink.picture.none"))]
+    PictureNone(String),
+    /// A folder shown among other words, where no album goes; its words are kept.
+    #[strum_discriminants(strum(serialize = "ink.picture.line"))]
+    PictureLine(String),
     /// A link or picture with no address; its words are kept.
     #[strum_discriminants(strum(serialize = "ink.link.empty"))]
     LinkEmpty,

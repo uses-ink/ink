@@ -90,6 +90,10 @@ exit_code: 0
       pictures over http, which browsers do not show
     ink.picture.page
       pictures that lead to pages
+    ink.picture.none
+      folders with no picture to show
+    ink.picture.line
+      folders shown among other words
     ink.link.empty
       links with no address
     ink.link.missing

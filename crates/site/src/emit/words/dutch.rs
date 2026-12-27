@@ -68,6 +68,7 @@ pub const WORDS: Words = Words {
     none: |typed| format!("Niets gevonden voor ‘{typed}’."),
     page: |n| format!("Pagina {n}"),
     titled: |name, n| format!("{name}, pagina {n}"),
+    photo: |n, all| format!("foto {n} van {all}"),
     minutes: |n| format!("{n} min leestijd"),
     part: |at, of, name| format!("Deel {at} van {of} van {name}"),
     noted: |n| format!("noot {n}"),

@@ -89,7 +89,13 @@ impl Code {
             Self::PictureBig => "send it smaller: every reader's browser would decode every pixel",
             Self::PictureHeavy => "send it smaller, or as a JPEG",
             Self::PicturePart => "export it with its text as paths and its pictures inside it",
-            Self::PicturePage => "name a picture file, or link to it without the !",
+            Self::PicturePage => {
+                "name a picture file, or a folder of them with a / at its end, or link to it without the !"
+            }
+            Self::PictureNone => "put pictures right in that folder, in a kind ink takes, or name one that has some",
+            Self::PictureLine => {
+                "leave an empty line above and below it, and take it out of a link, a heading or a table"
+            }
             Self::PictureHttp => "write https:// if that site has it, or send the picture with your files",
             Self::PictureCopy | Self::RouteTaken => "rename one of them",
             Self::RouteDated => "nothing to do, or rename one of them for an address without the date",

@@ -1,0 +1,43 @@
+The pictures of a draft's album are under its address alone. No folder under `unlinked` opens them, whoever else can or cannot
+read the text, until a page shows them.
+-- @host --
+secret = 7
+-- _ink.toml --
+unlinked = ["/"]
+-- plan.md --
+---
+draft: true
+---
+![](trip/)
+-- _later.md --
+![](<my walk/>)
+-- broken/note.md --
+---
+draft: [
+---
+![](./)
+-- @picture trip/a.png 4x4 --
+-- @picture my walk/b.png 4x4 --
+-- @picture broken/c.png 4x4 --
+-- @picture other/d.png 4x4 --
+-- @check --
+file trip/a.png: shut /drafts/3242dfe0ecac43d01b5a59ff24e20bdd/trip/a.png
+page /drafts/3242dfe0ecac43d01b5a59ff24e20bdd/: attrs `article img` src "/drafts/3242dfe0ecac43d01b5a59ff24e20bdd/trip/a.png"
+route /trip/a.png: none
+route /my%20walk/b.png: none
+file broken/c.png: unlinked
+file other/d.png: picture /other/d.png
+-- @then --
+-- plan.md --
+![](trip/)
+-- @check --
+file trip/a.png: picture /trip/a.png
+page /plan/: attrs `article img` src "/trip/a.png"
+-- @then --
+-- plan.md --
+---
+draft: true
+---
+![](trip/)
+-- @check --
+route /trip/a.png: none

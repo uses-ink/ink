@@ -64,6 +64,8 @@ impl Code {
             Self::PictureHeavy => "pictures that take too much memory",
             Self::PicturePart => "drawings of which something is left out",
             Self::PicturePage => "pictures that lead to pages",
+            Self::PictureNone => "folders with no picture to show",
+            Self::PictureLine => "folders shown among other words",
             Self::PictureHttp => "pictures over http, which browsers do not show",
             Self::FilePage => "text files that are no pages",
             Self::PictureCopy => "pictures whose smaller copies have no place",

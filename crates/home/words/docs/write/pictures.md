@@ -25,6 +25,21 @@ give the picture a title and leave an empty line above and below, and the title 
 ![a red bike](bike.jpg "the morning it was new")
 ```
 
+## a folder of photos
+
+name a folder, with a `/` at its end, on a line of its own, and all its pictures stand there, one below the other:
+
+```markdown
+![lisbon](lisbon/ "four days, mostly uphill")
+```
+
+they go by name, `2.jpg` before `10.jpg`. the words in brackets are said of each, "lisbon, photo 12 of 58", and the title stands
+once, under the last. one that needs words of its own you name by itself, before or after, and it does not come twice. a
+picture in a folder inside that one, or whose name starts with `_`, stays out.
+
+in `lisbon/{{ readme }}` the line is `![](./)`, and the folder's own page is the album. other programs show a broken picture for
+this line, for it is ink's own.
+
 ## drawings in the dark
 
 an svg drawing stands on white paper on a dark page. if you have a dark version of it, send both, as `plan.svg` and

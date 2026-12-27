@@ -1,0 +1,36 @@
+A picture whose name is a folder shows every picture that lies right in it, by name, numbers as one counts. What is said of
+it is said of each, with its number, and the title stands once, under the last.
+-- 2026-01-01-lisbon.md --
+# Lisbon
+
+![lisbon](lisbon/ "four days, mostly uphill")
+-- @picture lisbon/10.png 4x4 --
+-- @picture lisbon/2.png 4x4 --
+-- @picture lisbon/2.dark.png 4x4 --
+-- @picture lisbon/night.dark.png 4x4 --
+-- @picture lisbon/_mine.png 4x4 --
+-- @picture lisbon/more/a.png 4x4 --
+-- lisbon/notes.txt --
+n
+-- @check --
+file 2026-01-01-lisbon.md: clean
+page /lisbon/: count `article img` 3
+page /lisbon/: attrs `article img` src "/lisbon/2.png" "/lisbon/10.png" "/lisbon/night.dark.png"
+page /lisbon/: attrs `article img` alt "lisbon, photo 1 of 3" "lisbon, photo 2 of 3" "lisbon, photo 3 of 3"
+page /lisbon/: count `figure` 1
+page /lisbon/: has `figure > figcaption` "four days, mostly uphill"
+page /lisbon/: has `source[srcset="/lisbon/2.dark.png"]`
+file lisbon/_mine.png: private
+file lisbon/more/a.png: unlinked
+file lisbon/notes.txt: unlinked
+item "Lisbon": holds `<img src="https://wren.uses.ink/lisbon/10.png" alt="lisbon, photo 2 of 3"`
+-- @then --
+-- @picture lisbon/3.png 4x4 --
+-- @check --
+file lisbon/3.png: picture /lisbon/3.png
+page /lisbon/: attrs `article img` src "/lisbon/2.png" "/lisbon/3.png" "/lisbon/10.png" "/lisbon/night.dark.png"
+-- @then --
+-- @remove 2026-01-01-lisbon.md --
+-- @check --
+file lisbon/2.png: unlinked
+route /lisbon/2.png: none

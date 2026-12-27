@@ -1,0 +1,7 @@
+-- bad/post.md --
+![lisbon](lisbon/)
+-- bad/lisbon/notes.txt --
+Mostly uphill.
+-- good/post.md --
+![lisbon](lisbon/)
+-- @picture good/lisbon/tram.png 40x20 --

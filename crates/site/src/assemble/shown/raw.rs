@@ -1,5 +1,6 @@
 //! Which files a text may name that ink could not read, reads only in part, or never shows.
 
+mod folders;
 mod letters;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -7,10 +8,17 @@ use std::collections::{BTreeMap, BTreeSet};
 use aho_corasick::AhoCorasick;
 use model::{Path, composed};
 
+use folders::{Folders, Named};
 use letters::Letters;
 
-/// The bytes of such a text.
-pub struct Raw<'t>(pub &'t [u8]);
+/// Such a text.
+#[derive(Debug, Clone, Copy)]
+pub struct Raw<'t> {
+    /// The file it is.
+    pub path: &'t Path,
+    /// What is in it.
+    pub bytes: &'t [u8],
+}
 
 /// What to look for, and the files each stands for.
 struct Names<'a> {
@@ -38,7 +46,15 @@ impl Raw<'_> {
         }
         // A folder has no more names than can be looked for at once; else they all may be meant.
         let Some(names) = Names::of(files) else { return files.iter().copied().collect() };
-        texts.iter().flat_map(|text| names.within(&Letters::of(text.0))).collect()
+        let folders = Folders::of(files);
+        let (mut may, mut shown) = (BTreeSet::new(), Named::default());
+        for text in texts {
+            let letters = Letters::of(text.bytes);
+            may.extend(names.within(&letters));
+            folders.read(text.path, &letters, &mut shown);
+        }
+        may.extend(folders.files(&shown));
+        may
     }
 
     /// The one way to write what is written in many.

@@ -1,0 +1,24 @@
+A folder is named as from any other link: from the text's own folder, from above, with a space, as a part of the site, and also
+where a page has its address.
+-- lisbon/_readme.md --
+# Lisbon
+
+![](./)
+-- notes/a.md --
+![](../lisbon/)
+
+![](<my trip/>)
+
+![](/)
+
+![](../gears/)
+-- gears.md --
+# Gears
+-- @picture lisbon/a.png 4x4 --
+-- @picture notes/my trip/b.png 4x4 --
+-- @picture c.png 4x4 --
+-- @picture gears/d.png 4x4 --
+-- @check --
+page /lisbon/: attrs `main img` src "/lisbon/a.png"
+file notes/a.md: clean
+page /notes/a/: attrs `article img` src "/lisbon/a.png" "/notes/my%20trip/b.png" "/c.png" "/gears/d.png"

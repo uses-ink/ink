@@ -109,19 +109,33 @@ impl Strays<'_> {
         names.join(", ")
     }
 
+    /// The line that shows them all, when they are pictures of one folder.
+    fn album(paths: &[&Path]) -> Option<String> {
+        let folder = paths.first()?.parent()?;
+        let of = |path: &&Path| Markdown::picture(path) && path.parent().as_ref() == Some(&folder);
+        paths.iter().all(of).then(|| format!("![]({})", Markdown::address(&format!("{folder}/"))))
+    }
+
     fn many(first: &Path, paths: &[&Path], screen: &Screen) -> String {
         let head = "note: no page shows or links to these, so they are not on your site";
-        let help = format!(
-            "link to one, {}, or name it in {}: {}",
-            Markdown(first),
-            Special::Settings,
-            Visible::line(&Unlinked(first).to_string())
+        let help = Self::album(paths).map_or_else(
+            || {
+                let key = Visible::line(&Unlinked(first).to_string());
+                format!("link to one, {}, or name it in {}: {key}", Markdown(first), Special::Settings)
+            },
+            |album| format!("to show them all, on a line of its own in a page: {album}"),
         );
         format!("{}\n  {}\n  help: {help}\n", screen.tint(Tone::Note, head), Self::names(paths))
     }
 }
 
 impl Markdown<'_> {
+    /// Spaces and brackets end an address in markdown, which angle brackets keep whole.
+    fn address(path: &str) -> String {
+        let name = Visible::line(path);
+        if name.contains([' ', '(', ')']) { format!("<{name}>") } else { name }
+    }
+
     fn picture(path: &Path) -> bool {
         path.extension().is_some_and(|extension| Media::picture(&extension).is_some())
     }
@@ -129,9 +143,7 @@ impl Markdown<'_> {
 
 impl fmt::Display for Markdown<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let name = Visible::line(self.0.as_str());
-        // Spaces and brackets end an address in markdown, which angle brackets keep whole.
-        let to = if name.contains([' ', '(', ')']) { format!("<{name}>") } else { name };
+        let to = Self::address(self.0.as_str());
         if Self::picture(self.0) {
             write!(f, "![what it shows]({to})")
         } else {

@@ -32,7 +32,7 @@ impl Renderable for Shot<'_> {
                 return Sent { src: &self.shown.out(url), alt, title, size: None }.render_to(out);
             }
             Link::Web(url) => return Img { src: url, alt, title, size: None, tint: None, paper: false }.render_to(out),
-            Link::Anchor(_) | Link::Gone => return alt.render_to(out),
+            Link::Anchor(_) | Link::Album(_) | Link::Gone => return alt.render_to(out),
         };
         let picture = self.shown.pictures.get(route);
         let (size, tint) = (picture.and_then(|p| p.size), picture.and_then(|p| p.tint));

@@ -21,10 +21,15 @@ impl Letters {
             // In UTF-32 each letter of ASCII still has empty ones beside it.
             let text = text.replace('\0', "");
             let undone = Self::undone(&text);
-            let led = percent_decode_str(&undone);
-            match led.clone().decode_utf8() {
-                Ok(led) => forms.push(led.into_owned()),
-                Err(_) => forms.extend([led.clone().decode_utf8_lossy().into_owned(), led.map(char::from).collect()]),
+            // An address is read as if these were not in it.
+            for undone in [undone.replace(['\t', '\n', '\r'], ""), undone.clone()] {
+                let led = percent_decode_str(&undone);
+                match led.clone().decode_utf8() {
+                    Ok(led) => forms.push(led.into_owned()),
+                    Err(_) => {
+                        forms.extend([led.clone().decode_utf8_lossy().into_owned(), led.map(char::from).collect()]);
+                    }
+                }
             }
             forms.extend([undone, text]);
         }

@@ -61,8 +61,8 @@ impl Prose {
         let notes = self.doc.notes.iter().map(|note| note.blocks.as_slice());
         let blocks = std::iter::once(self.doc.blocks.as_slice()).chain(notes).flat_map(Block::deep);
         blocks.flat_map(Block::lines).flat_map(Inline::deep).find_map(|inline| match inline {
-            Inline::Picture { target: Link::Route(shown, _), alt, .. } => {
-                (shown == route && !alt.is_empty()).then_some(alt.as_str())
+            Inline::Picture { target, alt, .. } => {
+                (target.pictures().contains(route) && !alt.is_empty()).then_some(alt.as_str())
             }
             _ => None,
         })
@@ -88,11 +88,11 @@ impl Prose {
 impl From<Doc<Link>> for Prose {
     fn from(doc: Doc<Link>) -> Self {
         let inlines = doc.all().flat_map(Block::lines).flat_map(Inline::deep);
-        let pictures = inlines.filter_map(|inline| match inline {
-            Inline::Picture { target: Link::Route(route, _), .. } => Some(route.clone()),
-            _ => None,
+        let pictures = inlines.flat_map(|inline| match inline {
+            Inline::Picture { target, .. } => target.pictures(),
+            _ => &[],
         });
-        Self { words: doc.words(), pictures: pictures.collect(), doc, wording: OnceLock::new(), drawn: None }
+        Self { words: doc.words(), pictures: pictures.cloned().collect(), doc, wording: OnceLock::new(), drawn: None }
     }
 }
 

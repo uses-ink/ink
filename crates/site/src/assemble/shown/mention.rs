@@ -13,6 +13,8 @@ use crate::markdown::Ref;
 pub enum Mention {
     /// A file or folder of it, and whether it is shown as a picture.
     Path(Path, bool),
+    /// Every picture that lies in this folder; `None` is the whole site's.
+    Album(Option<Path>),
     /// A whole address, which may be one of this site.
     Web(Url),
 }
@@ -32,8 +34,12 @@ impl Mention {
                 Place::At(path) => Some(Self::Path(path.clone(), *shown)),
                 Place::Root => None,
             },
+            Ref::Album { folder, lone: true, .. } => match folder.place.as_ref()? {
+                Place::At(path) => Some(Self::Album(Some(path.clone()))),
+                Place::Root => Some(Self::Album(None)),
+            },
             Ref::Web(url) => address.parsed(url.as_str()).map(Self::Web),
-            Ref::Here(..) | Ref::Gone => None,
+            Ref::Album { .. } | Ref::Here(..) | Ref::Gone => None,
         }
     }
 }

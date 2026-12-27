@@ -1,4 +1,5 @@
 mod abroad;
+mod album;
 mod block;
 mod cell;
 mod code;
@@ -21,6 +22,7 @@ use crate::emit::flow::{Flow, Voice};
 use crate::emit::words::{Tongue, Words};
 use crate::emit::xml::Quoted;
 use abroad::Abroad;
+use album::Album;
 use block::Blocks;
 pub use code::Command;
 use code::Pieces;
@@ -167,7 +169,7 @@ impl Renderable for Note<'_> {
         let Words { back: word, cited, .. } = shown.words;
         let way = cited(self.n);
         match blocks.split_last() {
-            Some((Block::Paragraph(last), before)) => html! {
+            Some((Block::Paragraph(last), before)) if Album::of(last, shown, flow).is_none() => html! {
                 (Blocks(before, shown, flow)) p { (Inlines(last, shown)) " " a href=(&back) aria-label=(way) { (shown.voice.ink(shown.words, *word)) } }
             }
             .render_to(out),

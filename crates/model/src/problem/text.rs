@@ -105,8 +105,9 @@ impl fmt::Display for Problem {
             Self::PicturePart { name } => {
                 write!(f, "this drawing is shown without its {name}, which a page cannot show")
             }
-            Self::PicturePage(link) => write!(f, "{link} is a page and no picture"),
-            Self::PictureHttp(link) => write!(f, "{link} is over http, so browsers would not show it"),
+            Self::PicturePage(_) | Self::PictureNone(_) | Self::PictureLine(_) | Self::PictureHttp(_) => {
+                self.unshown(f)
+            }
             Self::PictureCopy(width) => write!(
                 f,
                 "no copy {width} pixels wide, its address is taken or too long; narrow screens load a larger one"
@@ -127,6 +128,17 @@ impl fmt::Display for Problem {
 impl std::error::Error for Problem {}
 
 impl Problem {
+    /// Why what is named as a picture shows none.
+    fn unshown(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::PicturePage(link) => write!(f, "{link} is a page and no picture"),
+            Self::PictureNone(link) => write!(f, "{link} has no picture to show"),
+            Self::PictureLine(link) => write!(f, "{link} is a folder, which shows its pictures on a line of its own"),
+            Self::PictureHttp(link) => write!(f, "{link} is over http, so browsers would not show it"),
+            _ => Ok(()),
+        }
+    }
+
     /// What has the address that something else wanted.
     fn taken(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {

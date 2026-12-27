@@ -1,0 +1,23 @@
+The first picture of an album stands beside a link to the page, and the feed shows each as it shows any other. Names are in
+the order one counts, whatever case they are in.
+-- 2026-01-01-trip.md --
+---
+lang: de
+---
+# Trip
+
+![a trip](trip/)
+-- @picture trip/b.png 40x20 --
+-- @picture trip/a.png 40x20 --
+-- @picture trip/A02.png 40x20 --
+-- @picture trip/a 1.png 40x20 --
+-- @picture trip/a1.png 40x20 --
+-- @picture trip/a010.png 40x20 --
+-- @host --
+address = https://wren.uses.ink
+-- @check --
+page /trip/: attrs `article img` src "/trip/a.png" "/trip/a1.png" "/trip/A02.png" "/trip/a010.png" "/trip/a%201.png" "/trip/b.png"
+page /trip/: has `article img[alt="a trip, Foto 1 von 6"]`
+page /trip/: og image "https://wren.uses.ink/trip/a.png-16w.jpg"
+page /trip/: og image:alt "a trip"
+item "Trip": holds `<img src="https://wren.uses.ink/trip/b.png-16w.jpg" alt="a trip, Foto 6 von 6"`

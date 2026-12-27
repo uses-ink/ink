@@ -1,0 +1,31 @@
+A folder that shows nothing leaves its words, and the writer is told why at the line.
+-- a.md --
+![none](texts/)
+
+![gone](lisbn/)
+
+![mine](_lisbon/)
+
+so ![inside](lisbon/) it goes
+
+![deep](outer/)
+
+![empty](./)
+-- texts/b.md --
+# B
+-- @picture lisbon/a.png 4x4 --
+-- @picture _lisbon/b.png 4x4 --
+-- @picture outer/inner/c.png 4x4 --
+-- @picture outer/_own.png 4x4 --
+-- c.md --
+![](lisbon/)
+-- @check --
+file a.md: codes ink.picture.none, ink.link.missing, ink.link.skipped, ink.picture.line, ink.picture.none, ink.picture.none
+file a.md: ink.picture.none line 1 "texts/"
+file a.md: ink.link.missing line 3 "lisbon/"
+file a.md: ink.link.skipped line 5 "private"
+file a.md: ink.picture.line line 7 "lisbon/"
+file a.md: ink.picture.none line 9 "outer/"
+file a.md: ink.picture.none line 11 "./"
+page /a/: lacks `article img`
+page /a/: has `article p` "none"

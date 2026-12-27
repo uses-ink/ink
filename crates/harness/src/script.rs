@@ -108,7 +108,10 @@ impl Script {
                         stage.edits.push(Edit::Host(key.trim().to_owned(), value.to_owned()));
                     }
                 }
-                ("@picture", Some(path), Some(size)) => {
+                ("@picture", Some(_), Some(size)) => {
+                    // A name may have spaces in it, and the size is last.
+                    let size = words.last().unwrap_or(size);
+                    let path = section.name.trim_start_matches("@picture").trim_end_matches(size).trim();
                     let (w, h) = Token::pair(size, 'x').unwrap_or_else(|e| panic!("{name}: @picture {path}: {e}"));
                     stage.edits.push(Edit::Picture(path.to_owned(), w, h));
                 }

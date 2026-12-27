@@ -48,7 +48,9 @@ that does not, from `crates/model/codes/`, which the harness builds. An error br
 | `ink.footnote.unused` | warning | a footnote defined but never cited; left out |
 | `ink.footnote.twice` | warning | two footnotes with one label; the first is kept |
 | `ink.footnote.missing` | warning | a footnote cited but never defined; the citation stays as text |
-| `ink.picture.page` | warning | a picture whose place is a page, a folder or a heading; its words are kept |
+| `ink.picture.page` | warning | a picture whose place is a page, a folder without a `/` at its end, or a heading; its words are kept |
+| `ink.picture.none` | warning | a folder that a line shows and that has no picture to show; its words are kept |
+| `ink.picture.line` | warning | a folder shown among other words, where no album goes; its words are kept |
 | `ink.picture.http` | warning | a picture of another site over plain http, which no browser shows on a site over https; its words are kept |
 | `ink.link.empty` | warning | a link or picture with no address; its words are kept |
 | `ink.title.more` | warning | a link, picture or footnote in the heading that is the title, of which only the words are kept |

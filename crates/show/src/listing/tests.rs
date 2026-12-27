@@ -147,10 +147,15 @@ fn two_hundred_files_that_are_not_linked_are_one_block() {
     let names: Vec<String> = (0..200).map(|n| format!("pics/{n:03}.jpg")).collect();
     let drawn = draw(&strays(&names, 0));
     let block = "note: no page shows or links to these, so they are not on your site\n  pics/000.jpg, pics/001.jpg, \
-                 pics/002.jpg, and 197 more\n  help: link to one, ![what it shows](pics/000.jpg), or name it in _ink.toml: \
-                 unlinked = [\"pics/000.jpg\"]\n";
+                 pics/002.jpg, and 197 more\n  help: to show them all, on a line of its own in a page: ![](pics/)\n";
     assert!(drawn.starts_with(block), "{drawn}");
     assert!(drawn.ends_with("200 not linked\n") && drawn.lines().count() < 6, "{drawn}");
+    for apart in ["a/1.jpg", "1.jpg", "pics/more/1.jpg", "pics/a.pdf"] {
+        let drawn = draw(&strays(&["pics/0.jpg".to_owned(), apart.to_owned()], 0));
+        assert!(drawn.contains("help: link to one") && !drawn.contains("![]("), "{drawn}");
+    }
+    let drawn = draw(&strays(&["my trip/1.jpg".to_owned(), "my trip/2.jpg".to_owned()], 0));
+    assert!(drawn.contains("![](<my trip/>)"), "{drawn}");
 }
 
 #[test]

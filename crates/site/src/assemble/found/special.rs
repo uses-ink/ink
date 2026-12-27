@@ -6,6 +6,7 @@ use model::{Fate, Kind, Over, Path, Problem, Report, Special};
 
 use super::{Found, Specials};
 use crate::assemble::known::Known;
+use crate::assemble::shown::Raw;
 use crate::assemble::text::{Given, Role, Text};
 use crate::css::Css;
 use crate::error::Error;
@@ -26,7 +27,7 @@ impl<'a> Found<'a> {
             for ((_, path), blob) in files {
                 if let Some(by) = used {
                     report.leave(path, Problem::FileTwice(by.clone()), Vec::new());
-                    self.unread.push(&blob.bytes);
+                    self.unread.push(Raw { path, bytes: &blob.bytes });
                     continue;
                 }
                 let reader = self.typed(path, reader);
@@ -36,13 +37,13 @@ impl<'a> Found<'a> {
                         if self.special(special, given, reader, known.as_deref_mut(), report)? {
                             used = Some(path);
                         } else {
-                            self.unread.push(&blob.bytes);
+                            self.unread.push(Raw { path, bytes: &blob.bytes });
                         }
                     }
                     Err(problem) if Special::rules(path) => exn::bail!(Error::SettingsUnread(problem)),
                     Err(problem) => {
                         report.leave(path, problem, Vec::new());
-                        self.unread.push(&blob.bytes);
+                        self.unread.push(Raw { path, bytes: &blob.bytes });
                     }
                 }
             }

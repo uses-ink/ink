@@ -136,6 +136,8 @@ pub struct Words {
     pub page: fn(usize) -> String,
     /// `Posts, page 2`.
     pub titled: fn(&str, usize) -> String,
+    /// What one picture of a folder is, to who cannot see it: `photo 12 of 58`.
+    pub photo: fn(usize, usize) -> String,
     /// `3 min read`.
     pub minutes: fn(usize) -> String,
     /// `Part 2 of 3 in Bread`.

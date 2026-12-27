@@ -42,7 +42,7 @@ impl Builder<'_> {
         self.open -= usize::from(frame.nests());
         match frame {
             Frame::Paragraph(inlines) => {
-                let inlines = self.bare.link(inlines);
+                let inlines = self.paragraph(inlines);
                 self.block(Block::Paragraph(inlines));
             }
             Frame::Heading(level, text, spot) => self.heading(level, text, spot),
@@ -59,7 +59,7 @@ impl Builder<'_> {
             }
             Frame::Meaning(mut blocks, loose) => {
                 if !loose.is_empty() {
-                    blocks.push(Block::Plain(self.bare.link(loose)));
+                    blocks.push(Self::loose(self.bare, loose));
                 }
                 let term = match self.frames.last_mut() {
                     Some(Frame::Definitions(all)) => all.last_mut(),
@@ -73,7 +73,7 @@ impl Builder<'_> {
             Frame::List(start, items) => self.block(Block::List { start, items }),
             Frame::Item(task, mut blocks, loose) => {
                 if !loose.is_empty() {
-                    blocks.push(Block::Plain(self.bare.link(loose)));
+                    blocks.push(Self::loose(self.bare, loose));
                 }
                 if let Some(Frame::List(_, items)) = self.frames.last_mut() {
                     items.push(Item { task, blocks });
@@ -98,9 +98,11 @@ impl Builder<'_> {
             Frame::Span(mark, inner) => self.inline(Inline::Marked(mark, inner)),
             Frame::Link(target, title, text) => self.anchored(target, title, text),
             Frame::Picture(target, title, alt, spot) => {
-                if alt.trim().is_empty() {
+                let linked = self.frames.iter().any(|frame| matches!(frame, Frame::Link(..)));
+                // Each picture of a folder has its number to be called by.
+                if alt.trim().is_empty() && (linked || !matches!(target, Ref::Album { .. })) {
                     self.silent.push(spot);
-                    if !self.frames.iter().any(|frame| matches!(frame, Frame::Link(..))) {
+                    if !linked {
                         self.hushed(None);
                     }
                 }
