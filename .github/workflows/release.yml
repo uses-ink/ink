@@ -10,6 +10,9 @@ on:
 
 permissions: {}
 
+env:
+  NEXTEST_PROFILE: ci
+
 # One run for a tag at a time, so that two cannot draft it.
 concurrency:
   group: release-${{ github.ref }}

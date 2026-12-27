@@ -9,6 +9,9 @@ on:
 
 permissions: {}
 
+env:
+  NEXTEST_PROFILE: ci
+
 concurrency:
   group: check-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}

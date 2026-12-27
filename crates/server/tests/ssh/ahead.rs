@@ -67,12 +67,20 @@ fn a_post_that_is_due_does_not_wait_for_one_of_another_that_hangs() {
 #[test]
 fn whoever_sends_something_is_not_behind_all_posts_that_are_due() {
     let who: Vec<_> = (0..8).map(|n| format!("robin{n}")).collect();
-    let (town, _temp, said) = all_due(1, "echo x; sleep 0.1", &who);
-    let built = || std::fs::read_to_string(&said).unwrap().lines().count();
-    soon("none is built", || built() > 0);
-    assert!(town.ssh("wren", &["hi.md"], b"Hi.\n").ok());
-    assert!(built() < who.len(), "all {} came first", built());
+    // None is over before wren's text is there, however slow the machine is.
+    let hold = "echo \"$*\"; while [ ! -e \"$0.sent\" ]; do sleep 0.02; done; sleep 0.1";
+    let (town, temp, said) = all_due(1, hold, &who);
+    let built = || std::fs::read_to_string(&said).unwrap();
+    soon("none is built", || !built().is_empty());
+    std::thread::scope(|scope| {
+        let sent = scope.spawn(|| town.ssh("wren", &["hi.md"], b"Hi.\n").ok());
+        soon("it did not arrive", || town.holds("wren", "hi.md"));
+        std::fs::write(temp.path().join("ink.sent"), "").unwrap();
+        assert!(sent.join().unwrap());
+    });
     soon("some did not come", || who.iter().all(|who| town.has(who, "/day/")));
+    let order = built();
+    assert!(!order.lines().last().unwrap().contains("wren"), "all others came first: {order}");
 }
 
 /// A server whose builds say that the next post is due then. The folder holds the program that does.

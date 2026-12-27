@@ -3,6 +3,10 @@
 slow-timeout = { period = "1s", terminate-after = 5 }
 fail-fast = false
 
+# What GitHub lends has a few slow cores: `NEXTEST_PROFILE=ci` in the workflows.
+[profile.ci]
+slow-timeout = { period = "3s", terminate-after = 5 }
+
 # Property tests build many random folders; they get a larger budget, still bounded.
 [[profile.default.overrides]]
 filter = "binary(properties)"
