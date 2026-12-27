@@ -6,6 +6,7 @@ mod gather;
 mod home;
 mod mention;
 mod opened;
+mod raw;
 
 use std::collections::{BTreeMap, BTreeSet};
 

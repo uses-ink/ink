@@ -45,7 +45,7 @@ pub struct Found<'a> {
     pub pictures: Vec<Sent<'a>>,
     /// Files to take home.
     pub files: Vec<Sent<'a>>,
-    /// What is in the texts that were left out unread.
+    /// What is in the texts that are not on the site: those left out unread, and those that are private.
     pub unread: Vec<&'a [u8]>,
     /// The root `_ink.toml`, with its line of the report.
     pub root: Option<(Path, FileId, File)>,
@@ -94,6 +94,7 @@ impl<'a> Found<'a> {
         // Whatever its name: a key is never a page, and nothing to take home. What is private is served to nobody.
         let held = |(_, blob, class): &(_, &Blob, _)| !matches!(class, Ok(Class::Private)) && Key::held(&blob.bytes);
         let keys: Vec<bool> = files.par_iter().map(held).collect();
+        let page = |path: &Path| path.extension().is_some_and(|end| Class::MARKDOWN.contains(&end.as_str()));
         for ((path, blob, class), key) in files.into_iter().zip(keys) {
             if key {
                 report.leave(path, Problem::FileKey, Vec::new());
@@ -102,6 +103,9 @@ impl<'a> Found<'a> {
             }
             match class {
                 Ok(Class::Private) => {
+                    if page(path) {
+                        found.unread.push(&blob.bytes);
+                    }
                     if let Some(name) = Special::astray(path) {
                         report.leave(path, Problem::FileRoot(name), Vec::new());
                     } else {
@@ -117,6 +121,9 @@ impl<'a> Found<'a> {
                 }
                 Ok(Class::Writing(named)) => writings.push((path, blob, named)),
                 Err(problem) => {
+                    if page(path) {
+                        found.unread.push(&blob.bytes);
+                    }
                     report.leave(path, problem, Vec::new());
                 }
             }

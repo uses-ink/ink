@@ -38,7 +38,7 @@ that does not, from `crates/model/codes/`, which the harness builds. An error br
 | `ink.settings.unused` | warning | settings in a folder that is no section |
 | `ink.settings.idle` | warning | a key that does nothing in this settings file: it is for the root one, or for front matter |
 | `ink.settings.value` | warning | a setting of the wrong kind; it counts as not given |
-| `ink.settings.unlinked` | warning | a name under `unlinked` that finds nothing to put on the site |
+| `ink.settings.unlinked` | warning | a name under `unlinked` that finds nothing to put on the site, or a folder that opens nothing while ink cannot look into something that may be a draft |
 | `ink.settings.syntax` | warning | a section's settings file that does not parse; it counts as empty |
 | `ink.md.html` | note | HTML in markdown that is no mark of words, as `<sub>` and `<b>` are; left out, with one note for each tag of a file |
 | `ink.md.foreign` | warning | a mark of Obsidian, Hugo or Jekyll, `**` that markdown takes for no bold, a heading's `{#name}`, or a callout with a title; shown as written |

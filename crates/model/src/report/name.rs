@@ -3,7 +3,7 @@ use std::fmt;
 use crate::{Path, Visible};
 
 /// The name of something a host found in a folder.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Name {
     /// A file ink could address.
     Path(Path),

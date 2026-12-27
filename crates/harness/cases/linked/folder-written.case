@@ -1,0 +1,40 @@
+A folder under `unlinked`, and `/`, opens nothing that a draft names in any way, whether ink could read it or not: with
+accents, as an address or a character has them, or in markup ink does not follow. Nor the picture beside one for the
+dark that such a draft names.
+-- @host --
+now = 2026-06-01T00:00:00Z
+secret = 7
+-- _ink.toml --
+unlinked = ["/"]
+-- plan.md --
+---
+draft: true
+title: [
+---
+![](pics/caf&eacute;.png) ![](pics/my\_boat.png) ![](pics/night.dark.png)
+-- markup.md --
+---
+draft: true
+---
+<img src="pics/markup.png"> ![[pics/wiki.png]]
+-- 2027-01-01-later.md --
+<img src="pics/later.png">
+-- a.md --
+Hello.
+-- @picture pics/café.png 4x4 --
+-- @picture pics/my_boat.png 4x4 --
+-- @picture pics/night.png 4x4 --
+-- @picture pics/night.dark.png 4x4 --
+-- @picture pics/markup.png 4x4 --
+-- @picture pics/wiki.png 4x4 --
+-- @picture pics/later.png 4x4 --
+-- @picture pics/free.png 4x4 --
+-- @check --
+file pics/café.png: unlinked
+file pics/my_boat.png: unlinked
+file pics/night.png: unlinked
+file pics/night.dark.png: unlinked
+file pics/markup.png: unlinked
+file pics/wiki.png: unlinked
+file pics/later.png: unlinked
+file pics/free.png: picture /pics/free.png

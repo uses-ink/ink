@@ -111,7 +111,7 @@ png = "0.18.1"
 log = { version = "0.4", features = ["max_level_info", "release_max_level_info"] }
 petname = { version = "3.2.0", default-features = false, features = ["default-words"] }
 procfs = { version = "0.18.0", default-features = false }
-quick-xml = "0.43.0"
+quick-xml = { version = "0.43.0", features = ["escape-html"] }
 quote = "1.0.47"
 ratatui-core = { version = "0.1.2", default-features = false, features = ["std", "anstyle"] }
 regex-automata = "0.4.19"

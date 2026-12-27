@@ -1,5 +1,5 @@
 A folder under `unlinked`, and `/`, opens nothing that a text has to itself which is not on the site yet: one that could
-not be read and may be a draft, or a post of a later day. Nor does the picture beside one for the dark that only a draft
+not be read and may be a draft, a private one, or a post of a later day. Nor does the picture beside one for the dark that only a draft
 shows. What a page for everyone shows as well is on the site.
 -- @host --
 now = 2026-06-01T00:00:00Z
@@ -61,5 +61,5 @@ file pics/night.png: unlinked
 route /pics/night.dark.png: none
 route /data.dark.csv: none
 file pics/both.png: picture /pics/both.png
-file pics/mine.png: picture /pics/mine.png
+file pics/mine.png: unlinked
 file pics/free.png: picture /pics/free.png

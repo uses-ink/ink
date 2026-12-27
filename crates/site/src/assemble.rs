@@ -114,7 +114,7 @@ impl<'a, S: Store> Assembly<'a, S> {
         let secret = self.host.secret;
         let (drafts, ahead, unread, style) = (&found.drafts, &ahead, &found.unread, found.style.as_ref());
         let files: Vec<&Path> = found.pictures.iter().chain(&found.files).map(|sent| sent.path).collect();
-        let texts = Texts { pages, drafts, ahead, unread, style };
+        let texts = Texts { pages, drafts, ahead, unread, tree: self.tree, style };
         let (shown, opened) = Shown::of(texts, &files, &settings, secret, &unlinked, &sent);
         if let Some(line) = line {
             report.note(line, opened);

@@ -3,12 +3,14 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use model::{Address, Diagnostic, FileId, Path, Secret, Settings};
-use percent_encoding::percent_decode;
+use model::{Address, Code, Diagnostic, Fate, FileId, Media, Name, Path, Secret, Settings};
 
+use super::raw::Raw;
 use super::{On, Shown};
 use crate::assemble::text::Text;
 use crate::assemble::writing::Pending;
+use crate::classify::Class;
+use crate::scan::Tree;
 use crate::table::Typed;
 
 /// The texts of a site that is being put together.
@@ -18,8 +20,10 @@ pub struct Texts<'t, P> {
     pub drafts: &'t [Pending],
     /// Those of a later day.
     pub ahead: &'t [Text<FileId>],
-    /// What is in those that were left out unread.
+    /// What is in those that are not on the site, unread or private.
     pub unread: &'t [&'t [u8]],
+    /// What was sent, with the texts ink was never given.
+    pub tree: &'t Tree,
     /// The writer's CSS, and the file it is.
     pub style: Option<&'t (Path, Arc<str>)>,
 }
@@ -34,7 +38,7 @@ impl<'a> Shown<'a> {
         unlinked: &[Typed<String>],
         sent: &BTreeSet<Path>,
     ) -> (Self, Vec<Diagnostic>) {
-        let Texts { pages, drafts, ahead, unread, style } = texts;
+        let Texts { pages, drafts, ahead, unread, tree, style } = texts;
         let addresses: [&Address; 2] = [&settings.address, &settings.given];
         let mut shown = Self::new(addresses, files.iter().copied());
         pages.for_each(|text| shown.read(text, On::Everyone));
@@ -54,35 +58,30 @@ impl<'a> Shown<'a> {
         for text in ahead {
             later.read(text, On::Everyone);
         }
-        // Of one that was not read, a draft maybe, all there is to go by is the names in it.
-        let unread: Vec<String> = unread.iter().filter(|_| !unlinked.is_empty()).map(|bytes| plain(bytes)).collect();
-        let kept = |path: &Path| later.has(path) || unread.iter().any(|text| names(text, path.name()));
-        let notes = shown.open(unlinked, sent, kept);
+        // One that was not read may be a draft, and in one that was not all that names a file is a link to ink.
+        let waiting = drafts.iter().map(|draft| &draft.text.path).chain(ahead.iter().map(|text| &text.path));
+        let waiting = waiting.filter_map(|path| tree.get(path)).map(|blob| Raw(&blob.bytes));
+        let raw = unread.iter().map(|bytes| Raw(bytes)).chain(waiting).filter(|_| !unlinked.is_empty());
+        let named = Raw::named(&raw.collect::<Vec<_>>(), files);
+        let kept = |path: &Path| later.has(path) || named.contains(path);
+        let notes = shown.open(unlinked, sent, missing(tree), kept);
         (shown.finish(), notes)
     }
 }
 
-/// What is in a text of any kind, as far as its names go: in UTF-16 each letter of most has an empty byte beside it.
-fn plain(bytes: &[u8]) -> String {
-    let bytes: Vec<u8> = bytes.iter().copied().filter(|byte| *byte != 0).collect();
-    percent_decode(&bytes).decode_utf8_lossy().into_owned()
-}
-
-/// Whether `text` has this name of a file, and not only as the end of a longer one.
-fn names(text: &str, name: &str) -> bool {
-    let longer = |letter: char| letter.is_alphanumeric() || matches!(letter, '-' | '_' | '.');
-    text.match_indices(name).any(|(at, _)| !text.get(..at).is_some_and(|before| before.ends_with(longer)))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{names, plain};
-
-    #[test]
-    fn a_name_is_found_whole_in_a_text_of_any_kind() {
-        let wide: Vec<u8> = "![](pics/a.png)".encode_utf16().flat_map(u16::to_le_bytes).collect();
-        assert!(names(&plain(&wide), "a.png"));
-        assert!(names(&plain(b"![](%61.png)"), "a.png") && names("a.png", "a.png"));
-        assert!(!names("![](data.png)", "a.png"));
-    }
+/// What was sent that ink cannot look into, and that may be a text or hold one.
+fn missing(tree: &Tree) -> Option<&Name> {
+    let left = tree.report().files().iter().find(|file| {
+        let end = std::path::Path::new(file.name.as_str()).extension().map(|end| end.to_string_lossy().to_lowercase());
+        let end = end.unwrap_or_default();
+        match file.fate {
+            // A folder has either too, and no other line for what is in it.
+            Fate::Skipped(Code::FileName | Code::FileLink) => {
+                Media::picture(&end).or_else(|| Media::file(&end)).is_none()
+            }
+            Fate::Skipped(_) => Class::MARKDOWN.contains(&end.as_str()),
+            _ => false,
+        }
+    });
+    left.map(|file| &file.name)
 }

@@ -1,0 +1,32 @@
+A folder under `unlinked`, and `/`, opens nothing while there is something ink cannot look into that may be a draft, or a
+folder with one. A picture it cannot look into is none.
+What is named itself, and what a page shows, is on the site.
+-- @host --
+secret = 7
+-- _ink.toml --
+unlinked = ["/", "cv.pdf"]
+-- a.md --
+![](seen.png)
+-- cv.pdf --
+c
+-- @picture seen.png 4x4 --
+-- @picture boat.png 4x4 --
+-- @link plan.md a.md --
+-- @check --
+file boat.png: unlinked
+file cv.pdf: file /cv.pdf
+file seen.png: picture /seen.png
+file _ink.toml: codes ink.settings.unlinked
+report: holds "/ is under unlinked, and opens nothing while ink cannot look into plan.md: a draft may be in it"
+-- @then --
+-- @remove plan.md --
+-- @link drafts a.md --
+-- @check --
+file boat.png: unlinked
+report: holds "opens nothing while ink cannot look into drafts: a draft may be in it"
+-- @then --
+-- @remove drafts --
+-- @link sea.png seen.png --
+-- @check --
+file boat.png: picture /boat.png
+file _ink.toml: clean

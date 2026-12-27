@@ -42,9 +42,13 @@ to give out the address of a file that no page links to, name it in `{{ settings
 unlinked = ["cv.pdf", "ads.txt", "press/"]
 ```
 
-a folder takes all that is in it, and `"/"` everything you send. what only a draft shows or links to is not taken with
-them: it stays under the draft's address. nor is what only a post of a later day names, or a text that ink could not read.
-to give it out, name the file itself.
+a folder takes all that is in it, and `"/"` everything you send, but not what is still yours alone. what only a draft shows
+is under the draft's address. what a post of a later day names stays off, and so does what is named by a text under `_` or by
+one that ink could not read. if ink cannot look into something that may be a draft, a folder gives nothing, and ink says
+which one it is.
+
+to give a file out all the same, name the file itself. a picture you send before the draft that names it, or with a draft
+that was refused, is on the site until that draft comes.
 
 ## other files
 
