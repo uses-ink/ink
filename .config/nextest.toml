@@ -24,3 +24,4 @@ threads-required = 8
 [[profile.default.overrides]]
 filter = "package(ink-server) & binary(replies)"
 threads-required = 2
+slow-timeout = { period = "2s", terminate-after = 5 }
