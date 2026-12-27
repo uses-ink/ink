@@ -3,6 +3,7 @@
 use std::io::Cursor;
 use std::os::unix::fs::PermissionsExt as _;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 
 use jiff::Timestamp;
 
@@ -157,7 +158,7 @@ fn pictures_are_shrunk_on_no_more_threads_than_there_are_cores_however_many_wait
     let temp = tempfile::tempdir().unwrap();
     let (script, busy, two) = (temp.path().join("ink"), temp.path().join("busy"), temp.path().join("two"));
     let town = Town::with(|host| {
-        host.worker.shrinks = std::num::NonZeroUsize::MIN;
+        (host.worker.shrinks, host.worker.pictures) = (std::num::NonZeroUsize::MIN, Duration::from_secs(9));
         let (ink, busy, two) = (&host.worker.program, busy.display(), two.display());
         // Long at it, so that a second one would be seen beside it.
         let text = format!(

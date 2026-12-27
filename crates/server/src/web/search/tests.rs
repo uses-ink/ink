@@ -181,9 +181,15 @@ async fn readers_who_search_hold_up_no_page() {
         reader.write_all(asked.as_bytes()).await.unwrap();
         reader
     };
-    let mut searching = Vec::new();
+    let mut searching = tokio::task::JoinSet::new();
     for _ in 0..CONNECTIONS * 3 / 2 {
-        searching.push(ask("/search/?q=oil").await);
+        let mut reader = ask("/search/?q=oil").await;
+        searching.spawn(async move { reader.read_to_string(&mut String::new()).await });
+    }
+    // Those there is no room for are sent away, and only then are their seats free.
+    for _ in 0..CONNECTIONS {
+        let away = tokio::time::timeout(ALLOWANCE.wait / 2, searching.join_next()).await;
+        away.expect("whoever has no room is told at once").unwrap().unwrap().unwrap();
     }
     let mut page = ask("/a/").await;
     let mut answer = String::new();
