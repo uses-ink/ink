@@ -15,6 +15,12 @@ memory = "1GiB"
 a site that needs more memory or time than one build may have is not built, and its writer is told. the time is `time` under `[build]`,
 two minutes.
 
+after a start ink builds what is missing, several sites at once, and keeps one place free for whoever sends something. somebody whose
+last build ran out of time gets a place beside those, until one of theirs is done in time.
+
+a build that hangs is stopped after those two minutes. on a server that builds two sites at once, all that nobody waits for is
+late by that, like a post dated ahead. on one that builds a single site at a time, everyone waits.
+
 ## disk
 
 ```toml

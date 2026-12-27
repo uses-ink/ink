@@ -7,6 +7,7 @@ use super::bench::Seat;
 use super::full::Look;
 use super::hand::Settled;
 use super::{Desk, Press, Told};
+use crate::error::Error;
 
 impl Press {
     /// Waits until a site that is `live` is safe on the disk, and notes what a folder that `held` so much took. Until then the
@@ -15,7 +16,9 @@ impl Press {
     /// that dies sooner does. Whether it is left undone for want of room, of which there is more then.
     pub(super) async fn settle(&self, desk: &Arc<Desk>, order: &Order, mut seat: Seat, live: bool, held: Held) -> bool {
         let handle = &desk.handle;
-        let ((safe, short), seat) = match seat.hand.settled().await {
+        let settled = seat.hand.settled().await;
+        desk.need.late(settled.as_ref().is_err_and(|error| matches!(**error, Error::Slow { .. })));
+        let ((safe, short), seat) = match settled {
             Ok(settled) => (Self::safe(desk, settled), Some(seat)),
             Err(error) => {
                 let again = self.worth(desk, &seat, held, &error);

@@ -196,7 +196,7 @@ impl Hand {
             }
             Err(late) => {
                 tracing::warn!(%late, "a build stopped answering and did not end");
-                Error::Crash.into()
+                Error::Slow { limit: self.time }.into()
             }
         }
     }

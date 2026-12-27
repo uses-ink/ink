@@ -44,7 +44,7 @@ impl<R: AsyncRead + Unpin, W: AsyncWrite + Unpin> Pushing<'_, R, W> {
         let turn = async {
             // All of the pack is here: the client waits for this side now.
             busy();
-            let turn = press.bench.turn().await;
+            let turn = press.bench.turns.turn(desk.need.rank()).await;
             (press.bench.lend(press.worker.reading(room)).await, turn)
         };
         self.intake.take(|repo, tip, old| press.worker.unpack(repo, tip, old, room), turn).await

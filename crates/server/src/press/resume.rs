@@ -5,6 +5,7 @@ use std::time::Duration;
 use disk::{Boot, Inbox, Published, Sight};
 use home::Here;
 use model::{Handle, Tells, Why};
+use tokio::task::JoinSet;
 use tokio::time::Instant;
 use tracing::Instrument as _;
 
@@ -98,19 +99,24 @@ impl Press {
             }
             // Whose site is there waits for those whose is not, or not all of it.
             let due: Vec<_> = due.into_iter().chain(old).collect();
-            // One after the other, which leaves turns for those who send something now. The rest waits for the next
+            // Only so many at once, which leaves a turn for those who send something now. The rest waits for the next
             // start when this server stops meanwhile.
-            let (start, sites) = (Instant::now(), due.len());
+            let (start, sites, mut under) = (Instant::now(), due.len(), JoinSet::new());
             for handle in due {
+                tokio::select! { () = press.stop.cancelled() => break, () = press.beside(&mut under) => {} }
                 if press.work.is_closed() {
-                    return;
+                    break;
                 }
                 // Else they sent something since, and it was built with that.
                 if tokio::task::block_in_place(|| press.lacks(&handle, made, boot.as_ref())) {
-                    press.relight(&handle).await;
+                    let press = Arc::clone(&press);
+                    under.spawn(async move { press.relight(&handle).await }.in_current_span());
                 }
             }
-            if sites > 0 {
+            while let Some(done) = under.join_next().await {
+                Self::over(done);
+            }
+            if sites > 0 && !press.work.is_closed() {
                 tracing::info!(sites, took_ms = ms(start.elapsed()), "no site is left to build");
             }
         };

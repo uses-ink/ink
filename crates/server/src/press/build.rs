@@ -5,7 +5,7 @@ use exn::OptionExt;
 use model::{Order, Tells, Why};
 use tokio::time::Instant;
 
-use super::bench::{Given, Seat};
+use super::bench::{Given, Rank, Seat};
 use super::told::Teller;
 use super::worker::Job;
 use super::{Desk, Press, Tell};
@@ -47,7 +47,8 @@ impl Press {
     /// Builds a folder for whoever has its turn, and says so as soon as the site is live. It is done once that is safe on the
     /// disk.
     pub(super) async fn build(&self, desk: &Arc<Desk>, mut order: Order, asked: Instant, teller: &Teller) -> Came {
-        let _turn = self.bench.turn().await;
+        let rank = if order.tells == Tells::Nobody { Rank::Behind } else { desk.need.rank() };
+        let _turn = self.bench.turns.turn(rank).await;
         // One may have been closed since they came in.
         if self.closed(desk) {
             teller.say(self.shut(desk).await);
@@ -115,6 +116,7 @@ impl Press {
                 }
             }
             Err(error) => {
+                desk.need.late(matches!(*error, Error::Slow { .. }));
                 self.unbuilt(desk, lost);
                 tracing::error!(handle = %desk.handle, error = %Why::of(&error), "a build failed");
                 // Little works on a disk that has no byte left, and deleting does not wait for it.

@@ -58,10 +58,21 @@ fn all_due(turns: usize, what: &str, who: &[String]) -> (Town, tempfile::TempDir
 #[test]
 fn a_post_that_is_due_does_not_wait_for_one_of_another_that_hangs() {
     let who = ["finch", "robin", "swift"].map(str::to_owned);
-    // The first of them, by its name.
-    let (town, _temp, _said) = all_due(2, "case \"$*\" in *finch*) exec sleep 9;; esac", &who);
+    // The first of them, by its name. One turn is kept for those who send something, and another is left.
+    let (town, _temp, _said) = all_due(3, "case \"$*\" in *finch*) exec sleep 9;; esac", &who);
     soon("they wait for another", || town.has("robin", "/day/") && town.has("swift", "/day/"));
     assert!(!town.has("finch", "/day/"));
+}
+
+#[test]
+fn however_many_that_are_due_hang_one_turn_is_kept_for_who_sends_something() {
+    let who = ["finch", "robin", "swift"].map(str::to_owned);
+    let hangs = "case \"$*\" in */wren/*) ;; *) echo x; cat > /dev/null; exit 1;; esac";
+    let (town, _temp, said) = all_due(2, hangs, &who);
+    let hung = || std::fs::read_to_string(&said).unwrap().lines().count();
+    soon("none is built", || hung() > 0);
+    assert!(town.ssh("wren", &["hi.md"], b"Hi.\n").ok());
+    assert_eq!(hung(), 1, "more had a turn");
 }
 
 #[test]

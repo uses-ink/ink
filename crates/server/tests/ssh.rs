@@ -41,6 +41,8 @@ mod full;
 mod github;
 #[path = "ssh/given.rs"]
 mod given;
+#[path = "ssh/hang.rs"]
+mod hang;
 #[path = "ssh/held.rs"]
 mod held;
 #[path = "ssh/help.rs"]

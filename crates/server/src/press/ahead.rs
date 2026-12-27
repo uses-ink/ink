@@ -7,6 +7,7 @@ use model::{Handle, Why};
 
 use tracing::Instrument as _;
 
+use super::bench::Rank;
 use super::{Press, short};
 use crate::error::Error;
 use crate::kept::{self, Kept};
@@ -58,9 +59,9 @@ impl Press {
                 () = changed => {}
                 () = tokio::time::sleep(nap) => if let Some(next) = next.filter(|(when, _)| self.until(*when).is_zero()) {
                     let (when, handle) = next;
-                    // Once there is a turn, which is for the build to take: so one that hangs holds up no other, and whoever
-                    // sends something now is not behind all that are due.
-                    tokio::select! { () = &mut stop => return, turn = self.bench.turn() => drop(turn) }
+                    // Once there is a turn, which is for the build to take: so whoever sends something now is not behind all that
+                    // are due.
+                    tokio::select! { () = &mut stop => return, turn = self.bench.turns.turn(Rank::Behind) => drop(turn) }
                     tried.insert(handle.clone(), when);
                     // The build has a life of its own: a server that stops waits for it as for any other.
                     let press = Arc::clone(&self);

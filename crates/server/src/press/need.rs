@@ -2,8 +2,10 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use disk::Held;
 
-/// How much memory the next build of a writer's folder needs, going by the last one. It need not be right: one that needs
-/// more is run again with all it may have.
+use super::bench::Rank;
+
+/// How much memory the next build of a writer's folder needs, and when it is its turn, going by the last one. It need not be
+/// right: one that needs more is run again with all it may have.
 #[derive(Debug, Default)]
 pub struct Need(Mutex<Seen>);
 
@@ -11,6 +13,8 @@ pub struct Need(Mutex<Seen>);
 struct Seen {
     took: Option<Took>,
     short: Option<Short>,
+    /// Whether the last build used up all its time.
+    late: bool,
 }
 
 /// What a build took.
@@ -71,6 +75,17 @@ impl Need {
     /// Whether a builder that stays can do with `most`: not when one that had all of it died.
     pub fn lasts(&self, held: Held, most: u64) -> bool {
         !self.seen().short.is_some_and(|short| short.lasting && short.lease >= most && short.covers(held))
+    }
+
+    /// Whose turn the next build waits for: one that takes all the time there is, again and again, holds up no more than those
+    /// that nobody waits for.
+    pub fn rank(&self) -> Rank {
+        if self.seen().late { Rank::Behind } else { Rank::First }
+    }
+
+    /// Keeps whether a build used up all its time.
+    pub fn late(&self, late: bool) {
+        self.seen().late = late;
     }
 
     /// Keeps what a build of a folder that held so much took.

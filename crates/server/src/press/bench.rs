@@ -1,3 +1,5 @@
+mod turn;
+
 use std::collections::VecDeque;
 use std::num::NonZeroUsize;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -5,8 +7,10 @@ use std::time::Duration;
 
 use disk::Room;
 use model::Handle;
-use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use tokio::time::Instant;
+
+pub use turn::Rank;
+use turn::Turns;
 
 use super::Desk;
 use super::hand::Hand;
@@ -17,8 +21,7 @@ use super::ledger::{Lease, Ledger};
 #[derive(Debug)]
 pub struct Bench {
     ledger: Ledger,
-    /// How many may be at work at once.
-    turns: Arc<Semaphore>,
+    pub turns: Turns,
     seats: Mutex<Seats>,
     /// How long one is kept ready.
     ready: Duration,
@@ -58,9 +61,6 @@ impl Given {
     }
 }
 
-/// The right to be at work.
-pub type Turn = OwnedSemaphorePermit;
-
 /// One who waits for memory, until dropped.
 struct Want<'a>(&'a Bench);
 
@@ -93,12 +93,7 @@ impl Bench {
 
     /// One with so much memory for so many at once, that keeps whoever is done ready for so long.
     pub fn new(memory: u64, turns: NonZeroUsize, ready: Duration) -> Self {
-        Self {
-            ledger: Ledger::new(memory),
-            turns: Arc::new(Semaphore::new(turns.get())),
-            seats: Mutex::default(),
-            ready,
-        }
+        Self { ledger: Ledger::new(memory), turns: Turns::new(turns), seats: Mutex::default(), ready }
     }
 
     fn seats(&self) -> MutexGuard<'_, Seats> {
@@ -108,11 +103,6 @@ impl Bench {
     /// Whether anyone is kept ready at all.
     pub fn lasts(&self) -> bool {
         !self.ready.is_zero()
-    }
-
-    /// The right to be at work, once fewer are than may. It comes before memory, or some would hold that and wait.
-    pub async fn turn(&self) -> Option<Turn> {
-        Arc::clone(&self.turns).acquire_owned().await.ok()
     }
 
     /// Who is ready for this desk, with at least so much memory. One that is for another of the same writer, for a folder
