@@ -1,4 +1,5 @@
 mod device;
+mod enter;
 mod keys;
 mod passes;
 
@@ -17,7 +18,7 @@ use crate::error::{Error, SORRY};
 use crate::github::{Github, Listed};
 use crate::keys::{Account, Name};
 use crate::pairs::{Pairs, Wait};
-use crate::writers::{Code, Invite, WordsError, Writer, Writers};
+use crate::writers::{Code, WordsError, Writers};
 use passes::Passes;
 
 /// Where strangers become writers: they pick a name nobody has, and show an invite.
@@ -35,6 +36,8 @@ pub struct Door {
     passes: Passes,
     /// Held while a writer's keys are counted and changed.
     changing: Mutex<()>,
+    /// Held while someone comes in: of two at once, each is counted for the other.
+    joining: Mutex<()>,
     /// Told whenever a writer removes a key.
     removed: Notify,
 }
@@ -46,6 +49,8 @@ pub struct Terms {
     pub tries: NonZeroU32,
     /// How many invites a new writer has to give.
     pub gifts: usize,
+    /// The most names that come by one invite of the host, those counted who come by the invites that follow from it.
+    pub names: usize,
     /// The most keys one writer may have.
     pub keys: usize,
     /// Where to write to the host.
@@ -79,6 +84,9 @@ pub enum Shut {
     /// The invite is mistyped, does not exist, or not any more.
     #[error("that invite is mistyped, or used already: check it, or ask for another")]
     Uninvited,
+    /// As many as may came by the invite of the host that this one follows from.
+    #[error("whoever gave you that invite can bring in nobody more: ask {0} for one")]
+    Grown(String),
     /// Nobody waits under that code.
     #[error("no computer waits for you with {0}: check the words, or start again on the new computer")]
     Alone(Code),
@@ -176,6 +184,7 @@ impl Door {
             pairs: Arc::default(),
             passes: Passes::default(),
             changing: Mutex::default(),
+            joining: Mutex::default(),
             removed: Notify::new(),
         }
     }
@@ -219,32 +228,6 @@ impl Door {
             }
             Listed::Keys(_) => Err(Shut::Unlisted(handle)),
         }
-    }
-
-    /// Takes the first invite in a line that lets somebody in, and says whose it is. It blocks.
-    ///
-    /// # Errors
-    /// Why it lets nobody in.
-    pub fn giver(&self, text: &str) -> Result<(Invite, Option<Handle>), Shut> {
-        for invite in Invite::all_in(text) {
-            match self.writers.giver(&invite).map_err(Shut::from) {
-                Ok(from) => return Ok((invite, from)),
-                Err(Shut::Uninvited) => {}
-                Err(shut) => return Err(shut),
-            }
-        }
-        Err(Shut::Uninvited)
-    }
-
-    /// Makes them a writer. It blocks.
-    ///
-    /// # Errors
-    /// When someone was faster.
-    pub fn enter(&self, account: &Account, invite: &Invite) -> Result<Writer, Shut> {
-        self.writers.join(account, invite, self.terms.gifts, &mut rand::rng()).map_err(|error| match &*error {
-            Error::Named { handle } => Shut::Late(handle.clone()),
-            _ => error.into(),
-        })
     }
 
     /// Lets someone with a proven key wait for the writer they say they are; `None` when no words can be made.

@@ -62,7 +62,7 @@ fn ssh(within: &Within, idle: Duration) -> Arc<Ssh> {
         stop: second / 10,
         quiet: second / 20,
     };
-    let terms = Terms { tries: NonZeroU32::MAX, gifts: 2, keys: 2, contact: None };
+    let terms = Terms { tries: NonZeroU32::MAX, gifts: 2, names: 10, keys: 2, contact: None };
     let door = Arc::new(Door::new(writers, None, terms));
     let gate = Gate::new(&"https://uses.ink".parse().unwrap(), 22);
     let press = press::of(within);

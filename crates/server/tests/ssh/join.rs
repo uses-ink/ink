@@ -79,7 +79,7 @@ fn a_name_taken_meanwhile_leaves_the_invite_good() {
     let door = Door::new(
         town.writers.clone(),
         Some(github),
-        Terms { tries: NonZeroU32::MAX, gifts: 0, keys: 1, contact: None },
+        Terms { tries: NonZeroU32::MAX, gifts: 0, names: 10, keys: 1, contact: None },
     );
     let invite = town.writers.invite(None, &mut rand::rng()).unwrap();
     let account = |name| Account { handle: handle(name), key: Town::key("mira").public_key().clone() };
@@ -165,8 +165,11 @@ fn signing_up_takes_a_terminal() {
 #[test]
 fn a_host_that_does_not_ask_github_gives_every_free_name() {
     let town = Town::new();
-    let door =
-        Door::new(town.writers.clone(), None, Terms { tries: NonZeroU32::MAX, gifts: 0, keys: 1, contact: None });
+    let door = Door::new(
+        town.writers.clone(),
+        None,
+        Terms { tries: NonZeroU32::MAX, gifts: 0, names: 10, keys: 1, contact: None },
+    );
     let key = Town::key("mira").public_key().clone();
     // Someone else's on GitHub, and one it does not answer for.
     for name in ["acme", "lost"] {

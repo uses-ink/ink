@@ -78,7 +78,7 @@ impl Visit<'_> {
             },
             Tab::Invites => match self.talk.unused(self.desk) {
                 Some(invites) => {
-                    let page = self.talk.gifts(&invites);
+                    let page = self.talk.gifts(self.desk, &invites);
                     self.items = Items::Invites(invites);
                     page
                 }

@@ -123,11 +123,11 @@ impl Talk {
 
     /// Lists the invites a writer has to give.
     pub(super) async fn invites(&self, desk: &Desk) -> Result<End, Error> {
-        self.show(self.unused(desk).map(|invites| self.gifts(&invites))).await
+        self.show(self.unused(desk).map(|invites| self.gifts(desk, &invites))).await
     }
 
     /// The same as a page.
-    pub(super) fn gifts(&self, invites: &[Invite]) -> Page {
+    pub(super) fn gifts(&self, desk: &Desk, invites: &[Invite]) -> Page {
         if invites.is_empty() {
             let more = "whoever runs this server can make more";
             return Page::default()
@@ -136,7 +136,24 @@ impl Talk {
         }
         let head = Say::head("invites", "each lets one friend in, at ").and(Tone::Strong.say(self.joining()));
         let row = |invite: &Invite| [Line::from(invite.to_string())];
-        Page::default().line(head).picks(Columns(invites.iter().map(row).collect()))
+        let head = Page::default().line(head);
+        let head = if self.grown(desk) {
+            let why =
+                "none lets anyone in now: too many came by the invite that you came by, or by those of your friends";
+            let whom = format!("for a friend, ask {} for one", self.door.host());
+            head.line(Tone::Odd.say(why)).line(Tone::Quiet.say(whom)).gap()
+        } else {
+            head
+        };
+        head.picks(Columns(invites.iter().map(row).collect()))
+    }
+
+    /// Whether a writer's invites are of no use. When that cannot be told they may be, and whoever comes with one hears it.
+    fn grown(&self, desk: &Desk) -> bool {
+        block_in_place(|| self.door.grown(&desk.handle)).unwrap_or_else(|error| {
+            tracing::error!(handle = %desk.handle, error = %Why::of(&error), "whether invites let anyone in is not known");
+            false
+        })
     }
 
     /// What one sends a friend with it.

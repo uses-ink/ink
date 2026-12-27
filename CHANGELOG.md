@@ -13,6 +13,10 @@ it was, name it in `_ink.toml`: `unlinked = ["cv.pdf"]`.
 `ink-server check` has `--json` and `--strict`, and says when the certificate ends. a timer in `deploy/`, `ink-check`, takes the place
 of `ink-room`, and `PING_CHECK` that of `PING_ROOM`.
 
+ten names at most come by one invite of the host, whoever of them invites the others: `names` under `[join]` changes that. where more
+came already, everybody stays, and their invites let nobody in. when writers hold all connections over ssh, the one with most of them
+gives up the newest to whoever comes.
+
 the first release will have:
 
 - `ink`: build, check, preview and explain a folder of markdown, and import a blog that another program made.

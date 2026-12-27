@@ -65,6 +65,7 @@ github:
 join:
       --join.connections <COUNT>  The most people signing up at once [default: 50]
       --join.time <TIME>          How long someone new has to sign up [default: 10m]
+      --join.names <COUNT>        The most names that come by one invite of yours, with everyone who is then invited by those [default: 10]
 
 join.address:
       --join.address.connections <COUNT>

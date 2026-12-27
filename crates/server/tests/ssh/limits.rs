@@ -121,18 +121,34 @@ async fn joins(town: &Town, from: [u8; 4], who: &str) -> Handle<Caller> {
 }
 
 #[test]
-fn who_has_signed_up_keeps_the_seat_and_who_still_wants_to_makes_room() {
+fn who_has_signed_up_leaves_the_place_for_it_to_the_next() {
     let look = Duration::from_millis(400);
-    let town = Town::with(|host| (host.pace.guests, host.pace.greeting) = (3, look));
+    let town = Town::with(|host| (host.pace.guests_each, host.pace.greeting) = (2, look));
     town.runtime.block_on(async {
         let mira = joins(&town, [127, 0, 0, 1], "mira").await;
         let robin = joins(&town, [127, 0, 0, 1], "robin").await;
-        let _finch = joins(&town, [127, 0, 0, 1], "finch").await;
         tokio::task::block_in_place(|| town.admit("mira", "mira"));
         // The server looks at each connection so often.
         tokio::time::sleep(look * 3).await;
-        let _crow = joins(&town, [127, 0, 0, 2], "crow").await;
-        hung_up(robin).await;
-        assert!(mira.channel_open_session().await.is_ok());
+        // Told so if there were no place, and gone after the greeting.
+        let crow = joins(&town, [127, 0, 0, 1], "crow").await;
+        tokio::time::sleep(look * 3).await;
+        for one in [&mira, &robin, &crow] {
+            assert!(one.channel_open_session().await.is_ok());
+        }
+    });
+}
+
+#[test]
+fn a_writer_who_has_every_seat_gives_the_newest_to_another() {
+    let town = Town::with(|host| (host.pace.connections, host.pace.each) = (3, 4));
+    town.admit("robin", "robin");
+    town.runtime.block_on(async {
+        let (one, two) = (wren(&town).await, wren(&town).await);
+        let three = wren(&town).await;
+        let robin = tokio::task::block_in_place(|| town.ssh("robin", &["hi.md"], b"Hi.\n"));
+        assert!(robin.ok(), "{}", robin.err);
+        hung_up(three).await;
+        assert!(one.channel_open_session().await.is_ok() && two.channel_open_session().await.is_ok());
     });
 }

@@ -32,8 +32,11 @@ pub use pace::Pace;
 
 /// What one is told when the server stops while they are on it.
 const STOPPING: &str = "ink is stopping for a moment";
+/// What a writer is told when one of their connections makes room for somebody else.
+const SPARED: &str =
+    "all connections are taken and you have most of them, so this one went to somebody else: try again";
 
-use session::{Session, Shown};
+use session::{Known, Session, Shown};
 use stay::Stay;
 
 /// The ssh server: the only way in. The key someone connects with is their account.
@@ -101,7 +104,7 @@ impl Ssh {
                     Ok((stream, peer)) => {
                         let from = Place::from(peer.ip());
                         let end = CancellationToken::new();
-                        let seat = match crowd.seat(from, end.clone()) {
+                        let seat = match crowd.seat(from, end) {
                             Ok(seat) => Arc::new(seat),
                             Err(taken) => {
                                 tracing::debug!(peer = %peer.ip(), ?taken, "turned away");
@@ -113,11 +116,8 @@ impl Ssh {
                         let id = self.visits.fetch_add(1, Ordering::Relaxed);
                         let visit = tracing::error_span!("visit", id, peer = %peer.ip());
                         let host = async move {
-                            tokio::select! {
-                                ended = ssh.host(stream, seat) => if let Err(error) = ended {
-                                    tracing::debug!(%error, "a connection ended badly");
-                                },
-                                () = end.cancelled() => tracing::debug!("its seat went to somebody else"),
+                            if let Err(error) = ssh.host(stream, seat).await {
+                                tracing::debug!(%error, "a connection ended badly");
                             }
                         };
                         open.spawn(host.instrument(visit));
@@ -143,19 +143,34 @@ impl Ssh {
     /// One connection, from its first byte to its last, on its seat.
     async fn host(self: Arc<Self>, stream: TcpStream, seat: Arc<Seat>) -> Result<(), russh::Error> {
         let _ = stream.set_nodelay(true);
-        let session = Session::new(Arc::clone(&self), seat);
-        let (mut stay, room) = (Stay::new(session.known()), Arc::clone(&session.room));
+        let session = Session::new(Arc::clone(&self), Arc::clone(&seat));
+        let known = session.known();
+        let (mut stay, room) = (Stay::new(Arc::clone(&known), Arc::clone(&seat)), Arc::clone(&session.room));
         let started = russh::server::start_stream(Arc::clone(&self.config), stream, session);
         // It runs here and not on its own, so that it ends with this, whatever it waits for.
-        let (line, running) = tokio::time::timeout(self.pace.greeting, started).await.map_err(russh::Error::from)??;
+        let started = tokio::time::timeout(self.pace.greeting, started);
+        let (line, running) = tokio::select! {
+            started = started => started.map_err(russh::Error::from)??,
+            () = seat.end().cancelled() => return Ok(()),
+        };
         tokio::pin!(running);
         let mut rounds = interval(Stay::LOOK.min(self.pace.greeting));
         let parted = self.parted(&room);
         tokio::pin!(parted);
+        let mut most = self.pace.greeting;
         let why = loop {
             tokio::select! {
                 done = &mut running => return done,
                 () = &mut parted => break STOPPING.to_owned(),
+                () = seat.end().cancelled() => {
+                    tracing::debug!("its seat went to somebody else");
+                    // Only a writer is waited for: many others would hold more connections than there are seats.
+                    if !matches!(known.get(), Some(Known::Writer(_))) {
+                        return Ok(());
+                    }
+                    most = Stay::LOOK;
+                    break SPARED.to_owned();
+                }
                 _ = rounds.tick() => {}
                 () = self.door.removed() => {}
             }
@@ -167,6 +182,6 @@ impl Ssh {
             let _ = line.disconnect(Disconnect::ByApplication, why, "en".into()).await;
         };
         let end = async { tokio::join!(told, running).1 };
-        tokio::time::timeout(self.pace.greeting, end).await.map_err(russh::Error::from)?
+        tokio::time::timeout(most, end).await.map_err(russh::Error::from)?
     }
 }

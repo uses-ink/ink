@@ -9,6 +9,7 @@ use tokio::time::Instant;
 
 use super::Ssh;
 use super::session::Known;
+use crate::crowd::Seat;
 use crate::door::Shut;
 use crate::error::Error;
 use crate::keys::Account;
@@ -17,6 +18,7 @@ use crate::writers::Gone;
 /// One connection, as long as it lasts.
 pub(super) struct Stay {
     known: Arc<OnceLock<Known>>,
+    seat: Arc<Seat>,
     came: Instant,
     /// The account of one who signed up on it.
     joined: Option<Account>,
@@ -29,8 +31,8 @@ impl Stay {
     pub(super) const LOOK: Duration = Duration::from_secs(1);
 
     /// The connection of whoever is `known` once they are, from now on.
-    pub(super) fn new(known: Arc<OnceLock<Known>>) -> Self {
-        Self { known, came: Instant::now(), joined: None, left: None }
+    pub(super) fn new(known: Arc<OnceLock<Known>>, seat: Arc<Seat>) -> Self {
+        Self { known, seat, came: Instant::now(), joined: None, left: None }
     }
 
     /// Whether they may stay: a writer as long as the key they came with is theirs, a stranger as long as it takes to sign
@@ -44,12 +46,14 @@ impl Stay {
             None if self.came.elapsed() < ssh.pace.greeting => return Ok(()),
             None => return Err(Shut::Strange),
             Some(Known::Writer(account)) => account,
-            Some(Known::Guest(key, seat)) => {
+            Some(Known::Guest(key, guest)) => {
                 if self.joined.is_none() {
                     let handle = block_in_place(|| writers.keys().find(key))?;
                     self.joined = handle.map(|handle| Account { handle, key: key.clone() });
-                    if self.joined.is_some() {
-                        seat.stay();
+                    if let Some(account) = &self.joined {
+                        self.seat.seats(&account.handle);
+                        // For the next who wants to sign up.
+                        guest.leave();
                     }
                 }
                 match &self.joined {

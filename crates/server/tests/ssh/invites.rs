@@ -1,5 +1,9 @@
 //! An invite in whatever line it comes, and what comes after it.
 
+use std::num::NonZeroU32;
+
+use ink_server::{Account, Door, Shut, Terms};
+
 use crate::town::Town;
 
 const NONE: &str = "no invite in that line";
@@ -69,4 +73,44 @@ fn an_invite_typed_with_blanks_and_one_wrong_word_is_told_so_and_costs_no_try() 
     assert!(done.ok() && !done.out.contains(NONE) && !done.out.contains(WRONG), "{}", done.out);
     let says = "a word of that invite is not right: check it, and type it as word-word-word-word";
     assert_eq!(done.out.matches(says).count(), 9, "{}", done.out);
+}
+
+#[test]
+fn only_so_many_names_come_by_one_invite_of_the_host_whoever_of_them_asks() {
+    let town = Town::with(|host| host.terms.names = 3);
+    let from = |who: &str| town.writers.invite(Some(&who.parse().unwrap()), &mut rand::rng()).unwrap().to_string();
+    let comes = |who: &str, invite: &str| town.typed(who, &format!("{who}\r{invite}\r"));
+    assert!(comes("robin", &from("wren")).ok());
+    assert!(comes("mira", &from("robin")).ok());
+    let shows = |who: &str| town.ssh(who, &["invites"], b"").out;
+    // One who is gone counts still.
+    assert!(town.ssh("robin", &["leave", "robin"], b"").ok());
+    for who in ["wren", "mira"] {
+        let invite = from(who);
+        let done = comes("finch", &invite);
+        assert!(!done.ok() && done.out.contains("can bring in nobody more: ask hi@host.test for one"), "{}", done.out);
+        assert!(town.writers.giver(&invite.parse().unwrap()).is_ok(), "one that let nobody in is used up");
+    }
+    assert!(shows("mira").contains("none lets anyone in now"), "{}", shows("mira"));
+    let done = comes("finch", &invite(&town));
+    assert!(done.ok(), "{}", done.out);
+    assert!(!shows("finch").contains("none lets anyone in now"));
+}
+
+#[test]
+fn of_many_who_come_at_once_where_one_may_one_does() {
+    let town = Town::new();
+    let terms = Terms { tries: NonZeroU32::MAX, gifts: 0, names: 2, keys: 1, contact: None };
+    let door = Door::new(town.writers.clone(), None, terms);
+    let enters = |who: &str| {
+        let invite = town.writers.invite(Some(&"wren".parse().unwrap()), &mut rand::rng()).unwrap();
+        let account = Account { handle: who.parse().unwrap(), key: Town::key(who).public_key().clone() };
+        door.enter(&account, &invite)
+    };
+    let came = std::thread::scope(|scope| {
+        let all = ["robin", "mira", "lark", "crow", "finch", "swift"].map(|who| scope.spawn(move || enters(who)));
+        all.map(|one| one.join().unwrap())
+    });
+    assert_eq!(came.iter().filter(|one| one.is_ok()).count(), 1, "{came:?}");
+    assert_eq!(came.iter().filter(|one| matches!(one, Err(Shut::Grown(_)))).count(), 5, "{came:?}");
 }

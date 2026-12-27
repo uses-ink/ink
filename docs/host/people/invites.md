@@ -13,6 +13,9 @@ an invite works once. each new writer gets three to give away, so you can get pe
 who let whom in, all the way back to you. to do all the inviting yourself, set `invites = 0` under `[writer]`, which holds for
 whoever signs up from then on.
 
+ten people at most come by one invite of yours, however they invite each other, unless you allow more. after that they ask you for another, see
+[what people may use](../settings/limits.md).
+
 without an invite you can let a key in yourself, for a friend who sent you theirs:
 
 ```sh

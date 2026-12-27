@@ -85,8 +85,13 @@ impl Host {
             stop: second,
             quiet: second / 2,
         };
-        let terms =
-            Terms { tries: NonZeroU32::MAX, gifts: 2, keys: 2, contact: Some("mailto:hi@host.test".parse().unwrap()) };
+        let terms = Terms {
+            tries: NonZeroU32::MAX,
+            gifts: 2,
+            names: 10,
+            keys: 2,
+            contact: Some("mailto:hi@host.test".parse().unwrap()),
+        };
         Self { worker, room, pace, share, terms, dns: None, searches: None, lock: disk::Places::WAIT }
     }
 }

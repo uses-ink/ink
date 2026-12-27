@@ -6,6 +6,7 @@ mod pass;
 mod seen;
 #[cfg(test)]
 mod tests;
+mod tree;
 mod words;
 
 use model::{Gate, Handle, Size};

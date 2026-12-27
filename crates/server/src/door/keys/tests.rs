@@ -14,7 +14,8 @@ fn two_computers_that_shut_each_other_out_leave_one_in() {
     let temp = tempfile::tempdir().unwrap();
     let writers = Writers::new(Layout::new(Utf8PathBuf::from_path_buf(temp.path().to_owned()).unwrap()));
     let github = Github::new("http://localhost".parse().unwrap());
-    let door = Door::new(writers, Some(github), Terms { tries: NonZeroU32::MIN, gifts: 0, keys: 3, contact: None });
+    let door =
+        Door::new(writers, Some(github), Terms { tries: NonZeroU32::MIN, gifts: 0, names: 10, keys: 3, contact: None });
     let [old, new] = [(); 2].map(|()| {
         let mut key = PrivateKey::random(&mut rand::rng(), Algorithm::Ed25519).unwrap().public_key().clone();
         let account = Account { handle: "wren".parse().unwrap(), key: key.clone() };

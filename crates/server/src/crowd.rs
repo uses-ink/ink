@@ -7,6 +7,7 @@ use std::num::NonZeroU32;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use governor::{DefaultKeyedRateLimiter, Quota, RateLimiter};
+use model::Handle;
 use tokio_util::sync::CancellationToken;
 
 pub use seldom::Seldom;
@@ -27,9 +28,20 @@ pub struct Crowd {
 struct Here {
     /// How many came so far.
     came: u64,
-    /// Every seat, by its place and then its age, and what ends the connection on it; none for one that nobody may take.
-    open: BTreeMap<(Place, u64), Option<CancellationToken>>,
+    /// Every seat, by its place and then its age.
+    open: BTreeMap<(Place, u64), Held>,
     short: Seldom,
+}
+
+/// Whose a seat is, and what ends the connection on it.
+#[derive(Debug)]
+enum Held {
+    /// Of one who is not known.
+    Loose(CancellationToken),
+    /// Of a writer.
+    Writer(Handle, CancellationToken),
+    /// Of one who keeps it.
+    Kept,
 }
 
 /// Where someone comes from: one household has one IPv4 address, or a whole /64 of IPv6 to pick from.
@@ -50,7 +62,7 @@ impl From<IpAddr> for Place {
 pub enum Taken {
     /// Where they come from has all it may have, or comes too often.
     Theirs,
-    /// All are taken, and where they come from is as crowded as anywhere else.
+    /// All are taken, where they come from is as crowded as anywhere else, and no writer has many.
     All,
 }
 
@@ -71,7 +83,7 @@ impl Crowd {
     }
 
     /// A seat for someone from there; when all are taken, one that nobody [stays](Seat::stay) on is taken from
-    /// [where it is most crowded](Place::yields), and its `end` is called.
+    /// [where it is most crowded](Place::yields), or from the writer with most, and its `end` is called.
     ///
     /// # Errors
     /// When there is none for them.
@@ -83,12 +95,12 @@ impl Crowd {
         if often || theirs >= self.each {
             return Err(Taken::Theirs);
         }
-        if here.open.len() >= self.most && !here.room(from) {
+        if here.open.len() >= self.most && !(here.room(from) || here.spare()) {
             return Err(Taken::All);
         }
         here.came += 1;
         let id = here.came;
-        here.open.insert((from, id), Some(end.clone()));
+        here.open.insert((from, id), Held::Loose(end.clone()));
         Ok(Seat { crowd: Arc::clone(self), from, id, end })
     }
 
@@ -101,7 +113,7 @@ impl Here {
     /// Makes room for someone from there, if there is a fair way.
     fn room(&mut self, from: Place) -> bool {
         let mut held = BTreeMap::<_, usize>::new();
-        let loose = self.open.iter().filter(|(_, end)| end.is_some());
+        let loose = self.open.iter().filter(|(_, held)| matches!(held, Held::Loose(_)));
         loose.for_each(|((place, _), _)| *held.entry(*place).or_default() += 1);
         if self.short.due() {
             tracing::warn!(
@@ -112,11 +124,42 @@ impl Here {
         }
         let Some(place) = from.yields(&held) else { return false };
         let mut theirs = self.open.range((place, 0)..=(place, u64::MAX));
-        let Some(oldest) = theirs.find(|(_, end)| end.is_some()).map(|(seat, _)| *seat) else { return false };
-        if let Some(end) = self.open.remove(&oldest).flatten() {
-            end.cancel();
+        let oldest = theirs.find(|(_, held)| matches!(held, Held::Loose(_))).map(|(seat, _)| *seat);
+        self.take(oldest)
+    }
+
+    /// Makes room by the newest connection of the writer who has most. All who are not known count as one writer here: so a
+    /// writer who takes every seat gives some back, and strangers, however many come, leave writers as many as they have.
+    fn spare(&mut self) -> bool {
+        let (mut loose, mut held) = (0, BTreeMap::<_, (usize, _)>::new());
+        for (seat, whose) in &self.open {
+            match whose {
+                Held::Loose(_) => loose += 1,
+                Held::Writer(handle, _) => {
+                    let (count, newest) = held.entry(handle).or_insert((0, *seat));
+                    *count += 1;
+                    if seat.1 > newest.1 {
+                        *newest = *seat;
+                    }
+                }
+                Held::Kept => {}
+            }
         }
-        true
+        let most = held.into_values().max_by_key(|(count, _)| *count);
+        // The one who comes counts as a stranger too. So nobody gives up their only one.
+        let seat = most.filter(|(count, _)| *count > loose + 1).map(|(_, newest)| newest);
+        self.take(seat)
+    }
+
+    /// Ends the connection on a seat, if there is one to take.
+    fn take(&mut self, seat: Option<(Place, u64)>) -> bool {
+        match seat.and_then(|seat| self.open.remove(&seat)) {
+            Some(Held::Loose(end) | Held::Writer(_, end)) => {
+                end.cancel();
+                true
+            }
+            Some(Held::Kept) | None => false,
+        }
     }
 }
 
@@ -133,74 +176,32 @@ impl Seat {
 
     /// Nobody else gets this one while it is held.
     pub fn stay(&self) {
-        if let Some(end) = self.crowd.here().open.get_mut(&(self.from, self.id)) {
-            *end = None;
+        self.now(Held::Kept);
+    }
+
+    /// It is a writer's, who gives it up only when they have most of all.
+    pub fn seats(&self, handle: &Handle) {
+        self.now(Held::Writer(handle.clone(), self.end.clone()));
+    }
+
+    /// Gives it back before the connection ends.
+    pub fn leave(&self) {
+        self.crowd.here().open.remove(&(self.from, self.id));
+    }
+
+    fn now(&self, whose: Held) {
+        // One that was taken stays so.
+        if let Some(held) = self.crowd.here().open.get_mut(&(self.from, self.id)) {
+            *held = whose;
         }
     }
 }
 
 impl Drop for Seat {
     fn drop(&mut self) {
-        self.crowd.here().open.remove(&(self.from, self.id));
+        self.leave();
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use std::net::IpAddr;
-    use std::num::NonZeroU32;
-
-    use tokio_util::sync::CancellationToken;
-
-    use super::{Crowd, Place, Seat, Taken};
-
-    fn at(from: &str) -> Place {
-        from.parse::<IpAddr>().unwrap().into()
-    }
-
-    #[test]
-    fn no_place_takes_every_seat() {
-        let crowd = Crowd::new(3, 2, NonZeroU32::new(9).unwrap());
-        let seat = |from: &str| crowd.seat(at(from), CancellationToken::new());
-        let home = [seat("2001:db8::1"), seat("2001:db8::2")];
-        assert!(home.iter().all(Result::is_ok));
-        assert_eq!(seat("2001:db8::3").unwrap_err(), Taken::Theirs, "the same /64");
-        let other = seat("::ffff:192.0.2.1");
-        assert!(other.is_ok());
-        drop(home);
-        let more = seat("192.0.2.1");
-        assert!(more.is_ok() && seat("192.0.2.1").is_err(), "one address, written in two ways");
-        drop((other, more));
-        assert!(crowd.here().open.is_empty());
-    }
-
-    #[test]
-    fn whoever_comes_too_often_is_turned_away_alone() {
-        let crowd = Crowd::new(9, 9, NonZeroU32::new(2).unwrap());
-        let seat = |from: &str| crowd.seat(at(from), CancellationToken::new()).is_ok();
-        assert_eq!([(); 3].map(|()| seat("192.0.2.1")), [true, true, false]);
-        assert!(seat("192.0.2.2"));
-    }
-
-    #[test]
-    fn a_line_with_many_networks_makes_room_and_who_is_known_stays() {
-        let crowd = Crowd::new(4, 2, NonZeroU32::new(9).unwrap());
-        let ends = [(); 5].map(|()| CancellationToken::new());
-        let mut froms = ["2001:db8:0:1::1", "2001:db8:0:1::1", "2001:db8:0:2::1", "2001:db8:0:3::1"].iter().zip(&ends);
-        let line: Vec<Seat> = froms.by_ref().map(|(from, end)| crowd.seat(at(from), end.clone()).unwrap()).collect();
-        let few = Crowd::new(1, 2, NonZeroU32::new(9).unwrap());
-        let _one = few.seat(at("192.0.2.1"), CancellationToken::new()).unwrap();
-        let more = few.seat(at("192.0.2.1"), CancellationToken::new());
-        assert_eq!(more.unwrap_err(), Taken::All, "one more from where all are");
-        line.first().unwrap().stay();
-        let gone = || ends.each_ref().map(CancellationToken::is_cancelled);
-        let one = crowd.seat(at("192.0.2.1"), ends.last().unwrap().clone()).unwrap();
-        assert_eq!(gone(), [false, false, true, false, false], "one where it is most crowded");
-        one.stay();
-        let two = crowd.seat(at("198.51.100.1"), CancellationToken::new()).unwrap();
-        assert_eq!(gone(), [false, true, true, false, false], "one of the line again, but not who is known");
-        line.iter().for_each(Seat::stay);
-        two.stay();
-        assert!(crowd.seat(at("203.0.113.1"), CancellationToken::new()).is_err(), "all are known");
-    }
-}
+mod tests;

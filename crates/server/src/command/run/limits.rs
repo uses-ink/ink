@@ -67,6 +67,7 @@ impl Run {
         let terms = Terms {
             tries: self.join.address.tries.0,
             gifts: self.writer.invites,
+            names: self.join.names.get(),
             keys: self.writer.keys.get(),
             contact: self.contact.clone(),
         };

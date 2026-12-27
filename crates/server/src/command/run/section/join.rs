@@ -1,3 +1,5 @@
+use std::num::NonZeroUsize;
+
 use clap::Args;
 
 use crate::command::rate::Rate;
@@ -14,6 +16,9 @@ pub struct Join {
     /// How long someone new has to sign up.
     #[arg(id = "join.time", value_name = "TIME", default_value = "10m", value_parser = Time::some)]
     pub time: Time,
+    /// The most names that come by one invite of yours, with everyone who is then invited by those.
+    #[arg(id = "join.names", value_name = "COUNT", default_value = "10")]
+    pub names: NonZeroUsize,
     #[command(flatten)]
     pub address: Address,
 }

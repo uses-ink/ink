@@ -58,7 +58,7 @@ impl Session {
         };
         let account = Account { handle, key: key.clone() };
         self.who = Who::signed(&account);
-        self.seat.stay();
+        self.seat.seats(&account.handle);
         self.known.get_or_init(|| Known::Writer(account));
         Auth::Accept
     }
@@ -103,7 +103,7 @@ impl Session {
             Ok((account, name)) => {
                 tracing::info!(handle = %account.handle, %name, "a writer let in a computer");
                 let who = Who::signed(&account);
-                self.seat.stay();
+                self.seat.seats(&account.handle);
                 self.known.get_or_init(|| Known::Writer(account));
                 Some(who)
             }
