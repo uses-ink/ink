@@ -5,6 +5,7 @@ mod tests;
 use std::collections::BTreeMap;
 use std::io;
 
+use linux_raw_sys::ioctl;
 use seccompiler::{
     BackendError, BpfProgram, SeccompAction, SeccompCmpArgLen, SeccompCmpOp, SeccompCondition, SeccompFilter,
     SeccompRule, apply_filter, apply_filter_all_threads,
@@ -116,10 +117,11 @@ impl Calls {
             Ok::<_, BackendError>(vec![SeccompRule::new(kept.iter().map(other).collect::<Result<_, _>>()?)?])
         };
         let of = [libc::F_DUPFD, libc::F_DUPFD_CLOEXEC, libc::F_GETFD, libc::F_SETFD, libc::F_GETFL, libc::F_SETFL];
-        let seen = [libc::TCGETS, libc::TCGETS2, libc::TIOCGWINSZ, libc::FIOCLEX, libc::FIONBIO];
+        // The kernel's own numbers: a C library may have them signed, and one of them is less than nothing then.
+        let seen = [ioctl::TCGETS, ioctl::TCGETS2, ioctl::TIOCGWINSZ, ioctl::FIOCLEX, ioctl::FIONBIO];
         Ok(Refused::from([
             (libc::SYS_fcntl, but(&of.map(|kept| kept.cast_unsigned().into()))?),
-            (libc::SYS_ioctl, but(&seen)?),
+            (libc::SYS_ioctl, but(&seen.map(u64::from))?),
         ]))
     }
 

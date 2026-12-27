@@ -60,12 +60,23 @@ impl<'a> Dist<'a> {
         Ok(made)
     }
 
-    /// Runs the server's tests with the server as a release builds it, against the oldest glibc.
+    /// Runs the tests of both programs as a release builds them: the server against the oldest glibc, `ink` with musl.
     pub fn prove(&self) -> Result<()> {
-        let platform = Platform::native().ok_or_else(|| Error::other("only linux has the server"))?;
-        let mut zig = Command::new("cargo-zigbuild");
-        zig.current_dir(self.root).args(["test", "--locked", "--package", Program::Server.package()]);
-        Tool(zig.arg("--target").arg(platform.target())).shown()
+        let platforms = Platform::native().ok_or_else(|| Error::other("only linux has both programs"))?;
+        let each = self.root.join("crates/xtask/src/dist/each.sh");
+        for platform in platforms {
+            for program in platform.programs() {
+                let mut zig = Command::new("cargo-zigbuild");
+                zig.current_dir(self.root).env("CARGO", &each).args([
+                    "test",
+                    "--locked",
+                    "--package",
+                    program.package(),
+                ]);
+                Tool(zig.arg("--target").arg(platform.target())).shown()?;
+            }
+        }
+        Ok(())
     }
 
     /// The completions and manual pages of `ink`, which are the same for every platform, by their names in an archive.

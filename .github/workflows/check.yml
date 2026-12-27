@@ -41,7 +41,7 @@ jobs:
       - run: cargo xtask check
 
   release:
-    # The server as a release builds it, against the oldest glibc, with all of its tests.
+    # Both programs as a release builds them, with all of their tests: the server against the oldest glibc, ink with musl.
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     permissions:
@@ -51,11 +51,15 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup toolchain install
+      - run: rustup target add x86_64-unknown-linux-musl
       - run: sudo apt-get update && sudo apt-get install -y openssh-client rsync git python3 strace
       - run: sudo sysctl kernel.apparmor_restrict_unprivileged_userns=0
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: taiki-e/install-action@fa9a24974447b01f323a039fb99616ba813a2037 # v2.91.10
+        with:
+          tool: cargo-nextest
       - uses: $/.github/actions/zig
       - run: cargo xtask prove
 

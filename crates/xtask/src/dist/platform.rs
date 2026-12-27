@@ -84,11 +84,11 @@ impl Platform {
         }
     }
 
-    /// That of this machine's processor which takes the system's C library; none but on linux.
-    pub fn native() -> Option<Self> {
-        let gnu = [(Self::Gnu, "x86_64"), (Self::GnuArm, "aarch64")];
-        let here = gnu.into_iter().find(|(_, arch)| *arch == std::env::consts::ARCH);
-        here.map(|(platform, _)| platform).filter(|_| cfg!(target_os = "linux"))
+    /// Those of this machine's processor, which it can run; none but on linux.
+    pub fn native() -> Option<[Self; 2]> {
+        let linux = [([Self::Gnu, Self::Linux], "x86_64"), ([Self::GnuArm, Self::LinuxArm], "aarch64")];
+        let here = linux.into_iter().find(|(_, arch)| *arch == std::env::consts::ARCH);
+        here.map(|(platforms, _)| platforms).filter(|_| cfg!(target_os = "linux"))
     }
 
     /// Whether musl is linked into what is built for it.

@@ -84,9 +84,9 @@ enum Task {
     ///
     /// Changes nothing there. Needs gh, signed in as somebody who may see the settings.
     Github,
-    /// Runs the server's tests with the server as a release builds it
+    /// Runs the tests of both programs as a release builds them
     ///
-    /// Needs zig and cargo-zigbuild.
+    /// Needs zig, cargo-zigbuild and cargo-nextest.
     Prove,
 }
 
