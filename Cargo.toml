@@ -98,7 +98,7 @@ memchr = "2.8"
 crc32fast = "1.5"
 memmap2 = "0.9.12"
 minijinja = { version = "3.1.0", default-features = false }
-mp4-atom = "0.17.1"
+mp4-atom = "0.18.0"
 notify = "9.0.1"
 parley = { version = "0.14.0", default-features = false, features = ["std", "bytemuck", "complex-scripts"] }
 percent-encoding = "2.3.2"
@@ -122,7 +122,7 @@ same-file = "1.0.6"
 rustix = { version = "1.1.6", features = ["event", "fs", "process", "thread", "time"] }
 seccompiler = "0.5.0"
 ravif = { version = "0.13.0", default-features = false }
-russh = { version = "0.66.2", default-features = false, features = ["aws-lc-rs", "cipher-aes-ctr", "cipher-aes-gcm", "kex-ecdh", "kex-mlkem", "key-ecdsa", "key-rsa"] }
+russh = { version = "0.67.1", default-features = false, features = ["aws-lc-rs", "cipher-aes-ctr", "cipher-aes-gcm", "kex-ecdh", "kex-mlkem", "key-ecdsa", "key-rsa"] }
 russh-sftp = { version = "4.0.0", features = ["raw-string"] }
 auditable-extract = { version = "0.3", default-features = false }
 rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
