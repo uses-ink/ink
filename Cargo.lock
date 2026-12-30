@@ -120,7 +120,7 @@ dependencies = [
  "nom",
  "ratatui-core",
  "smallvec",
- "thiserror 2.0.21",
+ "thiserror 2.0.27",
 ]
 
 [[package]]
@@ -291,7 +291,7 @@ dependencies = [
  "num-traits",
  "pastey 0.1.1",
  "rayon",
- "thiserror 2.0.21",
+ "thiserror 2.0.27",
  "v_frame",
  "y4m",
 ]
@@ -1066,7 +1066,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d045de693cb712d0b22c6a64be5b953f67b3ce00ab5ad3dd5d8b441886ab8e1a"
 dependencies = [
  "quote",
- "syn 3.0.10",
+ "syn 2.0.119",
 ]
 
 [[package]]
@@ -1199,14 +1199,14 @@ checksum = "be1e0bca6c3637f992fc1cc7cbc52a78c1ef6db076dbf1059c4323d6a2048376"
 
 [[package]]
 name = "datatest-stable"
-version = "0.3.3"
+version = "0.3.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a867d7322eb69cf3a68a5426387a25b45cb3b9c5ee41023ee6cea92e2afadd82"
+checksum = "a4b09da5fb6847039bb720d63c9429a1eec10529ed62fb64513af3dd457b0cdc"
 dependencies = [
  "camino",
  "fancy-regex 0.14.0",
  "libtest-mimic",
- "walkdir 2.5.1",
+ "walkdir 3.1.1",
 ]
 
 [[package]]
@@ -1246,7 +1246,7 @@ version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "71958f69fb2de856c5dd51ac9377e986ca1aa5919f931bf5395a807277f889a0"
 dependencies = [
- "thiserror 2.0.21",
+ "thiserror 2.0.27",
 ]
 
 [[package]]
@@ -1609,7 +1609,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -1683,7 +1683,7 @@ dependencies = [
  "cfg-if",
  "document-features",
  "num-traits",
- "thiserror 2.0.21",
+ "thiserror 2.0.27",
 ]
 
 [[package]]
@@ -1829,7 +1829,7 @@ checksum = "7faf4684e58845f735514afb09ff7404ab7c26faf9f4d84dbc783a691256ee07"
 dependencies = [
  "io-lifetimes 2.0.4",
  "rustix",
- "windows-sys 0.101.0",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -2469,7 +2469,7 @@ dependencies = [
  "ipnet",
  "jni",
  "rand 0.10.5",
- "thiserror 2.0.21",
+ "thiserror 2.0.27",
  "tinyvec",
  "tokio",
  "tracing",
@@ -2490,7 +2490,7 @@ dependencies = [
  "prefix-trie",
  "rand 0.10.5",
  "ring",
- "thiserror 2.0.21",
+ "thiserror 2.0.27",
  "tinyvec",
  "tracing",
  "url",
@@ -2517,7 +2517,7 @@ dependencies = [
  "resolv-conf",
  "smallvec",
  "system-configuration",
- "thiserror 2.0.21",
+ "thiserror 2.0.27",
  "tokio",
  "tracing",
 ]
@@ -2674,9 +2674,9 @@ dependencies = [
 
 [[package]]
 name = "icu_collator"
-version = "2.4.0"
+version = "2.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "24cb0205c419b2036da3f9082964905d6849b3f2130dd4a517940c45899a544b"
+checksum = "fb9ddb9150d5c3ea1c74fd405798038b0a1700e1fef8cc75b0cdc37e97805b4b"
 dependencies = [
  "icu_collator_data",
  "icu_collections",
@@ -3044,7 +3044,7 @@ dependencies = [
  "serde_with",
  "strum",
  "tempfile",
- "thiserror 2.0.21",
+ "thiserror 2.0.27",
  "tokio",
  "unspliced",
 ]
@@ -3068,7 +3068,7 @@ dependencies = [
  "serde_with",
  "strum",
  "tempfile",
- "thiserror 2.0.21",
+ "thiserror 2.0.27",
  "tracing",
 ]
 
@@ -3131,7 +3131,7 @@ dependencies = [
  "serde_json",
  "strum",
  "tempfile",
- "thiserror 2.0.21",
+ "thiserror 2.0.27",
  "tokio",
  "winnow 1.0.5",
 ]
@@ -3159,7 +3159,7 @@ dependencies = [
  "similar",
  "strum",
  "tempfile",
- "thiserror 2.0.21",
+ "thiserror 2.0.27",
  "toml 1.2.3+spec-1.1.0",
  "url",
 ]
@@ -3182,7 +3182,7 @@ dependencies = [
  "serde",
  "serde_with",
  "strum",
- "thiserror 2.0.21",
+ "thiserror 2.0.27",
  "unspliced",
 ]
 
@@ -3255,7 +3255,7 @@ dependencies = [
  "smol_str",
  "strsim",
  "strum",
- "thiserror 2.0.21",
+ "thiserror 2.0.27",
  "unicode-normalization",
  "unspliced",
  "url",
@@ -3280,7 +3280,7 @@ dependencies = [
  "regex-syntax",
  "strum",
  "tempfile",
- "thiserror 2.0.21",
+ "thiserror 2.0.27",
  "tokio",
  "xxhash-rust",
 ]
@@ -3339,7 +3339,7 @@ dependencies = [
  "sysinfo",
  "tar",
  "tempfile",
- "thiserror 2.0.21",
+ "thiserror 2.0.27",
  "tokio",
  "tokio-io-timeout",
  "tokio-util",
@@ -3367,7 +3367,7 @@ dependencies = [
  "ink-model",
  "insta",
  "terminal_size",
- "thiserror 2.0.21",
+ "thiserror 2.0.27",
  "unicode-segmentation",
  "unicode-width",
 ]
@@ -3417,7 +3417,7 @@ dependencies = [
  "strum",
  "svg-hush",
  "syntect",
- "thiserror 2.0.21",
+ "thiserror 2.0.27",
  "toml 1.2.3+spec-1.1.0",
  "toml_parser",
  "two-face",
@@ -3440,7 +3440,7 @@ dependencies = [
  "ink-model",
  "strum",
  "tempfile",
- "thiserror 2.0.21",
+ "thiserror 2.0.27",
 ]
 
 [[package]]
@@ -3569,7 +3569,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "174362052ac8354d7e0c8be593872c476f204f83e6c4987d9ba760a3d801de26"
 dependencies = [
  "io-lifetimes 3.0.2",
- "windows-sys 0.101.0",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -3746,7 +3746,7 @@ dependencies = [
  "jni-sys",
  "log",
  "simd_cesu8",
- "thiserror 2.0.21",
+ "thiserror 2.0.27",
  "windows-link 0.100.0",
 ]
 
@@ -3817,7 +3817,7 @@ checksum = "72f14c90e40a6133f4805b83542a7ed7364f56070b447f56e7f4e90297122209"
 dependencies = [
  "hashbrown 0.17.2",
  "portable-atomic",
- "thiserror 2.0.21",
+ "thiserror 2.0.27",
 ]
 
 [[package]]
@@ -3881,7 +3881,7 @@ checksum = "03795bb5dba9d001e861618f7301289e3ad0bb146d0a8192ff5fd8b06d069087"
 dependencies = [
  "enumflags2",
  "libc",
- "thiserror 2.0.21",
+ "thiserror 2.0.27",
 ]
 
 [[package]]
@@ -4040,7 +4040,7 @@ dependencies = [
  "branches",
  "fearless_simd",
  "fearless_simd_macros",
- "thiserror 2.0.21",
+ "thiserror 2.0.27",
 ]
 
 [[package]]
@@ -4197,9 +4197,9 @@ dependencies = [
 
 [[package]]
 name = "mp4-atom"
-version = "0.17.1"
+version = "0.18.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "327faeb7d11fc3735194fdaeaa82af72167801bf39dd3d6b2684c8fc5cd7fc19"
+checksum = "bf59a3b55b78fa7b0eeddb49f028a3d120e7582c613e5763719a25ac00531691"
 dependencies = [
  "derive_more",
  "num",
@@ -4526,7 +4526,7 @@ dependencies = [
  "log",
  "rand 0.10.5",
  "sha2",
- "thiserror 2.0.21",
+ "thiserror 2.0.27",
  "tokio",
  "windows",
  "windows-strings 0.5.1",
@@ -5230,7 +5230,7 @@ dependencies = [
  "palette",
  "serde",
  "strum",
- "thiserror 2.0.21",
+ "thiserror 2.0.27",
  "unicode-segmentation",
  "unicode-truncate",
  "unicode-width",
@@ -5268,7 +5268,7 @@ dependencies = [
  "rand 0.9.5",
  "rand_chacha",
  "simd_helpers",
- "thiserror 2.0.21",
+ "thiserror 2.0.27",
  "v_frame",
  "wasm-bindgen",
 ]
@@ -5459,9 +5459,9 @@ dependencies = [
 
 [[package]]
 name = "russh"
-version = "0.66.2"
+version = "0.67.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "25af06e8bdcf60aef54e1aae1f26aa586eabdd7692c5167e15f7d5906c9963ec"
+checksum = "40833aaf5f9a97e05238fc541e7439389c61588b5b9249bc74bf93e13821b50f"
 dependencies = [
  "aes",
  "aws-lc-rs",
@@ -5486,6 +5486,7 @@ dependencies = [
  "hmac",
  "inout",
  "keccak",
+ "libc",
  "log",
  "ml-kem",
  "module-lattice",
@@ -5508,7 +5509,7 @@ dependencies = [
  "ssh-encoding",
  "ssh-key",
  "subtle",
- "thiserror 2.0.21",
+ "thiserror 2.0.27",
  "tokio",
  "typenum",
  "zeroize",
@@ -5540,7 +5541,7 @@ dependencies = [
  "log",
  "serde",
  "serde_bytes",
- "thiserror 2.0.21",
+ "thiserror 2.0.27",
  "tokio",
  "tokio-util",
  "wasm-bindgen-futures",
@@ -5575,15 +5576,15 @@ dependencies = [
 
 [[package]]
 name = "rustix"
-version = "1.1.6"
+version = "1.1.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e5e76742e5294153d4dde1207dbec5bdd81eef6fabdc0d2118babadabfd858aa"
+checksum = "78fc28619c8989d5a51b5e9d2aa50debdfbb0ede0659b117f31a1bf800072f51"
 dependencies = [
  "bitflags 2.13.2",
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -6361,7 +6362,7 @@ dependencies = [
  "regex-syntax",
  "serde",
  "serde_derive",
- "thiserror 2.0.21",
+ "thiserror 2.0.27",
  "walkdir 2.5.1",
 ]
 
@@ -6426,7 +6427,7 @@ dependencies = [
  "getrandom 0.4.4",
  "once_cell",
  "rustix",
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -6478,11 +6479,11 @@ dependencies = [
 
 [[package]]
 name = "thiserror"
-version = "2.0.21"
+version = "2.0.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "09e52cb86a36cede5cb101bf8908837b3e4c6e5e59fe7fd85c23fb56200d189e"
+checksum = "ea02127266918ef4da7ab8c4599b7fbd21e7bc6627fc2454b9834b3a17cfb7c6"
 dependencies = [
- "thiserror-impl 2.0.21",
+ "thiserror-impl 2.0.27",
 ]
 
 [[package]]
@@ -6498,13 +6499,14 @@ dependencies = [
 
 [[package]]
 name = "thiserror-impl"
-version = "2.0.21"
+version = "2.0.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fe5197923287db20a58125f0bc85c062f7f2c892de97b18c356f9efb14b28524"
+checksum = "8affb847cf9e2042115052c2c7103652ebffd3a83225849e2434b0266e7a0e1f"
 dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
+ "unicode-ident",
 ]
 
 [[package]]
@@ -7093,7 +7095,7 @@ dependencies = [
  "log",
  "peniko",
  "smallvec",
- "thiserror 2.0.21",
+ "thiserror 2.0.27",
 ]
 
 [[package]]
@@ -7313,7 +7315,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -7599,7 +7601,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "18e241e21bf0690cf99541caedf959c02c24f36f0bafec8f142ed4e6505ba774"
 dependencies = [
  "bitflags 2.13.2",
- "windows-sys 0.101.0",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
