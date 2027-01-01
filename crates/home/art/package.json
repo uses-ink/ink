@@ -7,6 +7,6 @@
     "roughjs": "4.6.6"
   },
   "devDependencies": {
-    "esbuild": "0.28.1"
+    "esbuild": "0.28.2"
   }
 }
